@@ -16,32 +16,36 @@ import { useTheme } from '@/hooks/use-theme';
 
 type LumioScreenProps = {
   eyebrow?: string;
-  title: string;
+  title?: string;
   subtitle?: string;
   right?: ReactNode;
+  hideHeader?: boolean;
   children: ReactNode;
 };
 
-export function LumioScreen({ eyebrow, title, subtitle, right, children }: LumioScreenProps) {
+export function LumioScreen({ eyebrow, title, subtitle, right, hideHeader = false, children }: LumioScreenProps) {
   const theme = useTheme();
 
   return (
     <ScrollView
       style={[styles.screen, { backgroundColor: theme.background }]}
       contentContainerStyle={styles.scrollContent}
+      contentInsetAdjustmentBehavior="automatic"
       showsVerticalScrollIndicator={false}>
       <SafeAreaView style={styles.safe}>
         <View style={styles.inner}>
-          <View style={styles.header}>
-            <View style={styles.headerText}>
-              {eyebrow ? <Text style={[styles.eyebrow, { color: theme.accent }]}>{eyebrow}</Text> : null}
-              <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
-              {subtitle ? (
-                <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
-              ) : null}
+          {hideHeader ? null : (
+            <View style={styles.header}>
+              <View style={styles.headerText}>
+                {eyebrow ? <Text style={[styles.eyebrow, { color: theme.accent }]}>{eyebrow}</Text> : null}
+                {title ? <Text style={[styles.title, { color: theme.text }]}>{title}</Text> : null}
+                {subtitle ? (
+                  <Text style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+                ) : null}
+              </View>
+              {right}
             </View>
-            {right}
-          </View>
+          )}
           {children}
         </View>
       </SafeAreaView>
@@ -74,11 +78,11 @@ export function Pill({
   const theme = useTheme();
   const colors = {
     neutral: [theme.surfaceMuted, theme.textSecondary],
-    aqua: ['rgba(11, 143, 135, 0.14)', theme.accent],
-    warm: ['rgba(217, 84, 63, 0.14)', theme.accentWarm],
-    violet: ['rgba(114, 88, 216, 0.14)', theme.accentViolet],
-    gold: ['rgba(185, 130, 24, 0.16)', theme.accentGold],
-    positive: ['rgba(38, 122, 82, 0.14)', theme.positive],
+    aqua: ['rgba(95, 199, 199, 0.16)', theme.accent],
+    warm: ['rgba(255, 127, 168, 0.18)', theme.accentWarm],
+    violet: ['rgba(167, 139, 250, 0.16)', theme.accentViolet],
+    gold: ['rgba(245, 168, 95, 0.18)', theme.accentGold],
+    positive: ['rgba(88, 185, 133, 0.16)', theme.positive],
   } as const;
   const [backgroundColor, color] = colors[tone];
 

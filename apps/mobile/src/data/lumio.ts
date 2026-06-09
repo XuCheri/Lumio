@@ -53,7 +53,7 @@ export const featuredDrops = [
 ];
 
 export const gachaPool = {
-  title: '透明扭蛋 · 潮光之盒',
+  title: '潮声馆 · 潮光之盒',
   creator: '潮声馆',
   price: '¥12 / 抽',
   cover: lumioImages.gachaCrystal,
@@ -66,6 +66,48 @@ export const gachaPool = {
     { name: '荧光隐藏款', rarity: '隐藏', rate: '1.20%', stock: '18' },
   ],
 };
+
+export const gachaMerchants = [
+  {
+    id: 'merchant-1',
+    shop: '潮声馆',
+    owner: '织海 ZHIHAI',
+    pool: '潮光之盒',
+    price: '¥12 / 抽',
+    status: '今日上新',
+    remain: '剩余 426 抽',
+    favoriteCount: '1.8k',
+    image: lumioImages.gachaCrystal,
+    preview: [lumioImages.dropSeaSecret, lumioImages.dropBlueFlower, lumioImages.dropNightButterfly],
+    tones: ['头像', '壁纸', '隐藏款'],
+  },
+  {
+    id: 'merchant-2',
+    shop: '薄荷小径',
+    owner: '眠雾',
+    pool: '花影软糖机',
+    price: '¥9 / 抽',
+    status: '高收藏',
+    remain: '剩余 218 抽',
+    favoriteCount: '982',
+    image: lumioImages.dropBlueFlower,
+    preview: [lumioImages.dropBlueFlower, lumioImages.dropSeaSecret, lumioImages.gachaCrystal],
+    tones: ['水印', '头像', '套装'],
+  },
+  {
+    id: 'merchant-3',
+    shop: '夜蝶社',
+    owner: '阿井',
+    pool: '星砂蝴蝶柜',
+    price: '¥16 / 抽',
+    status: '即将结束',
+    remain: '06.18 22:00',
+    favoriteCount: '2.4k',
+    image: lumioImages.dropNightButterfly,
+    preview: [lumioImages.dropNightButterfly, lumioImages.dropBlueFlower, lumioImages.dropSeaSecret],
+    tones: ['插画', 'PSD', 'Live2D'],
+  },
+];
 
 export const entitlements = [
   {

@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, CheckCircle2, PackagePlus, UploadCloud } from 'lucide-react-native';
+import { BarChart3, CalendarClock, CheckCircle2, PackagePlus, Settings, UploadCloud } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LumioScreen, Pill, PrimaryButton, SectionHeader, StatTile } from '@/components/lumio-ui';
@@ -10,10 +10,17 @@ export default function StudioScreen() {
   const theme = useTheme();
 
   return (
-    <LumioScreen
-      eyebrow="Studio"
-      title="画师台"
-      subtitle="从上架、扭蛋池、文件交付到收益结算，给创作者完整经营工具。">
+    <LumioScreen hideHeader>
+      <View style={styles.topBar}>
+        <View>
+          <Text style={[styles.kicker, { color: theme.accentViolet }]}>CREATOR ROOM</Text>
+          <Text style={[styles.pageName, { color: theme.text }]}>创作小屋</Text>
+        </View>
+        <Pressable style={[styles.iconButton, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Settings color={theme.text} size={19} strokeWidth={2.2} />
+        </Pressable>
+      </View>
+
       <View style={styles.statsRow}>
         {creatorStats.map((stat) => (
           <StatTile key={stat.label} label={stat.label} value={stat.value} />
@@ -21,7 +28,7 @@ export default function StudioScreen() {
       </View>
 
       <View style={[styles.creatorCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={styles.creatorMark}>
+        <View style={[styles.creatorMark, { backgroundColor: theme.accentViolet }]}>
           <Text style={styles.creatorMarkText}>L</Text>
         </View>
         <View style={styles.creatorCopy}>
@@ -45,7 +52,7 @@ export default function StudioScreen() {
         {creatorListings.map((listing) => (
           <Pressable key={listing.title} style={[styles.listingRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.listingIcon}>
-              {listing.state === '开售中' ? <BarChart3 color={theme.accent} size={20} /> : null}
+              {listing.state === '开售中' ? <BarChart3 color={theme.accentWarm} size={20} /> : null}
               {listing.state === '审核通过' ? <CheckCircle2 color={theme.positive} size={20} /> : null}
               {listing.state === '待补授权' ? <CalendarClock color={theme.accentGold} size={20} /> : null}
             </View>
@@ -58,15 +65,44 @@ export default function StudioScreen() {
       </View>
 
       <View style={[styles.settlementPanel, { backgroundColor: theme.surfaceMuted }]}>
-        <Text style={[styles.settlementTitle, { color: theme.text }]}>下次结算</Text>
+        <View style={styles.settlementTop}>
+          <Text style={[styles.settlementTitle, { color: theme.text }]}>下次结算</Text>
+          <Pill tone="gold">T+7</Pill>
+        </View>
         <Text style={[styles.settlementValue, { color: theme.accentWarm }]}>¥7,286.40</Text>
-        <Text style={[styles.settlementMeta, { color: theme.textSecondary }]}>售后保护期结束后自动进入可提现余额，退款扣回单独展示。</Text>
+        <Text style={[styles.settlementMeta, { color: theme.textSecondary }]}>6 月 18 日 · 12 笔订单</Text>
       </View>
     </LumioScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  topBar: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  kicker: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+    letterSpacing: 0,
+  },
+  pageName: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '900',
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   statsRow: {
     flexDirection: 'row',
     gap: Spacing.two,
@@ -83,12 +119,11 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: Radius.medium,
-    backgroundColor: '#0B8F87',
     alignItems: 'center',
     justifyContent: 'center',
   },
   creatorMarkText: {
-    color: '#FFF9F0',
+    color: '#FFFFFF',
     fontSize: 24,
     fontWeight: '900',
   },
@@ -127,7 +162,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: Radius.medium,
-    backgroundColor: 'rgba(11, 143, 135, 0.12)',
+    backgroundColor: 'rgba(255, 127, 168, 0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -148,6 +183,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     padding: Spacing.three,
     gap: Spacing.two,
+  },
+  settlementTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
   },
   settlementTitle: {
     fontSize: 14,
