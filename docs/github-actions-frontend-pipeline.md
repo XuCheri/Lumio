@@ -35,6 +35,12 @@ sudo systemctl enable --now nginx
 sudo mkdir -p /var/www/lumio-mobile
 ```
 
+You can also use the repository bootstrap script:
+
+```bash
+sudo bash deploy/scripts/bootstrap-ecs-frontend.sh
+```
+
 Create a deploy user:
 
 ```bash
