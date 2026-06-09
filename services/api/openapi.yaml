@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: Lumio API
+  version: 0.1.0
+  description: v1.0 contract draft for Lumio buyer app, creator console and admin workflows.
+servers:
+  - url: https://api.lumio.example.com
+    description: Production placeholder
+  - url: https://staging-api.lumio.example.com
+    description: Staging placeholder
+security:
+  - bearerAuth: []
+paths:
+  /auth/otp:
+    post:
+      summary: Request a phone OTP.
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+      responses:
+        "204":
+          description: OTP sent.
+  /auth/session:
+    post:
+      summary: Create a session from an OTP or external identity provider.
+      tags: [Auth]
+      responses:
+        "200":
+          description: Session created.
+  /catalog/home:
+    get:
+      summary: Get home shelves for the mobile app.
+      tags: [Catalog]
+      responses:
+        "200":
+          description: Home feed.
+  /catalog/products:
+    get:
+      summary: Search products.
+      tags: [Catalog]
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/ProductCategory"
+        - name: deliveryType
+          in: query
+          schema:
+            $ref: "#/components/schemas/DeliveryType"
+      responses:
+        "200":
+          description: Product search results.
+  /catalog/products/{productId}:
+    get:
+      summary: Get product detail.
+      tags: [Catalog]
+      parameters:
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: Product detail.
+  /orders/direct:
+    post:
+      summary: Create a direct purchase order.
+      tags: [Orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, paymentChannel]
+              properties:
+                productId:
+                  type: string
+                paymentChannel:
+                  $ref: "#/components/schemas/PaymentChannel"
+                idempotencyKey:
+                  type: string
+      responses:
+        "201":
+          description: Order created.
+  /gacha/pools:
+    get:
+      summary: List published gacha pools.
+      tags: [Gacha]
+      responses:
+        "200":
+          description: Gacha pools.
+  /gacha/pools/{poolId}:
+    get:
+      summary: Get gacha pool detail with public probability disclosure.
+      tags: [Gacha]
+      parameters:
+        - $ref: "#/components/parameters/PoolId"
+      responses:
+        "200":
+          description: Gacha pool detail.
+  /gacha/draws:
+    post:
+      summary: Perform a single or multi draw.
+      tags: [Gacha]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [poolId, quantity, paymentSource, idempotencyKey]
+              properties:
+                poolId:
+                  type: string
+                quantity:
+                  type: integer
+                  enum: [1, 10]
+                paymentSource:
+                  enum: [wallet, direct_payment]
+                idempotencyKey:
+                  type: string
+      responses:
+        "201":
+          description: Draw completed.
+  /library/entitlements:
+    get:
+      summary: Get purchased assets.
+      tags: [Library]
+      responses:
+        "200":
+          description: Entitlements.
+  /library/entitlements/{entitlementId}/download-url:
+    post:
+      summary: Create a short-lived signed download URL.
+      tags: [Library]
+      parameters:
+        - name: entitlementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Signed URL created.
+  /creator/products:
+    post:
+      summary: Submit a creator product.
+      tags: [Creator]
+      responses:
+        "201":
+          description: Product submitted.
+  /creator/gacha-pools:
+    post:
+      summary: Submit a gacha pool for review.
+      tags: [Creator]
+      responses:
+        "201":
+          description: Gacha pool submitted.
+  /admin/reviews/products/{productId}:
+    post:
+      summary: Approve or reject a product.
+      tags: [Admin]
+      parameters:
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: Review action applied.
+  /risk/copyright-cases:
+    post:
+      summary: Submit a copyright complaint.
+      tags: [Risk]
+      responses:
+        "201":
+          description: Copyright case created.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+    PoolId:
+      name: poolId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    ProductCategory:
+      type: string
+      enum: [avatar, wallpaper, illustration, watermark, psd, live2d, bundle]
+    DeliveryType:
+      type: string
+      enum: [image, watermark_pack, psd_package, live2d_package, bundle]
+    PaymentChannel:
+      type: string
+      enum: [apple_iap, android_store, wechat_pay, alipay, wallet]
