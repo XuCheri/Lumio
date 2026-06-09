@@ -51,7 +51,7 @@ server {
     error_log /var/log/nginx/lumio-mobile.error.log;
 
     location / {
-        try_files \$uri \$uri/ /index.html;
+        try_files \$uri \$uri.html \$uri/ /index.html;
     }
 
     location ~* \.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?)$ {

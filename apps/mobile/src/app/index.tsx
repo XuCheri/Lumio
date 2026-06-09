@@ -3,13 +3,9 @@ import {
   Bell,
   Bookmark,
   Brush,
-  CloudDownload,
   Droplet,
   FileArchive,
-  FileCheck2,
-  Headphones,
   ImageIcon,
-  LockKeyhole,
   ScanLine,
   Search,
   ShieldCheck,
@@ -19,7 +15,7 @@ import {
 } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { LumioScreen, Pill, PrimaryButton, SectionHeader } from '@/components/lumio-ui';
+import { LumioScreen, Pill, SectionHeader } from '@/components/lumio-ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { categories, featuredDrops, gachaPool, heroArtwork } from '@/data/lumio';
 import { useTheme } from '@/hooks/use-theme';
@@ -55,6 +51,22 @@ export default function DiscoverScreen() {
         <Sparkles color={theme.accent} size={22} strokeWidth={2.1} />
       </View>
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.topicTabs}>
+        {['今日灵感', '头像馆', '高清壁纸', 'Live2D', '小众画师'].map((topic, index) => (
+          <Pressable
+            key={topic}
+            style={[
+              styles.topicChip,
+              {
+                backgroundColor: index === 0 ? theme.text : theme.surface,
+                borderColor: index === 0 ? theme.text : theme.border,
+              },
+            ]}>
+            <Text style={[styles.topicChipText, { color: index === 0 ? theme.background : theme.textSecondary }]}>{topic}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
       <View style={styles.hero}>
         <Image source={heroArtwork.image} style={styles.heroImage} contentFit="cover" transition={180} />
       </View>
@@ -77,10 +89,10 @@ export default function DiscoverScreen() {
         <View style={styles.gachaTop}>
           <View style={styles.gachaCopy}>
             <View style={styles.gachaHeader}>
-              <Text style={[styles.gachaTitle, { color: theme.text }]}>{gachaPool.title}</Text>
+              <Text style={[styles.gachaTitle, { color: theme.text }]}>潮声馆 · 潮光之盒</Text>
               <Pill tone="gold">概率公开</Pill>
             </View>
-            <Text style={[styles.gachaMeta, { color: theme.textSecondary }]}>每抽必得高品质作品 · {gachaPool.endTime}</Text>
+            <Text style={[styles.gachaMeta, { color: theme.textSecondary }]}>商家新池推荐 · {gachaPool.endTime}</Text>
             <View style={styles.gachaThumbs}>
               {featuredDrops.map((drop) => (
                 <Image key={drop.id} source={drop.image} style={styles.gachaThumb} contentFit="cover" transition={180} />
@@ -90,11 +102,11 @@ export default function DiscoverScreen() {
               </View>
             </View>
             <View style={styles.drawButtons}>
-              <Pressable style={[styles.drawPrimary, { backgroundColor: theme.accent }]}>
-                <Text style={styles.drawPrimaryText}>抽一次  x1</Text>
+              <Pressable style={[styles.drawPrimary, { backgroundColor: theme.accentWarm }]}>
+                <Text style={styles.drawPrimaryText}>看池子</Text>
               </Pressable>
-              <Pressable style={[styles.drawSecondary, { backgroundColor: '#EFE5D5', borderColor: theme.border }]}>
-                <Text style={[styles.drawSecondaryText, { color: theme.accentGold }]}>抽十次  x10</Text>
+              <Pressable style={[styles.drawSecondary, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>
+                <Text style={[styles.drawSecondaryText, { color: theme.accentWarm }]}>收藏商家</Text>
               </Pressable>
             </View>
           </View>
@@ -131,7 +143,7 @@ export default function DiscoverScreen() {
               <Image source={drop.image} style={styles.artImage} contentFit="cover" transition={180} />
               <View style={styles.artScrim} />
               <Pressable style={[styles.favoriteButton, { borderColor: 'rgba(255,255,255,0.72)' }]}>
-                <Bookmark color="#FFF9F0" size={18} strokeWidth={2.3} />
+                <Bookmark color="#FFFFFF" size={18} strokeWidth={2.3} />
               </Pressable>
               <View style={styles.artTextOverlay}>
                 <Pill>{drop.meta.split(' · ')[0]}</Pill>
@@ -153,27 +165,20 @@ export default function DiscoverScreen() {
         </ScrollView>
       </View>
 
-      <View style={[styles.trustStrip, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        {[
-          { icon: FileCheck2, title: '正版原创', body: '签约画师保护' },
-          { icon: CloudDownload, title: '高清交付', body: '原图无损下载' },
-          { icon: LockKeyhole, title: '授权可查', body: '链上存证证明' },
-          { icon: Headphones, title: '安心售后', body: '7×12h 服务' },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <View key={item.title} style={styles.trustItem}>
-              <Icon color={theme.text} size={22} strokeWidth={1.9} />
-              <Text style={[styles.trustTitle, { color: theme.text }]}>{item.title}</Text>
-              <Text style={[styles.trustBody, { color: theme.textSecondary }]}>{item.body}</Text>
-            </View>
-          );
-        })}
+      <View style={styles.sectionGap}>
+        <SectionHeader title="画师上新" action="换一组" />
+        <View style={styles.creatorStrip}>
+          {['水庭 atelier', '海雾商店', '夜蝶社'].map((creator, index) => (
+            <Pressable key={creator} style={[styles.creatorMini, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <Image source={featuredDrops[index].image} style={styles.creatorAvatar} contentFit="cover" transition={180} />
+              <View style={styles.creatorMiniCopy}>
+                <Text style={[styles.creatorMiniName, { color: theme.text }]} numberOfLines={1}>{creator}</Text>
+                <Text style={[styles.creatorMiniMeta, { color: theme.textSecondary }]} numberOfLines={1}>今日上新 {index + 2} 件</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
       </View>
-
-      <PrimaryButton icon={<Sparkles color={theme.background} size={18} strokeWidth={2.4} />}>
-        进入全部奖池
-      </PrimaryButton>
     </LumioScreen>
   );
 }
@@ -204,6 +209,22 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '600',
+  },
+  topicTabs: {
+    gap: Spacing.two,
+    paddingRight: Spacing.three,
+  },
+  topicChip: {
+    minHeight: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+  },
+  topicChipText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '800',
   },
   hero: {
     height: 156,
@@ -280,7 +301,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   artTitle: {
-    color: '#FFF9F0',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '900',
   },
@@ -296,7 +317,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   artPrice: {
-    color: '#F0B04F',
+    color: '#FFC77D',
     fontSize: 17,
     fontWeight: '900',
   },
@@ -304,7 +325,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: Radius.medium,
-    backgroundColor: '#FFF9F0',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -369,7 +390,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   drawPrimaryText: {
-    color: '#FFF9F0',
+    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '900',
   },
@@ -442,6 +463,35 @@ const styles = StyleSheet.create({
   },
   milestoneText: {
     fontSize: 12,
+    fontWeight: '700',
+  },
+  creatorStrip: {
+    gap: Spacing.two,
+  },
+  creatorMini: {
+    borderWidth: 1,
+    borderRadius: Radius.medium,
+    padding: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  creatorAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.medium,
+  },
+  creatorMiniCopy: {
+    flex: 1,
+  },
+  creatorMiniName: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '900',
+  },
+  creatorMiniMeta: {
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: '700',
   },
   trustStrip: {

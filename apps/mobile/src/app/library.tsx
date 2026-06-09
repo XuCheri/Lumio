@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { BadgeCheck, Download, FileArchive, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react-native';
+import { BadgeCheck, Bell, Download, RefreshCw, Search, ShieldCheck } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LumioScreen, Pill, PrimaryButton, QuietButton, SectionHeader } from '@/components/lumio-ui';
@@ -11,12 +11,24 @@ export default function LibraryScreen() {
   const theme = useTheme();
 
   return (
-    <LumioScreen
-      eyebrow="Library"
-      title="资产库"
-      subtitle="所有已购内容、授权证明、下载凭证和文件校验都集中保存。">
+    <LumioScreen hideHeader>
+      <View style={styles.topBar}>
+        <View>
+          <Text style={[styles.kicker, { color: theme.accent }]}>MY COLLECTION</Text>
+          <Text style={[styles.pageName, { color: theme.text }]}>收藏柜</Text>
+        </View>
+        <View style={styles.topActions}>
+          <Pressable style={[styles.iconButton, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Search color={theme.text} size={19} strokeWidth={2.2} />
+          </Pressable>
+          <Pressable style={[styles.iconButton, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Bell color={theme.text} size={19} strokeWidth={2.2} />
+          </Pressable>
+        </View>
+      </View>
+
       <View style={[styles.licensePanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={styles.licenseIcon}>
+        <View style={[styles.licenseIcon, { backgroundColor: 'rgba(88, 185, 133, 0.16)' }]}>
           <ShieldCheck color={theme.positive} size={24} strokeWidth={2.4} />
         </View>
         <View style={styles.licenseCopy}>
@@ -65,25 +77,55 @@ export default function LibraryScreen() {
       </View>
 
       <View style={styles.sectionGap}>
-        <SectionHeader title="交付能力" />
-        <View style={styles.deliveryGrid}>
-          <View style={[styles.deliveryTile, { backgroundColor: theme.surfaceMuted }]}>
-            <FileArchive color={theme.accentViolet} size={20} strokeWidth={2.4} />
-            <Text style={[styles.deliveryTitle, { color: theme.text }]}>大文件续传</Text>
-            <Text style={[styles.deliveryMeta, { color: theme.textSecondary }]}>PSD / Live2D 包可恢复下载。</Text>
-          </View>
-          <View style={[styles.deliveryTile, { backgroundColor: theme.surfaceMuted }]}>
-            <KeyRound color={theme.accentGold} size={20} strokeWidth={2.4} />
-            <Text style={[styles.deliveryTitle, { color: theme.text }]}>短期签名链接</Text>
-            <Text style={[styles.deliveryMeta, { color: theme.textSecondary }]}>过期后从资产库安全刷新。</Text>
-          </View>
-        </View>
+        <SectionHeader title="最近下载" action="全部记录" />
+        {[
+          { name: '蓝花海雾头像包', time: '今天 18:20', state: '已完成' },
+          { name: '夜蝶 Live2D 素材', time: '昨天 22:14', state: '链接有效' },
+        ].map((item) => (
+          <Pressable key={item.name} style={[styles.downloadRow, { backgroundColor: theme.surfaceMuted }]}>
+            <View style={[styles.downloadDot, { backgroundColor: item.state === '已完成' ? theme.positive : theme.accentGold }]} />
+            <View style={styles.downloadCopy}>
+              <Text style={[styles.downloadName, { color: theme.text }]} numberOfLines={1}>{item.name}</Text>
+              <Text style={[styles.downloadMeta, { color: theme.textSecondary }]}>{item.time} · {item.state}</Text>
+            </View>
+          </Pressable>
+        ))}
       </View>
     </LumioScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  topBar: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  kicker: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '900',
+    letterSpacing: 0,
+  },
+  pageName: {
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '900',
+  },
+  topActions: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   licensePanel: {
     borderWidth: 1,
     borderRadius: Radius.medium,
@@ -98,7 +140,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.medium,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(38, 122, 82, 0.14)',
   },
   licenseCopy: {
     flex: 1,
@@ -165,22 +206,27 @@ const styles = StyleSheet.create({
   actionButton: {
     flex: 1,
   },
-  deliveryGrid: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  deliveryTile: {
-    flex: 1,
+  downloadRow: {
     borderRadius: Radius.medium,
     padding: Spacing.three,
-    gap: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
   },
-  deliveryTitle: {
+  downloadDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  downloadCopy: {
+    flex: 1,
+  },
+  downloadName: {
     fontSize: 15,
     lineHeight: 20,
     fontWeight: '900',
   },
-  deliveryMeta: {
+  downloadMeta: {
     fontSize: 12,
     lineHeight: 18,
     fontWeight: '700',

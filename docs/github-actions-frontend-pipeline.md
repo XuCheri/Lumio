@@ -67,6 +67,12 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
+For Expo static exports, make sure the route fallback contains `$uri.html`:
+
+```nginx
+try_files $uri $uri.html $uri/ /index.html;
+```
+
 If you do not have a domain yet, access the server by public IP. Once a domain is ready, set `server_name` to the domain and configure HTTPS.
 
 ## GitHub Secrets
