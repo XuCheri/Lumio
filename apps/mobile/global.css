@@ -20,18 +20,19 @@
   --color-positive: var(--positive);
 }
 
+/* 亮色：蓝色为主（背景 CDE5FF）+ 副色米白 FFFCF1 与白色 */
 :root {
-  --bg: rgb(250 247 244);
+  --bg: rgb(205 229 255);
   --surface: rgb(255 255 255);
-  --surface-muted: rgb(247 240 248);
-  --border: rgb(238 222 232);
-  --fg: rgb(32 27 38);
-  --fg-muted: rgb(124 107 124);
-  --aqua: rgb(79 184 184);
-  --warm: rgb(255 122 162);
-  --violet: rgb(167 139 250);
-  --gold: rgb(240 168 95);
-  --positive: rgb(88 185 133);
+  --surface-muted: rgb(255 252 241);
+  --border: rgb(183 211 242);
+  --fg: rgb(22 36 63);
+  --fg-muted: rgb(90 107 134);
+  --aqua: rgb(47 111 216);
+  --warm: rgb(92 147 239);
+  --violet: rgb(110 140 230);
+  --gold: rgb(217 154 46);
+  --positive: rgb(60 172 121);
 }
 
 @media (prefers-color-scheme: dark) {
