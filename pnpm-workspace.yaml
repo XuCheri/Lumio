@@ -1,0 +1,17 @@
+packages:
+  - "apps/*"
+  - "services/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+
+# 允许这些依赖运行构建脚本（vitest/eslint 解析器需要）
+onlyBuiltDependencies:
+  - esbuild
+  - unrs-resolver
+
+# 强制 lightningcss 版本（react-native-css / Tailwind v4 要求）
+overrides:
+  lightningcss: 1.30.1

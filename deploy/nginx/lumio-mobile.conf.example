@@ -1,6 +1,8 @@
+# Lumio H5 静态托管 nginx 配置示例
+# 放到 /etc/nginx/conf.d/lumio-mobile.conf，按需改 server_name / root / 证书。
 server {
     listen 80;
-    server_name _;
+    server_name _;            # 换成你的域名，例如 staging.lumio.app
 
     root /var/www/lumio-mobile;
     index index.html;
@@ -8,13 +10,22 @@ server {
     access_log /var/log/nginx/lumio-mobile.access.log;
     error_log /var/log/nginx/lumio-mobile.error.log;
 
+    # Expo 静态导出：每个路由有对应 .html，先试文件再回退 index.html
     location / {
         try_files $uri $uri.html $uri/ /index.html;
     }
 
-    location ~* \.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?)$ {
+    # _expo/static 下资源文件名含内容 hash，可长缓存
+    location ~* \.(?:js|css|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?)$ {
         expires 30d;
         add_header Cache-Control "public, max-age=2592000, immutable";
         try_files $uri =404;
     }
+
+    # 可选：开启 gzip（大 JS 包收益明显）
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml application/json;
+    gzip_min_length 1024;
 }
+
+# 上线后建议加 HTTPS（443 + certbot/阿里云证书），并把 80 端口 301 到 443。
