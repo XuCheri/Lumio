@@ -1,0 +1,51 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+
+@source "./src/**/*.{ts,tsx}";
+
+/* 语义色 token —— 类名(bg-bg / text-fg / bg-aqua/15 …)不变，
+   暗色通过 prefers-color-scheme 切换底层 CSS 变量。 */
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-aqua: var(--aqua);
+  --color-warm: var(--warm);
+  --color-violet: var(--violet);
+  --color-gold: var(--gold);
+  --color-positive: var(--positive);
+}
+
+:root {
+  --bg: rgb(250 247 244);
+  --surface: rgb(255 255 255);
+  --surface-muted: rgb(247 240 248);
+  --border: rgb(238 222 232);
+  --fg: rgb(32 27 38);
+  --fg-muted: rgb(124 107 124);
+  --aqua: rgb(79 184 184);
+  --warm: rgb(255 122 162);
+  --violet: rgb(167 139 250);
+  --gold: rgb(240 168 95);
+  --positive: rgb(88 185 133);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: rgb(18 16 24);
+    --surface: rgb(30 26 38);
+    --surface-muted: rgb(40 32 50);
+    --border: rgb(60 50 72);
+    --fg: rgb(245 240 250);
+    --fg-muted: rgb(178 166 188);
+    --aqua: rgb(120 216 214);
+    --warm: rgb(255 149 184);
+    --violet: rgb(184 164 255);
+    --gold: rgb(255 199 125);
+    --positive: rgb(131 215 167);
+  }
+}

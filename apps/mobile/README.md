@@ -1,56 +1,24 @@
-# Welcome to your Expo app 👋
+# @lumio/mobile — Expo 应用（iOS / Android / H5）
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+一套代码，三端运行。买家 App + 画师台。
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+## 本地运行（H5 先行）
 ```bash
-npm run reset-project
+pnpm install                 # 在仓库根执行
+pnpm --filter @lumio/mobile web   # 浏览器打开 H5
+# 或：pnpm --filter @lumio/mobile dev  然后按提示选 web / iOS / Android
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+> 首次安装后，若 Expo 提示版本不匹配，运行 `pnpm --filter @lumio/mobile exec expo install --fix` 对齐 SDK 版本。
 
-### Other setup steps
+## 结构
+- `src/app/(tabs)/` — 四大模块：首页扭蛋(index) / 社区(community) / 水印坊(watermark) / 我的(profile)
+- `src/components/ui.tsx` — 画廊式 UI 原子组件（NativeWind）
+- `src/theme/tokens.ts` — 颜色 token（与 `global.css` CSS 变量一致，含暗色）
+- `src/lib/api.ts` — **mock API 接缝**：现返回本地 mock，接后端时只换实现，UI 不动
+- `src/lib/query.ts` — TanStack Query 客户端
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## 技术
+Expo SDK 56 · Expo Router · **NativeWind v5 + Tailwind v4**（react-native-css；CSS 变量语义色 + 系统暗色；metro `globalClassNamePolyfill: true`）· TanStack Query · expo-image · lucide。
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> 样式说明：v5 不用 nativewind babel preset；CSS 走 `@tailwindcss/postcss`（`postcss.config.mjs`）；语义色 token 在 `global.css` 的 `@theme` + `@media (prefers-color-scheme)`。

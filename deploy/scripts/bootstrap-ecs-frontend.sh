@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# 在阿里云 ECS（或任意 Linux）上一次性初始化 Lumio H5 静态托管环境。
+# 安装 nginx + rsync，创建 deploy 用户与目录，写入 SPA nginx 配置。
+# 用法：sudo bash bootstrap-ecs-frontend.sh
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/var/www/lumio-mobile}"
@@ -6,22 +9,20 @@ DEPLOY_USER="${DEPLOY_USER:-deploy}"
 NGINX_CONF="/etc/nginx/conf.d/lumio-mobile.conf"
 
 if [[ "$(id -u)" -ne 0 ]]; then
-  echo "Please run as root, for example: sudo bash bootstrap-ecs-frontend.sh"
+  echo "请用 root 运行，例如：sudo bash bootstrap-ecs-frontend.sh"
   exit 1
 fi
 
 echo "Installing packages..."
 if command -v dnf >/dev/null 2>&1; then
-  dnf update -y
   dnf install -y nginx rsync
 elif command -v yum >/dev/null 2>&1; then
-  yum update -y
   yum install -y nginx rsync
 elif command -v apt-get >/dev/null 2>&1; then
   apt-get update
   apt-get install -y nginx rsync
 else
-  echo "Unsupported Linux package manager. Install nginx and rsync manually."
+  echo "未识别的包管理器，请手动安装 nginx 与 rsync。"
   exit 1
 fi
 
@@ -50,11 +51,13 @@ server {
     access_log /var/log/nginx/lumio-mobile.access.log;
     error_log /var/log/nginx/lumio-mobile.error.log;
 
+    # Expo 静态导出：/profile -> profile.html，回退 index.html
     location / {
         try_files \$uri \$uri.html \$uri/ /index.html;
     }
 
-    location ~* \.(?:js|css|png|jpg|jpeg|gif|webp|svg|ico|woff2?)$ {
+    # 指纹化静态资源长缓存（_expo/static 下文件名含 hash）
+    location ~* \.(?:js|css|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?)$ {
         expires 30d;
         add_header Cache-Control "public, max-age=2592000, immutable";
         try_files \$uri =404;
@@ -71,35 +74,18 @@ cat > "$APP_DIR/index.html" <<EOF
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lumio Staging</title>
     <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #f7fbff;
-        color: #172033;
-      }
-      main {
-        max-width: 560px;
-        padding: 40px 24px;
-        text-align: center;
-      }
-      h1 {
-        margin: 0 0 12px;
-        font-size: 32px;
-      }
-      p {
-        margin: 0;
-        line-height: 1.8;
-        color: #607085;
-      }
+      body { margin:0; min-height:100vh; display:grid; place-items:center;
+        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+        background:#faf7f4; color:#201b26; }
+      main { max-width:560px; padding:40px 24px; text-align:center; }
+      h1 { margin:0 0 12px; font-size:32px; }
+      p { margin:0; line-height:1.8; color:#7c6b7c; }
     </style>
   </head>
   <body>
     <main>
-      <h1>Lumio staging is ready</h1>
-      <p>GitHub Actions can now deploy the Expo Web build to this server.</p>
+      <h1>光与水 · Lumio staging is ready</h1>
+      <p>GitHub Actions 现在可以把 Expo Web 构建产物部署到这台服务器了。</p>
     </main>
   </body>
 </html>
@@ -107,9 +93,9 @@ EOF
 chown "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR/index.html"
 
 echo "Starting nginx..."
-systemctl enable --now nginx
 nginx -t
+systemctl enable --now nginx
 systemctl reload nginx
 
 echo "Done."
-echo "Next: add your GitHub Actions public key to /home/$DEPLOY_USER/.ssh/authorized_keys"
+echo "下一步：把 GitHub Actions 用的部署公钥追加到 /home/$DEPLOY_USER/.ssh/authorized_keys"

@@ -1,59 +1,41 @@
-# Competitor Coverage: 萌物番 -> Lumio v1.0
+# 竞品调研：萌物番 → 光与水/黑潮
 
-This matrix turns the observed competitor feature set into Lumio v1.0 requirements. Public competitor details should be rechecked before final launch, but the coverage target is clear: Lumio should match the major public workflows and improve reliability, transparency and creator tooling.
+> 联网核实于 2026‑06。公开信息上线前需复核。
 
-## Public Sources To Recheck
+## 竞品档案
+- 名称：萌物番　开发者：上海创此方文化有限公司
+- 包名：`com.otakucloud.mowo`　iOS：`id6746767665`　分类：娱乐　分级：18+
+- 体量：800k+ 用户；版本 v1.3.2（2026‑06‑08，更新活跃）
+- 口碑：**iOS 3.1/5（392 评分）**——体验口碑差
+- 包体：**339 MB**
+- 变现：强制充值「萌币」（¥1→0.7 … ¥298→208.6，诱导大额档位）
+- 版权：云黑码系统（封号 + 封设备）
 
-- App Store: https://apps.apple.com/cn/app/%E8%90%8C%E7%89%A9%E7%95%AA/id6746767665
-- Xiaomi app listing: https://app.mi.com/details?id=com.otakucloud.mowo
-- Blind box guidance from SAMR: https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/zfjcs/art/2023/art_e2facd76a7fb4e90b03912cffb5e7d53.html
+## 真实痛点（来自评价）
+卡顿/闪退 · 无暗色模式 · 收藏里水印缺块 · 导航需反复滚动 · 包体巨大 · 权限过多（定位/相机/文件/设备信息/后台进程）。
 
-## Feature Coverage Matrix
+## 功能覆盖矩阵
 
-| Competitor capability | Lumio v1.0 coverage | Lumio improvement |
+| 竞品能力 | 光与水 v1.0 覆盖 | 我们的改进 |
 | --- | --- | --- |
-| 原创头像获取 | Avatar category, direct purchase, gacha pools, creator shops | Add license proof, clear file variants, high-res delivery |
-| 壁纸/插画内容 | Wallpaper and illustration categories | DPR-aware previews, purchased original never uses compressed preview |
-| 水印专区 | Watermark category and purchasable watermark packs | Usage rules and template previews before purchase |
-| PSD 下载 | PSD package file variant | File hash, package size, version history, resumable download |
-| Live2D 下载 | Live2D package file variant | Zip manifest, dependency list, model preview contract |
-| 扭蛋机台 | Gacha pool module with single/ten draw | Probability versioning, inventory visibility, draw audit record |
-| 直购 | Direct order workflow | Direct payment where channel allows; wallet is optional |
-| 独家专区/活动专区 | Featured collections and campaign shelves | Configurable start/end time, creator participation workflow |
-| 全收集标签 | Collection progress per pool | Duplicate handling, completion reward, progress in asset library |
-| 周榜/月榜 | Ranking service | Separate buyer-facing popularity and creator revenue rankings |
-| 助力价/优惠 | Coupon, assisted price, campaign price | Abuse prevention, clear expiry, explainable discount source |
-| 兑换码 | Redemption code service | Per-code usage limits, audience targeting, audit logs |
-| 累消兑换 | Spend milestone rewards | Transparent progress bar and reward inventory |
-| 画师/馆子 | Creator shop and storefront | Creator console with batch listing and revenue dashboard |
-| 云黑码/黑名单 | Copyright and risk case system | Transparent complaint, appeal, evidence, and processing timeline |
-| 充值/萌币 | Wallet and ledger | Flexible top-up, direct checkout support, channel-specific payment adapter |
-| 订单后下载 | Entitlement library | Persistent asset library, refreshable URLs, retry and hash verification |
-| 用户评价痛点：卡顿/缺块 | Cached feeds, skeleton loading, pagination resilience | API fallbacks, empty states, telemetry for failed shelves |
-| 用户评价痛点：图片模糊 | Multi-variant image pipeline | Sharp previews, explicit original file delivery |
-| 用户评价痛点：充值选项少 | Flexible payment UX | Direct payment and custom top-up where allowed |
-| 权限较多 | Minimal runtime permissions | No location/phone/log/all-app permissions unless a feature truly requires it |
+| 原创头像/壁纸/插画 | 分类 + 直购 + 扭蛋池 + 画师店铺 | 授权证明、文件变体清晰、高清交付 |
+| 水印专区 | **水印坊**（自定义文字+logo、模板套数计价） | 显性 + 隐形双层；购前可预览规则 |
+| PSD / Live2D 下载 | 文件包变体 + hash + 续传 | manifest、版本、断点续传 |
+| 扭蛋机台 | 扭蛋池（单/三/五/十连 + 保底） | 概率版本化、库存可见、抽取审计记录 |
+| 直购 | 直购订单 | 直购直付，钱包仅可选 |
+| 全收集标签 | 池收集进度 | 重复处理、完成奖励、藏品图鉴 |
+| 充值/萌币 | 钻石 / 扭蛋券 + 账本 | 微信/支付宝/IAP，避免强制充值 |
+| 订单后下载 | 资产库/藏品图鉴 | 永久可查、签名 URL 刷新、hash 校验 |
+| 云黑/封禁 | 版权风控 + 封号 + 封设备 | **隐形盲水印泄漏反查** + 可申诉证据链 |
+| —（弱社交） | **动态社区 + 情侣/闺蜜绑定** | 差异化核心：情感粘性 |
 
-## Competitive Strategy
+## 差异化楔子
+1. 社交：情侣/闺蜜绑定 + 动态社区。
+2. 防盗：显性水印 + 隐形溯源盲水印 + 泄漏反查。
+3. 透明扭蛋：概率/库存/保底公示 + 不可篡改抽取记录。
+4. 体验：轻包体、暗色、最小权限、稳定交付。
 
-Lumio should not try to win v1.0 only by having more inventory. The sharper wedge is:
-
-- Better buying experience: direct checkout, fewer payment surprises, transparent draw rules.
-- Better delivery experience: purchased files are easy to find, redownload and verify.
-- Better creator experience: listing and settlement tools are professional from day one.
-- Better trust posture: fewer permissions, visible compliance, fair complaint handling.
-
-## Must-Have v1.0 Parity Checklist
-
-- Buyer app for iOS and Android.
-- Browse, search, category, product detail.
-- Direct purchase.
-- Gacha pools with single/ten draw.
-- Avatar, wallpaper, illustration, watermark, PSD, Live2D content types.
-- Creator storefronts.
-- Purchased asset library.
-- Wallet/payment records.
-- Ranking/activity shelves.
-- Redemption/campaign mechanism.
-- Copyright complaint and risk account restriction.
-- Admin review for content, gacha rules and payments.
+## 来源
+- App Store: https://apps.apple.com/cn/app/%E8%90%8C%E7%89%A9%E7%95%AA/id6746767665
+- 小米应用商店: https://app.mi.com/details?id=com.otakucloud.mowo
+- 盲盒经营合规指引（市场监管总局）
