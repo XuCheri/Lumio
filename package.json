@@ -5,7 +5,7 @@
   "description": "光与水 / 黑潮 — 原创扭蛋社交 APP (Expo + RN Web · NestJS · Next.js Admin)",
   "packageManager": "pnpm@11.8.0",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "turbo run dev",
