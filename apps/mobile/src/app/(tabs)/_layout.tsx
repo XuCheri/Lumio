@@ -13,7 +13,7 @@ function TabIcon({ Icon, color, focused, glow }: { Icon: LucideIcon; color: stri
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 12,
-        backgroundColor: focused ? glow : "transparent",
+        backgroundColor: focused ? glow + "29" : "transparent",
       }}
     >
       <Icon color={color} size={20} strokeWidth={focused ? 2.6 : 2.1} />
@@ -51,7 +51,7 @@ export default function TabsLayout() {
         options={{
           title: "首页",
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon Icon={Home} color={color as string} focused={focused} glow="rgba(79,184,184,0.18)" />
+            <TabIcon Icon={Home} color={color as string} focused={focused} glow={t.aqua} />
           ),
         }}
       />
@@ -60,7 +60,7 @@ export default function TabsLayout() {
         options={{
           title: "扭蛋商城",
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon Icon={Sparkles} color={color as string} focused={focused} glow="rgba(167,139,250,0.18)" />
+            <TabIcon Icon={Sparkles} color={color as string} focused={focused} glow={t.violet} />
           ),
         }}
       />
@@ -69,7 +69,7 @@ export default function TabsLayout() {
         options={{
           title: "动态社区",
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon Icon={Users} color={color as string} focused={focused} glow="rgba(255,122,162,0.18)" />
+            <TabIcon Icon={Users} color={color as string} focused={focused} glow={t.warm} />
           ),
         }}
       />
@@ -78,7 +78,7 @@ export default function TabsLayout() {
         options={{
           title: "水印坊",
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon Icon={Stamp} color={color as string} focused={focused} glow="rgba(79,184,184,0.18)" />
+            <TabIcon Icon={Stamp} color={color as string} focused={focused} glow={t.aqua} />
           ),
         }}
       />
@@ -87,7 +87,7 @@ export default function TabsLayout() {
         options={{
           title: "个人中心",
           tabBarIcon: ({ color, focused }) => (
-            <TabIcon Icon={UserRound} color={color as string} focused={focused} glow="rgba(240,168,95,0.20)" />
+            <TabIcon Icon={UserRound} color={color as string} focused={focused} glow={t.gold} />
           ),
         }}
       />
