@@ -37,7 +37,7 @@ export default function ProfileScreen() {
     <Screen>
       <ScreenHeader
         kicker="LUMIO"
-        title="我的"
+        title="个人中心"
         right={
           <IconButton>
             <Settings color={t.fg} size={19} strokeWidth={2.2} />
