@@ -1,15 +1,18 @@
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Clock, Gift, Search, Sparkles, Ticket } from "lucide-react-native";
+import { Bell, ChevronRight, Gift, Search, Sparkles } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
+import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
+import { PoolCard } from "@/components/pool-card";
 import { api } from "@/lib/api";
 import { useTokens } from "@/theme/tokens";
-import { categoryLabel, currencyLabel, poolTierLabel, type GachaPool } from "@lumio/shared";
+import { categoryLabel } from "@lumio/shared";
 
-export default function GachaHomeScreen() {
+export default function HomeScreen() {
   const t = useTokens();
+  const router = useRouter();
   const { data: home } = useQuery({ queryKey: ["home"], queryFn: api.getHomeFeed });
   const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
 
@@ -30,8 +33,13 @@ export default function GachaHomeScreen() {
         }
       />
 
+      <View className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center" style={{ gap: 8 }}>
+        <Search color={t.fgMuted} size={18} strokeWidth={2.2} />
+        <Text className="text-[14px] font-semibold text-fg-muted">搜索作品、画师、系列</Text>
+      </View>
+
       {/* 每日免费扭蛋 —— 引流钩子 */}
-      <Pressable className="overflow-hidden rounded-2xl active:opacity-90">
+      <Pressable onPress={() => router.push("/mall")} className="overflow-hidden rounded-2xl active:opacity-90">
         <View className="flex-row items-center justify-between bg-violet/15 p-4">
           <View style={{ gap: 6, flex: 1 }}>
             <View className="flex-row items-center" style={{ gap: 6 }}>
@@ -48,22 +56,6 @@ export default function GachaHomeScreen() {
         </View>
       </Pressable>
 
-      {/* 话题 chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-4">
-        {["推荐", "限定池", "联名", "情侣闺蜜", "隐藏款", "低价抽"].map((topic, i) => (
-          <View
-            key={topic}
-            className={`min-h-[34px] justify-center rounded-full border px-3.5 ${
-              i === 0 ? "border-fg bg-fg" : "border-border bg-surface"
-            }`}
-          >
-            <Text className={`text-[13px] font-extrabold ${i === 0 ? "text-bg" : "text-fg-muted"}`}>
-              {topic}
-            </Text>
-          </View>
-        ))}
-      </ScrollView>
-
       {/* 分类圆形 */}
       <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>
         {(home?.categories ?? []).map((c) => (
@@ -78,9 +70,16 @@ export default function GachaHomeScreen() {
         ))}
       </View>
 
-      <SectionHeader title="精选扭蛋池" action="全部" />
+      {/* 热门扭蛋池 —— 入口到扭蛋商城 */}
+      <Pressable className="flex-row items-center justify-between" style={{ gap: 8 }} onPress={() => router.push("/mall")}>
+        <Text className="text-[19px] font-black text-fg">热门扭蛋池</Text>
+        <View className="flex-row items-center" style={{ gap: 2 }}>
+          <Text className="text-[13px] font-bold text-aqua">去商城</Text>
+          <ChevronRight color={t.aqua} size={14} strokeWidth={2.4} />
+        </View>
+      </Pressable>
       <View style={{ gap: 12 }}>
-        {(home?.featuredPools ?? []).map((pool) => (
+        {(home?.featuredPools ?? []).slice(0, 2).map((pool) => (
           <PoolCard key={pool.id} pool={pool} />
         ))}
       </View>
@@ -101,74 +100,20 @@ export default function GachaHomeScreen() {
           </Pressable>
         ))}
       </ScrollView>
-    </Screen>
-  );
-}
 
-function PoolCard({ pool }: { pool: GachaPool }) {
-  const t = useTokens();
-  const progress = pool.collectionTotal > 0 ? pool.collectedCount / pool.collectionTotal : 0;
-  return (
-    <Card className="overflow-hidden">
-      <View className="h-[150px] overflow-hidden">
-        <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={180} />
-        <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(20,16,28,0.12)" }} />
-        <View style={{ position: "absolute", left: 12, top: 12 }}>
-          <Pill tone={pool.tier === "limited" ? "warm" : "violet"}>{poolTierLabel[pool.tier]}</Pill>
-        </View>
-        {pool.boundOnly ? (
-          <View style={{ position: "absolute", right: 12, top: 12 }}>
-            <Pill tone="warm">绑定专属</Pill>
-          </View>
-        ) : null}
-      </View>
-
-      <View className="p-3.5" style={{ gap: 10 }}>
-        <View className="flex-row items-center justify-between">
-          <View style={{ flex: 1 }}>
-            <Text className="text-[19px] font-black text-fg" numberOfLines={1}>{pool.title}</Text>
-            <Text className="text-[12px] font-bold text-fg-muted">{pool.shopName}</Text>
-          </View>
-          <Pill tone="gold">概率公开</Pill>
-        </View>
-
-        <View className="flex-row items-center" style={{ gap: 14 }}>
-          <View className="flex-row items-center" style={{ gap: 4 }}>
-            <Ticket color={t.warm} size={15} strokeWidth={2.4} />
-            <Text className="text-[12px] font-extrabold text-fg">
-              {pool.unitPrice.amount === 0 ? "免费" : `${pool.unitPrice.amount} ${currencyLabel[pool.unitPrice.currency]}/抽`}
-            </Text>
-          </View>
-          {pool.endsAt ? (
-            <View className="flex-row items-center" style={{ gap: 4 }}>
-              <Clock color={t.aqua} size={15} strokeWidth={2.4} />
-              <Text className="text-[12px] font-bold text-fg-muted">即将结束</Text>
+      <SectionHeader title="画师上新" action="换一组" />
+      <View style={{ gap: 8 }}>
+        {(home?.freshCreators ?? []).map((c) => (
+          <View key={c.id} className="flex-row items-center rounded-2xl border border-border bg-surface p-2.5" style={{ gap: 10 }}>
+            <Image source={{ uri: c.avatarUrl }} style={{ width: 44, height: 44, borderRadius: 14 }} contentFit="cover" />
+            <View style={{ flex: 1 }}>
+              <Text className="text-[15px] font-black text-fg" numberOfLines={1}>{c.shopName} · {c.displayName}</Text>
+              <Text className="text-[12px] font-bold text-fg-muted" numberOfLines={1}>关注 {c.followerCount} · 评分 {c.rating ?? "—"}</Text>
             </View>
-          ) : null}
-        </View>
-
-        {/* 收集进度 */}
-        <View style={{ gap: 6 }}>
-          <View className="flex-row justify-between">
-            <Text className="text-[12px] font-bold text-fg-muted">收集进度</Text>
-            <Text className="text-[12px] font-extrabold text-fg">
-              {pool.collectedCount}/{pool.collectionTotal}
-            </Text>
+            <Pill tone="aqua">关注</Pill>
           </View>
-          <View className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
-            <View style={{ width: `${Math.round(progress * 100)}%`, height: "100%", backgroundColor: t.aqua }} />
-          </View>
-        </View>
-
-        <View className="flex-row" style={{ gap: 8 }}>
-          <Pressable className="flex-1 min-h-[40px] items-center justify-center rounded-2xl bg-fg active:opacity-75">
-            <Text className="text-[13px] font-black text-bg">单抽</Text>
-          </Pressable>
-          <Pressable className="flex-1 min-h-[40px] items-center justify-center rounded-2xl bg-warm active:opacity-75">
-            <Text className="text-[13px] font-black text-white">十连</Text>
-          </Pressable>
-        </View>
+        ))}
       </View>
-    </Card>
+    </Screen>
   );
 }
