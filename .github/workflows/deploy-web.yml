@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
+      STAGING_HOST: ${{ secrets.STAGING_HOST }}
       STAGING_PORT: ${{ secrets.STAGING_PORT || '22' }}
       STAGING_DEPLOY_PATH: ${{ secrets.STAGING_DEPLOY_PATH || '/var/www/lumio-mobile' }}
       STAGING_WEB_URL: ${{ secrets.STAGING_WEB_URL }}
@@ -50,27 +51,47 @@ jobs:
       - name: Build Expo Web (static export -> apps/mobile/dist)
         run: pnpm --filter @lumio/mobile build
 
+      # 始终上传构建产物：没配服务器也能下载验证
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumio-web-dist
+          path: apps/mobile/dist
+          retention-days: 7
+
+      # 以下部署步骤仅在配置了 STAGING_HOST secret 时执行；
+      # 未配置则自动跳过（构建仍验证通过，不报红）。
       - name: Prepare SSH
+        if: ${{ env.STAGING_HOST != '' }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${{ secrets.STAGING_SSH_PRIVATE_KEY }}" > ~/.ssh/staging_key
           chmod 600 ~/.ssh/staging_key
-          ssh-keyscan -p "$STAGING_PORT" "${{ secrets.STAGING_HOST }}" >> ~/.ssh/known_hosts
+          ssh-keyscan -p "$STAGING_PORT" "$STAGING_HOST" >> ~/.ssh/known_hosts
 
       - name: Ensure remote deploy directory
+        if: ${{ env.STAGING_HOST != '' }}
         run: |
           ssh -i ~/.ssh/staging_key -p "$STAGING_PORT" \
-            "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}" \
+            "${{ secrets.STAGING_USER }}@$STAGING_HOST" \
             "mkdir -p '$STAGING_DEPLOY_PATH'"
 
       - name: Upload static files
+        if: ${{ env.STAGING_HOST != '' }}
         run: |
           rsync -az --delete \
             -e "ssh -i ~/.ssh/staging_key -p $STAGING_PORT" \
             apps/mobile/dist/ \
-            "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}:$STAGING_DEPLOY_PATH/"
+            "${{ secrets.STAGING_USER }}@$STAGING_HOST:$STAGING_DEPLOY_PATH/"
 
       - name: Verify deployment
-        if: ${{ env.STAGING_WEB_URL != '' }}
+        if: ${{ env.STAGING_HOST != '' && env.STAGING_WEB_URL != '' }}
         run: |
           curl --fail --silent --show-error --location "$STAGING_WEB_URL" > /dev/null
+
+      - name: Deploy skipped (no STAGING_HOST secret)
+        if: ${{ env.STAGING_HOST == '' }}
+        run: |
+          echo "::notice::未配置 STAGING_HOST secret，已跳过 SSH 部署。"
+          echo "构建产物见上方 artifact: lumio-web-dist。"
+          echo "配置服务器后：先 sudo bash deploy/scripts/bootstrap-ecs-frontend.sh，再加 STAGING_* secrets。"
