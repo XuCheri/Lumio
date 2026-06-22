@@ -6,6 +6,7 @@ import type {
   PaymentChannel,
   CurrencyKind,
   RelationshipType,
+  CreatorModel,
 } from "./types";
 
 /** 枚举 -> 中文展示文案（前端/后台共用，避免散落硬编码） */
@@ -65,4 +66,10 @@ export const currencyLabel: Record<CurrencyKind, string> = {
 export const relationshipLabel: Record<RelationshipType, string> = {
   couple: "情侣",
   bestie: "闺蜜",
+};
+
+/** 创作者入驻模式 -> 店铺标识：直签自营 / 用户入驻 */
+export const creatorModelLabel: Record<CreatorModel, string> = {
+  direct_signed: "自营",
+  user_onboarded: "入驻",
 };

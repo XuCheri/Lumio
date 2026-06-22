@@ -127,12 +127,12 @@ export const mockProducts: Product[] = [
   },
 ];
 
-function poolVersion(poolId: string): GachaPoolVersion {
+function poolVersion(poolId: string, publishedAt = "2026-06-10T00:00:00Z"): GachaPoolVersion {
   return {
     id: `${poolId}-v1`,
     poolId,
     version: 1,
-    publishedAt: "2026-06-10T00:00:00Z",
+    publishedAt,
     pityEvery: 50,
     duplicatePolicy: "重复款可换 6 枚光屑，或补差价全收集（最终策略待定）",
     items: [
@@ -184,8 +184,9 @@ export const mockPools: GachaPool[] = [
     collectedCount: 23,
     collectionTotal: 60,
     favoriteCount: 1820,
+    soldCount: 12000,
     boundOnly: false,
-    currentVersion: poolVersion("pool-tidelight"),
+    currentVersion: poolVersion("pool-tidelight", "2026-06-12T00:00:00Z"),
   },
   {
     id: "pool-mint-candy",
@@ -199,8 +200,9 @@ export const mockPools: GachaPool[] = [
     collectedCount: 11,
     collectionTotal: 40,
     favoriteCount: 982,
+    soldCount: 9800,
     boundOnly: false,
-    currentVersion: poolVersion("pool-mint-candy"),
+    currentVersion: poolVersion("pool-mint-candy", "2026-06-15T00:00:00Z"),
   },
   {
     id: "pool-starsand",
@@ -215,8 +217,9 @@ export const mockPools: GachaPool[] = [
     collectedCount: 31,
     collectionTotal: 72,
     favoriteCount: 2410,
+    soldCount: 7300,
     boundOnly: false,
-    currentVersion: poolVersion("pool-starsand"),
+    currentVersion: poolVersion("pool-starsand", "2026-06-14T00:00:00Z"),
   },
   {
     id: "pool-couple-bound",
@@ -230,8 +233,41 @@ export const mockPools: GachaPool[] = [
     collectedCount: 2,
     collectionTotal: 12,
     favoriteCount: 640,
+    soldCount: 2300,
     boundOnly: true,
-    currentVersion: poolVersion("pool-couple-bound"),
+    currentVersion: poolVersion("pool-couple-bound", "2026-06-16T00:00:00Z"),
+  },
+  {
+    id: "pool-nightcafe",
+    title: "夜游小馆",
+    tier: "standard",
+    shopName: "夜蝶社",
+    creatorId: "c-ajing",
+    coverUrl: img("pool-nightcafe", 1200, 800),
+    unitPrice: { amount: 8, currency: "diamond" },
+    status: "live",
+    soldCount: 1100,
+    collectedCount: 5,
+    collectionTotal: 36,
+    favoriteCount: 410,
+    boundOnly: false,
+    currentVersion: poolVersion("pool-nightcafe", "2026-06-17T00:00:00Z"),
+  },
+  {
+    id: "pool-wavelet",
+    title: "浪花集",
+    tier: "standard",
+    shopName: "薄荷小径",
+    creatorId: "c-mianwu",
+    coverUrl: img("pool-wavelet", 1200, 800),
+    unitPrice: { amount: 10, currency: "diamond" },
+    status: "live",
+    soldCount: 980,
+    collectedCount: 3,
+    collectionTotal: 30,
+    favoriteCount: 300,
+    boundOnly: false,
+    currentVersion: poolVersion("pool-wavelet", "2026-06-18T00:00:00Z"),
   },
 ];
 
@@ -247,6 +283,7 @@ export const mockDailyFreePool: GachaPool = {
   collectedCount: 0,
   collectionTotal: 30,
   favoriteCount: 0,
+  soldCount: 0,
   boundOnly: false,
   currentVersion: poolVersion("pool-daily-free"),
 };
