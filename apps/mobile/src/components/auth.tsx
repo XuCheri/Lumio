@@ -98,6 +98,8 @@ type FieldProps = {
   secureTextEntry?: boolean;
   maxLength?: number;
   error?: boolean;
+  returnKeyType?: "done" | "go" | "next" | "send";
+  onSubmitEditing?: () => void;
   left?: ReactNode;
   right?: ReactNode;
 };
@@ -110,6 +112,8 @@ function AuthInput({
   secureTextEntry,
   maxLength,
   error,
+  returnKeyType,
+  onSubmitEditing,
   left,
   right,
 }: FieldProps) {
@@ -148,6 +152,8 @@ function AuthInput({
         keyboardType={keyboardType}
         secureTextEntry={secureTextEntry}
         maxLength={maxLength}
+        returnKeyType={returnKeyType}
+        onSubmitEditing={onSubmitEditing}
         autoCapitalize="none"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -176,12 +182,16 @@ export function PasswordField({
   placeholder = "请输入密码",
   eye = false,
   error,
+  returnKeyType,
+  onSubmitEditing,
 }: {
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
   eye?: boolean;
   error?: boolean;
+  returnKeyType?: "done" | "go";
+  onSubmitEditing?: () => void;
 }) {
   const t = useTokens();
   const [hidden, setHidden] = useState(true);
@@ -192,6 +202,8 @@ export function PasswordField({
       placeholder={placeholder}
       secureTextEntry={hidden}
       error={error}
+      returnKeyType={returnKeyType}
+      onSubmitEditing={onSubmitEditing}
       right={
         eye ? (
           <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} style={{ paddingHorizontal: 10 }}>
@@ -214,6 +226,7 @@ export function CodeField({
   countdownLeft,
   error,
   placeholder = "请输入验证码",
+  onSubmitEditing,
 }: {
   value: string;
   onChangeText: (v: string) => void;
@@ -221,6 +234,7 @@ export function CodeField({
   countdownLeft: number;
   error?: boolean;
   placeholder?: string;
+  onSubmitEditing?: () => void;
 }) {
   const t = useTokens();
   const scheme = useColorScheme();
@@ -234,6 +248,8 @@ export function CodeField({
       keyboardType="number-pad"
       maxLength={6}
       error={error}
+      returnKeyType="go"
+      onSubmitEditing={onSubmitEditing}
       right={
         counting ? (
           <View
@@ -320,28 +336,36 @@ export function Segmented<T extends string>({
 
 export function Agreement({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
   const t = useTokens();
+  const router = useRouter();
   return (
-    <Pressable onPress={onToggle} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-      <View
-        style={{
-          width: 20,
-          height: 20,
-          borderRadius: 6,
-          borderWidth: 1.5,
-          borderColor: checked ? t.aqua : t.border,
-          backgroundColor: checked ? t.aqua : t.surface,
-          alignItems: "center",
-          justifyContent: "center",
-          marginTop: 1,
-        }}
-      >
-        {checked ? <Check size={12} color="#fff" strokeWidth={3} /> : null}
-      </View>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+      <Pressable onPress={onToggle} hitSlop={6} style={{ marginTop: 1 }}>
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 6,
+            borderWidth: 1.5,
+            borderColor: checked ? t.aqua : t.border,
+            backgroundColor: checked ? t.aqua : t.surface,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {checked ? <Check size={12} color="#fff" strokeWidth={3} /> : null}
+        </View>
+      </Pressable>
       <Text style={{ flex: 1, fontSize: 12, color: t.fgMuted, fontWeight: "600", lineHeight: 18 }}>
-        我已阅读并同意<Text style={{ color: t.aqua }}>《用户协议》</Text>和
-        <Text style={{ color: t.aqua }}>《隐私政策》</Text>
+        <Text onPress={onToggle}>我已阅读并同意</Text>
+        <Text onPress={() => router.push("/legal/user")} style={{ color: t.aqua }}>
+          《用户协议》
+        </Text>
+        <Text onPress={onToggle}>和</Text>
+        <Text onPress={() => router.push("/legal/privacy")} style={{ color: t.aqua }}>
+          《隐私政策》
+        </Text>
       </Text>
-    </Pressable>
+    </View>
   );
 }
 

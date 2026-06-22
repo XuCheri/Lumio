@@ -80,7 +80,7 @@ export default function ForgotPasswordScreen() {
         <PhoneField value={phone} onChangeText={setPhone} placeholder="请输入手机号" />
         <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} />
         <PasswordField value={pw} onChangeText={setPw} placeholder="设置新密码" />
-        <PasswordField value={pw2} onChangeText={setPw2} placeholder="确认新密码" error={mismatch} />
+        <PasswordField value={pw2} onChangeText={setPw2} placeholder="确认新密码" error={mismatch} returnKeyType="go" onSubmitEditing={submit} />
         {mismatch ? <FormMessage>两次输入的密码不一致</FormMessage> : null}
         {error && !mismatch ? <FormMessage>{error}</FormMessage> : null}
         {notice ? (

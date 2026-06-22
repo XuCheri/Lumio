@@ -8,6 +8,9 @@ import {
   mockEntitlements,
   mockWallet,
   mockUser,
+  assertPhone,
+  assertCode,
+  assertPassword,
   type HomeFeed,
   type GachaPool,
   type Post,
@@ -27,18 +30,7 @@ import {
 
 const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms));
 
-// --- 鉴权校验（mock；规则将来由后端权威）-----------------------------------
-const PHONE_RE = /^1[3-9]\d{9}$/;
-const normPhone = (p: string) => p.replace(/\s+/g, "");
-function assertPhone(phone: string) {
-  if (!PHONE_RE.test(normPhone(phone))) throw new Error("请输入正确的手机号");
-}
-function assertCode(code: string) {
-  if (!/^\d{4,6}$/.test(code.trim())) throw new Error("请输入 4–6 位验证码");
-}
-function assertPassword(pw: string) {
-  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,20}$/.test(pw)) throw new Error("密码需 8–20 位，且含字母和数字");
-}
+// 校验函数下沉到 @lumio/shared（assertPhone/assertCode/assertPassword，FE/BE 共用）。
 /** 以当前 mock 用户为模板造一个「登录后的用户」 */
 function makeUser(patch: Partial<User> = {}): User {
   return { ...mockUser, ...patch };
