@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { Platform, View } from "react-native";
 import { Home, Sparkles, Users, Stamp, UserRound, type LucideIcon } from "lucide-react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { shadow, useTokens } from "@/theme/tokens";
 
 function TabIcon({ Icon, color, focused, glow }: { Icon: LucideIcon; color: string; focused: boolean; glow: string }) {
   return (
@@ -37,6 +37,7 @@ export default function TabsLayout() {
           borderWidth: 1,
           borderColor: t.border,
           borderRadius: 24,
+          ...shadow(t, "lg"),
           height: Platform.OS === "ios" ? 84 : 70,
           marginHorizontal: 10,
           marginBottom: Platform.OS === "ios" ? 12 : 10,
