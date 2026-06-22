@@ -17,6 +17,7 @@ const light = {
   violet: "#6E8CE6",
   gold: "#D99A2E",
   positive: "#3CAC79",
+  danger: "#E5484D", // 错误/校验失败（登录等表单）
   shadow: "#6897ED", // 亮色阴影：蓝色调
 } as const;
 
@@ -32,6 +33,7 @@ const dark = {
   violet: "#B8A4FF",
   gold: "#FFC77D",
   positive: "#83D7A7",
+  danger: "#FF6B6B", // 错误（暗色更亮的红）
   shadow: "#000000", // 暗色阴影：近黑
 } as const;
 

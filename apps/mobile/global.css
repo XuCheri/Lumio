@@ -18,6 +18,7 @@
   --color-violet: var(--violet);
   --color-gold: var(--gold);
   --color-positive: var(--positive);
+  --color-danger: var(--danger);
 }
 
 /* 亮色：蓝色为主（背景 CDE5FF）+ 副色米白 FFFCF1 与白色 */
@@ -33,6 +34,7 @@
   --violet: rgb(110 140 230);
   --gold: rgb(217 154 46);
   --positive: rgb(60 172 121);
+  --danger: rgb(229 72 77);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,5 +50,6 @@
     --violet: rgb(184 164 255);
     --gold: rgb(255 199 125);
     --positive: rgb(131 215 167);
+    --danger: rgb(255 107 107);
   }
 }

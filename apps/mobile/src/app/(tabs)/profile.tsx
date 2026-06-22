@@ -1,9 +1,12 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import {
   BadgeCheck,
+  ChevronRight,
   Gem,
   Heart,
+  LogOut,
   Palette,
   ReceiptText,
   Settings,
@@ -16,6 +19,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
 import { relationshipLabel } from "@lumio/shared";
 
@@ -28,7 +32,8 @@ const quickMenu: { label: string; icon: LucideIcon }[] = [
 
 export default function ProfileScreen() {
   const t = useTokens();
-  const { data: me } = useQuery({ queryKey: ["me"], queryFn: api.getMe });
+  const router = useRouter();
+  const { isAuthed, user, logout } = useSession();
   const { data: wallet } = useQuery({ queryKey: ["wallet"], queryFn: api.getWallet });
   const { data: rel } = useQuery({ queryKey: ["relationship"], queryFn: api.getRelationship });
   const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
@@ -45,26 +50,44 @@ export default function ProfileScreen() {
         }
       />
 
-      {/* 资料卡 */}
-      <Card className="flex-row items-center p-4" >
-        <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-warm">
-          {me?.avatarUrl ? (
-            <Image source={{ uri: me.avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-          ) : (
-            <UserRound color="#FFFFFF" size={28} strokeWidth={2.3} />
-          )}
-        </View>
-        <View className="ml-3" style={{ flex: 1 }}>
-          <View className="flex-row items-center" style={{ gap: 8 }}>
-            <Text className="text-[17px] font-black text-fg">{me?.nickname ?? "Lumio 用户"}</Text>
-            <Pill tone="aqua">Lv.{me?.level ?? 1}</Pill>
+      {/* 资料卡 / 登录入口 */}
+      {isAuthed ? (
+        <Card className="flex-row items-center p-4">
+          <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-warm">
+            {user?.avatarUrl ? (
+              <Image source={{ uri: user.avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+            ) : (
+              <UserRound color="#FFFFFF" size={28} strokeWidth={2.3} />
+            )}
           </View>
-          <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">已购 32 件 · 关注 18 位 · 收藏 48</Text>
-        </View>
-      </Card>
+          <View className="ml-3" style={{ flex: 1 }}>
+            <View className="flex-row items-center" style={{ gap: 8 }}>
+              <Text className="text-[17px] font-black text-fg">{user?.nickname ?? "Lumio 用户"}</Text>
+              <Pill tone="aqua">Lv.{user?.level ?? 1}</Pill>
+            </View>
+            <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">已购 32 件 · 关注 18 位 · 收藏 48</Text>
+          </View>
+          <Pressable onPress={logout} hitSlop={8} className="p-1 active:opacity-70">
+            <LogOut color={t.fgMuted} size={20} strokeWidth={2.2} />
+          </Pressable>
+        </Card>
+      ) : (
+        <Pressable onPress={() => router.push("/login")} className="active:opacity-90">
+          <Card className="flex-row items-center p-4">
+            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-aqua/15">
+              <UserRound color={t.aqua} size={28} strokeWidth={2.3} />
+            </View>
+            <View className="ml-3" style={{ flex: 1 }}>
+              <Text className="text-[17px] font-black text-fg">登录 / 注册</Text>
+              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">登录后可抽卡、下单、解锁绑定与溯源</Text>
+            </View>
+            <ChevronRight color={t.fgMuted} size={20} strokeWidth={2.4} />
+          </Card>
+        </Pressable>
+      )}
 
       {/* 情侣/闺蜜绑定 —— 差异化核心 */}
-      {rel ? (
+      {isAuthed && rel ? (
         <Card className="overflow-hidden">
           <View className="flex-row items-center bg-warm/12 p-4" style={{ gap: 12 }}>
             <Image source={{ uri: rel.partnerAvatarUrl }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
