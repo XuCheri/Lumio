@@ -16,6 +16,7 @@ import {
   type Entitlement,
   type Wallet,
   type User,
+  type AuthProvider,
 } from "@lumio/shared";
 
 /**
@@ -25,6 +26,28 @@ import {
  */
 
 const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms));
+
+// --- 鉴权校验（mock；规则将来由后端权威）-----------------------------------
+const PHONE_RE = /^1[3-9]\d{9}$/;
+const normPhone = (p: string) => p.replace(/\s+/g, "");
+function assertPhone(phone: string) {
+  if (!PHONE_RE.test(normPhone(phone))) throw new Error("请输入正确的手机号");
+}
+function assertCode(code: string) {
+  if (!/^\d{4,6}$/.test(code.trim())) throw new Error("请输入 4–6 位验证码");
+}
+function assertPassword(pw: string) {
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,20}$/.test(pw)) throw new Error("密码需 8–20 位，且含字母和数字");
+}
+/** 以当前 mock 用户为模板造一个「登录后的用户」 */
+function makeUser(patch: Partial<User> = {}): User {
+  return { ...mockUser, ...patch };
+}
+const providerNickname: Record<"wechat" | "qq" | "apple", string> = {
+  wechat: "微信用户 · 潮汐旅人",
+  qq: "QQ 用户 · 潮汐旅人",
+  apple: "Apple 用户",
+};
 
 export const api = {
   async getHomeFeed(): Promise<HomeFeed> {
@@ -66,6 +89,54 @@ export const api = {
   async getMe(): Promise<User> {
     await delay();
     return mockUser;
+  },
+
+  // --- 鉴权（mock；接后端时换成对应 OpenAPI 操作）-------------------------
+  async sendOtp(phone: string, _scene: "login" | "register" | "reset" | "bind"): Promise<{ sent: true }> {
+    assertPhone(phone);
+    await delay(400);
+    return { sent: true };
+  },
+  async loginByPassword(phone: string, password: string): Promise<User> {
+    assertPhone(phone);
+    if (!password) throw new Error("请输入密码");
+    await delay();
+    return makeUser({ authProviders: ["phone_otp"] });
+  },
+  async loginByOtp(phone: string, code: string): Promise<User> {
+    assertPhone(phone);
+    assertCode(code);
+    await delay();
+    return makeUser({ authProviders: ["phone_otp"] });
+  },
+  async register(phone: string, code: string, password: string): Promise<User> {
+    assertPhone(phone);
+    assertCode(code);
+    assertPassword(password);
+    await delay();
+    return makeUser({ authProviders: ["phone_otp"] });
+  },
+  async resetPassword(phone: string, code: string, password: string): Promise<{ ok: true }> {
+    assertPhone(phone);
+    assertCode(code);
+    assertPassword(password);
+    await delay();
+    return { ok: true };
+  },
+  async loginByProvider(
+    provider: "wechat" | "qq" | "apple",
+  ): Promise<{ user: User; needsBind: boolean }> {
+    await delay(600);
+    // mock：微信首登要求补绑手机号；QQ/Apple 直接进
+    const needsBind = provider === "wechat";
+    const providers: AuthProvider[] = [provider];
+    return { user: makeUser({ nickname: providerNickname[provider], authProviders: providers }), needsBind };
+  },
+  async bindPhone(phone: string, code: string): Promise<User> {
+    assertPhone(phone);
+    assertCode(code);
+    await delay();
+    return makeUser({ authProviders: ["wechat", "phone_otp"] });
   },
 };
 
