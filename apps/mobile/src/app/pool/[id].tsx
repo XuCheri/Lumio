@@ -1,49 +1,271 @@
+import type { ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, Clock, Heart, Share2 } from "lucide-react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { GachaMachineHero } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
+import { useAuthGuard } from "@/lib/auth-guard";
+import { shadow, useTokens } from "@/theme/tokens";
+import type { CurrencyKind, GachaItem } from "@lumio/shared";
 
-/**
- * 扭蛋池详情（占位版 · PR1）。
- * 完整的扭蛋机 hero + 概率画廊 + 抽法栏在 PR2 接入。
- */
+function fmtCount(n: number): string {
+  if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "w";
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+  return String(n);
+}
+const ratePct = (rate: number) => (rate * 100).toFixed(1).replace(/\.0$/, "") + "%";
+const cur = (c: CurrencyKind) => (c === "diamond" ? "💎" : c === "gacha_ticket" ? "🎫" : "¥");
+function priceLabel(amount: number, qty: number, c: CurrencyKind) {
+  return amount === 0 ? "免费" : `${amount * qty}${cur(c)}`;
+}
+
+function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
+  const t = useTokens();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      style={[{ width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** 概率画廊里的一张奖品卡 */
+function PrizeCard({ item, h, tier }: { item: GachaItem; h: number; tier: "hidden" | "rare" | "normal" }) {
+  const t = useTokens();
+  const border =
+    tier === "hidden"
+      ? { borderWidth: 3, borderColor: "#FFD98A" }
+      : tier === "rare"
+        ? { borderWidth: 2.5, borderColor: "#A6BCF7" }
+        : { borderWidth: 1.5, borderColor: t.border };
+  const glow =
+    tier === "hidden"
+      ? { boxShadow: "0 0 22px rgba(217,154,46,0.6)" }
+      : tier === "rare"
+        ? { boxShadow: "0 0 14px rgba(110,140,230,0.5)" }
+        : {};
+  const badgeBg = tier === "hidden" ? "rgba(217,154,46,0.95)" : tier === "rare" ? "#6E8CE6" : "rgba(90,107,134,0.9)";
+  const badge =
+    tier === "hidden"
+      ? `隐藏 ${ratePct(item.rate)} · 剩余${item.remainingStock}`
+      : tier === "rare"
+        ? `稀有 ${ratePct(item.rate)}`
+        : ratePct(item.rate);
+  return (
+    <View style={[{ borderRadius: tier === "hidden" ? 24 : tier === "rare" ? 20 : 16, overflow: "hidden" }, border, glow as object]}>
+      <View style={{ height: h }}>
+        <Image source={{ uri: item.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+      </View>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: tier === "normal" ? 7 : 12, paddingVertical: tier === "normal" ? 5 : 9, backgroundColor: "rgba(20,24,40,0.4)" }}>
+        <Text style={{ fontWeight: "800", fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10, color: "#fff" }} numberOfLines={1}>
+          {item.name}
+        </Text>
+        <View style={{ backgroundColor: badgeBg, paddingHorizontal: tier === "normal" ? 5 : 9, paddingVertical: tier === "normal" ? 1.5 : 3, borderRadius: 8 }}>
+          <Text style={{ fontSize: tier === "normal" ? 8 : tier === "hidden" ? 11 : 9.5, fontWeight: "800", color: "#fff" }}>{badge}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function DrawBtn({ label, sub, kind, onPress }: { label: string; sub: string; kind: "minor" | "main" | "box"; onPress: () => void }) {
+  const t = useTokens();
+  const bg = kind === "main" ? t.aqua : kind === "box" ? t.gold : t.aqua + "14";
+  const fg = kind === "minor" ? t.aqua : "#fff";
+  const subColor = kind === "minor" ? t.fgMuted : "rgba(255,255,255,0.92)";
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[
+        { borderRadius: kind === "minor" ? 20 : 22, alignItems: "center", justifyContent: "center", paddingVertical: 9, width: kind === "minor" ? 74 : kind === "box" ? 84 : undefined, flex: kind === "main" ? 1 : undefined, backgroundColor: bg },
+        kind === "minor" ? null : shadow(t, "md"),
+      ]}
+    >
+      <Text style={{ fontWeight: "800", fontSize: kind === "main" ? 17 : 14, color: fg }}>{label}</Text>
+      <Text style={{ fontSize: kind === "box" ? 9.5 : 11, fontWeight: "700", color: subColor, marginTop: 1 }}>{sub}</Text>
+    </Pressable>
+  );
+}
+
 export default function PoolDetailScreen() {
   const t = useTokens();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const guard = useAuthGuard();
   const { id } = useLocalSearchParams<{ id: string }>();
+
   const { data: pool } = useQuery({ queryKey: ["pool", id], queryFn: () => api.getPool(String(id)) });
+  const { data: wallet } = useQuery({ queryKey: ["wallet"], queryFn: api.getWallet });
+  const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
+
+  const creator = creators.find((c) => c.id === pool?.creatorId);
+  const self = creator?.model === "direct_signed";
+
+  const items = pool?.currentVersion.items ?? [];
+  const hidden = items.filter((i) => i.rarity === "hidden");
+  const rare = items.filter((i) => i.rarity === "rare");
+  const normal = items.filter((i) => i.rarity === "normal");
+  const c = pool?.unitPrice.currency ?? "diamond";
+  const amount = pool?.unitPrice.amount ?? 0;
+
+  const draw = (mode: string) =>
+    guard({
+      run: () => {
+        /* TODO PR3: 抽卡 ${mode} —— 走引擎 + 扣费 + 出货结果 */
+      },
+    });
 
   return (
-    <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-      <SafeAreaView edges={["top"]}>
-        <View style={{ paddingHorizontal: 18, paddingTop: 6 }}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/mall"))} hitSlop={8}>
-            <ChevronLeft size={26} color={t.fg} strokeWidth={2.2} />
-          </Pressable>
-        </View>
-
-        {pool ? (
-          <View style={{ paddingHorizontal: 18, paddingTop: 12, gap: 14 }}>
-            <View style={{ height: 220, borderRadius: 24, overflow: "hidden" }}>
-              <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={180} />
-            </View>
-            <Text style={{ fontWeight: "800", fontSize: 24, color: t.fg }}>{pool.title}</Text>
-            <Text style={{ fontSize: 13, fontWeight: "600", color: t.fgMuted }}>
-              {pool.shopName} · 收集 {pool.collectedCount}/{pool.collectionTotal} · 已售 {pool.soldCount}
-            </Text>
-            <View style={{ backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 18, padding: 16 }}>
-              <Text style={{ fontSize: 13, fontWeight: "700", color: t.fgMuted, lineHeight: 20 }}>
-                ✨ 扭蛋机、概率公示与抽卡正在建设中，即将上线。
-              </Text>
+    <View className="flex-1 bg-bg">
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <SafeAreaView edges={["top"]}>
+          {/* 导航 */}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, height: 44 }}>
+            <RoundBtn onPress={() => (router.canGoBack() ? router.back() : router.replace("/mall"))}>
+              <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
+            </RoundBtn>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <RoundBtn onPress={() => guard({ run: () => { /* TODO: 收藏 */ } })}>
+                <Heart size={19} color={t.fg} strokeWidth={2} />
+              </RoundBtn>
+              <RoundBtn>
+                <Share2 size={18} color={t.fg} strokeWidth={2} />
+              </RoundBtn>
             </View>
           </View>
-        ) : null}
-      </SafeAreaView>
-    </ScrollView>
+
+          {pool ? (
+            <>
+              <GachaMachineHero pool={pool} />
+
+              <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 12 }}>
+                {/* 店铺卡 */}
+                <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 22, padding: 12 }, shadow(t, "sm")]}>
+                  <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.warm, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ color: "#fff", fontWeight: "800", fontSize: 18 }}>{pool.shopName.charAt(0)}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>
+                        {pool.shopName}
+                      </Text>
+                      <View style={{ backgroundColor: self ? t.gold : t.warm, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 8 }}>
+                        <Text style={{ fontSize: 10, fontWeight: "800", color: "#fff" }}>{self ? "自营" : "入驻"}</Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
+                  </View>
+                  <Pressable onPress={() => guard({ run: () => { /* TODO: 关注 */ } })} style={[{ height: 34, paddingHorizontal: 18, borderRadius: 18, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}>
+                    <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>+ 关注</Text>
+                  </Pressable>
+                </View>
+
+                {/* 池信息 chips */}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  {pool.tier === "limited" ? (
+                    <View style={{ backgroundColor: t.warm, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
+                      <Text style={{ fontSize: 11, fontWeight: "800", color: "#fff" }}>限定</Text>
+                    </View>
+                  ) : null}
+                  {pool.endsAt ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: t.gold + "22", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
+                      <Clock size={13} color={t.gold} strokeWidth={2.4} />
+                      <Text style={{ fontSize: 11.5, fontWeight: "700", color: "#A8741A" }}>距结束 1天12小时</Text>
+                    </View>
+                  ) : null}
+                  <View style={{ backgroundColor: t.fgMuted + "1A", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: "700", color: t.fgMuted }}>已售 {fmtCount(pool.soldCount)}</Text>
+                  </View>
+                </View>
+
+                {/* 保底 */}
+                {pool.currentVersion.pityEvery ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: t.gold + "22", borderWidth: 1.5, borderColor: t.gold + "66", paddingHorizontal: 15, paddingVertical: 8, borderRadius: 18 }}>
+                    <Text style={{ fontSize: 13 }}>🌟</Text>
+                    <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
+                  </View>
+                ) : null}
+
+                {/* 奖品一览 */}
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
+                  <Text style={{ fontWeight: "800", fontSize: 17, color: t.fg }}>奖品一览 · 概率公开</Text>
+                  <View style={{ backgroundColor: t.gold + "22", paddingHorizontal: 11, paddingVertical: 4, borderRadius: 12 }}>
+                    <Text style={{ fontSize: 11, fontWeight: "800", color: t.gold }}>全公开</Text>
+                  </View>
+                </View>
+
+                {hidden.length > 0 ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={{ fontSize: 12, fontWeight: "800", color: t.gold }}>✨ 隐藏款</Text>
+                    {hidden.map((i) => (
+                      <PrizeCard key={i.id} item={i} h={200} tier="hidden" />
+                    ))}
+                  </View>
+                ) : null}
+
+                {rare.length > 0 ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={{ fontSize: 12, fontWeight: "800", color: t.violet }}>稀有</Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                      {rare.map((i) => (
+                        <View key={i.id} style={{ width: "47.5%" }}>
+                          <PrizeCard item={i} h={150} tier="rare" />
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+
+                {normal.length > 0 ? (
+                  <View style={{ gap: 8 }}>
+                    <Text style={{ fontSize: 12, fontWeight: "800", color: t.fgMuted }}>常规</Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+                      {normal.map((i) => (
+                        <View key={i.id} style={{ width: "31.5%" }}>
+                          <PrizeCard item={i} h={104} tier="normal" />
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+
+                <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>
+                  重复款可兑换 <Text style={{ color: t.violet, fontWeight: "800" }}>6 枚光屑</Text>
+                </Text>
+
+                {/* 钱包 */}
+                <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 11, marginTop: 2 }}>
+                  <Text style={{ fontSize: 15, marginRight: 6 }}>💎</Text>
+                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet?.diamonds ?? 0}</Text>
+                  <View style={{ width: 1, height: 16, backgroundColor: t.border, marginHorizontal: 14 }} />
+                  <Text style={{ fontSize: 15, marginRight: 6 }}>🎫</Text>
+                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet?.gachaTickets ?? 0}</Text>
+                  <Text onPress={() => guard({ run: () => { /* TODO: 充值 */ } })} style={{ marginLeft: "auto", color: t.aqua, fontWeight: "800", fontSize: 13 }}>
+                    充值
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : null}
+        </SafeAreaView>
+      </ScrollView>
+
+      {/* 固定抽法栏 */}
+      {pool ? (
+        <View style={[{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: "#DCEBFF", flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: insets.bottom + 14 }]}>
+          <DrawBtn label="单抽" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => draw("single")} />
+          <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="minor" onPress={() => draw("five")} />
+          <DrawBtn label="十连" sub={priceLabel(amount, 10, c)} kind="main" onPress={() => draw("ten")} />
+          <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => draw("box")} />
+        </View>
+      ) : null}
+    </View>
   );
 }
