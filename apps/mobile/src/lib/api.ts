@@ -8,6 +8,7 @@ import {
   mockEntitlements,
   mockWallet,
   mockUser,
+  mockCreators,
   assertPhone,
   assertCode,
   assertPassword,
@@ -19,6 +20,7 @@ import {
   type Entitlement,
   type Wallet,
   type User,
+  type Creator,
   type AuthProvider,
 } from "@lumio/shared";
 
@@ -53,6 +55,10 @@ export const api = {
   async getPools(): Promise<GachaPool[]> {
     await delay();
     return mockPools;
+  },
+  async getCreators(): Promise<Creator[]> {
+    await delay();
+    return mockCreators;
   },
   async getPool(poolId: string): Promise<GachaPool | undefined> {
     await delay();

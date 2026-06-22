@@ -218,6 +218,8 @@ export const GachaPool = z.object({
   collectedCount: z.number().int().nonnegative().default(0),
   collectionTotal: z.number().int().positive(),
   favoriteCount: z.number().int().nonnegative().default(0),
+  /** 已售抽数（热销榜/已售展示用） */
+  soldCount: z.number().int().nonnegative().default(0),
   /** 绑定专属池：仅情侣/闺蜜绑定后可抽 */
   boundOnly: z.boolean().default(false),
   currentVersion: GachaPoolVersion,
