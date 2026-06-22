@@ -1,0 +1,196 @@
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
+
+import { AuthBackHeader, AuthButton, AuthScreen, PageTitle } from "@/components/auth";
+import { ConfirmModal } from "@/components/confirm-modal";
+import { useSession } from "@/store/session";
+import { useTokens } from "@/theme/tokens";
+
+const PROVIDERS: { key: "wechat" | "qq" | "apple"; label: string; color: string }[] = [
+  { key: "wechat", label: "微信", color: "#07C160" },
+  { key: "qq", label: "QQ", color: "#12B7F5" },
+  { key: "apple", label: "Apple", color: "#16243F" },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTokens();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontSize: 13, fontWeight: "800", color: t.fgMuted, marginLeft: 4 }}>{title}</Text>
+      <View
+        style={{
+          backgroundColor: t.surface,
+          borderWidth: 1,
+          borderColor: t.border,
+          borderRadius: 16,
+          overflow: "hidden",
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
+
+function Row({
+  label,
+  value,
+  onPress,
+  danger,
+  right,
+  first,
+}: {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  danger?: boolean;
+  right?: ReactNode;
+  first?: boolean;
+}) {
+  const t = useTokens();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        minHeight: 54,
+        paddingHorizontal: 16,
+        gap: 10,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: t.border,
+      }}
+    >
+      <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: danger ? t.danger : t.fg }}>{label}</Text>
+      {value ? <Text style={{ fontSize: 14, fontWeight: "600", color: t.fgMuted }}>{value}</Text> : null}
+      {right}
+      {onPress && !right ? <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} /> : null}
+    </Pressable>
+  );
+}
+
+export default function SettingsScreen() {
+  const t = useTokens();
+  const router = useRouter();
+  const { user, isAuthed, logout, bindProvider, unbindProvider, deleteAccount } = useSession();
+  const [confirm, setConfirm] = useState<null | "logout" | "delete">(null);
+  const [busy, setBusy] = useState(false);
+  const [pBusy, setPBusy] = useState<string | null>(null);
+  const providers = user?.authProviders ?? [];
+
+  function exitToApp() {
+    if (router.canDismiss?.()) router.dismissAll();
+    else router.replace("/");
+  }
+
+  async function toggleProvider(key: "wechat" | "qq" | "apple") {
+    if (pBusy) return;
+    setPBusy(key);
+    try {
+      if (providers.includes(key)) await unbindProvider(key);
+      else await bindProvider(key);
+    } finally {
+      setPBusy(null);
+    }
+  }
+
+  async function onConfirm() {
+    setBusy(true);
+    try {
+      if (confirm === "delete") await deleteAccount();
+      else logout();
+      setConfirm(null);
+      exitToApp();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!isAuthed) {
+    return (
+      <AuthScreen>
+        <AuthBackHeader />
+        <PageTitle title="账号与设置" subtitle="登录后管理你的账号" />
+        <AuthButton label="去登录" onPress={() => router.replace("/login")} />
+      </AuthScreen>
+    );
+  }
+
+  return (
+    <AuthScreen>
+      <AuthBackHeader />
+      <PageTitle title="账号与设置" />
+
+      <View style={{ gap: 20 }}>
+        <Section title="账号">
+          <Row first label="手机号" value="138****0000" />
+          <Row label="修改密码" onPress={() => router.push("/change-password")} />
+          <Row label="换绑手机号" onPress={() => router.push("/change-phone")} />
+        </Section>
+
+        <Section title="第三方账号">
+          {PROVIDERS.map((p, i) => {
+            const bound = providers.includes(p.key);
+            return (
+              <Row
+                key={p.key}
+                first={i === 0}
+                label={p.label}
+                right={
+                  <Pressable
+                    onPress={() => toggleProvider(p.key)}
+                    style={{
+                      minWidth: 64,
+                      height: 32,
+                      paddingHorizontal: 12,
+                      borderRadius: 10,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: bound ? t.surfaceMuted : p.color,
+                    }}
+                  >
+                    {pBusy === p.key ? (
+                      <ActivityIndicator size="small" color={bound ? t.fgMuted : "#fff"} />
+                    ) : (
+                      <Text style={{ fontSize: 13, fontWeight: "800", color: bound ? t.fgMuted : "#fff" }}>
+                        {bound ? "解绑" : "绑定"}
+                      </Text>
+                    )}
+                  </Pressable>
+                }
+              />
+            );
+          })}
+        </Section>
+
+        <Section title="安全">
+          <Row first label="退出登录" onPress={() => setConfirm("logout")} />
+          <Row label="注销账号" danger onPress={() => setConfirm("delete")} />
+        </Section>
+      </View>
+
+      <ConfirmModal
+        visible={confirm === "logout"}
+        title="退出登录"
+        message="退出后需重新登录才能抽卡、下单与查看资产。"
+        confirmLabel="退出"
+        loading={busy}
+        onConfirm={onConfirm}
+        onCancel={() => setConfirm(null)}
+      />
+      <ConfirmModal
+        visible={confirm === "delete"}
+        title="注销账号"
+        message="注销将永久删除账号及关联数据，且不可恢复。确定继续？"
+        confirmLabel="确认注销"
+        danger
+        loading={busy}
+        onConfirm={onConfirm}
+        onCancel={() => setConfirm(null)}
+      />
+    </AuthScreen>
+  );
+}

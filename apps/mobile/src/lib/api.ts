@@ -138,6 +138,32 @@ export const api = {
     await delay();
     return makeUser({ authProviders: ["wechat", "phone_otp"] });
   },
+
+  // --- 账号管理（mock）---------------------------------------------------
+  async changePassword(oldPassword: string, newPassword: string): Promise<{ ok: true }> {
+    if (!oldPassword) throw new Error("请输入原密码");
+    assertPassword(newPassword);
+    await delay();
+    return { ok: true };
+  },
+  async changePhone(newPhone: string, code: string): Promise<User> {
+    assertPhone(newPhone);
+    assertCode(code);
+    await delay();
+    return makeUser({ authProviders: ["phone_otp"] });
+  },
+  async bindProvider(_provider: "wechat" | "qq" | "apple"): Promise<{ ok: true }> {
+    await delay(500);
+    return { ok: true };
+  },
+  async unbindProvider(_provider: "wechat" | "qq" | "apple"): Promise<{ ok: true }> {
+    await delay();
+    return { ok: true };
+  },
+  async deleteAccount(): Promise<{ ok: true }> {
+    await delay();
+    return { ok: true };
+  },
 };
 
 export type Api = typeof api;
