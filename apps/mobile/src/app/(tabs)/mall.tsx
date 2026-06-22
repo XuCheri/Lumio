@@ -9,7 +9,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { IconButton } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useAuthGuard } from "@/lib/auth-guard";
+import { useGacha } from "@/store/gacha";
 import { shadow, useTokens } from "@/theme/tokens";
 import { type Creator, type GachaPool } from "@lumio/shared";
 
@@ -148,13 +148,13 @@ function PoolGridCard({ pool, self, h, onPress }: { pool: GachaPool; self: boole
 export default function MallScreen() {
   const t = useTokens();
   const router = useRouter();
-  const guard = useAuthGuard();
   const [active, setActive] = useState(0);
 
   const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
   const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
-  const { data: wallet } = useQuery({ queryKey: ["wallet"], queryFn: api.getWallet });
   const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
+  const wallet = useGacha((s) => s.wallet);
+  const topUp = useGacha((s) => s.topUp);
 
   const modelById = new Map<string, Creator["model"]>(creators.map((c) => [c.id, c.model]));
   const isSelf = (p: GachaPool) => modelById.get(p.creatorId) === "direct_signed";
@@ -187,12 +187,12 @@ export default function MallScreen() {
           style={[{ flexDirection: "row", alignItems: "center", marginHorizontal: 18, marginTop: 12, backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10 }]}
         >
           <Text style={{ fontSize: 15, marginRight: 6 }}>💎</Text>
-          <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet?.diamonds ?? 0}</Text>
+          <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.diamonds}</Text>
           <View style={{ width: 1, height: 16, backgroundColor: t.border, marginHorizontal: 14 }} />
           <Text style={{ fontSize: 15, marginRight: 6 }}>🎫</Text>
-          <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet?.gachaTickets ?? 0}</Text>
+          <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.gachaTickets}</Text>
           <Text
-            onPress={() => guard({ run: () => { /* TODO: 充值（PR3 钱包） */ } })}
+            onPress={() => topUp(100)}
             style={{ marginLeft: "auto", color: t.aqua, fontWeight: "800", fontSize: 13 }}
           >
             充值

@@ -20,6 +20,7 @@ import { Pressable, Text, View } from "react-native";
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { useGacha } from "@/store/gacha";
 import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
 import { relationshipLabel } from "@lumio/shared";
@@ -36,7 +37,8 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { isAuthed, user, logout } = useSession();
   const guard = useAuthGuard();
-  const { data: wallet } = useQuery({ queryKey: ["wallet"], queryFn: api.getWallet });
+  const wallet = useGacha((s) => s.wallet);
+  const topUp = useGacha((s) => s.topUp);
   const { data: rel } = useQuery({ queryKey: ["relationship"], queryFn: api.getRelationship });
   const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
 
@@ -113,18 +115,18 @@ export default function ProfileScreen() {
         <View className="flex-row" style={{ gap: 12 }}>
           <View className="flex-row items-center" style={{ gap: 6 }}>
             <Gem color={t.bg} size={18} strokeWidth={2.3} />
-            <Text className="text-[22px] font-black text-bg">{wallet?.diamonds ?? 0}</Text>
+            <Text className="text-[22px] font-black text-bg">{wallet.diamonds}</Text>
             <Text className="text-[12px] font-bold text-bg/70">钻石</Text>
           </View>
           <View className="flex-row items-center" style={{ gap: 6 }}>
             <Ticket color={t.bg} size={18} strokeWidth={2.3} />
-            <Text className="text-[22px] font-black text-bg">{wallet?.gachaTickets ?? 0}</Text>
+            <Text className="text-[22px] font-black text-bg">{wallet.gachaTickets}</Text>
             <Text className="text-[12px] font-bold text-bg/70">扭蛋券</Text>
           </View>
         </View>
         <View className="flex-row" style={{ gap: 8 }}>
           <Pressable
-            onPress={() => guard({ run: () => { /* TODO ②: 充值 */ } })}
+            onPress={() => topUp(100)}
             className="flex-1 min-h-[42px] items-center justify-center rounded-2xl bg-bg active:opacity-80"
           >
             <Text className="text-[14px] font-black text-fg">充值</Text>

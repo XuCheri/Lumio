@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,6 +9,7 @@ import { ChevronLeft, Clock, Heart, Share2 } from "lucide-react-native";
 import { GachaMachineHero } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { useGacha, type DrawKind } from "@/store/gacha";
 import { shadow, useTokens } from "@/theme/tokens";
 import type { CurrencyKind, GachaItem } from "@lumio/shared";
 
@@ -37,7 +38,7 @@ function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => 
 }
 
 /** 概率画廊里的一张奖品卡 */
-function PrizeCard({ item, h, tier }: { item: GachaItem; h: number; tier: "hidden" | "rare" | "normal" }) {
+function PrizeCard({ item, h, tier, stock }: { item: GachaItem; h: number; tier: "hidden" | "rare" | "normal"; stock?: number }) {
   const t = useTokens();
   const border =
     tier === "hidden"
@@ -54,7 +55,7 @@ function PrizeCard({ item, h, tier }: { item: GachaItem; h: number; tier: "hidde
   const badgeBg = tier === "hidden" ? "rgba(217,154,46,0.95)" : tier === "rare" ? "#6E8CE6" : "rgba(90,107,134,0.9)";
   const badge =
     tier === "hidden"
-      ? `隐藏 ${ratePct(item.rate)} · 剩余${item.remainingStock}`
+      ? `隐藏 ${ratePct(item.rate)} · 剩余${stock ?? item.remainingStock}`
       : tier === "rare"
         ? `稀有 ${ratePct(item.rate)}`
         : ratePct(item.rate);
@@ -102,8 +103,18 @@ export default function PoolDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { data: pool } = useQuery({ queryKey: ["pool", id], queryFn: () => api.getPool(String(id)) });
-  const { data: wallet } = useQuery({ queryKey: ["wallet"], queryFn: api.getWallet });
   const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
+  const wallet = useGacha((s) => s.wallet);
+  const canDraw = useGacha((s) => s.canDraw);
+  const rt = useGacha((s) => (pool ? s.pools[pool.id] : undefined));
+  const [toast, setToast] = useState("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
 
   const creator = creators.find((c) => c.id === pool?.creatorId);
   const self = creator?.model === "direct_signed";
@@ -114,11 +125,23 @@ export default function PoolDetailScreen() {
   const normal = items.filter((i) => i.rarity === "normal");
   const c = pool?.unitPrice.currency ?? "diamond";
   const amount = pool?.unitPrice.amount ?? 0;
+  const collected = rt?.collectedCount ?? pool?.collectedCount ?? 0;
 
-  const draw = (mode: string) =>
+  function showToast(m: string) {
+    setToast(m);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2200);
+  }
+  const onDraw = (kind: DrawKind) =>
     guard({
       run: () => {
-        /* TODO PR3: 抽卡 ${mode} —— 走引擎 + 扣费 + 出货结果 */
+        if (!pool) return;
+        const res = canDraw(pool, kind);
+        if (!res.ok) {
+          showToast(res.reason ?? "暂时无法抽卡");
+          return;
+        }
+        router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
       },
     });
 
@@ -143,7 +166,7 @@ export default function PoolDetailScreen() {
 
           {pool ? (
             <>
-              <GachaMachineHero pool={pool} />
+              <GachaMachineHero pool={{ ...pool, collectedCount: collected }} />
 
               <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 12 }}>
                 {/* 店铺卡 */}
@@ -205,7 +228,7 @@ export default function PoolDetailScreen() {
                   <View style={{ gap: 8 }}>
                     <Text style={{ fontSize: 12, fontWeight: "800", color: t.gold }}>✨ 隐藏款</Text>
                     {hidden.map((i) => (
-                      <PrizeCard key={i.id} item={i} h={200} tier="hidden" />
+                      <PrizeCard key={i.id} item={i} h={200} tier="hidden" stock={rt?.stock[i.id]} />
                     ))}
                   </View>
                 ) : null}
@@ -243,10 +266,10 @@ export default function PoolDetailScreen() {
                 {/* 钱包 */}
                 <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 11, marginTop: 2 }}>
                   <Text style={{ fontSize: 15, marginRight: 6 }}>💎</Text>
-                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet?.diamonds ?? 0}</Text>
+                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.diamonds}</Text>
                   <View style={{ width: 1, height: 16, backgroundColor: t.border, marginHorizontal: 14 }} />
                   <Text style={{ fontSize: 15, marginRight: 6 }}>🎫</Text>
-                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet?.gachaTickets ?? 0}</Text>
+                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.gachaTickets}</Text>
                   <Text onPress={() => guard({ run: () => { /* TODO: 充值 */ } })} style={{ marginLeft: "auto", color: t.aqua, fontWeight: "800", fontSize: 13 }}>
                     充值
                   </Text>
@@ -257,13 +280,20 @@ export default function PoolDetailScreen() {
         </SafeAreaView>
       </ScrollView>
 
+      {toast ? (
+        <View style={{ position: "absolute", bottom: insets.bottom + 96, left: 0, right: 0, alignItems: "center" }}>
+          <View style={{ backgroundColor: "rgba(22,36,63,0.92)", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16 }}>
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>{toast}</Text>
+          </View>
+        </View>
+      ) : null}
       {/* 固定抽法栏 */}
       {pool ? (
         <View style={[{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: "#DCEBFF", flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: insets.bottom + 14 }]}>
-          <DrawBtn label="单抽" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => draw("single")} />
-          <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="minor" onPress={() => draw("five")} />
-          <DrawBtn label="十连" sub={priceLabel(amount, 10, c)} kind="main" onPress={() => draw("ten")} />
-          <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => draw("box")} />
+          <DrawBtn label="单抽" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
+          <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="minor" onPress={() => onDraw("five")} />
+          <DrawBtn label="十连" sub={priceLabel(amount, 10, c)} kind="main" onPress={() => onDraw("ten")} />
+          <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
         </View>
       ) : null}
     </View>

@@ -78,7 +78,7 @@ function CollectionRing({ collected, total }: { collected: number; total: number
   );
 }
 
-function MachineSvg() {
+export function MachineSvg() {
   return (
     <Svg width={230} height={312} viewBox="0 0 230 312">
       <Defs>
@@ -121,7 +121,7 @@ function MachineSvg() {
   );
 }
 
-function GoldCapsule() {
+export function GoldCapsule() {
   return (
     <Svg width={46} height={46} viewBox="0 0 46 46">
       <Circle cx={23} cy={23} r={21} fill="#D99A2E" />
