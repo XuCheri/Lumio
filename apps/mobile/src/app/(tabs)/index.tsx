@@ -7,7 +7,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { PoolCard } from "@/components/pool-card";
 import { api } from "@/lib/api";
-import { useTokens } from "@/theme/tokens";
+import { shadow, useTokens } from "@/theme/tokens";
 import { categoryLabel } from "@lumio/shared";
 
 export default function HomeScreen() {
@@ -33,13 +33,13 @@ export default function HomeScreen() {
         }
       />
 
-      <View className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center" style={{ gap: 8 }}>
+      <View className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center" style={[{ gap: 8 }, shadow(t, "sm")]}>
         <Search color={t.fgMuted} size={18} strokeWidth={2.2} />
         <Text className="text-[14px] font-semibold text-fg-muted">搜索作品、画师、系列</Text>
       </View>
 
       {/* 每日免费扭蛋 —— 引流钩子 */}
-      <Pressable onPress={() => router.push("/mall")} className="overflow-hidden rounded-2xl active:opacity-90">
+      <Pressable onPress={() => router.push("/mall")} style={shadow(t, "sm")} className="overflow-hidden rounded-2xl active:opacity-90">
         <View className="flex-row items-center justify-between bg-violet/15 p-4">
           <View style={{ gap: 6, flex: 1 }}>
             <View className="flex-row items-center" style={{ gap: 6 }}>
@@ -60,7 +60,7 @@ export default function HomeScreen() {
       <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>
         {(home?.categories ?? []).map((c) => (
           <Pressable key={c.category} className="items-center" style={{ width: "16%", gap: 5 }}>
-            <View className="h-12 w-12 items-center justify-center rounded-full border border-border bg-surface">
+            <View className="h-12 w-12 items-center justify-center rounded-full border border-border bg-surface" style={shadow(t, "sm")}>
               <Sparkles color={t.aqua} size={20} strokeWidth={1.9} />
             </View>
             <Text className="text-[12px] font-extrabold text-fg" numberOfLines={1}>

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronRight } from "lucide-react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { shadow, useTokens } from "@/theme/tokens";
 
 /** 画廊式滚动屏：象牙/墨潮背景 + Web 居中限宽 */
 export function Screen({ children }: { children: ReactNode }) {
@@ -60,8 +60,14 @@ export function SectionHeader({ title, action }: { title: string; action?: strin
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const t = useTokens();
   return (
-    <View className={`rounded-2xl border border-border bg-surface ${className}`}>{children}</View>
+    <View
+      className={`rounded-2xl border border-border bg-surface ${className}`}
+      style={shadow(t)}
+    >
+      {children}
+    </View>
   );
 }
 
@@ -135,9 +141,11 @@ export function QuietButton({
 }
 
 export function IconButton({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
+  const t = useTokens();
   return (
     <Pressable
       onPress={onPress}
+      style={shadow(t, "sm")}
       className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:opacity-75"
     >
       {children}

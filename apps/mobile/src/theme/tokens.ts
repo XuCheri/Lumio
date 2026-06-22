@@ -17,6 +17,7 @@ const light = {
   violet: "#6E8CE6",
   gold: "#D99A2E",
   positive: "#3CAC79",
+  shadow: "#6897ED", // 亮色阴影：蓝色调
 } as const;
 
 const dark = {
@@ -31,6 +32,7 @@ const dark = {
   violet: "#B8A4FF",
   gold: "#FFC77D",
   positive: "#83D7A7",
+  shadow: "#000000", // 暗色阴影：近黑
 } as const;
 
 export type Tokens = { [K in keyof typeof light]: string };
@@ -41,3 +43,19 @@ export function useTokens(): Tokens {
 }
 
 export const palettes = { light, dark };
+
+/** 统一的柔和阴影（亮色用蓝色 shadow token，暗色近黑）。Web 转 box-shadow，原生用 shadow/elevation。 */
+export function shadow(t: Tokens, level: "sm" | "md" | "lg" = "md") {
+  const cfg = {
+    sm: { h: 3, r: 10, o: 0.14, e: 2 },
+    md: { h: 6, r: 16, o: 0.18, e: 3 },
+    lg: { h: 8, r: 20, o: 0.18, e: 10 },
+  }[level];
+  return {
+    shadowColor: t.shadow,
+    shadowOffset: { width: 0, height: cfg.h },
+    shadowOpacity: cfg.o,
+    shadowRadius: cfg.r,
+    elevation: cfg.e,
+  };
+}
