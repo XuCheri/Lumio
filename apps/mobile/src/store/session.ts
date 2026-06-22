@@ -48,6 +48,10 @@ type SessionState = {
   /** 第三方登录：返回是否需要补绑手机号 */
   loginByProvider: (provider: Extract<AuthProvider, "wechat" | "qq" | "apple">) => Promise<{ needsBind: boolean }>;
   bindPhone: (phone: string, code: string) => Promise<void>;
+  changePhone: (newPhone: string, code: string) => Promise<void>;
+  bindProvider: (provider: "wechat" | "qq" | "apple") => Promise<void>;
+  unbindProvider: (provider: "wechat" | "qq" | "apple") => Promise<void>;
+  deleteAccount: () => Promise<void>;
   logout: () => void;
 };
 
@@ -83,6 +87,28 @@ export const useSession = create<SessionState>()(
       async bindPhone(phone, code) {
         const user = await api.bindPhone(phone, code);
         set({ user, isAuthed: true, pending: null });
+      },
+      async changePhone(newPhone, code) {
+        const user = await api.changePhone(newPhone, code);
+        set({ user });
+      },
+      async bindProvider(provider) {
+        await api.bindProvider(provider);
+        set((s) =>
+          s.user
+            ? { user: { ...s.user, authProviders: Array.from(new Set<AuthProvider>([...s.user.authProviders, provider])) } }
+            : {},
+        );
+      },
+      async unbindProvider(provider) {
+        await api.unbindProvider(provider);
+        set((s) =>
+          s.user ? { user: { ...s.user, authProviders: s.user.authProviders.filter((p) => p !== provider) } } : {},
+        );
+      },
+      async deleteAccount() {
+        await api.deleteAccount();
+        set({ user: null, isAuthed: false, pending: null });
       },
       logout() {
         set({ user: null, isAuthed: false, pending: null });

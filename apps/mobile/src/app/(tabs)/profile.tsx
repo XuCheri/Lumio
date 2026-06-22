@@ -46,7 +46,7 @@ export default function ProfileScreen() {
         kicker="LUMIO"
         title="个人中心"
         right={
-          <IconButton>
+          <IconButton onPress={() => guard({ to: "/settings" })}>
             <Settings color={t.fg} size={19} strokeWidth={2.2} />
           </IconButton>
         }
