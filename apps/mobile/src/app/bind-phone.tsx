@@ -68,7 +68,7 @@ export default function BindPhoneScreen() {
       <View style={{ gap: 14 }}>
         <ProviderAccountCard provider={provider} nickname={nickname} />
         <PhoneField value={phone} onChangeText={setPhone} placeholder="请输入手机号" />
-        <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} />
+        <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} onSubmitEditing={submit} />
         {error ? <FormMessage>{error}</FormMessage> : null}
         <AuthButton label="完成绑定并进入" onPress={submit} loading={loading} disabled={!agreed} />
         <Agreement checked={agreed} onToggle={() => setAgreed((v) => !v)} />

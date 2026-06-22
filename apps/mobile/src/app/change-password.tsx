@@ -64,7 +64,7 @@ export default function ChangePasswordScreen() {
         <PasswordField value={oldPw} onChangeText={setOldPw} placeholder="请输入原密码" eye />
         <PasswordField value={pw} onChangeText={setPw} placeholder="设置新密码" />
         <Hint>8–20 位，字母 + 数字</Hint>
-        <PasswordField value={pw2} onChangeText={setPw2} placeholder="确认新密码" error={mismatch} />
+        <PasswordField value={pw2} onChangeText={setPw2} placeholder="确认新密码" error={mismatch} returnKeyType="go" onSubmitEditing={submit} />
         {mismatch ? <FormMessage>两次输入的新密码不一致</FormMessage> : null}
         {error && !mismatch ? <FormMessage>{error}</FormMessage> : null}
         {notice ? (

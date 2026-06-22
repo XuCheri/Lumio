@@ -67,7 +67,7 @@ export default function RegisterScreen() {
       <View style={{ gap: 14 }}>
         <PhoneField value={phone} onChangeText={setPhone} placeholder="请输入手机号" />
         <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} />
-        <PasswordField value={password} onChangeText={setPassword} placeholder="设置登录密码" />
+        <PasswordField value={password} onChangeText={setPassword} placeholder="设置登录密码" returnKeyType="go" onSubmitEditing={submit} />
         <Hint>8–20 位，字母 + 数字</Hint>
         {error ? <FormMessage>{error}</FormMessage> : null}
         <AuthButton label="注册并登录" onPress={submit} loading={loading} disabled={!agreed} />

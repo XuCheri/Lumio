@@ -109,10 +109,10 @@ export default function LoginScreen() {
         />
         <PhoneField value={phone} onChangeText={setPhone} placeholder="请输入手机号" />
         {mode === "password" ? (
-          <PasswordField value={password} onChangeText={setPassword} eye />
+          <PasswordField value={password} onChangeText={setPassword} eye returnKeyType="go" onSubmitEditing={submit} />
         ) : (
           <>
-            <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} />
+            <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} onSubmitEditing={submit} />
             <Hint>未注册手机号将自动创建账号</Hint>
           </>
         )}

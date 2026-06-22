@@ -56,7 +56,7 @@ export default function ChangePhoneScreen() {
       <PageTitle title="换绑手机号" subtitle="验证新手机号完成换绑" />
       <View style={{ gap: 14 }}>
         <PhoneField value={phone} onChangeText={setPhone} placeholder="请输入新手机号" />
-        <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} />
+        <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} onSubmitEditing={submit} />
         <Hint>换绑后可用新手机号登录</Hint>
         {error ? <FormMessage>{error}</FormMessage> : null}
         <AuthButton label="确认换绑" onPress={submit} loading={loading} />
