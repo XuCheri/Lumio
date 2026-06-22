@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Clock, Heart, Share2 } from "lucide-react-native";
 
@@ -171,20 +171,25 @@ export default function PoolDetailScreen() {
               <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 12 }}>
                 {/* 店铺卡 */}
                 <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 22, padding: 12 }, shadow(t, "sm")]}>
-                  <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.warm, alignItems: "center", justifyContent: "center" }}>
-                    <Text style={{ color: "#fff", fontWeight: "800", fontSize: 18 }}>{pool.shopName.charAt(0)}</Text>
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>
-                        {pool.shopName}
-                      </Text>
-                      <View style={{ backgroundColor: self ? t.gold : t.warm, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 8 }}>
-                        <Text style={{ fontSize: 10, fontWeight: "800", color: "#fff" }}>{self ? "自营" : "入驻"}</Text>
-                      </View>
+                  <Pressable
+                    onPress={() => router.push(`/shop/${pool.creatorId}` as Href)}
+                    style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}
+                  >
+                    <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.warm, alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 18 }}>{pool.shopName.charAt(0)}</Text>
                     </View>
-                    <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
-                  </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>
+                          {pool.shopName}
+                        </Text>
+                        <View style={{ backgroundColor: self ? t.gold : t.warm, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 8 }}>
+                          <Text style={{ fontSize: 10, fontWeight: "800", color: "#fff" }}>{self ? "自营" : "入驻"}</Text>
+                        </View>
+                      </View>
+                      <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
+                    </View>
+                  </Pressable>
                   <Pressable onPress={() => guard({ run: () => { /* TODO: 关注 */ } })} style={[{ height: 34, paddingHorizontal: 18, borderRadius: 18, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}>
                     <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>+ 关注</Text>
                   </Pressable>
