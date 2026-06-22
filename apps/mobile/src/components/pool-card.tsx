@@ -3,12 +3,14 @@ import { Clock, Ticket } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
 import { Card, Pill } from "@/components/ui";
+import { useAuthGuard } from "@/lib/auth-guard";
 import { useTokens } from "@/theme/tokens";
 import { currencyLabel, poolTierLabel, type GachaPool } from "@lumio/shared";
 
 /** 扭蛋池卡片（首页热门 + 扭蛋商城列表共用） */
 export function PoolCard({ pool }: { pool: GachaPool }) {
   const t = useTokens();
+  const guard = useAuthGuard();
   const progress = pool.collectionTotal > 0 ? pool.collectedCount / pool.collectionTotal : 0;
   return (
     <Card className="overflow-hidden">
@@ -63,10 +65,16 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
         </View>
 
         <View className="flex-row" style={{ gap: 8 }}>
-          <Pressable className="flex-1 min-h-[40px] items-center justify-center rounded-2xl bg-fg active:opacity-75">
+          <Pressable
+            onPress={() => guard({ run: () => { /* TODO Phase1: 单抽流程（pool ${pool.id}） */ } })}
+            className="flex-1 min-h-[40px] items-center justify-center rounded-2xl bg-fg active:opacity-75"
+          >
             <Text className="text-[13px] font-black text-bg">单抽</Text>
           </Pressable>
-          <Pressable className="flex-1 min-h-[40px] items-center justify-center rounded-2xl bg-warm active:opacity-75">
+          <Pressable
+            onPress={() => guard({ run: () => { /* TODO Phase1: 十连流程（pool ${pool.id}） */ } })}
+            className="flex-1 min-h-[40px] items-center justify-center rounded-2xl bg-warm active:opacity-75"
+          >
             <Text className="text-[13px] font-black text-white">十连</Text>
           </Pressable>
         </View>

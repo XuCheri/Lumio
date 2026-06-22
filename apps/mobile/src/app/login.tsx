@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 
 import {
   Agreement,
@@ -26,7 +26,7 @@ type Mode = "password" | "otp";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { loginByPassword, loginByOtp, loginByProvider } = useSession();
+  const { loginByPassword, loginByOtp, loginByProvider, intended, setIntended } = useSession();
   const [mode, setMode] = useState<Mode>("password");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +37,11 @@ export default function LoginScreen() {
   const { left, start } = useCountdown(60);
 
   function exitToApp() {
+    if (intended) {
+      setIntended(null);
+      router.replace(intended as Href);
+      return;
+    }
     if (router.canDismiss?.()) router.dismissAll();
     else router.replace("/");
   }

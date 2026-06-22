@@ -7,12 +7,14 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { PoolCard } from "@/components/pool-card";
 import { api } from "@/lib/api";
+import { useAuthGuard } from "@/lib/auth-guard";
 import { shadow, useTokens } from "@/theme/tokens";
 import { categoryLabel } from "@lumio/shared";
 
 export default function HomeScreen() {
   const t = useTokens();
   const router = useRouter();
+  const guard = useAuthGuard();
   const { data: home } = useQuery({ queryKey: ["home"], queryFn: api.getHomeFeed });
   const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
 
@@ -39,7 +41,7 @@ export default function HomeScreen() {
       </View>
 
       {/* 每日免费扭蛋 —— 引流钩子 */}
-      <Pressable onPress={() => router.push("/mall")} style={shadow(t, "sm")} className="overflow-hidden rounded-2xl active:opacity-90">
+      <Pressable onPress={() => guard({ to: "/mall" })} style={shadow(t, "sm")} className="overflow-hidden rounded-2xl active:opacity-90">
         <View className="flex-row items-center justify-between bg-violet/15 p-4">
           <View style={{ gap: 6, flex: 1 }}>
             <View className="flex-row items-center" style={{ gap: 6 }}>

@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
@@ -9,11 +11,11 @@ import type { AuthProvider, User } from "@lumio/shared";
  * actions 调用 `api.*`（未来换成真实后端时只动 api，store/UI 不变）。
  * 游客 = `isAuthed:false && user:null`；抽卡/下单前用 requireAuth 引导登录。
  *
- * 持久化：Web 走 localStorage（H5 刷新保留登录）；原生暂用内存（接 AsyncStorage 后再换）。
+ * 持久化：Web 走 localStorage（H5 刷新保留登录）；原生走 AsyncStorage（重启保留登录）。
  */
 
 const memoryStore: Record<string, string> = {};
-const noopStorage: StateStorage = {
+const memoryStorage: StateStorage = {
   getItem: (k) => (k in memoryStore ? memoryStore[k] : null),
   setItem: (k, v) => {
     memoryStore[k] = v;
@@ -22,8 +24,12 @@ const noopStorage: StateStorage = {
     delete memoryStore[k];
   },
 };
-const webStorage: StateStorage =
-  typeof localStorage !== "undefined" ? (localStorage as unknown as StateStorage) : noopStorage;
+const storage: StateStorage =
+  Platform.OS === "web"
+    ? typeof localStorage !== "undefined"
+      ? (localStorage as unknown as StateStorage)
+      : memoryStorage
+    : AsyncStorage;
 
 /** 第三方授权后、尚未绑定手机号的中间态（驱动「绑定手机号」页的账号卡） */
 export type PendingProvider = { provider: AuthProvider; nickname: string };
@@ -32,7 +38,10 @@ type SessionState = {
   user: User | null;
   isAuthed: boolean;
   pending: PendingProvider | null;
+  /** 游客被门禁拦截时记下的目标路由，登录成功后回跳 */
+  intended: string | null;
 
+  setIntended: (href: string | null) => void;
   loginByPassword: (phone: string, password: string) => Promise<void>;
   loginByOtp: (phone: string, code: string) => Promise<void>;
   register: (phone: string, code: string, password: string) => Promise<void>;
@@ -48,7 +57,11 @@ export const useSession = create<SessionState>()(
       user: null,
       isAuthed: false,
       pending: null,
+      intended: null,
 
+      setIntended(href) {
+        set({ intended: href });
+      },
       async loginByPassword(phone, password) {
         const user = await api.loginByPassword(phone, password);
         set({ user, isAuthed: true, pending: null });
@@ -77,7 +90,7 @@ export const useSession = create<SessionState>()(
     }),
     {
       name: "lumio-session",
-      storage: createJSONStorage(() => webStorage),
+      storage: createJSONStorage(() => storage),
       partialize: (s) => ({ user: s.user, isAuthed: s.isAuthed }),
     },
   ),
