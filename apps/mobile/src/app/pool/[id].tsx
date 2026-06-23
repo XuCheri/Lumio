@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Clock, Heart, Share2 } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Clock, Heart, Share2, Stamp } from "lucide-react-native";
 
 import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
@@ -229,6 +229,18 @@ export default function PoolDetailScreen() {
                     <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
                   </View>
                 ) : null}
+
+                {/* 官配水印购买入口 */}
+                <Pressable
+                  onPress={() => router.push("/watermark-series" as Href)}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: t.aqua + "14", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
+                >
+                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }}>
+                    <Stamp size={15} color="#fff" strokeWidth={2.2} />
+                  </View>
+                  <Text style={{ flex: 1, fontWeight: "800", fontSize: 14, color: t.fg }}>官配水印购买入口</Text>
+                  <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
+                </Pressable>
 
                 {/* 奖品一览 */}
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
