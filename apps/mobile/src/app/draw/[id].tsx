@@ -212,8 +212,9 @@ export default function DrawScreen() {
   const single = results.length === 1;
   const newCount = results.filter((r) => !r.duplicate).length;
   const title = single ? "🎉 出货" : `✨ ${kind === "box" ? "整盒" : drawModeLabel[kind]}出货 ✨`;
+  const cols = results.length > 6 ? 3 : 2;
   const rows: GachaDrawResultItem[][] = [];
-  for (let i = 0; i < results.length; i += 3) rows.push(results.slice(i, i + 3));
+  for (let i = 0; i < results.length; i += cols) rows.push(results.slice(i, i + cols));
 
   return (
     <View style={{ flex: 1, backgroundColor: "#2C3A66" }}>
@@ -232,7 +233,7 @@ export default function DrawScreen() {
         ) : (
           <View style={{ flex: 1, justifyContent: "space-evenly", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 88 }}>
             {rows.map((row, ri) => {
-              const missing = 3 - row.length;
+              const missing = cols - row.length;
               return (
                 <View key={ri} style={{ flexDirection: "row", gap: 10 }}>
                   {missing > 0 ? <View style={{ flex: missing / 2 }} /> : null}
