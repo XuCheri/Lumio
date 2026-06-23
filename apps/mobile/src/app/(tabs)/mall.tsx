@@ -264,13 +264,12 @@ export default function MallScreen() {
 
         {/* 排行榜入口 */}
         <Pressable
-          onPress={() => router.push("/ranking" as Href)}
+          onPress={() => router.push("/ranking?tab=gacha" as Href)}
           style={[{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 18, marginTop: 14, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }, shadow(t, "sm")]}
         >
           <Text style={{ fontSize: 20 }}>🏆</Text>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }}>排行榜</Text>
-            <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>商家 / 扭蛋 / 直购 / 水印 谁最火</Text>
+            <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }}>扭蛋排行榜</Text>
           </View>
           <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
         </Pressable>
