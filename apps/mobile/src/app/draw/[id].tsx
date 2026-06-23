@@ -5,13 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
-import { GoldCapsule, MachineSvg } from "@/components/gacha-machine";
+import { GachaMachine } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
 import { useGacha, type DrawKind } from "@/store/gacha";
 import { useTokens } from "@/theme/tokens";
 import { drawModeLabel, type GachaDrawResultItem, type GachaPool, type Rarity } from "@lumio/shared";
 
-const NATIVE = Platform.OS !== "web";
 const web = Platform.OS === "web";
 
 function rarityBorder(r: Rarity) {
@@ -30,51 +29,31 @@ function rarityGlow(r: Rarity): any {
       : null;
 }
 
-function ShakingMachine() {
-  const [v] = useState(() => new Animated.Value(0));
-  const [d] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const a = Animated.loop(Animated.timing(v, { toValue: 1, duration: 500, easing: Easing.linear, useNativeDriver: NATIVE }));
-    const b = Animated.loop(Animated.timing(d, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: NATIVE }));
-    a.start();
-    b.start();
-    return () => {
-      a.stop();
-      b.stop();
-    };
-  }, [v, d]);
-  return (
-    <Animated.View
-      style={{
-        transform: [
-          { translateX: v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, -4, 0, 4, 0] }) },
-          { rotate: v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ["-3deg", "2deg", "-2deg", "3deg", "-3deg"] }) },
-        ],
-      }}
-    >
-      <MachineSvg />
-      <Animated.View style={{ position: "absolute", left: "50%", bottom: 6, marginLeft: -23, transform: [{ translateY: d.interpolate({ inputRange: [0, 0.6, 1], outputRange: [-3, 6, -3] }) }] }}>
-        <GoldCapsule />
-      </Animated.View>
-    </Animated.View>
-  );
-}
+type Drivers = {
+  jostle: Animated.AnimatedInterpolation<number>;
+  machineRotate: Animated.AnimatedInterpolation<number>;
+  knob: Animated.AnimatedInterpolation<number>;
+  drop: Animated.Value;
+  crack: Animated.Value;
+};
 
-function DrawingView({ onSkip }: { onSkip: () => void }) {
+function DrawingView({ onSkip, drivers }: { onSkip: () => void; drivers: Drivers }) {
   return (
-    <View style={{ flex: 1, backgroundColor: "#6E8CE6", alignItems: "center", justifyContent: "center" }}>
-      <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 10, right: 22 }}>
-        <Pressable onPress={onSkip} style={{ backgroundColor: "rgba(255,255,255,0.25)", paddingHorizontal: 18, paddingVertical: 7, borderRadius: 20 }}>
+    <View style={{ flex: 1, backgroundColor: "#26335C", alignItems: "center", justifyContent: "center" }}>
+      <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 10, right: 22, zIndex: 10 }}>
+        <Pressable onPress={onSkip} style={{ backgroundColor: "rgba(255,255,255,0.22)", paddingHorizontal: 18, paddingVertical: 7, borderRadius: 20 }}>
           <Text style={{ color: "#fff", fontSize: 13, fontWeight: "800" }}>跳过</Text>
         </Pressable>
       </SafeAreaView>
-      <View style={{ position: "absolute", width: 300, height: 300, borderRadius: 150, backgroundColor: "rgba(255,221,150,0.28)" }} />
-      <Text style={{ position: "absolute", top: 150, left: 60, color: "#FFE7A8", fontSize: 22 }}>✦</Text>
-      <Text style={{ position: "absolute", top: 320, right: 54, color: "#fff", fontSize: 16 }}>✦</Text>
-      <Text style={{ position: "absolute", bottom: 230, left: 70, color: "#FFE7A8", fontSize: 24 }}>✦</Text>
-      <ShakingMachine />
-      <View style={{ position: "absolute", bottom: 150, alignItems: "center" }}>
-        <Text style={{ fontWeight: "800", fontSize: 24, color: "#fff", letterSpacing: 2 }}>正在扭蛋…</Text>
+      <View style={{ position: "absolute", width: 320, height: 320, borderRadius: 160, backgroundColor: "rgba(255,221,150,0.15)" }} />
+      <Text style={{ position: "absolute", top: 150, left: 56, color: "#FFE7A8", fontSize: 22 }}>✦</Text>
+      <Text style={{ position: "absolute", top: 320, right: 50, color: "#fff", fontSize: 16 }}>✦</Text>
+      <Text style={{ position: "absolute", bottom: 220, left: 64, color: "#FFE7A8", fontSize: 24 }}>✦</Text>
+      <View style={{ marginTop: -24 }}>
+        <GachaMachine width={236} jostle={drivers.jostle} machineRotate={drivers.machineRotate} knob={drivers.knob} drop={drivers.drop} crack={drivers.crack} />
+      </View>
+      <View style={{ position: "absolute", bottom: 116, alignItems: "center" }}>
+        <Text style={{ fontWeight: "800", fontSize: 22, color: "#fff", letterSpacing: 2 }}>正在扭蛋…</Text>
       </View>
     </View>
   );
@@ -154,7 +133,26 @@ export default function DrawScreen() {
   const [lightbox, setLightbox] = useState<GachaDrawResultItem | null>(null);
   const [err, setErr] = useState("");
   const ranRef = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
+
+  // 抽卡动画驱动：蓄力(knob) → 摇蛋(shake) → 出货(drop) → 开壳(crack)
+  const [knobV] = useState(() => new Animated.Value(0));
+  const [shakeV] = useState(() => new Animated.Value(0));
+  const [drop] = useState(() => new Animated.Value(0));
+  const [crack] = useState(() => new Animated.Value(0));
+  const drivers: Drivers = {
+    knob: knobV.interpolate({ inputRange: [0, 1], outputRange: [0, 34] }),
+    machineRotate: shakeV.interpolate({
+      inputRange: [0, 0.12, 0.25, 0.37, 0.5, 0.62, 0.75, 0.87, 1],
+      outputRange: [0, -4, 4, -4, 4, -4, 4, -2, 0],
+    }),
+    jostle: shakeV.interpolate({
+      inputRange: [0, 0.12, 0.25, 0.37, 0.5, 0.62, 0.75, 0.87, 1],
+      outputRange: [0, 1, 0.3, 1, 0.4, 1, 0.3, 0.55, 0],
+    }),
+    drop,
+    crack,
+  };
 
   function runDraw(p: GachaPool) {
     try {
@@ -162,7 +160,20 @@ export default function DrawScreen() {
       setResults(r);
       setErr("");
       setPhase("drawing");
-      timer.current = setTimeout(() => setPhase("result"), 1500);
+      knobV.setValue(0);
+      shakeV.setValue(0);
+      drop.setValue(0);
+      crack.setValue(0);
+      const seq = Animated.sequence([
+        Animated.timing(knobV, { toValue: 1, duration: 450, easing: Easing.in(Easing.cubic), useNativeDriver: false }),
+        Animated.timing(shakeV, { toValue: 1, duration: 950, easing: Easing.linear, useNativeDriver: false }),
+        Animated.timing(drop, { toValue: 1, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+        Animated.timing(crack, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+      ]);
+      animRef.current = seq;
+      seq.start(({ finished }) => {
+        if (finished) setPhase("result");
+      });
     } catch (e) {
       setErr((e as Error).message);
       setPhase("error");
@@ -175,7 +186,7 @@ export default function DrawScreen() {
       runDraw(pool);
     }
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      animRef.current?.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool]);
@@ -205,7 +216,15 @@ export default function DrawScreen() {
   }
 
   if (phase === "drawing" || phase === "loading") {
-    return <DrawingView onSkip={() => setPhase("result")} />;
+    return (
+      <DrawingView
+        onSkip={() => {
+          animRef.current?.stop();
+          setPhase("result");
+        }}
+        drivers={drivers}
+      />
+    );
   }
 
   // result

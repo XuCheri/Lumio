@@ -1,17 +1,235 @@
-import { useEffect, useState } from "react";
+import { forwardRef, useEffect, useState, type ComponentProps, type ElementRef } from "react";
 import { Animated, Easing, Platform, Text, View } from "react-native";
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { shadow, useTokens } from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 /**
- * 扭蛋池详情的「扭蛋机 hero」——还原 Claude Design 萌化稿：
- * glossy SVG 扭蛋机 + 漂浮(bob) + 金光(glow) + 星芒(twinkle) + 掉落胶囊(drop) + 收集进度环 + 出货跑马灯。
- * 用 RN Animated（非 Reanimated）跑循环动画，跨平台/Web 稳。
+ * 扭蛋机（可动画）—— 还原 Claude Design 导出的 4 状态分层 SVG（idle/shake/dispense/open）。
+ * 各部件接受 RN Animated 驱动，由调用方编排：
+ *   - machineRotate（整机倾斜·摇蛋）  - knob（旋钮转）
+ *   - jostle 0..1（舱内 15 颗胶囊在 idle↔shake 间翻滚）
+ *   - drop 0..1（金胶囊从出蛋口落下 + 落地 squash）
+ *   - crack 0..1（金壳裂上下两半 + 星芒迸发）
+ * SVG 属性动画走 JS driver（react-native-svg 限制），web/原生均稳。
  */
 
 const NATIVE = Platform.OS !== "web";
+// react-native 的 Animated 会给被包装组件注入 collapsable，react-native-svg web 端会原样透传到 DOM <g> 而报警；这里在中间层剥掉。
+const GBase = forwardRef<ElementRef<typeof G>, ComponentProps<typeof G> & { collapsable?: boolean }>(
+  function GBase({ collapsable: _collapsable, ...rest }, ref) {
+    return <G ref={ref} {...rest} />;
+  },
+);
+const AG = Animated.createAnimatedComponent(GBase);
+const VB_W = 300;
+const VB_H = 460;
+
+type Anim = Animated.Value | Animated.AnimatedInterpolation<number>;
+
+// 15 颗胶囊：idle 静止坐标 / shake 散布坐标 + 自转角 / 颜色（gold 带光晕）
+type Cap = { idle: [number, number]; shake: [number, number]; rot: number; fill: string; gold?: boolean };
+const CAPS: Cap[] = [
+  { idle: [95, 210], shake: [84, 208], rot: -23, fill: "#5C93EF" },
+  { idle: [135, 210], shake: [138, 187], rot: -16, fill: "#8B7CE0" },
+  { idle: [175, 210], shake: [169, 192], rot: -9, fill: "#5FC8D8" },
+  { idle: [213, 208], shake: [221, 195], rot: -2, fill: "#F4A6C4" },
+  { idle: [80, 172], shake: [79, 164], rot: 5, fill: "#8FE0BE" },
+  { idle: [118, 172], shake: [108, 169], rot: 12, fill: "#F4C56B", gold: true },
+  { idle: [150, 173], shake: [154, 149], rot: 19, fill: "#2F6FD8" },
+  { idle: [182, 172], shake: [177, 153], rot: -20, fill: "#F4B86B" },
+  { idle: [218, 170], shake: [227, 156], rot: -13, fill: "#B9A9EA" },
+  { idle: [102, 134], shake: [102, 125], rot: -6, fill: "#5FC8D8" },
+  { idle: [140, 132], shake: [131, 128], rot: 1, fill: "#F4A6C4" },
+  { idle: [180, 132], shake: [185, 107], rot: 8, fill: "#F4C56B", gold: true },
+  { idle: [122, 98], shake: [118, 78], rot: 15, fill: "#5C93EF" },
+  { idle: [160, 96], shake: [170, 81], rot: 22, fill: "#8FE0BE" },
+  { idle: [142, 72], shake: [143, 62], rot: -17, fill: "#6E8CE6" },
+];
+
+function Capsule({ cap, jostle }: { cap: Cap; jostle: Anim }) {
+  const [cx, cy] = cap.idle;
+  const dx = cap.shake[0] - cx;
+  const dy = cap.shake[1] - cy;
+  const transform = jostle.interpolate({
+    inputRange: [0, 1],
+    outputRange: [`translate(0 0) rotate(0 ${cx} ${cy})`, `translate(${dx} ${dy}) rotate(${cap.rot} ${cx} ${cy})`],
+  });
+  return (
+    <AG transform={transform}>
+      {cap.gold ? <Circle cx={cx} cy={cy} r={34} fill="url(#goldGlow)" /> : null}
+      <Circle cx={cx} cy={cy} r={23} fill={cap.fill} />
+      <Path d={`M ${cx - 23} ${cy} A 23 23 0 0 1 ${cx + 23} ${cy} Z`} fill="#ffffff" opacity={0.28} />
+      <Path d={`M ${cx - 23} ${cy} L ${cx + 23} ${cy}`} stroke="rgba(0,0,0,0.10)" strokeWidth={1.4} />
+      <Ellipse cx={cx - 8.28} cy={cy - 9.66} rx={7.82} ry={4.6} fill="#fff" opacity={0.8} />
+    </AG>
+  );
+}
+
+export function GachaMachine({
+  jostle,
+  machineRotate,
+  knob,
+  drop,
+  crack,
+  width = 230,
+}: {
+  jostle: Anim;
+  machineRotate?: Anim;
+  knob?: Anim;
+  drop?: Anim;
+  crack?: Anim;
+  width?: number;
+}) {
+  const height = (width * VB_H) / VB_W;
+  const [zero] = useState(() => new Animated.Value(0));
+  const mRot = machineRotate ?? zero;
+  const kRot = knob ?? zero;
+  const dp = drop ?? zero;
+  const cp = crack ?? zero;
+
+  // 整机倾斜 / 旋钮转：度数值 → transform 字符串（避免 originX/originY 在 web 泄漏 transform-origin）
+  const machineTransform = mRot.interpolate({ inputRange: [-90, 90], outputRange: ["rotate(-90 150 410)", "rotate(90 150 410)"] });
+  const knobTransform = kRot.interpolate({ inputRange: [0, 360], outputRange: ["rotate(0 150 312)", "rotate(360 150 312)"] });
+
+  // 金胶囊掉落：从出蛋口 → 落地 overshoot 回弹 + squash（transform 字符串，web/原生通用）
+  const dropTransform = dp.interpolate({
+    inputRange: [0, 0.6, 0.8, 1],
+    outputRange: ["translate(150 356)", "translate(150 392)", "translate(150 384)", "translate(150 388)"],
+  });
+  const dropVis = dp.interpolate({ inputRange: [0, 0.03, 1], outputRange: [0, 1, 1] });
+  const squashTransform = dp.interpolate({
+    inputRange: [0, 0.55, 0.62, 0.72, 1],
+    outputRange: ["scale(1 1)", "scale(1 1)", "scale(1 0.78)", "scale(1 1.06)", "scale(1 1)"],
+  });
+  // 开壳：整胶囊淡出 → 上下两半分离 + 星芒
+  const wholeOp = cp.interpolate({ inputRange: [0, 0.06, 1], outputRange: [1, 0, 0] });
+  const shellOp = cp.interpolate({ inputRange: [0, 0.06, 1], outputRange: [0, 1, 1] });
+  const topTransform = cp.interpolate({ inputRange: [0, 1], outputRange: ["translate(0 0) rotate(0)", "translate(0 -26) rotate(-12)"] });
+  const botTransform = cp.interpolate({ inputRange: [0, 1], outputRange: ["translate(0 0) rotate(0)", "translate(0 26) rotate(10)"] });
+  const burstTransform = cp.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["scale(0.2)", "scale(1.15)", "scale(1)"] });
+  const burstOp = cp.interpolate({ inputRange: [0, 0.2, 0.85, 1], outputRange: [0, 1, 0.9, 0.8] });
+
+  return (
+    <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`} fill="none">
+      <Defs>
+        <RadialGradient id="glassGrad" cx="38%" cy="30%" r="75%">
+          <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.85} />
+          <Stop offset="45%" stopColor="#DCEBFF" stopOpacity={0.35} />
+          <Stop offset="100%" stopColor="#9FB8F0" stopOpacity={0.22} />
+        </RadialGradient>
+        <RadialGradient id="glassHi" cx="34%" cy="26%" r="40%">
+          <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.9} />
+          <Stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
+        </RadialGradient>
+        <LinearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0%" stopColor="#7FB0F4" />
+          <Stop offset="55%" stopColor="#5C93EF" />
+          <Stop offset="100%" stopColor="#3F77DB" />
+        </LinearGradient>
+        <LinearGradient id="bandGrad" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0%" stopColor="#6E8CE6" />
+          <Stop offset="50%" stopColor="#2F6FD8" />
+          <Stop offset="100%" stopColor="#5FC8D8" />
+        </LinearGradient>
+        <RadialGradient id="knobGrad" cx="40%" cy="34%" r="70%">
+          <Stop offset="0%" stopColor="#EAF3FF" />
+          <Stop offset="100%" stopColor="#BCD6FF" />
+        </RadialGradient>
+        <RadialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0%" stopColor="#F4C56B" stopOpacity={0.85} />
+          <Stop offset="100%" stopColor="#F4C56B" stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="burstGlow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0%" stopColor="#FFE7A8" stopOpacity={0.95} />
+          <Stop offset="100%" stopColor="#FFE7A8" stopOpacity={0} />
+        </RadialGradient>
+        <LinearGradient id="burstGrad" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0%" stopColor="#FFF3D0" />
+          <Stop offset="100%" stopColor="#F4C56B" />
+        </LinearGradient>
+        <ClipPath id="domeClip">
+          <Circle cx={150} cy={150} r={104} />
+        </ClipPath>
+      </Defs>
+
+      <Ellipse cx={150} cy={414} rx={104} ry={16} fill="#16243F" opacity={0.12} />
+
+      <AG transform={machineTransform}>
+        {/* BODY */}
+        <G>
+          <Rect x={54} y={236} width={192} height={172} rx={48} fill="url(#bodyGrad)" />
+          <Ellipse cx={92} cy={320} rx={16} ry={44} fill="#ffffff" opacity={0.28} />
+          <Rect x={54} y={236} width={192} height={172} rx={48} fill="none" stroke="#2F6FD8" strokeWidth={2} opacity={0.35} />
+        </G>
+        {/* BAND */}
+        <G>
+          <Rect x={48} y={228} width={204} height={26} rx={13} fill="url(#bandGrad)" />
+          <Rect x={48} y={228} width={204} height={9} rx={5} fill="#ffffff" opacity={0.25} />
+        </G>
+        {/* SLOT */}
+        <Rect x={118} y={352} width={64} height={24} rx={12} fill="#16243F" opacity={0.78} />
+        <Rect x={116} y={350} width={68} height={28} rx={14} fill="none" stroke="#2F6FD8" strokeWidth={3} opacity={0.5} />
+        {/* KNOB */}
+        <AG transform={knobTransform}>
+          <Circle cx={150} cy={312} r={27} fill="url(#knobGrad)" stroke="#2F6FD8" strokeWidth={4} />
+          <Rect x={145} y={290} width={10} height={44} rx={5} fill="#2F6FD8" />
+          <Rect x={128} y={307} width={44} height={10} rx={5} fill="#2F6FD8" />
+          <Circle cx={150} cy={312} r={7} fill="#EAF3FF" stroke="#2F6FD8" strokeWidth={2.5} />
+        </AG>
+
+        {/* DOME */}
+        <G>
+          <Circle cx={150} cy={150} r={104} fill="url(#glassGrad)" />
+          <G clipPath="url(#domeClip)">
+            {CAPS.map((c, i) => (
+              <Capsule key={i} cap={c} jostle={jostle} />
+            ))}
+          </G>
+          <G>
+            <Circle cx={150} cy={150} r={104} fill="url(#glassHi)" />
+            <Ellipse cx={112} cy={92} rx={36} ry={22} fill="#ffffff" opacity={0.55} transform="rotate(-28 112 92)" />
+          </G>
+          <Circle cx={150} cy={150} r={106} fill="none" stroke="#ffffff" strokeWidth={5} />
+          <Circle cx={150} cy={150} r={106} fill="none" stroke="#BCD6FF" strokeWidth={1.5} opacity={0.8} />
+        </G>
+      </AG>
+
+      {/* 掉落 / 开壳 的金胶囊（机身外，不随整机倾斜） */}
+      <AG transform={dropTransform} opacity={dropVis}>
+        {/* 星芒迸发 */}
+        <AG transform={burstTransform} opacity={burstOp}>
+          <Circle r={62} fill="url(#burstGlow)" />
+          <Path d="M 0 -58 L 12 -12 L 58 0 L 12 12 L 0 58 L -12 12 L -58 0 L -12 -12 Z" fill="url(#burstGrad)" opacity={0.9} />
+          <Path d="M 0 -42 L 9 -9 L 42 0 L 9 9 L 0 42 L -9 9 L -42 0 L -9 -9 Z" transform="rotate(45)" fill="url(#burstGrad)" opacity={0.9} />
+          <Circle cx={-34} cy={-30} r={3.5} fill="#FFF3D0" />
+          <Circle cx={38} cy={-22} r={2.6} fill="#FFE3A8" />
+          <Circle cx={28} cy={34} r={3} fill="#FFF3D0" />
+          <Circle cx={-30} cy={30} r={2.4} fill="#FFE3A8" />
+        </AG>
+        {/* 整颗金胶囊（未裂） */}
+        <AG transform={squashTransform} opacity={wholeOp}>
+          <Circle r={35} fill="url(#goldGlow)" />
+          <Path d="M -26 0 A 26 26 0 0 1 26 0 Z" fill="#F6CE7A" />
+          <Path d="M -26 0 A 26 26 0 0 0 26 0 Z" fill="#E8A93C" />
+          <Rect x={-26} y={-3} width={52} height={6} rx={3} fill="#D99A2E" />
+          <Ellipse cx={-10.4} cy={-11.7} rx={8.84} ry={5.72} fill="#fff" opacity={0.85} />
+        </AG>
+        {/* 裂开的上下两半 */}
+        <AG transform={topTransform} opacity={shellOp}>
+          <Path d="M -26 0 A 26 26 0 0 1 26 0 Z" fill="#F6CE7A" />
+          <Rect x={-26} y={-3} width={52} height={6} rx={3} fill="#D99A2E" />
+          <Ellipse cx={-10.4} cy={-13} rx={8.84} ry={5.72} fill="#fff" opacity={0.85} />
+        </AG>
+        <AG transform={botTransform} opacity={shellOp}>
+          <Path d="M -26 0 A 26 26 0 0 0 26 0 Z" fill="#E8A93C" />
+          <Rect x={-26} y={-3} width={52} height={6} rx={3} fill="#D99A2E" />
+        </AG>
+      </AG>
+    </Svg>
+  );
+}
 
 function useLoop(duration: number, delay = 0) {
   const [v] = useState(() => new Animated.Value(0));
@@ -78,59 +296,6 @@ function CollectionRing({ collected, total }: { collected: number; total: number
   );
 }
 
-export function MachineSvg() {
-  return (
-    <Svg width={230} height={312} viewBox="0 0 230 312">
-      <Defs>
-        <RadialGradient id="domeG" cx="40%" cy="32%" r="70%">
-          <Stop stopColor="#ffffff" stopOpacity={0.85} />
-          <Stop offset={0.55} stopColor="#DCEBFF" stopOpacity={0.5} />
-          <Stop offset={1} stopColor="#9FB8F0" stopOpacity={0.35} />
-        </RadialGradient>
-        <LinearGradient id="bodyG2" x1="0" y1="176" x2="0" y2="292">
-          <Stop stopColor="#ffffff" />
-          <Stop offset={1} stopColor="#CDE5FF" />
-        </LinearGradient>
-        <LinearGradient id="bandG" x1="0" y1="0" x2="1" y2="0">
-          <Stop stopColor="#5C93EF" />
-          <Stop offset={1} stopColor="#2F6FD8" />
-        </LinearGradient>
-      </Defs>
-      <Circle cx={115} cy={98} r={90} fill="url(#domeG)" stroke="#fff" strokeWidth={4} />
-      <Circle cx={86} cy={108} r={18} fill="#5C93EF" />
-      <Path d="M68 108a18 18 0 0 1 36 0Z" fill="#BCD6FF" />
-      <Circle cx={80} cy={100} r={4} fill="#fff" opacity={0.6} />
-      <Circle cx={134} cy={92} r={17} fill="#6E8CE6" />
-      <Path d="M117 92a17 17 0 0 1 34 0Z" fill="#C6D2F7" />
-      <Circle cx={128} cy={85} r={4} fill="#fff" opacity={0.6} />
-      <Circle cx={112} cy={134} r={16} fill="#F4C56B" />
-      <Path d="M96 134a16 16 0 0 1 32 0Z" fill="#FFE9BD" />
-      <Circle cx={106} cy={127} r={3.5} fill="#fff" opacity={0.7} />
-      <Circle cx={150} cy={128} r={14} fill="#9FB6F2" />
-      <Path d="M136 128a14 14 0 0 1 28 0Z" fill="#D2DDF9" />
-      <Circle cx={76} cy={146} r={13} fill="#F4C56B" />
-      <Path d="M63 146a13 13 0 0 1 26 0Z" fill="#FFE9BD" />
-      <Ellipse cx={86} cy={62} rx={30} ry={18} fill="#fff" opacity={0.55} />
-      <Rect x={32} y={176} width={166} height={116} rx={30} fill="url(#bodyG2)" />
-      <Rect x={30} y={170} width={170} height={22} rx={11} fill="url(#bandG)" />
-      <Circle cx={115} cy={224} r={22} fill="#CDE5FF" stroke="#2F6FD8" strokeWidth={3.5} />
-      <Rect x={110} y={208} width={10} height={32} rx={5} fill="#2F6FD8" />
-      <Ellipse cx={70} cy={200} rx={14} ry={26} fill="#fff" opacity={0.5} />
-      <Rect x={80} y={258} width={70} height={22} rx={11} fill="#16243F" opacity={0.14} />
-    </Svg>
-  );
-}
-
-export function GoldCapsule() {
-  return (
-    <Svg width={46} height={46} viewBox="0 0 46 46">
-      <Circle cx={23} cy={23} r={21} fill="#D99A2E" />
-      <Path d="M2 23a21 21 0 0 1 42 0Z" fill="#FFE3A8" />
-      <Circle cx={16} cy={15} r={5} fill="#fff" opacity={0.7} />
-    </Svg>
-  );
-}
-
 /** 中奖播报条（放在扭蛋机上方）：左侧「中奖播报」标 + 右侧滚动的最近出货 */
 export function WinnerBroadcast() {
   const t = useTokens();
@@ -167,13 +332,15 @@ export function WinnerBroadcast() {
 export function GachaMachineHero({ pool }: { pool: GachaPool }) {
   const t = useTokens();
   const bob = useLoop(3400);
-  const glow = useLoop(3000);
-  const drop = useLoop(1300);
+  const sway = useLoop(4200); // 待机：舱内胶囊轻微晃
+  const idleJostle = sway.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.16, 0] });
+  const machineW = 214;
+  const machineH = (machineW * VB_H) / VB_W;
 
   return (
-    <View style={{ height: 356, overflow: "hidden" }}>
+    <View style={{ height: 360, overflow: "hidden" }}>
       {/* 池名气泡 */}
-      <View style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 4 }}>
+      <View style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 6 }}>
         <View style={[{ backgroundColor: t.surface, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 22, borderWidth: 2, borderColor: "#DCEBFF" }, shadow(t, "sm")]}>
           <Text style={{ fontWeight: "800", fontSize: 16, color: t.aqua, letterSpacing: 0.5 }}>✦ {pool.title} ✦</Text>
         </View>
@@ -182,74 +349,58 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
       {/* 星芒 */}
       <Sparkle top={90} left={48} size={18} color="#FFE7A8" dur={1800} />
       <Sparkle top={150} right={44} size={14} color="#fff" dur={2200} />
-      <Sparkle top={230} left={36} size={20} color="#FFE7A8" dur={1500} />
+      <Sparkle top={236} left={36} size={20} color="#FFE7A8" dur={1500} />
       <Sparkle top={120} left={150} size={11} color="#FFF3D0" dur={2000} />
-      <Sparkle top={280} right={60} size={15} color="#FFE7A8" dur={1700} />
+      <Sparkle top={286} right={60} size={15} color="#FFE7A8" dur={1700} />
 
       {/* 金光 */}
       <Animated.View
         style={{
           position: "absolute",
-          top: "50%",
+          top: "46%",
           left: "50%",
           width: 300,
           height: 300,
           marginLeft: -150,
           marginTop: -150,
           zIndex: 1,
-          opacity: glow.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.55, 1, 0.55] }),
-          transform: [{ scale: glow.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.08, 1] }) }],
+          opacity: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.55, 0.9, 0.55] }),
+          transform: [{ scale: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.06, 1] }) }],
         }}
       >
         <Svg width={300} height={300}>
           <Defs>
-            <RadialGradient id="glowG" cx="50%" cy="50%" r="50%">
-              <Stop offset={0} stopColor="#FFDD96" stopOpacity={0.45} />
+            <RadialGradient id="heroGlow" cx="50%" cy="50%" r="50%">
+              <Stop offset={0} stopColor="#FFDD96" stopOpacity={0.42} />
               <Stop offset={0.62} stopColor="#FFDD96" stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Circle cx={150} cy={150} r={150} fill="url(#glowG)" />
+          <Circle cx={150} cy={150} r={150} fill="url(#heroGlow)" />
         </Svg>
       </Animated.View>
 
       {/* 收集进度环 */}
-      <View style={{ position: "absolute", top: 118, left: 30, zIndex: 5 }}>
+      <View style={{ position: "absolute", top: 110, left: 26, zIndex: 5 }}>
         <CollectionRing collected={pool.collectedCount} total={pool.collectionTotal} />
       </View>
 
-      {/* 扭蛋机（漂浮） */}
+      {/* 扭蛋机（待机漂浮 + 舱内轻晃） */}
       <Animated.View
         style={{
           position: "absolute",
           top: "50%",
           left: "50%",
-          marginLeft: -115,
-          marginTop: -156,
+          marginLeft: -machineW / 2,
+          marginTop: -machineH / 2 - 6,
           zIndex: 3,
           transform: [
-            { translateY: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -9, 0] }) },
-            { rotate: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-1.5deg", "1.5deg", "-1.5deg"] }) },
+            { translateY: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -8, 0] }) },
+            { rotate: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-1deg", "1deg", "-1deg"] }) },
           ],
         }}
       >
-        <MachineSvg />
-        {/* 掉落金胶囊 */}
-        <Animated.View style={{ position: "absolute", left: "50%", bottom: 18, marginLeft: -23, transform: [{ translateY: drop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [-3, 5, -3] }) }] }}>
-          <View style={{ position: "absolute", left: "50%", top: "50%", width: 64, height: 64, marginLeft: -32, marginTop: -32 }}>
-            <Svg width={64} height={64}>
-              <Defs>
-                <RadialGradient id="capGlow" cx="50%" cy="50%" r="50%">
-                  <Stop offset={0} stopColor="#D99A2E" stopOpacity={0.75} />
-                  <Stop offset={0.68} stopColor="#D99A2E" stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <Circle cx={32} cy={32} r={32} fill="url(#capGlow)" />
-            </Svg>
-          </View>
-          <GoldCapsule />
-        </Animated.View>
+        <GachaMachine jostle={idleJostle} width={machineW} />
       </Animated.View>
-
     </View>
   );
 }
