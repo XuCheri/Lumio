@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react-native";
 
@@ -94,7 +94,10 @@ function PodiumCol({ e, place }: { e: Entry; place: 1 | 2 | 3 }) {
 export default function RankingScreen() {
   const t = useTokens();
   const router = useRouter();
-  const [tab, setTab] = useState<TabKey>("shop");
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<TabKey>(
+    TABS.some((x) => x.key === tabParam) ? (tabParam as TabKey) : "shop",
+  );
 
   const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
   const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
