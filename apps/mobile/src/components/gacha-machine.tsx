@@ -131,10 +131,13 @@ export function GoldCapsule() {
   );
 }
 
-function Marquee({ text }: { text: string }) {
+/** 中奖播报条（放在扭蛋机上方）：左侧「中奖播报」标 + 右侧滚动的最近出货 */
+export function WinnerBroadcast() {
   const t = useTokens();
   const [x] = useState(() => new Animated.Value(0));
   const [w, setW] = useState(0);
+  const text =
+    "156****4063 抽中了 荧光隐藏款 ✨      138****8821 抽中了 水镜壁纸      199****0034 抽中了 浪花镜 ✨";
   useEffect(() => {
     if (w <= 0) return;
     const a = Animated.loop(Animated.timing(x, { toValue: 1, duration: (w + 48) * 22, easing: Easing.linear, useNativeDriver: NATIVE }));
@@ -142,20 +145,21 @@ function Marquee({ text }: { text: string }) {
     return () => a.stop();
   }, [x, w]);
   return (
-    <View
-      style={[
-        { position: "absolute", bottom: 10, left: 18, right: 18, height: 30, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.78)", overflow: "hidden", justifyContent: "center", zIndex: 4 },
-        shadow(t, "sm"),
-      ]}
-    >
-      <Animated.View style={{ flexDirection: "row", transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, -(w + 48)] }) }] }}>
-        <Text onLayout={(e) => setW(e.nativeEvent.layout.width)} numberOfLines={1} style={{ paddingLeft: 14, fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
-          {text}
-        </Text>
-        <Text numberOfLines={1} style={{ paddingLeft: 48, fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
-          {text}
-        </Text>
-      </Animated.View>
+    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: 18, height: 34, borderRadius: 17, backgroundColor: t.gold + "1A", overflow: "hidden" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12 }}>
+        <Text style={{ fontSize: 13 }}>📣</Text>
+        <Text style={{ fontSize: 12, fontWeight: "800", color: t.gold }}>中奖播报</Text>
+      </View>
+      <View style={{ flex: 1, height: "100%", overflow: "hidden", justifyContent: "center" }}>
+        <Animated.View style={{ flexDirection: "row", transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, -(w + 48)] }) }] }}>
+          <Text onLayout={(e) => setW(e.nativeEvent.layout.width)} numberOfLines={1} style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
+            {text}
+          </Text>
+          <Text numberOfLines={1} style={{ paddingLeft: 48, fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
+            {text}
+          </Text>
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -167,7 +171,7 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
   const drop = useLoop(1300);
 
   return (
-    <View style={{ height: 392, overflow: "hidden" }}>
+    <View style={{ height: 356, overflow: "hidden" }}>
       {/* 池名气泡 */}
       <View style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 4 }}>
         <View style={[{ backgroundColor: t.surface, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 22, borderWidth: 2, borderColor: "#DCEBFF" }, shadow(t, "sm")]}>
@@ -246,8 +250,6 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
         </Animated.View>
       </Animated.View>
 
-      {/* 出货跑马灯 */}
-      <Marquee text="🎉 156****4063 抽中了 荧光隐藏款 ✨" />
     </View>
   );
 }

@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Clock, Heart, Share2 } from "lucide-react-native";
 
-import { GachaMachineHero } from "@/components/gacha-machine";
+import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useGacha, type DrawKind } from "@/store/gacha";
@@ -147,7 +147,7 @@ export default function PoolDetailScreen() {
 
   return (
     <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
         <SafeAreaView edges={["top"]}>
           {/* 导航 */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, height: 44 }}>
@@ -166,9 +166,18 @@ export default function PoolDetailScreen() {
 
           {pool ? (
             <>
+              <WinnerBroadcast />
               <GachaMachineHero pool={{ ...pool, collectedCount: collected }} />
 
-              <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 12 }}>
+              {/* 抽法（机器正下方，去掉了原底部固定栏） */}
+              <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
+                <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
+                <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="minor" onPress={() => onDraw("five")} />
+                <DrawBtn label="十连" sub={priceLabel(amount, 10, c)} kind="main" onPress={() => onDraw("ten")} />
+                <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
+              </View>
+
+              <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 12 }}>
                 {/* 店铺卡 */}
                 <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 22, padding: 12 }, shadow(t, "sm")]}>
                   <Pressable
@@ -286,19 +295,10 @@ export default function PoolDetailScreen() {
       </ScrollView>
 
       {toast ? (
-        <View style={{ position: "absolute", bottom: insets.bottom + 96, left: 0, right: 0, alignItems: "center" }}>
+        <View style={{ position: "absolute", bottom: insets.bottom + 40, left: 0, right: 0, alignItems: "center" }}>
           <View style={{ backgroundColor: "rgba(22,36,63,0.92)", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16 }}>
             <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>{toast}</Text>
           </View>
-        </View>
-      ) : null}
-      {/* 固定抽法栏 */}
-      {pool ? (
-        <View style={[{ position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: "#DCEBFF", flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: insets.bottom + 14 }]}>
-          <DrawBtn label="单抽" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
-          <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="minor" onPress={() => onDraw("five")} />
-          <DrawBtn label="十连" sub={priceLabel(amount, 10, c)} kind="main" onPress={() => onDraw("ten")} />
-          <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
         </View>
       ) : null}
     </View>
