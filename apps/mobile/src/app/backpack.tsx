@@ -115,19 +115,30 @@ export default function BackpackScreen() {
             </Text>
           </View>
         ) : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 16, paddingTop: 16 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14, paddingHorizontal: 18, paddingTop: 18 }}>
             {shown.map(({ item, n }) => {
               const { border, glow } = rarityStyle(item.rarity);
+              const tag =
+                item.rarity === "hidden"
+                  ? { label: "隐藏", bg: t.gold }
+                  : item.rarity === "rare"
+                    ? { label: "稀有", bg: t.violet }
+                    : { label: "常规", bg: "rgba(90,107,134,0.92)" };
               return (
-                <View key={item.id} style={[{ width: "31.5%", borderRadius: 16, overflow: "hidden" }, border, glow]}>
-                  <View style={{ aspectRatio: 0.82 }}>
+                <View key={item.id} style={[{ width: "48.5%", borderRadius: 18, overflow: "hidden", backgroundColor: t.surface }, border, glow, shadow(t, "sm")]}>
+                  <View style={{ aspectRatio: 1 }}>
                     <Image source={{ uri: item.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={140} />
-                    <View style={{ position: "absolute", top: 4, right: 4, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: "rgba(22,36,63,0.62)", alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 9.5 }}>×{n}</Text>
+                    <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: tag.bg, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 9 }}>
+                      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 10 }}>{tag.label}</Text>
                     </View>
+                    {n > 1 ? (
+                      <View style={{ position: "absolute", top: 8, right: 8, minWidth: 26, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: "rgba(22,36,63,0.72)", alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ color: "#fff", fontWeight: "800", fontSize: 12 }}>×{n}</Text>
+                      </View>
+                    ) : null}
                   </View>
-                  <View style={{ paddingVertical: 5, paddingHorizontal: 4, alignItems: "center", backgroundColor: t.surface }}>
-                    <Text style={{ fontSize: 9.5, fontWeight: "800", color: t.fg }} numberOfLines={1}>
+                  <View style={{ paddingVertical: 10, paddingHorizontal: 12, backgroundColor: t.surface }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: "800", color: t.fg }} numberOfLines={1}>
                       {item.name}
                     </Text>
                   </View>
