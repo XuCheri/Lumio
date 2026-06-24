@@ -4,14 +4,15 @@ import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronRight, Search } from "lucide-react-native";
+import { Bell, ChevronRight, Crown, Search } from "lucide-react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { IconButton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useGacha } from "@/store/gacha";
+import { useMembership } from "@/store/membership";
 import { shadow, useTokens } from "@/theme/tokens";
-import { type Creator, type GachaPool } from "@lumio/shared";
+import { membershipTierLabel, type Creator, type GachaPool } from "@lumio/shared";
 
 const CATEGORIES = ["综合", "限定", "情侣款", "闺蜜款", "日系", "Q版", "古风"];
 
@@ -199,6 +200,10 @@ export default function MallScreen() {
   const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
   const wallet = useGacha((s) => s.wallet);
   const topUp = useGacha((s) => s.topUp);
+  const memberTier = useMembership((s) => s.tier);
+  const isMember = memberTier !== "none";
+  const freeLeft = useMembership((s) => s.freeDrawsLeft());
+  const dailyTotal = useMembership((s) => s.dailyFreeTotal());
 
   const modelById = new Map<string, Creator["model"]>(creators.map((c) => [c.id, c.model]));
   const isSelf = (p: GachaPool) => modelById.get(p.creatorId) === "direct_signed";
@@ -244,19 +249,34 @@ export default function MallScreen() {
           </Text>
         </View>
 
-        {/* 每日免费扭蛋 banner */}
+        {/* 会员入口 */}
         <Pressable
-          onPress={() => daily && goPool(daily.id)}
+          onPress={() => router.push("/membership" as Href)}
+          style={[{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 18, marginTop: 12, backgroundColor: "#3A3357", borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }, shadow(t, "sm")]}
+        >
+          <Crown size={20} color={t.gold} strokeWidth={2.3} fill={t.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "800", fontSize: 14, color: "#fff" }}>{isMember ? membershipTierLabel[memberTier] : "开通会员"}</Text>
+            <Text style={{ fontSize: 11, color: "rgba(255,255,255,0.85)", fontWeight: "600", marginTop: 1 }}>
+              {isMember ? `今日免费扭蛋剩余 ${freeLeft}/${dailyTotal} 次` : "每日免费扭蛋 · 每月水印/流量券 · 抽卡折扣"}
+            </Text>
+          </View>
+          <ChevronRight size={18} color="rgba(255,255,255,0.85)" strokeWidth={2.2} />
+        </Pressable>
+
+        {/* 会员每日免费扭蛋 banner */}
+        <Pressable
+          onPress={() => (isMember ? daily && goPool(daily.id) : router.push("/membership" as Href))}
           style={[{ marginHorizontal: 18, marginTop: 14, borderRadius: 24, overflow: "hidden", backgroundColor: t.violet, flexDirection: "row", alignItems: "center", padding: 18 }, shadow(t, "md")]}
         >
           <View style={{ position: "absolute", width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.18)", top: -30, right: 30 }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "800", fontSize: 19, color: "#fff" }}>每日免费扭蛋</Text>
+            <Text style={{ fontWeight: "800", fontSize: 19, color: "#fff" }}>会员每日免费扭蛋</Text>
             <Text style={{ fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: "600", marginTop: 4 }}>
-              今日还可免费抽 1 次 · 概率公开
+              {isMember ? `今日剩余 ${freeLeft}/${dailyTotal} 次 · 概率公开` : "开通会员即享每日免费扭蛋 · 概率公开"}
             </Text>
             <View style={{ marginTop: 12, alignSelf: "flex-start", height: 36, paddingHorizontal: 20, borderRadius: 18, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: t.aqua, fontWeight: "800", fontSize: 14 }}>免费试玩 ✦</Text>
+              <Text style={{ color: t.aqua, fontWeight: "800", fontSize: 14 }}>{isMember ? "免费扭一次 ✦" : "开通会员 ✦"}</Text>
             </View>
           </View>
           <MiniMachine />

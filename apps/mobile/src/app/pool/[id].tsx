@@ -10,6 +10,7 @@ import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useGacha, type DrawKind } from "@/store/gacha";
+import { useMembership } from "@/store/membership";
 import { shadow, useTokens } from "@/theme/tokens";
 import type { CurrencyKind, GachaItem } from "@lumio/shared";
 
@@ -171,6 +172,21 @@ export default function PoolDetailScreen() {
     guard({
       run: () => {
         if (!pool) return;
+        // 免费池（每日免费扭蛋）走会员配额
+        if (pool.unitPrice.amount === 0) {
+          const m = useMembership.getState();
+          if (!m.isMember()) {
+            showToast("开通会员后可享每日免费扭蛋");
+            router.push("/membership" as Href);
+            return;
+          }
+          if (!m.consumeFreeDraw()) {
+            showToast("今日免费扭蛋次数已用完");
+            return;
+          }
+          router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
+          return;
+        }
         const res = canDraw(pool, kind);
         if (!res.ok) {
           showToast(res.reason ?? "暂时无法抽卡");
