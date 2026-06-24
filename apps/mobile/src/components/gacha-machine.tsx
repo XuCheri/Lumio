@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState, type ComponentProps, type ElementRef } from "react";
+import { forwardRef, useEffect, useId, useState, type ComponentProps, type ElementRef } from "react";
 import { Animated, Easing, Platform, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -48,7 +48,7 @@ const CAPS: Cap[] = [
   { idle: [142, 72], shake: [143, 62], rot: -17, fill: "#6E8CE6" },
 ];
 
-function Capsule({ cap, jostle }: { cap: Cap; jostle: Anim }) {
+function Capsule({ cap, jostle, goldId }: { cap: Cap; jostle: Anim; goldId: string }) {
   const [cx, cy] = cap.idle;
   const dx = cap.shake[0] - cx;
   const dy = cap.shake[1] - cy;
@@ -58,7 +58,7 @@ function Capsule({ cap, jostle }: { cap: Cap; jostle: Anim }) {
   });
   return (
     <AG transform={transform}>
-      {cap.gold ? <Circle cx={cx} cy={cy} r={34} fill="url(#goldGlow)" /> : null}
+      {cap.gold ? <Circle cx={cx} cy={cy} r={34} fill={`url(#${goldId})`} /> : null}
       <Circle cx={cx} cy={cy} r={23} fill={cap.fill} />
       <Path d={`M ${cx - 23} ${cy} A 23 23 0 0 1 ${cx + 23} ${cy} Z`} fill="#ffffff" opacity={0.28} />
       <Path d={`M ${cx - 23} ${cy} L ${cx + 23} ${cy}`} stroke="rgba(0,0,0,0.10)" strokeWidth={1.4} />
@@ -83,6 +83,17 @@ export function GachaMachine({
   width?: number;
 }) {
   const height = (width * VB_H) / VB_W;
+  // 每个实例唯一的渐变/裁剪 id —— 避免同页多台机器时 url(#id) 跨 <svg> 引用串台导致渐变填充失效
+  const uid = useId().replace(/:/g, "");
+  const gGlass = `glassGrad-${uid}`;
+  const gGlassHi = `glassHi-${uid}`;
+  const gBody = `bodyGrad-${uid}`;
+  const gBand = `bandGrad-${uid}`;
+  const gKnob = `knobGrad-${uid}`;
+  const gGold = `goldGlow-${uid}`;
+  const gBurstGlow = `burstGlow-${uid}`;
+  const gBurst = `burstGrad-${uid}`;
+  const cDome = `domeClip-${uid}`;
   const [zero] = useState(() => new Animated.Value(0));
   const mRot = machineRotate ?? zero;
   const kRot = knob ?? zero;
@@ -114,42 +125,42 @@ export function GachaMachine({
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`} fill="none">
       <Defs>
-        <RadialGradient id="glassGrad" cx="38%" cy="30%" r="75%">
+        <RadialGradient id={gGlass} cx="38%" cy="30%" r="75%">
           <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.85} />
           <Stop offset="45%" stopColor="#DCEBFF" stopOpacity={0.35} />
           <Stop offset="100%" stopColor="#9FB8F0" stopOpacity={0.22} />
         </RadialGradient>
-        <RadialGradient id="glassHi" cx="34%" cy="26%" r="40%">
+        <RadialGradient id={gGlassHi} cx="34%" cy="26%" r="40%">
           <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.9} />
           <Stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
         </RadialGradient>
-        <LinearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={gBody} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0%" stopColor="#7FB0F4" />
           <Stop offset="55%" stopColor="#5C93EF" />
           <Stop offset="100%" stopColor="#3F77DB" />
         </LinearGradient>
-        <LinearGradient id="bandGrad" x1="0" y1="0" x2="1" y2="0">
+        <LinearGradient id={gBand} x1="0" y1="0" x2="1" y2="0">
           <Stop offset="0%" stopColor="#6E8CE6" />
           <Stop offset="50%" stopColor="#2F6FD8" />
           <Stop offset="100%" stopColor="#5FC8D8" />
         </LinearGradient>
-        <RadialGradient id="knobGrad" cx="40%" cy="34%" r="70%">
+        <RadialGradient id={gKnob} cx="40%" cy="34%" r="70%">
           <Stop offset="0%" stopColor="#EAF3FF" />
           <Stop offset="100%" stopColor="#BCD6FF" />
         </RadialGradient>
-        <RadialGradient id="goldGlow" cx="50%" cy="50%" r="50%">
+        <RadialGradient id={gGold} cx="50%" cy="50%" r="50%">
           <Stop offset="0%" stopColor="#F4C56B" stopOpacity={0.85} />
           <Stop offset="100%" stopColor="#F4C56B" stopOpacity={0} />
         </RadialGradient>
-        <RadialGradient id="burstGlow" cx="50%" cy="50%" r="50%">
+        <RadialGradient id={gBurstGlow} cx="50%" cy="50%" r="50%">
           <Stop offset="0%" stopColor="#FFE7A8" stopOpacity={0.95} />
           <Stop offset="100%" stopColor="#FFE7A8" stopOpacity={0} />
         </RadialGradient>
-        <LinearGradient id="burstGrad" x1="0" y1="0" x2="0" y2="1">
+        <LinearGradient id={gBurst} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0%" stopColor="#FFF3D0" />
           <Stop offset="100%" stopColor="#F4C56B" />
         </LinearGradient>
-        <ClipPath id="domeClip">
+        <ClipPath id={cDome}>
           <Circle cx={150} cy={150} r={104} />
         </ClipPath>
       </Defs>
@@ -159,13 +170,13 @@ export function GachaMachine({
       <AG transform={machineTransform}>
         {/* BODY */}
         <G>
-          <Rect x={54} y={236} width={192} height={172} rx={48} fill="url(#bodyGrad)" />
+          <Rect x={54} y={236} width={192} height={172} rx={48} fill={`url(#${gBody})`} />
           <Ellipse cx={92} cy={320} rx={16} ry={44} fill="#ffffff" opacity={0.28} />
           <Rect x={54} y={236} width={192} height={172} rx={48} fill="none" stroke="#2F6FD8" strokeWidth={2} opacity={0.35} />
         </G>
         {/* BAND */}
         <G>
-          <Rect x={48} y={228} width={204} height={26} rx={13} fill="url(#bandGrad)" />
+          <Rect x={48} y={228} width={204} height={26} rx={13} fill={`url(#${gBand})`} />
           <Rect x={48} y={228} width={204} height={9} rx={5} fill="#ffffff" opacity={0.25} />
         </G>
         {/* SLOT */}
@@ -173,7 +184,7 @@ export function GachaMachine({
         <Rect x={116} y={350} width={68} height={28} rx={14} fill="none" stroke="#2F6FD8" strokeWidth={3} opacity={0.5} />
         {/* KNOB */}
         <AG transform={knobTransform}>
-          <Circle cx={150} cy={312} r={27} fill="url(#knobGrad)" stroke="#2F6FD8" strokeWidth={4} />
+          <Circle cx={150} cy={312} r={27} fill={`url(#${gKnob})`} stroke="#2F6FD8" strokeWidth={4} />
           <Rect x={145} y={290} width={10} height={44} rx={5} fill="#2F6FD8" />
           <Rect x={128} y={307} width={44} height={10} rx={5} fill="#2F6FD8" />
           <Circle cx={150} cy={312} r={7} fill="#EAF3FF" stroke="#2F6FD8" strokeWidth={2.5} />
@@ -181,14 +192,14 @@ export function GachaMachine({
 
         {/* DOME */}
         <G>
-          <Circle cx={150} cy={150} r={104} fill="url(#glassGrad)" />
-          <G clipPath="url(#domeClip)">
+          <Circle cx={150} cy={150} r={104} fill={`url(#${gGlass})`} />
+          <G clipPath={`url(#${cDome})`}>
             {CAPS.map((c, i) => (
-              <Capsule key={i} cap={c} jostle={jostle} />
+              <Capsule key={i} cap={c} jostle={jostle} goldId={gGold} />
             ))}
           </G>
           <G>
-            <Circle cx={150} cy={150} r={104} fill="url(#glassHi)" />
+            <Circle cx={150} cy={150} r={104} fill={`url(#${gGlassHi})`} />
             <Ellipse cx={112} cy={92} rx={36} ry={22} fill="#ffffff" opacity={0.55} transform="rotate(-28 112 92)" />
           </G>
           <Circle cx={150} cy={150} r={106} fill="none" stroke="#ffffff" strokeWidth={5} />
@@ -200,9 +211,9 @@ export function GachaMachine({
       <AG transform={dropTransform} opacity={dropVis}>
         {/* 星芒迸发 */}
         <AG transform={burstTransform} opacity={burstOp}>
-          <Circle r={62} fill="url(#burstGlow)" />
-          <Path d="M 0 -58 L 12 -12 L 58 0 L 12 12 L 0 58 L -12 12 L -58 0 L -12 -12 Z" fill="url(#burstGrad)" opacity={0.9} />
-          <Path d="M 0 -42 L 9 -9 L 42 0 L 9 9 L 0 42 L -9 9 L -42 0 L -9 -9 Z" transform="rotate(45)" fill="url(#burstGrad)" opacity={0.9} />
+          <Circle r={62} fill={`url(#${gBurstGlow})`} />
+          <Path d="M 0 -58 L 12 -12 L 58 0 L 12 12 L 0 58 L -12 12 L -58 0 L -12 -12 Z" fill={`url(#${gBurst})`} opacity={0.9} />
+          <Path d="M 0 -42 L 9 -9 L 42 0 L 9 9 L 0 42 L -9 9 L -42 0 L -9 -9 Z" transform="rotate(45)" fill={`url(#${gBurst})`} opacity={0.9} />
           <Circle cx={-34} cy={-30} r={3.5} fill="#FFF3D0" />
           <Circle cx={38} cy={-22} r={2.6} fill="#FFE3A8" />
           <Circle cx={28} cy={34} r={3} fill="#FFF3D0" />
@@ -210,7 +221,7 @@ export function GachaMachine({
         </AG>
         {/* 整颗金胶囊（未裂） */}
         <AG transform={squashTransform} opacity={wholeOp}>
-          <Circle r={35} fill="url(#goldGlow)" />
+          <Circle r={35} fill={`url(#${gGold})`} />
           <Path d="M -26 0 A 26 26 0 0 1 26 0 Z" fill="#F6CE7A" />
           <Path d="M -26 0 A 26 26 0 0 0 26 0 Z" fill="#E8A93C" />
           <Rect x={-26} y={-3} width={52} height={6} rx={3} fill="#D99A2E" />
