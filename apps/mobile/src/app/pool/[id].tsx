@@ -260,28 +260,28 @@ export default function PoolDetailScreen() {
                   </View>
                 </View>
 
-                {/* 保底 */}
-                {pool.currentVersion.pityEvery ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: t.gold + "22", borderWidth: 1.5, borderColor: t.gold + "66", paddingHorizontal: 15, paddingVertical: 8, borderRadius: 18 }}>
-                    <Text style={{ fontSize: 13 }}>🌟</Text>
-                    <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
-                  </View>
-                ) : null}
+                {/* 保底 + 官配水印（同一排：左保底，右官配水印） */}
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  {pool.currentVersion.pityEvery ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, minWidth: 0, flexShrink: 1, backgroundColor: t.gold + "22", borderWidth: 1.5, borderColor: t.gold + "66", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18 }}>
+                      <Text style={{ fontSize: 13 }}>🌟</Text>
+                      <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }} numberOfLines={1}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
+                    </View>
+                  ) : (
+                    <View />
+                  )}
+                  <Pressable
+                    onPress={() => router.push("/watermark-series" as Href)}
+                    style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0, backgroundColor: t.aqua + "14", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 }}
+                  >
+                    <Stamp size={14} color={t.aqua} strokeWidth={2.3} />
+                    <Text style={{ fontWeight: "800", fontSize: 12.5, color: t.aqua }}>官配水印</Text>
+                    <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
+                  </Pressable>
+                </View>
 
                 {/* 相关推荐 */}
                 <RelatedRow />
-
-                {/* 官配水印购买入口 */}
-                <Pressable
-                  onPress={() => router.push("/watermark-series" as Href)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: t.aqua + "14", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
-                >
-                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }}>
-                    <Stamp size={15} color="#fff" strokeWidth={2.2} />
-                  </View>
-                  <Text style={{ flex: 1, fontWeight: "800", fontSize: 14, color: t.fg }}>官配水印购买入口</Text>
-                  <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
-                </Pressable>
 
                 {/* 奖品一览 */}
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
