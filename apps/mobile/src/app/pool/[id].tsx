@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock, Stamp } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Clock, Gift, Stamp } from "lucide-react-native";
 
 import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
@@ -306,6 +306,21 @@ export default function PoolDetailScreen() {
                     <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
                   </Pressable>
                 </View>
+
+                {/* 秀图福利入口 */}
+                <Pressable
+                  onPress={() => router.push("/showcase" as Href)}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#F4A6C41F", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
+                >
+                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: "#F4A6C4", alignItems: "center", justifyContent: "center" }}>
+                    <Gift size={15} color="#fff" strokeWidth={2.2} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }}>秀图福利 · 领福利图与赠钻</Text>
+                    <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>秀出已购头像即可领取</Text>
+                  </View>
+                  <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
+                </Pressable>
 
                 {/* 相关推荐 */}
                 <RelatedRow />
