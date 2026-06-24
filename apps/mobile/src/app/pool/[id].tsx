@@ -52,7 +52,12 @@ function RelatedRow() {
   );
 }
 
-const INFO_ITEMS = ["多款配色", "支持防伪暗水印", "使用说明", "版权说明"];
+const INFO_ITEMS: { label: string; doc?: string }[] = [
+  { label: "多款配色" },
+  { label: "支持防伪暗水印", doc: "watermark" },
+  { label: "使用说明", doc: "usage" },
+  { label: "版权说明", doc: "copyright" },
+];
 
 function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
   const t = useTokens();
@@ -233,10 +238,16 @@ export default function PoolDetailScreen() {
                 <View style={{ gap: 8 }}>
                   <Text style={{ fontWeight: "800", fontSize: 20, color: t.fg }}>{pool.title}</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
-                    {INFO_ITEMS.map((label, i) => (
-                      <View key={label} style={{ flexDirection: "row", alignItems: "center" }}>
+                    {INFO_ITEMS.map((it, i) => (
+                      <View key={it.label} style={{ flexDirection: "row", alignItems: "center" }}>
                         {i > 0 ? <View style={{ width: 1, height: 11, backgroundColor: t.border, marginHorizontal: 9 }} /> : null}
-                        <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>{label}</Text>
+                        {it.doc ? (
+                          <Pressable onPress={() => router.push(`/legal/${it.doc}` as Href)}>
+                            <Text style={{ fontSize: 12, color: t.aqua, fontWeight: "700" }}>{it.label}</Text>
+                          </Pressable>
+                        ) : (
+                          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>{it.label}</Text>
+                        )}
                       </View>
                     ))}
                   </View>
