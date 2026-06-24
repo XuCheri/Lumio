@@ -62,7 +62,7 @@ export const CreatorModel = z.enum(["direct_signed", "user_onboarded"]);
 export const Rarity = z.enum(["normal", "rare", "hidden"]); // 常规 / 稀有 / 隐藏款
 
 /** 抽法 */
-export const DrawMode = z.enum(["single", "triple", "five", "ten"]); // 单/三连/五连/十连
+export const DrawMode = z.enum(["single", "triple", "five"]); // 单/三连/五连
 
 /** 扭蛋池档位 */
 export const PoolTier = z.enum(["daily_free", "standard", "limited"]); // 每日免费 / 普通付费 / 限定

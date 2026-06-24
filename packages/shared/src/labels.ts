@@ -33,14 +33,12 @@ export const drawModeLabel: Record<DrawMode, string> = {
   single: "单抽",
   triple: "三连",
   five: "五连",
-  ten: "十连",
 };
 
 export const drawModeQuantity: Record<DrawMode, number> = {
   single: 1,
   triple: 3,
   five: 5,
-  ten: 10,
 };
 
 export const poolTierLabel: Record<PoolTier, string> = {

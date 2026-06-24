@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock, Heart, Share2, Stamp } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Clock, Stamp } from "lucide-react-native";
 
 import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
@@ -23,6 +23,41 @@ const cur = (c: CurrencyKind) => (c === "diamond" ? "💎" : c === "gacha_ticket
 function priceLabel(amount: number, qty: number, c: CurrencyKind) {
   return amount === 0 ? "免费" : `${amount * qty}${cur(c)}`;
 }
+
+// 相关推荐（mock，内容后续接真实「猜你喜欢」）
+const RELATED = [
+  { label: "古风情头", img: "https://picsum.photos/seed/lumio-rel-guofeng/120/120" },
+  { label: "甜甜恋爱", img: "https://picsum.photos/seed/lumio-rel-love/120/120" },
+  { label: "情绪女头", img: "https://picsum.photos/seed/lumio-rel-mood/120/120" },
+  { label: "天使主题", img: "https://picsum.photos/seed/lumio-rel-angel/120/120" },
+];
+
+function RelatedRow() {
+  const t = useTokens();
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>相关推荐</Text>
+        <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>全部 ›</Text>
+      </View>
+      <View style={{ flexDirection: "row", gap: 14 }}>
+        {RELATED.map((r) => (
+          <View key={r.label} style={{ alignItems: "center", gap: 5 }}>
+            <Image source={{ uri: r.img }} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1, borderColor: t.border }} contentFit="cover" transition={140} />
+            <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700" }} numberOfLines={1}>{r.label}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const INFO_ITEMS: { label: string; doc?: string }[] = [
+  { label: "多款配色" },
+  { label: "支持防伪暗水印", doc: "watermark" },
+  { label: "使用说明", doc: "usage" },
+  { label: "版权说明", doc: "copyright" },
+];
 
 function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
   const t = useTokens();
@@ -147,61 +182,75 @@ export default function PoolDetailScreen() {
 
   return (
     <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-        <SafeAreaView edges={["top"]}>
-          {/* 导航 */}
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, height: 44 }}>
-            <RoundBtn onPress={() => (router.canGoBack() ? router.back() : router.replace("/mall"))}>
-              <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
-            </RoundBtn>
-            <View style={{ flexDirection: "row", gap: 10 }}>
-              <RoundBtn onPress={() => guard({ run: () => { /* TODO: 收藏 */ } })}>
-                <Heart size={19} color={t.fg} strokeWidth={2} />
+      <ScrollView stickyHeaderIndices={[0]} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        {/* 常驻店铺头条（滚动时固定在顶部）：返回 + 店铺（点进店）+ 关注 */}
+        <View style={[{ backgroundColor: t.bg }, shadow(t, "sm")]}>
+          <SafeAreaView edges={["top"]}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 54 }}>
+              <RoundBtn onPress={() => (router.canGoBack() ? router.back() : router.replace("/mall"))}>
+                <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
               </RoundBtn>
-              <RoundBtn>
-                <Share2 size={18} color={t.fg} strokeWidth={2} />
-              </RoundBtn>
+              <Pressable
+                onPress={() => pool && router.push(`/shop/${pool.creatorId}` as Href)}
+                style={{ flexDirection: "row", alignItems: "center", gap: 9, flex: 1, minWidth: 0 }}
+              >
+                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: t.warm, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>{pool?.shopName.charAt(0) ?? "光"}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                    <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }} numberOfLines={1}>
+                      {pool?.shopName ?? "光与水官方"}
+                    </Text>
+                    {pool ? (
+                      <View style={{ backgroundColor: self ? t.gold : t.warm, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 7 }}>
+                        <Text style={{ fontSize: 9, fontWeight: "800", color: "#fff" }}>{self ? "自营" : "入驻"}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>查看作品 · 粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
+                </View>
+              </Pressable>
+              <Pressable
+                onPress={() => guard({ run: () => { /* TODO: 关注 */ } })}
+                style={[{ height: 32, paddingHorizontal: 16, borderRadius: 16, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+              >
+                <Text style={{ color: "#fff", fontWeight: "800", fontSize: 12.5 }}>+ 关注</Text>
+              </Pressable>
             </View>
-          </View>
+          </SafeAreaView>
+        </View>
 
-          {pool ? (
-            <>
-              <WinnerBroadcast />
+        {pool ? (
+          <>
+            <WinnerBroadcast />
               <GachaMachineHero pool={{ ...pool, collectedCount: collected }} />
 
-              {/* 抽法（机器正下方，去掉了原底部固定栏） */}
+              {/* 抽法：抱盒 / 扭一次 / 五连（已去掉十连） */}
               <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
-                <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
-                <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="minor" onPress={() => onDraw("five")} />
-                <DrawBtn label="十连" sub={priceLabel(amount, 10, c)} kind="main" onPress={() => onDraw("ten")} />
                 <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
+                <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
+                <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="main" onPress={() => onDraw("five")} />
               </View>
 
               <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 12 }}>
-                {/* 店铺卡 */}
-                <View style={[{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 22, padding: 12 }, shadow(t, "sm")]}>
-                  <Pressable
-                    onPress={() => router.push(`/shop/${pool.creatorId}` as Href)}
-                    style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }}
-                  >
-                    <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.warm, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 18 }}>{pool.shopName.charAt(0)}</Text>
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>
-                          {pool.shopName}
-                        </Text>
-                        <View style={{ backgroundColor: self ? t.gold : t.warm, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 8 }}>
-                          <Text style={{ fontSize: 10, fontWeight: "800", color: "#fff" }}>{self ? "自营" : "入驻"}</Text>
-                        </View>
+                {/* 标题 + 信息行（信息项内容后续接入，暂不可点） */}
+                <View style={{ gap: 8 }}>
+                  <Text style={{ fontWeight: "800", fontSize: 20, color: t.fg }}>{pool.title}</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
+                    {INFO_ITEMS.map((it, i) => (
+                      <View key={it.label} style={{ flexDirection: "row", alignItems: "center" }}>
+                        {i > 0 ? <View style={{ width: 1, height: 11, backgroundColor: t.border, marginHorizontal: 9 }} /> : null}
+                        {it.doc ? (
+                          <Pressable onPress={() => router.push(`/legal/${it.doc}` as Href)}>
+                            <Text style={{ fontSize: 12, color: t.aqua, fontWeight: "700" }}>{it.label}</Text>
+                          </Pressable>
+                        ) : (
+                          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>{it.label}</Text>
+                        )}
                       </View>
-                      <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
-                    </View>
-                  </Pressable>
-                  <Pressable onPress={() => guard({ run: () => { /* TODO: 关注 */ } })} style={[{ height: 34, paddingHorizontal: 18, borderRadius: 18, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}>
-                    <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>+ 关注</Text>
-                  </Pressable>
+                    ))}
+                  </View>
                 </View>
 
                 {/* 池信息 chips */}
@@ -222,25 +271,28 @@ export default function PoolDetailScreen() {
                   </View>
                 </View>
 
-                {/* 保底 */}
-                {pool.currentVersion.pityEvery ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: t.gold + "22", borderWidth: 1.5, borderColor: t.gold + "66", paddingHorizontal: 15, paddingVertical: 8, borderRadius: 18 }}>
-                    <Text style={{ fontSize: 13 }}>🌟</Text>
-                    <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
-                  </View>
-                ) : null}
+                {/* 保底 + 官配水印（同一排：左保底，右官配水印） */}
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  {pool.currentVersion.pityEvery ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, minWidth: 0, flexShrink: 1, backgroundColor: t.gold + "22", borderWidth: 1.5, borderColor: t.gold + "66", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18 }}>
+                      <Text style={{ fontSize: 13 }}>🌟</Text>
+                      <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }} numberOfLines={1}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
+                    </View>
+                  ) : (
+                    <View />
+                  )}
+                  <Pressable
+                    onPress={() => router.push("/watermark-series" as Href)}
+                    style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0, backgroundColor: t.aqua + "14", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 }}
+                  >
+                    <Stamp size={14} color={t.aqua} strokeWidth={2.3} />
+                    <Text style={{ fontWeight: "800", fontSize: 12.5, color: t.aqua }}>官配水印</Text>
+                    <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
+                  </Pressable>
+                </View>
 
-                {/* 官配水印购买入口 */}
-                <Pressable
-                  onPress={() => router.push("/watermark-series" as Href)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: t.aqua + "14", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
-                >
-                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }}>
-                    <Stamp size={15} color="#fff" strokeWidth={2.2} />
-                  </View>
-                  <Text style={{ flex: 1, fontWeight: "800", fontSize: 14, color: t.fg }}>官配水印购买入口</Text>
-                  <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
-                </Pressable>
+                {/* 相关推荐 */}
+                <RelatedRow />
 
                 {/* 奖品一览 */}
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
@@ -303,7 +355,6 @@ export default function PoolDetailScreen() {
               </View>
             </>
           ) : null}
-        </SafeAreaView>
       </ScrollView>
 
       {toast ? (
