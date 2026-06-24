@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { GachaMachine } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
 import { useGacha, type DrawKind } from "@/store/gacha";
+import { useMembership } from "@/store/membership";
 import { useTokens } from "@/theme/tokens";
 import { drawModeLabel, type GachaDrawResultItem, type GachaPool, type Rarity } from "@lumio/shared";
 
@@ -193,6 +194,16 @@ export default function DrawScreen() {
 
   function again() {
     if (!pool) return;
+    // 免费池（每日免费扭蛋）再抽一次走会员配额
+    if (pool.unitPrice.amount === 0) {
+      if (!useMembership.getState().consumeFreeDraw()) {
+        setErr("今日免费扭蛋次数已用完");
+        setPhase("error");
+        return;
+      }
+      runDraw(pool);
+      return;
+    }
     const c = canDraw(pool, kind);
     if (!c.ok) {
       setErr(c.reason ?? "无法继续");

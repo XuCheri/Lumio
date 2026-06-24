@@ -1,0 +1,71 @@
+import { create } from "zustand";
+
+import { membershipPlans, type MembershipTier, type PaidTier } from "@lumio/shared";
+
+import { useGacha } from "./gacha";
+
+/**
+ * 会员有状态层（mock）。免费扭蛋为会员专属，按档位每日配额；内存态（刷新重置）。
+ * 接真实后端时改为服务端权威，本 store 只反映返回。
+ */
+
+function todayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+type MembershipState = {
+  tier: MembershipTier;
+  expiresAt: string | null;
+  dailyUsed: number;
+  dailyDate: string;
+  isMember: () => boolean;
+  dailyFreeTotal: () => number;
+  freeDrawsLeft: () => number;
+  /** 消耗一次每日免费扭蛋；成功返回 true，无配额/非会员返回 false */
+  consumeFreeDraw: () => boolean;
+  subscribe: (tier: PaidTier) => void;
+};
+
+export const useMembership = create<MembershipState>((set, get) => ({
+  tier: "none",
+  expiresAt: null,
+  dailyUsed: 0,
+  dailyDate: todayStr(),
+
+  isMember() {
+    return get().tier !== "none";
+  },
+
+  dailyFreeTotal() {
+    const { tier } = get();
+    return tier === "none" ? 0 : membershipPlans[tier].dailyFreeDraws;
+  },
+
+  freeDrawsLeft() {
+    const s = get();
+    if (s.tier === "none") return 0;
+    const used = s.dailyDate === todayStr() ? s.dailyUsed : 0;
+    return Math.max(0, membershipPlans[s.tier].dailyFreeDraws - used);
+  },
+
+  consumeFreeDraw() {
+    const s = get();
+    if (s.tier === "none") return false;
+    const today = todayStr();
+    const used = s.dailyDate === today ? s.dailyUsed : 0;
+    const total = membershipPlans[s.tier].dailyFreeDraws;
+    if (used >= total) return false;
+    set({ dailyUsed: used + 1, dailyDate: today });
+    return true;
+  },
+
+  subscribe(tier) {
+    const plan = membershipPlans[tier];
+    const exp = new Date();
+    exp.setDate(exp.getDate() + plan.durationDays);
+    set({ tier, expiresAt: exp.toISOString().slice(0, 10), dailyUsed: 0, dailyDate: todayStr() });
+    // 开通赠钻（mock）
+    useGacha.getState().topUp(plan.signupBonusDiamonds);
+  },
+}));

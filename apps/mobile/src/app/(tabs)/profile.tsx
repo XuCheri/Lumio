@@ -1,9 +1,10 @@
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import {
   BadgeCheck,
   ChevronRight,
+  Crown,
   Gem,
   Heart,
   LogOut,
@@ -21,9 +22,10 @@ import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/c
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useGacha } from "@/store/gacha";
+import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
-import { relationshipLabel } from "@lumio/shared";
+import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
 const quickMenu: { label: string; icon: LucideIcon }[] = [
   { label: "订单", icon: ReceiptText },
@@ -39,6 +41,10 @@ export default function ProfileScreen() {
   const guard = useAuthGuard();
   const wallet = useGacha((s) => s.wallet);
   const topUp = useGacha((s) => s.topUp);
+  const memberTier = useMembership((s) => s.tier);
+  const isMember = memberTier !== "none";
+  const freeLeft = useMembership((s) => s.freeDrawsLeft());
+  const dailyTotal = useMembership((s) => s.dailyFreeTotal());
   const { data: rel } = useQuery({ queryKey: ["relationship"], queryFn: api.getRelationship });
   const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
 
@@ -89,6 +95,22 @@ export default function ProfileScreen() {
           </Card>
         </Pressable>
       )}
+
+      {/* 会员卡 */}
+      <Pressable onPress={() => router.push("/membership" as Href)} className="active:opacity-90">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#3A3357", borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14 }}>
+          <Crown size={22} color={t.gold} strokeWidth={2.3} fill={t.gold} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}>{isMember ? membershipTierLabel[memberTier] : "开通会员"}</Text>
+            <Text style={{ fontSize: 11.5, color: "rgba(255,255,255,0.85)", fontWeight: "600", marginTop: 2 }}>
+              {isMember ? `今日免费扭蛋剩余 ${freeLeft}/${dailyTotal} 次` : "每日免费扭蛋 · 每月水印/流量券 · 抽卡折扣"}
+            </Text>
+          </View>
+          <View style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, backgroundColor: t.gold, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 12.5 }}>{isMember ? "续费" : "去开通"}</Text>
+          </View>
+        </View>
+      </Pressable>
 
       {/* 情侣/闺蜜绑定 —— 差异化核心 */}
       {isAuthed && rel ? (
