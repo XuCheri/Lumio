@@ -10,20 +10,11 @@ import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 import { FloatingBag } from "@/components/floating-bag";
 import { IconButton } from "@/components/ui";
 import { api } from "@/lib/api";
+import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { shadow, useTokens } from "@/theme/tokens";
 import { membershipTierLabel, type Creator, type GachaPool } from "@lumio/shared";
-
-const THEMES = ["综合", "限定", "情侣款", "闺蜜款", "日系", "Q版", "古风", "男头", "女头", "日漫", "厚涂", "双男"];
-const THEME_POOL = ["情侣款", "闺蜜款", "日系", "Q版", "古风", "男头", "女头", "日漫", "厚涂", "双男"];
-// mock：给奖池派题材（接真实数据前的占位映射，按 id 稳定派 1~2 个题材 + 限定）
-function poolThemes(p: GachaPool): Set<string> {
-  const h = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const s = new Set<string>([THEME_POOL[h % THEME_POOL.length], THEME_POOL[(h * 7 + 3) % THEME_POOL.length]]);
-  if (p.tier === "limited") s.add("限定");
-  return s;
-}
 
 function fmtCount(n: number): string {
   if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "w";
