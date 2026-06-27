@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 
+import { openCustomerService } from "@/lib/support";
 import { useGacha } from "@/store/gacha";
 import { shadow, useTokens } from "@/theme/tokens";
 
@@ -46,6 +47,7 @@ export function FloatingBag({ bottom = 104 }: { bottom?: number }) {
     >
       <FloatBtn emoji="🎒" label="背包" badge={ownedCount} badgeColor={t.danger} onPress={() => router.push("/backpack" as Href)} />
       <FloatBtn emoji="🛒" label="购物车" badgeColor={t.positive} onPress={() => router.push("/cart" as Href)} />
+      <FloatBtn emoji="💬" label="客服" badgeColor={t.aqua} onPress={openCustomerService} />
     </Animated.View>
   );
 }

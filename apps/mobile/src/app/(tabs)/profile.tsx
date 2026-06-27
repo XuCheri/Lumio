@@ -16,22 +16,18 @@ import {
   Ticket,
   UserRound,
 } from "lucide-react-native";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { openCustomerService } from "@/lib/support";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
-// 占位客服 QQ，替换为真实号；H5 点击跳转 QQ 临时会话
-const SERVICE_QQ = "800000000";
-function openCustomerService() {
-  Linking.openURL(`https://wpa.qq.com/msgrd?v=3&uin=${SERVICE_QQ}&site=qq&menu=yes`).catch(() => {});
-}
 
 export default function ProfileScreen() {
   const t = useTokens();

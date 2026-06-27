@@ -233,9 +233,9 @@ export default function PoolDetailScreen() {
                   <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>查看作品 · 粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
                 </View>
               </Pressable>
-              <Pressable onPress={() => pool && toggleFavorite(pool.id)} hitSlop={6} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}>
-                <Heart size={21} color={fav ? t.danger : t.fgMuted} fill={fav ? t.danger : "transparent"} strokeWidth={2.2} />
-              </Pressable>
+              <RoundBtn onPress={() => pool && toggleFavorite(pool.id)}>
+                <Heart size={19} color={fav ? t.danger : t.fg} fill={fav ? t.danger : "transparent"} strokeWidth={2.2} />
+              </RoundBtn>
               <Pressable
                 onPress={() => guard({ run: () => { /* TODO: 关注 */ } })}
                 style={[{ height: 32, paddingHorizontal: 16, borderRadius: 16, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
