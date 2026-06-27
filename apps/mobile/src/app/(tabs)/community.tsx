@@ -39,10 +39,10 @@ export default function CommunityScreen() {
               <Search size={15} color={t.fgMuted} strokeWidth={2.2} />
               <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "600" }}>搜索头像 / 话题</Text>
             </View>
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }}>
+            <Pressable onPress={() => router.push("/notifications" as Href)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }}>
               <Bell size={19} color={t.fg} strokeWidth={2} />
               <View style={{ position: "absolute", top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: t.danger, borderWidth: 1.5, borderColor: t.bg }} />
-            </View>
+            </Pressable>
           </View>
 
           {/* tabs */}
