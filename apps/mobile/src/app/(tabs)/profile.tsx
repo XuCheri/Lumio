@@ -6,17 +6,17 @@ import {
   ChevronRight,
   Crown,
   Gem,
-  Heart,
+  Headphones,
+  History,
   LogOut,
-  Palette,
   ReceiptText,
   Settings,
   ShieldCheck,
+  Star,
   Ticket,
   UserRound,
-  type LucideIcon,
 } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -27,12 +27,11 @@ import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
-const quickMenu: { label: string; icon: LucideIcon }[] = [
-  { label: "订单", icon: ReceiptText },
-  { label: "收藏", icon: Heart },
-  { label: "关注", icon: Palette },
-  { label: "版权", icon: ShieldCheck },
-];
+// 占位客服 QQ，替换为真实号；H5 点击跳转 QQ 临时会话
+const SERVICE_QQ = "800000000";
+function openCustomerService() {
+  Linking.openURL(`https://wpa.qq.com/msgrd?v=3&uin=${SERVICE_QQ}&site=qq&menu=yes`).catch(() => {});
+}
 
 export default function ProfileScreen() {
   const t = useTokens();
@@ -164,10 +163,15 @@ export default function ProfileScreen() {
 
       {/* 快捷入口 */}
       <View className="flex-row" style={{ gap: 8 }}>
-        {quickMenu.map((m) => {
+        {[
+          { label: "浏览记录", icon: History, onPress: () => router.push("/history" as Href) },
+          { label: "收藏袋", icon: Star, onPress: () => router.push("/favorites" as Href) },
+          { label: "订单", icon: ReceiptText, onPress: () => guard({ run: () => {} }) },
+          { label: "客服", icon: Headphones, onPress: openCustomerService },
+        ].map((m) => {
           const Icon = m.icon;
           return (
-            <Pressable key={m.label} className="flex-1 items-center rounded-2xl border border-border bg-surface py-3.5 active:opacity-80" style={{ gap: 6 }}>
+            <Pressable key={m.label} onPress={m.onPress} className="flex-1 items-center rounded-2xl border border-border bg-surface py-3.5 active:opacity-80" style={{ gap: 6 }}>
               <Icon color={t.aqua} size={20} strokeWidth={2.2} />
               <Text className="text-[12px] font-black text-fg">{m.label}</Text>
             </Pressable>

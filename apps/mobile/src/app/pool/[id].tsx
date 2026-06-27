@@ -4,11 +4,13 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock, Gift, Stamp } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Clock, Gift, Heart, Stamp } from "lucide-react-native";
 
+import { FloatingBag } from "@/components/floating-bag";
 import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { useCollections } from "@/store/collections";
 import { useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { shadow, useTokens } from "@/theme/tokens";
@@ -120,13 +122,10 @@ function DrawBtn({ label, sub, kind, onPress }: { label: string; sub: string; ki
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        { borderRadius: kind === "minor" ? 20 : 22, alignItems: "center", justifyContent: "center", paddingVertical: 9, width: kind === "minor" ? 74 : kind === "box" ? 84 : undefined, flex: kind === "main" ? 1 : undefined, backgroundColor: bg },
-        kind === "minor" ? null : shadow(t, "md"),
-      ]}
+      style={[{ flex: 1, borderRadius: 20, alignItems: "center", justifyContent: "center", paddingVertical: 11, backgroundColor: bg }, shadow(t, "md")]}
     >
-      <Text style={{ fontWeight: "800", fontSize: kind === "main" ? 17 : 14, color: fg }}>{label}</Text>
-      <Text style={{ fontSize: kind === "box" ? 9.5 : 11, fontWeight: "700", color: subColor, marginTop: 1 }}>{sub}</Text>
+      <Text style={{ fontWeight: "800", fontSize: 15, color: fg }}>{label}</Text>
+      <Text style={{ fontSize: 11, fontWeight: "700", color: subColor, marginTop: 1 }}>{sub}</Text>
     </Pressable>
   );
 }
@@ -162,6 +161,13 @@ export default function PoolDetailScreen() {
   const c = pool?.unitPrice.currency ?? "diamond";
   const amount = pool?.unitPrice.amount ?? 0;
   const collected = rt?.collectedCount ?? pool?.collectedCount ?? 0;
+
+  const recordView = useCollections((s) => s.recordView);
+  const toggleFavorite = useCollections((s) => s.toggleFavorite);
+  const fav = useCollections((s) => (pool ? s.favorites.includes(pool.id) : false));
+  useEffect(() => {
+    if (pool) recordView(pool.id);
+  }, [pool, recordView]);
 
   function showToast(m: string) {
     setToast(m);
@@ -226,6 +232,9 @@ export default function PoolDetailScreen() {
                   </View>
                   <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>查看作品 · 粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
                 </View>
+              </Pressable>
+              <Pressable onPress={() => pool && toggleFavorite(pool.id)} hitSlop={6} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}>
+                <Heart size={21} color={fav ? t.danger : t.fgMuted} fill={fav ? t.danger : "transparent"} strokeWidth={2.2} />
               </Pressable>
               <Pressable
                 onPress={() => guard({ run: () => { /* TODO: 关注 */ } })}
@@ -395,6 +404,8 @@ export default function PoolDetailScreen() {
           </View>
         </View>
       ) : null}
+
+      <FloatingBag bottom={insets.bottom + 20} />
     </View>
   );
 }
