@@ -95,13 +95,12 @@ export default function CommunityScreen() {
         </SafeAreaView>
       </ScrollView>
 
-      {/* 发布浮窗 */}
+      {/* 发布帖子 悬浮 ➕ 按钮 */}
       <Pressable
         onPress={() => guard({ to: "/community/compose" as Href })}
-        style={[{ position: "absolute", right: 18, bottom: 24, height: 50, paddingHorizontal: 20, borderRadius: 25, backgroundColor: t.aqua, flexDirection: "row", alignItems: "center", gap: 7 }, shadow(t, "lg")]}
+        style={[{ position: "absolute", right: 20, bottom: 96, width: 58, height: 58, borderRadius: 29, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "lg")]}
       >
-        <Plus size={20} color="#fff" strokeWidth={2.6} />
-        <Text style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}>发布</Text>
+        <Plus size={28} color="#fff" strokeWidth={2.8} />
       </Pressable>
     </View>
   );
