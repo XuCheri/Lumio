@@ -7,7 +7,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Clock, Gift, Heart, Stamp } from "lucide-react-native";
 
 import { FloatingBag } from "@/components/floating-bag";
-import { GachaMachineHero, WinnerBroadcast } from "@/components/gacha-machine";
+import { WinnerBroadcast } from "@/components/gacha-machine";
+import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCollections } from "@/store/collections";
@@ -60,6 +61,22 @@ const INFO_ITEMS: { label: string; doc?: string }[] = [
   { label: "支持防伪暗水印", doc: "watermark" },
   { label: "使用说明", doc: "usage" },
   { label: "版权说明", doc: "copyright" },
+];
+
+// 该套赠品 / 贴纸（mock，后续接真实套系数据）
+const setImg = (s: string) => `https://picsum.photos/seed/lumio-set-${s}/160/200`;
+const SET_GIFTS = [
+  { label: "秀图赠", img: setImg("show") },
+  { label: "抱盒赠", img: setImg("box1") },
+  { label: "抱盒赠 L2D", img: setImg("l2d1") },
+  { label: "抱盒赠 L2D", img: setImg("l2d2") },
+  { label: "抱盒赠", img: setImg("box2") },
+];
+const SET_STICKERS = [
+  { label: "男生贴纸", img: setImg("st-boy") },
+  { label: "女生贴纸", img: setImg("st-girl") },
+  { label: "限定贴纸", img: setImg("st-lim") },
+  { label: "情侣贴纸", img: setImg("st-couple") },
 ];
 
 function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
@@ -162,6 +179,13 @@ export default function PoolDetailScreen() {
   const amount = pool?.unitPrice.amount ?? 0;
   const collected = rt?.collectedCount ?? pool?.collectedCount ?? 0;
 
+  const galleryItems: GalleryItem[] = items.map((it) => ({
+    thumbUrl: it.thumbUrl,
+    name: it.name,
+    tag: it.rarity === "hidden" ? "隐藏款" : it.rarity === "rare" ? "稀有" : undefined,
+    tagBg: it.rarity === "hidden" ? t.gold : t.violet,
+  }));
+
   const recordView = useCollections((s) => s.recordView);
   const toggleFavorite = useCollections((s) => s.toggleFavorite);
   const fav = useCollections((s) => (pool ? s.favorites.includes(pool.id) : false));
@@ -249,7 +273,9 @@ export default function PoolDetailScreen() {
         {pool ? (
           <>
             <WinnerBroadcast />
-              <GachaMachineHero pool={{ ...pool, collectedCount: collected }} />
+              <View style={{ paddingTop: 6 }}>
+                <PoolGallery items={galleryItems} />
+              </View>
 
               {/* 抽法：抱盒 / 扭一次 / 五连（已去掉十连） */}
               <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
@@ -294,6 +320,9 @@ export default function PoolDetailScreen() {
                   <View style={{ backgroundColor: t.fgMuted + "1A", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
                     <Text style={{ fontSize: 11.5, fontWeight: "700", color: t.fgMuted }}>已售 {fmtCount(pool.soldCount)}</Text>
                   </View>
+                  <View style={{ backgroundColor: t.aqua + "14", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: "700", color: t.aqua }}>收集 {collected}/{pool.collectionTotal}</Text>
+                  </View>
                 </View>
 
                 {/* 保底 + 官配水印（同一排：左保底，右官配水印） */}
@@ -333,6 +362,39 @@ export default function PoolDetailScreen() {
 
                 {/* 相关推荐 */}
                 <RelatedRow />
+
+                {/* 该套头像赠品 */}
+                <View style={{ gap: 10 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={{ fontSize: 16 }}>🎁</Text>
+                    <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg }}>该套头像赠品（{SET_GIFTS.length}）</Text>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                    {SET_GIFTS.map((g, i) => (
+                      <View key={i} style={{ width: 78, gap: 5 }}>
+                        <Image source={{ uri: g.img }} style={{ width: 78, height: 98, borderRadius: 12 }} contentFit="cover" transition={140} />
+                        <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700", textAlign: "center" }} numberOfLines={1}>{g.label}</Text>
+                      </View>
+                    ))}
+                  </ScrollView>
+                  <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600" }}>购买全套 / 抱盒赠送以上奖励，秀图另赠「秀图赠」福利图。</Text>
+                </View>
+
+                {/* 该套头像贴纸 */}
+                <View style={{ gap: 10 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={{ fontSize: 16 }}>🧷</Text>
+                    <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg }}>该套头像贴纸</Text>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                    {SET_STICKERS.map((s, i) => (
+                      <View key={i} style={{ width: 78, gap: 5 }}>
+                        <Image source={{ uri: s.img }} style={{ width: 78, height: 78, borderRadius: 12, backgroundColor: t.surfaceMuted }} contentFit="cover" transition={140} />
+                        <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700", textAlign: "center" }} numberOfLines={1}>{s.label}</Text>
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
 
                 {/* 奖品一览 */}
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
