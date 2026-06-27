@@ -35,9 +35,12 @@ function balanceOf(wallet: Wallet, pool: GachaPool) {
   return c === "diamond" ? wallet.diamonds : c === "gacha_ticket" ? wallet.gachaTickets : 0;
 }
 
+let acqSeq = 0; // 单调获得序号，背包按"购买时间"排序用（越大越新）
+
 type GachaState = {
   wallet: Wallet;
   owned: Record<string, number>;
+  acquiredAt: Record<string, number>; // itemId -> 最近获得序号
   pools: Record<string, PoolRuntime>;
   canDraw: (pool: GachaPool, kind: DrawKind) => { ok: boolean; reason?: string };
   draw: (pool: GachaPool, kind: DrawKind) => GachaDrawResultItem[];
@@ -47,6 +50,7 @@ type GachaState = {
 export const useGacha = create<GachaState>((set, get) => ({
   wallet: { ...mockWallet },
   owned: {},
+  acquiredAt: {},
   pools: {},
 
   canDraw(pool, kind) {
@@ -66,6 +70,7 @@ export const useGacha = create<GachaState>((set, get) => ({
 
     const stock = { ...rt.stock };
     const owned = { ...s.owned };
+    const acquiredAt = { ...s.acquiredAt };
     let collected = rt.collectedCount;
     let pity = rt.pity;
     const results: GachaDrawResultItem[] = [];
@@ -74,6 +79,7 @@ export const useGacha = create<GachaState>((set, get) => ({
       stock[it.id] = (stock[it.id] ?? 0) - 1;
       const dup = (owned[it.id] ?? 0) > 0;
       owned[it.id] = (owned[it.id] ?? 0) + 1;
+      acquiredAt[it.id] = ++acqSeq;
       if (!dup) collected = Math.min(pool.collectionTotal, collected + 1);
       results.push({ itemId: it.id, name: it.name, rarity: it.rarity, thumbUrl: it.thumbUrl, duplicate: dup });
     };
@@ -98,7 +104,7 @@ export const useGacha = create<GachaState>((set, get) => ({
     if (pool.unitPrice.currency === "diamond") wallet.diamonds -= cost;
     else if (pool.unitPrice.currency === "gacha_ticket") wallet.gachaTickets -= cost;
 
-    set({ wallet, owned, pools: { ...s.pools, [pool.id]: { collectedCount: collected, stock, pity } } });
+    set({ wallet, owned, acquiredAt, pools: { ...s.pools, [pool.id]: { collectedCount: collected, stock, pity } } });
     return results;
   },
 

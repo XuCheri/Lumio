@@ -39,7 +39,9 @@ export default function BackpackScreen() {
   const t = useTokens();
   const router = useRouter();
   const owned = useGacha((s) => s.owned);
+  const acquiredAt = useGacha((s) => s.acquiredAt);
   const [filter, setFilter] = useState<"all" | Rarity>("all");
+  const [sortByTime, setSortByTime] = useState(false);
 
   const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
   const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
@@ -52,13 +54,14 @@ export default function BackpackScreen() {
   }, [pools, daily]);
 
   const ownedList = Object.entries(owned)
-    .map(([id, n]) => ({ item: itemMap.get(id), n }))
-    .filter((x): x is { item: GachaItem; n: number } => !!x.item);
+    .map(([id, n]) => ({ item: itemMap.get(id), n, at: acquiredAt[id] ?? 0 }))
+    .filter((x): x is { item: GachaItem; n: number; at: number } => !!x.item);
 
   const collected = ownedList.length;
   const dups = ownedList.reduce((s, x) => s + Math.max(0, x.n - 1), 0);
   const guangxie = dups * 6;
-  const shown = filter === "all" ? ownedList : ownedList.filter((x) => x.item.rarity === filter);
+  const filtered = filter === "all" ? ownedList : ownedList.filter((x) => x.item.rarity === filter);
+  const shown = sortByTime ? [...filtered].sort((a, b) => b.at - a.at) : filtered;
 
   return (
     <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
@@ -89,8 +92,20 @@ export default function BackpackScreen() {
           ))}
         </View>
 
+        {/* 排序 */}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 14 }}>
+          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>共 {collected} 件</Text>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {([[false, "按收集"], [true, "按购买时间"]] as const).map(([k, l]) => (
+              <Pressable key={l} onPress={() => setSortByTime(k)} style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: sortByTime === k ? t.aqua + "14" : "transparent", borderWidth: 1, borderColor: sortByTime === k ? t.aqua : t.border }}>
+                <Text style={{ fontSize: 11.5, fontWeight: "800", color: sortByTime === k ? t.aqua : t.fgMuted }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
         {/* 筛选 */}
-        <View style={{ flexDirection: "row", gap: 9, paddingHorizontal: 18, paddingTop: 16 }}>
+        <View style={{ flexDirection: "row", gap: 9, paddingHorizontal: 18, paddingTop: 12 }}>
           {FILTERS.map((f) => {
             const on = f.key === filter;
             const tone = f.key === "hidden" ? t.gold : f.key === "rare" ? t.violet : t.fgMuted;
