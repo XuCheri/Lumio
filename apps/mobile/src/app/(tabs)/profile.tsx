@@ -6,18 +6,18 @@ import {
   ChevronRight,
   Crown,
   Gem,
-  Heart,
+  History,
   LogOut,
-  Palette,
   ReceiptText,
   Settings,
   ShieldCheck,
+  Star,
   Ticket,
   UserRound,
-  type LucideIcon,
 } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
+import { FloatingService } from "@/components/floating-bag";
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
@@ -27,12 +27,6 @@ import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
-const quickMenu: { label: string; icon: LucideIcon }[] = [
-  { label: "订单", icon: ReceiptText },
-  { label: "收藏", icon: Heart },
-  { label: "关注", icon: Palette },
-  { label: "版权", icon: ShieldCheck },
-];
 
 export default function ProfileScreen() {
   const t = useTokens();
@@ -49,7 +43,8 @@ export default function ProfileScreen() {
   const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
 
   return (
-    <Screen>
+    <View className="flex-1">
+      <Screen>
       <ScreenHeader
         kicker="LUMIO"
         title="个人中心"
@@ -164,10 +159,14 @@ export default function ProfileScreen() {
 
       {/* 快捷入口 */}
       <View className="flex-row" style={{ gap: 8 }}>
-        {quickMenu.map((m) => {
+        {[
+          { label: "浏览记录", icon: History, onPress: () => router.push("/history" as Href) },
+          { label: "收藏袋", icon: Star, onPress: () => router.push("/favorites" as Href) },
+          { label: "订单", icon: ReceiptText, onPress: () => guard({ run: () => {} }) },
+        ].map((m) => {
           const Icon = m.icon;
           return (
-            <Pressable key={m.label} className="flex-1 items-center rounded-2xl border border-border bg-surface py-3.5 active:opacity-80" style={{ gap: 6 }}>
+            <Pressable key={m.label} onPress={m.onPress} className="flex-1 items-center rounded-2xl border border-border bg-surface py-3.5 active:opacity-80" style={{ gap: 6 }}>
               <Icon color={t.aqua} size={20} strokeWidth={2.2} />
               <Text className="text-[12px] font-black text-fg">{m.label}</Text>
             </Pressable>
@@ -192,6 +191,8 @@ export default function ProfileScreen() {
           </Card>
         ))}
       </View>
-    </Screen>
+      </Screen>
+      <FloatingService bottom={100} />
+    </View>
   );
 }
