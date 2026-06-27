@@ -26,11 +26,14 @@ export default function PostDetailScreen() {
   const toggleCollect = useCommunity((s) => s.toggleCollect);
   const toggleFollow = useCommunity((s) => s.toggleFollow);
   const addComment = useCommunity((s) => s.addComment);
+  const deleteComment = useCommunity((s) => s.deleteComment);
+  const me = useCommunity((s) => s.me);
 
   const [idx, setIdx] = useState(0);
   const [w, setW] = useState(0);
   const [draft, setDraft] = useState("");
   const [share, setShare] = useState(false);
+  const [viewer, setViewer] = useState(false);
   const scRef = useRef<ScrollView>(null);
 
   if (!post) {
@@ -85,9 +88,9 @@ export default function PostDetailScreen() {
         <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ backgroundColor: t.surfaceMuted }}>
           <ScrollView ref={scRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
             {post.images.map((src, i) => (
-              <View key={i} style={{ width: w, height: w * 1.0 }}>
+              <Pressable key={i} onPress={() => setViewer(true)} style={{ width: w, height: w * 1.0 }}>
                 {w > 0 ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} /> : null}
-              </View>
+              </Pressable>
             ))}
           </ScrollView>
           {post.images.length > 1 ? (
@@ -156,6 +159,9 @@ export default function PostDetailScreen() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginTop: 6 }}>
                       <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600" }}>{c.time}</Text>
                       <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700" }}>回复</Text>
+                      {c.userId === me ? (
+                        <Text onPress={() => deleteComment(post.id, c.id)} style={{ fontSize: 11, color: t.danger, fontWeight: "700" }}>删除</Text>
+                      ) : null}
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 3, marginLeft: "auto" }}>
                         <Heart size={13} color={t.fgMuted} strokeWidth={1.8} />
                         <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700" }}>{c.likes}</Text>
@@ -208,6 +214,22 @@ export default function PostDetailScreen() {
           <Share2 size={22} color={t.fgMuted} strokeWidth={1.9} />
         </Pressable>
       </View>
+
+      {/* 全屏看图 */}
+      {viewer ? (
+        <Pressable onPress={() => setViewer(false)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(8,12,28,0.96)", zIndex: 120 }}>
+          <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{ x: idx * w, y: 0 }} style={{ flex: 1 }}>
+              {post.images.map((src, i) => (
+                <View key={i} style={{ width: w, height: "100%", alignItems: "center", justifyContent: "center" }}>
+                  <Image source={{ uri: src }} style={{ width: w, height: "100%" }} contentFit="contain" />
+                </View>
+              ))}
+            </ScrollView>
+            <Text style={{ position: "absolute", bottom: 30, left: 0, right: 0, textAlign: "center", color: "rgba(255,255,255,0.6)", fontSize: 12, fontWeight: "700" }}>轻触关闭</Text>
+          </SafeAreaView>
+        </Pressable>
+      ) : null}
 
       <ShareSheet visible={share} onClose={() => setShare(false)} />
     </View>

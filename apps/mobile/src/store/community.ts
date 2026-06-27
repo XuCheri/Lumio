@@ -94,6 +94,7 @@ type CommunityState = {
   toggleCollect: (postId: string) => void;
   toggleFollow: (userId: string) => void;
   addComment: (postId: string, text: string) => void;
+  deleteComment: (postId: string, commentId: string) => void;
   addPost: (input: AddPostInput) => string;
 };
 
@@ -128,6 +129,16 @@ export const useCommunity = create<CommunityState>((set, get) => ({
       return {
         comments: { ...s.comments, [postId]: [c, ...list] },
         posts: s.posts.map((p) => (p.id === postId ? { ...p, commentN: p.commentN + 1 } : p)),
+      };
+    }),
+
+  deleteComment: (postId, commentId) =>
+    set((s) => {
+      const list = s.comments[postId] ?? [];
+      if (!list.some((c) => c.id === commentId)) return s;
+      return {
+        comments: { ...s.comments, [postId]: list.filter((c) => c.id !== commentId) },
+        posts: s.posts.map((p) => (p.id === postId ? { ...p, commentN: Math.max(0, p.commentN - 1) } : p)),
       };
     }),
 
