@@ -15,7 +15,15 @@ import { useMembership } from "@/store/membership";
 import { shadow, useTokens } from "@/theme/tokens";
 import { membershipTierLabel, type Creator, type GachaPool } from "@lumio/shared";
 
-const CATEGORIES = ["综合", "限定", "情侣款", "闺蜜款", "日系", "Q版", "古风"];
+const THEMES = ["综合", "限定", "情侣款", "闺蜜款", "日系", "Q版", "古风", "男头", "女头", "日漫", "厚涂", "双男"];
+const THEME_POOL = ["情侣款", "闺蜜款", "日系", "Q版", "古风", "男头", "女头", "日漫", "厚涂", "双男"];
+// mock：给奖池派题材（接真实数据前的占位映射，按 id 稳定派 1~2 个题材 + 限定）
+function poolThemes(p: GachaPool): Set<string> {
+  const h = [...p.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const s = new Set<string>([THEME_POOL[h % THEME_POOL.length], THEME_POOL[(h * 7 + 3) % THEME_POOL.length]]);
+  if (p.tier === "limited") s.add("限定");
+  return s;
+}
 
 function fmtCount(n: number): string {
   if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "w";
@@ -150,7 +158,8 @@ function PoolGridCard({ pool, self, h, onPress }: { pool: GachaPool; self: boole
 export default function MallScreen() {
   const t = useTokens();
   const router = useRouter();
-  const [active, setActive] = useState(0);
+  const [selectedTheme, setSelectedTheme] = useState("综合");
+  const [browseMode, setBrowseMode] = useState<"theme" | "hall">("theme");
 
   const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
   const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
@@ -171,6 +180,15 @@ export default function MallScreen() {
     .sort((a, b) => b.currentVersion.publishedAt.localeCompare(a.currentVersion.publishedAt))
     .slice(0, 3);
   const ending = pools.filter((p) => p.tier === "limited" && p.endsAt).slice(0, 2);
+  const filteredPools = selectedTheme === "综合" ? pools : pools.filter((p) => poolThemes(p).has(selectedTheme));
+  const shopGroups = Array.from(
+    pools.reduce((m, p) => {
+      const a = m.get(p.shopName) ?? [];
+      a.push(p);
+      m.set(p.shopName, a);
+      return m;
+    }, new Map<string, GachaPool[]>()),
+  );
 
   return (
     <View className="flex-1">
@@ -251,26 +269,6 @@ export default function MallScreen() {
           <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
         </Pressable>
 
-        {/* 分类 chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10, paddingHorizontal: 18, paddingTop: 16 }}
-        >
-          {CATEGORIES.map((c, i) => {
-            const on = i === active;
-            return (
-              <Pressable
-                key={c}
-                onPress={() => setActive(i)}
-                style={{ height: 34, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: on ? t.aqua : t.surface, borderWidth: on ? 0 : 1, borderColor: t.border }}
-              >
-                <Text style={{ fontWeight: on ? "800" : "700", fontSize: 13, color: on ? "#fff" : t.fgMuted }}>{c}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
         {/* 热销榜 */}
         <SectionTitle title="🔥 热销榜" more />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }}>
@@ -323,19 +321,79 @@ export default function MallScreen() {
           </>
         ) : null}
 
-        {/* 全部奖池 masonry */}
-        <SectionTitle title="全部奖池" />
-        <View style={{ flexDirection: "row", paddingHorizontal: 14, gap: 10 }}>
-          {[0, 1].map((col) => (
-            <View key={col} style={{ flex: 1, gap: 10 }}>
-              {pools
-                .filter((_, i) => i % 2 === col)
-                .map((p, i) => (
-                  <PoolGridCard key={p.id} pool={p} self={isSelf(p)} h={MASONRY_H[(i * 2 + col) % MASONRY_H.length]} onPress={() => goPool(p.id)} />
-                ))}
-            </View>
-          ))}
+        {/* 全部奖池：按题材 / 按扭蛋馆 */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, marginTop: 22, marginBottom: 12 }}>
+          <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg, marginRight: 4 }}>全部奖池</Text>
+          {([["theme", "按题材"], ["hall", "按扭蛋馆"]] as const).map(([k, l]) => {
+            const on = browseMode === k;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => setBrowseMode(k)}
+                style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.fg : t.surface, borderWidth: on ? 0 : 1, borderColor: t.border }}
+              >
+                <Text style={{ fontWeight: "800", fontSize: 13, color: on ? t.bg : t.fgMuted }}>{l}</Text>
+              </Pressable>
+            );
+          })}
         </View>
+
+        {browseMode === "theme" ? (
+          <>
+            {/* 题材 chips */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 18, paddingBottom: 14 }}>
+              {THEMES.map((c) => {
+                const on = c === selectedTheme;
+                return (
+                  <Pressable
+                    key={c}
+                    onPress={() => setSelectedTheme(c)}
+                    style={{ height: 34, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderRadius: 18, backgroundColor: on ? t.aqua : t.surface, borderWidth: on ? 0 : 1, borderColor: t.border }}
+                  >
+                    <Text style={{ fontWeight: on ? "800" : "700", fontSize: 13, color: on ? "#fff" : t.fgMuted }}>{c}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {filteredPools.length === 0 ? (
+              <View style={{ padding: 40, alignItems: "center" }}>
+                <Text style={{ color: t.fgMuted, fontWeight: "700", fontSize: 13 }}>该题材暂无奖池</Text>
+              </View>
+            ) : (
+              <View style={{ flexDirection: "row", paddingHorizontal: 14, gap: 10 }}>
+                {[0, 1].map((col) => (
+                  <View key={col} style={{ flex: 1, gap: 10 }}>
+                    {filteredPools
+                      .filter((_, i) => i % 2 === col)
+                      .map((p, i) => (
+                        <PoolGridCard key={p.id} pool={p} self={isSelf(p)} h={MASONRY_H[(i * 2 + col) % MASONRY_H.length]} onPress={() => goPool(p.id)} />
+                      ))}
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
+        ) : (
+          <View style={{ gap: 18 }}>
+            {shopGroups.map(([shop, list]) => (
+              <View key={shop} style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18 }}>
+                  <Text style={{ fontSize: 16 }}>🏬</Text>
+                  <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg }} numberOfLines={1}>{shop}</Text>
+                  <View style={{ backgroundColor: isSelf(list[0]) ? t.gold : t.warm, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 8 }}>
+                    <Text style={{ fontSize: 9, fontWeight: "800", color: "#fff" }}>{isSelf(list[0]) ? "自营" : "入驻"}</Text>
+                  </View>
+                  <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700", marginLeft: "auto" }}>{list.length} 个奖池</Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }}>
+                  {list.map((p) => (
+                    <HCard key={p.id} pool={p} onPress={() => goPool(p.id)} />
+                  ))}
+                </ScrollView>
+              </View>
+            ))}
+          </View>
+        )}
       </SafeAreaView>
       </ScrollView>
       <FloatingBag />
