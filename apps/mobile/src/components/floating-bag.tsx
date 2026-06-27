@@ -6,7 +6,7 @@ import { openCustomerService } from "@/lib/support";
 import { useGacha } from "@/store/gacha";
 import { shadow, useTokens } from "@/theme/tokens";
 
-function FloatBtn({ emoji, label, badge, badgeColor, onPress }: { emoji: string; label: string; badge?: number; badgeColor: string; onPress: () => void }) {
+function FloatBtn({ emoji, label, badge, badgeColor, onPress }: { emoji: string; label: string; badge?: number; badgeColor?: string; onPress: () => void }) {
   const t = useTokens();
   return (
     <Pressable onPress={onPress} style={{ position: "relative" }}>
@@ -47,7 +47,16 @@ export function FloatingBag({ bottom = 104 }: { bottom?: number }) {
     >
       <FloatBtn emoji="🎒" label="背包" badge={ownedCount} badgeColor={t.danger} onPress={() => router.push("/backpack" as Href)} />
       <FloatBtn emoji="🛒" label="购物车" badgeColor={t.positive} onPress={() => router.push("/cart" as Href)} />
-      <FloatBtn emoji="💬" label="客服" badgeColor={t.aqua} onPress={openCustomerService} />
+      <FloatBtn emoji="💬" label="客服" onPress={openCustomerService} />
     </Animated.View>
+  );
+}
+
+/** 单独的客服悬浮按钮（个人中心等没有背包/购物车的页面用）。 */
+export function FloatingService({ bottom = 104 }: { bottom?: number }) {
+  return (
+    <View style={{ position: "absolute", right: 16, bottom }}>
+      <FloatBtn emoji="💬" label="客服" onPress={openCustomerService} />
+    </View>
   );
 }
