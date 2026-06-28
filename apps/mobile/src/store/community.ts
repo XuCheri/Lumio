@@ -43,6 +43,10 @@ export type CommPost = {
   liked: boolean;
   commentN: number;
   collected: boolean;
+  reposts?: number;
+  reposted?: boolean;
+  repostOf?: string; // 转发自某帖 id
+  pinned?: boolean; // 在个人主页置顶
   time: string;
   h: number; // 瀑布流封面高
 };
@@ -95,6 +99,8 @@ type CommunityState = {
   toggleFollow: (userId: string) => void;
   addComment: (postId: string, text: string) => void;
   deleteComment: (postId: string, commentId: string) => void;
+  toggleRepost: (postId: string) => void;
+  togglePin: (postId: string) => void;
   addPost: (input: AddPostInput) => string;
 };
 
@@ -141,6 +147,41 @@ export const useCommunity = create<CommunityState>((set, get) => ({
         posts: s.posts.map((p) => (p.id === postId ? { ...p, commentN: Math.max(0, p.commentN - 1) } : p)),
       };
     }),
+
+  toggleRepost: (postId) =>
+    set((s) => {
+      const orig = s.posts.find((p) => p.id === postId);
+      if (!orig) return s;
+      if (orig.reposted) {
+        return {
+          posts: s.posts
+            .filter((p) => !(p.repostOf === postId && p.userId === s.me))
+            .map((p) => (p.id === postId ? { ...p, reposted: false, reposts: Math.max(0, (p.reposts ?? 0) - 1) } : p)),
+        };
+      }
+      const repost: CommPost = {
+        id: `rp-${++seq}`,
+        userId: s.me,
+        images: orig.images,
+        text: orig.text,
+        topics: orig.topics,
+        relatedPoolId: orig.relatedPoolId,
+        relatedPoolTitle: orig.relatedPoolTitle,
+        likes: 0,
+        liked: false,
+        commentN: 0,
+        collected: false,
+        reposts: 0,
+        reposted: false,
+        repostOf: postId,
+        time: "刚刚",
+        h: orig.h,
+      };
+      return { posts: [repost, ...s.posts.map((p) => (p.id === postId ? { ...p, reposted: true, reposts: (p.reposts ?? 0) + 1 } : p))] };
+    }),
+
+  togglePin: (postId) =>
+    set((s) => ({ posts: s.posts.map((p) => (p.id === postId ? { ...p, pinned: !p.pinned } : p)) })),
 
   addPost: (input) => {
     const id = `np-${++seq}`;

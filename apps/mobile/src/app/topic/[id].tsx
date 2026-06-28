@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
@@ -15,7 +16,9 @@ export default function TopicScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const topic = useCommunity((s) => s.topics.find((x) => x.id === id));
   const allPosts = useCommunity((s) => s.posts);
-  const posts = allPosts.filter((p) => (id ? p.topics.includes(id) : false));
+  const [sort, setSort] = useState<"new" | "hot">("new");
+  const filtered = allPosts.filter((p) => (id ? p.topics.includes(id) : false));
+  const posts = sort === "hot" ? [...filtered].sort((a, b) => b.likes - a.likes) : filtered;
 
   return (
     <View className="flex-1 bg-bg">
@@ -53,6 +56,23 @@ export default function TopicScreen() {
           >
             <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>+ 参与</Text>
           </Pressable>
+        </View>
+
+        {/* 排序：最新 / 最热 */}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16 }}>
+          {([["new", "最新"], ["hot", "最热"]] as const).map(([k, l]) => {
+            const on = sort === k;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => setSort(k)}
+                style={{ height: 30, paddingHorizontal: 16, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.aqua : t.surfaceMuted }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: "800", color: on ? "#fff" : t.fgMuted }}>{l}</Text>
+              </Pressable>
+            );
+          })}
+          {sort === "hot" ? <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginLeft: 2 }}>按点赞量排序</Text> : null}
         </View>
 
         {/* waterfall */}

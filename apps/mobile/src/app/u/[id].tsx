@@ -18,9 +18,12 @@ export default function UserProfileScreen() {
   const user = useCommunity((s) => (id ? s.users[id] : undefined));
   const posts = useCommunity((s) => s.posts);
   const toggleFollow = useCommunity((s) => s.toggleFollow);
+  const me = useCommunity((s) => s.me);
   const [tab, setTab] = useState<"posts" | "collected">("posts");
 
-  const mine = posts.filter((p) => p.userId === id);
+  const isMe = id === me;
+  // 自己的动态：置顶优先
+  const mine = posts.filter((p) => p.userId === id).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
   const collected = posts.filter((p) => p.collected);
   const list = tab === "posts" ? mine : collected;
 
@@ -49,19 +52,25 @@ export default function UserProfileScreen() {
               <Text style={{ color: "#fff" }}><Text style={{ fontWeight: "800", fontSize: 16 }}>{user?.postCount ?? 0}</Text> <Text style={{ fontSize: 11, opacity: 0.85, fontWeight: "600" }}>动态</Text></Text>
               <Text style={{ color: "#fff" }}><Text style={{ fontWeight: "800", fontSize: 16 }}>{user?.following ?? 0}</Text> <Text style={{ fontSize: 11, opacity: 0.85, fontWeight: "600" }}>关注</Text></Text>
               <Text style={{ color: "#fff" }}><Text style={{ fontWeight: "800", fontSize: 16 }}>{user?.followers ?? 0}</Text> <Text style={{ fontSize: 11, opacity: 0.85, fontWeight: "600" }}>粉丝</Text></Text>
-              <Pressable
-                onPress={() => id && guard({ run: () => toggleFollow(id) })}
-                style={{ marginLeft: "auto", height: 34, paddingHorizontal: 22, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: user?.isFollowing ? "rgba(255,255,255,0.25)" : "#fff" }}
-              >
-                <Text style={{ fontWeight: "800", fontSize: 13, color: user?.isFollowing ? "#fff" : t.aqua }}>{user?.isFollowing ? "已关注" : "+ 关注"}</Text>
-              </Pressable>
+              {isMe ? (
+                <View style={{ marginLeft: "auto", height: 34, paddingHorizontal: 18, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.25)" }}>
+                  <Text style={{ fontWeight: "800", fontSize: 13, color: "#fff" }}>编辑资料</Text>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => id && guard({ run: () => toggleFollow(id) })}
+                  style={{ marginLeft: "auto", height: 34, paddingHorizontal: 22, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: user?.isFollowing ? "rgba(255,255,255,0.25)" : "#fff" }}
+                >
+                  <Text style={{ fontWeight: "800", fontSize: 13, color: user?.isFollowing ? "#fff" : t.aqua }}>{user?.isFollowing ? "已关注" : "+ 关注"}</Text>
+                </Pressable>
+              )}
             </View>
           </SafeAreaView>
         </View>
 
         {/* tabs */}
         <View style={{ flexDirection: "row", gap: 26, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 12 }}>
-          {([["posts", "ta 的动态"], ["collected", "ta 的收藏"]] as const).map(([k, l]) => {
+          {([["posts", isMe ? "我的动态" : "ta 的动态"], ["collected", isMe ? "我的收藏" : "ta 的收藏"]] as const).map(([k, l]) => {
             const on = tab === k;
             return (
               <Pressable key={k} onPress={() => setTab(k)} style={{ position: "relative" }}>
@@ -72,12 +81,16 @@ export default function UserProfileScreen() {
           })}
         </View>
 
+        {isMe && tab === "posts" && mine.length > 0 ? (
+          <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", paddingHorizontal: 16, paddingBottom: 10 }}>点右上角「置顶」可将动态固定到主页顶部</Text>
+        ) : null}
+
         {list.length === 0 ? (
           <View style={{ padding: 48, alignItems: "center" }}>
             <Text style={{ fontSize: 13, fontWeight: "700", color: t.fgMuted }}>{tab === "posts" ? "还没有发布动态" : "还没有收藏"}</Text>
           </View>
         ) : (
-          <PostWaterfall posts={list} showAuthor={false} />
+          <PostWaterfall posts={list} showAuthor={false} pinnable={isMe && tab === "posts"} />
         )}
       </ScrollView>
     </View>
