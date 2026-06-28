@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Bookmark, ChevronLeft, Heart, MessageCircle, MoreHorizontal, Share2 } from "lucide-react-native";
+import { Bookmark, ChevronLeft, Heart, MessageCircle, MoreHorizontal, Repeat2, Share2 } from "lucide-react-native";
 
 import { ShareSheet } from "@/components/share-sheet";
 import { fmtK } from "@/components/post-waterfall";
@@ -27,6 +27,7 @@ export default function PostDetailScreen() {
   const toggleFollow = useCommunity((s) => s.toggleFollow);
   const addComment = useCommunity((s) => s.addComment);
   const deleteComment = useCommunity((s) => s.deleteComment);
+  const toggleRepost = useCommunity((s) => s.toggleRepost);
   const me = useCommunity((s) => s.me);
 
   const [idx, setIdx] = useState(0);
@@ -207,6 +208,10 @@ export default function PostDetailScreen() {
           <MessageCircle size={23} color={t.fgMuted} strokeWidth={1.9} />
           <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700" }}>{post.commentN}</Text>
         </View>
+        <Pressable onPress={() => guard({ run: () => toggleRepost(post.id) })} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+          <Repeat2 size={23} color={post.reposted ? t.aqua : t.fgMuted} strokeWidth={1.9} />
+          <Text style={{ fontSize: 11, color: post.reposted ? t.aqua : t.fgMuted, fontWeight: "700" }}>{(post.reposts ?? 0) > 0 ? fmtK(post.reposts ?? 0) : "转发"}</Text>
+        </Pressable>
         <Pressable onPress={() => guard({ run: () => toggleCollect(post.id) })}>
           <Bookmark size={23} color={post.collected ? t.gold : t.fgMuted} fill={post.collected ? t.gold : "transparent"} strokeWidth={1.9} />
         </Pressable>

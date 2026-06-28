@@ -58,20 +58,22 @@ export default function ProfileScreen() {
       {/* 资料卡 / 登录入口 */}
       {isAuthed ? (
         <Card className="flex-row items-center p-4">
-          <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-warm">
-            {user?.avatarUrl ? (
-              <Image source={{ uri: user.avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
-            ) : (
-              <UserRound color="#FFFFFF" size={28} strokeWidth={2.3} />
-            )}
-          </View>
-          <View className="ml-3" style={{ flex: 1 }}>
-            <View className="flex-row items-center" style={{ gap: 8 }}>
-              <Text className="text-[17px] font-black text-fg">{user?.nickname ?? "Lumio 用户"}</Text>
-              <Pill tone="aqua">Lv.{user?.level ?? 1}</Pill>
+          <Pressable onPress={() => router.push("/u/u-me" as Href)} className="flex-row items-center active:opacity-80" style={{ flex: 1 }}>
+            <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-warm">
+              {user?.avatarUrl ? (
+                <Image source={{ uri: user.avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+              ) : (
+                <UserRound color="#FFFFFF" size={28} strokeWidth={2.3} />
+              )}
             </View>
-            <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">已购 32 件 · 关注 18 位 · 收藏 48</Text>
-          </View>
+            <View className="ml-3" style={{ flex: 1 }}>
+              <View className="flex-row items-center" style={{ gap: 8 }}>
+                <Text className="text-[17px] font-black text-fg">{user?.nickname ?? "Lumio 用户"}</Text>
+                <Pill tone="aqua">Lv.{user?.level ?? 1}</Pill>
+              </View>
+              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">已购 32 件 · 关注 18 位 · 收藏 48</Text>
+            </View>
+          </Pressable>
           <Pressable onPress={logout} hitSlop={8} className="p-1 active:opacity-70">
             <LogOut color={t.fgMuted} size={20} strokeWidth={2.2} />
           </Pressable>
