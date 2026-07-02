@@ -1,22 +1,31 @@
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronRight, Gift, Search, Sparkles } from "lucide-react-native";
+import { Bell, ChevronRight, Search, Sparkles } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { PoolCard } from "@/components/pool-card";
+import { PosterCarousel, type Poster } from "@/components/poster-carousel";
 import { api } from "@/lib/api";
-import { useAuthGuard } from "@/lib/auth-guard";
+import { currentEvent } from "@/lib/events";
 import { shadow, useTokens } from "@/theme/tokens";
 import { categoryLabel } from "@lumio/shared";
 
 export default function HomeScreen() {
   const t = useTokens();
   const router = useRouter();
-  const guard = useAuthGuard();
   const { data: home } = useQuery({ queryKey: ["home"], queryFn: api.getHomeFeed });
-  const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
+
+  // 扭蛋海报轮播：取热门奖池做海报
+  const posters: Poster[] = (home?.featuredPools ?? []).slice(0, 4).map((p, i) => ({
+    id: p.id,
+    title: p.title,
+    subtitle: `${p.shopName} · 概率公开`,
+    tag: i === 0 ? "🔥 热卖" : i === 1 ? "✨ 上新" : undefined,
+    cover: p.coverUrl,
+    onPress: () => router.push(`/pool/${p.id}` as Href),
+  }));
 
   return (
     <Screen>
@@ -40,23 +49,8 @@ export default function HomeScreen() {
         <Text className="text-[14px] font-semibold text-fg-muted">搜索作品、画师、系列</Text>
       </View>
 
-      {/* 每日免费扭蛋 —— 引流钩子 */}
-      <Pressable onPress={() => guard({ to: "/mall" })} style={shadow(t, "sm")} className="overflow-hidden rounded-2xl active:opacity-90">
-        <View className="flex-row items-center justify-between bg-violet/15 p-4">
-          <View style={{ gap: 6, flex: 1 }}>
-            <View className="flex-row items-center" style={{ gap: 6 }}>
-              <Gift color={t.violet} size={18} strokeWidth={2.4} />
-              <Text className="text-[17px] font-black text-fg">每日免费扭蛋</Text>
-            </View>
-            <Text className="text-[12px] font-bold text-fg-muted">
-              今日还可免费抽 1 次 · 概率公开 · {daily?.collectionTotal ?? 30} 款可收集
-            </Text>
-          </View>
-          <View className="rounded-2xl bg-violet px-4 py-2.5">
-            <Text className="text-[13px] font-black text-white">立即抽</Text>
-          </View>
-        </View>
-      </Pressable>
+      {/* 扭蛋海报轮播 */}
+      <PosterCarousel posters={posters} />
 
       {/* 分类圆形 */}
       <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>
@@ -71,6 +65,27 @@ export default function HomeScreen() {
           </Pressable>
         ))}
       </View>
+
+      {/* 活动主会场入口 —— 办活动时把奖池放进会场 */}
+      <Pressable
+        onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
+        style={[{ borderRadius: 20, overflow: "hidden", backgroundColor: t.violet, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, gap: 12 }, shadow(t, "md")]}
+        className="active:opacity-90"
+      >
+        <View style={{ position: "absolute", width: 110, height: 110, borderRadius: 55, backgroundColor: "rgba(255,255,255,0.16)", top: -34, right: -20 }} />
+        <Text style={{ fontSize: 30 }}>🎪</Text>
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ backgroundColor: t.gold, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1.5 }}>
+              <Text style={{ fontSize: 9.5, fontWeight: "800", color: "#fff" }}>{currentEvent.tag}</Text>
+            </View>
+            <Text style={{ fontSize: 10.5, fontWeight: "700", color: "rgba(255,255,255,0.85)" }}>{currentEvent.period}</Text>
+          </View>
+          <Text style={{ fontWeight: "900", fontSize: 15.5, color: "#fff", marginTop: 4 }} numberOfLines={1}>{currentEvent.title}开启！</Text>
+          <Text style={{ fontSize: 11.5, fontWeight: "700", color: "rgba(255,255,255,0.9)", marginTop: 2 }} numberOfLines={1}>{currentEvent.subtitle} · 点击前往</Text>
+        </View>
+        <ChevronRight size={18} color="rgba(255,255,255,0.9)" strokeWidth={2.4} />
+      </Pressable>
 
       {/* 热门扭蛋池 —— 入口到扭蛋商城 */}
       <Pressable className="flex-row items-center justify-between" style={{ gap: 8 }} onPress={() => router.push("/mall")}>
