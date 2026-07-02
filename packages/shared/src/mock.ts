@@ -303,7 +303,7 @@ export const mockPools: GachaPool[] = [
 
 export const mockDailyFreePool: GachaPool = {
   id: "pool-daily-free",
-  title: "每日免费扭蛋",
+  title: "潮光之盒·会员专属",
   tier: "daily_free",
   shopName: "光与水官方",
   creatorId: "c-zhihai",

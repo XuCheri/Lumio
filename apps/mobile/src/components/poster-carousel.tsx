@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState } from "react";
+import { Image } from "expo-image";
+import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+
+import { shadow, useTokens } from "@/theme/tokens";
+
+export type Poster = {
+  id: string;
+  title: string;
+  subtitle?: string;
+  tag?: string;
+  cover: string;
+  onPress?: () => void;
+};
+
+/** 首页扭蛋海报轮播：整宽大图 + 底部信息条 + 可点圆点指示，4s 自动轮播（用户交互时暂停）。 */
+export function PosterCarousel({ posters, ratio = 0.52 }: { posters: Poster[]; ratio?: number }) {
+  const t = useTokens();
+  const [w, setW] = useState(0);
+  const [idx, setIdx] = useState(0);
+  const idxRef = useRef(0);
+  const draggingRef = useRef(false);
+  const lastTouchRef = useRef(0);
+  const scrollRef = useRef<ScrollView>(null);
+  const h = Math.round(w * ratio);
+
+  const goTo = (i: number, byUser = false) => {
+    if (!w) return;
+    scrollRef.current?.scrollTo({ x: i * w, animated: true });
+    idxRef.current = i;
+    setIdx(i);
+    if (byUser) lastTouchRef.current = Date.now();
+  };
+
+  // 自动轮播：拖动中或刚交互过（3.5s 冷却）则跳过本次翻页
+  useEffect(() => {
+    if (!w || posters.length < 2) return;
+    const timer = setInterval(() => {
+      if (draggingRef.current || Date.now() - lastTouchRef.current < 3500) return;
+      goTo((idxRef.current + 1) % posters.length);
+    }, 4000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [w, posters.length]);
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!w) return;
+    const i = Math.round(e.nativeEvent.contentOffset.x / w);
+    if (i !== idxRef.current && i >= 0 && i < posters.length) {
+      idxRef.current = i;
+      setIdx(i);
+    }
+  };
+
+  const touchStart = () => {
+    draggingRef.current = true;
+    lastTouchRef.current = Date.now();
+  };
+  const touchEnd = () => {
+    draggingRef.current = false;
+    lastTouchRef.current = Date.now();
+  };
+
+  return (
+    <View
+      onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}
+      // aspectRatio 保证测宽前后高度一致，不产生布局跳动
+      style={[{ borderRadius: 22, overflow: "hidden", backgroundColor: t.surfaceMuted, aspectRatio: 1 / ratio }, shadow(t, "md")]}
+    >
+      {w > 0 && posters.length > 0 ? (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
+            onTouchStart={touchStart}
+            onTouchEnd={touchEnd}
+            onScrollBeginDrag={touchStart}
+            onScrollEndDrag={touchEnd}
+            style={{ width: w, height: h }}
+          >
+            {posters.map((p) => (
+              <Pressable key={p.id} onPress={p.onPress} style={{ width: w, height: h }}>
+                <Image source={{ uri: p.cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={200} />
+                {p.tag ? (
+                  <View style={{ position: "absolute", top: 12, left: 12, backgroundColor: "rgba(22,36,63,0.55)", borderRadius: 11, paddingHorizontal: 10, paddingVertical: 3.5 }}>
+                    <Text style={{ fontSize: 11, fontWeight: "800", color: "#fff" }}>{p.tag}</Text>
+                  </View>
+                ) : null}
+                {/* 底部信息条 */}
+                <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "rgba(22,36,63,0.45)", paddingHorizontal: 14, paddingVertical: 9 }}>
+                  <Text style={{ fontSize: 15.5, fontWeight: "900", color: "#fff" }} numberOfLines={1}>{p.title}</Text>
+                  {p.subtitle ? (
+                    <Text style={{ fontSize: 11, fontWeight: "700", color: "rgba(255,255,255,0.88)", marginTop: 1 }} numberOfLines={1}>{p.subtitle}</Text>
+                  ) : null}
+                </View>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {/* 圆点指示器（可点切页，桌面浏览器也能翻页） */}
+          <View style={{ position: "absolute", right: 12, bottom: 12, flexDirection: "row", gap: 5 }}>
+            {posters.map((p, i) => (
+              <Pressable key={p.id} onPress={() => goTo(i, true)} hitSlop={6}>
+                <View style={{ width: i === idx ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === idx ? "#fff" : "rgba(255,255,255,0.55)" }} />
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : (
+        // 加载骨架：海报数据未就绪
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 12, fontWeight: "700", color: t.fgMuted }}>海报加载中…</Text>
+        </View>
+      )}
+    </View>
+  );
+}

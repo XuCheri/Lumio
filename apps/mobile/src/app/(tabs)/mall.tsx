@@ -230,17 +230,20 @@ export default function MallScreen() {
           <ChevronRight size={18} color="rgba(255,255,255,0.85)" strokeWidth={2.2} />
         </Pressable>
 
-        {/* 会员每日免费扭蛋 banner */}
+        {/* 潮光之盒 —— 会员专属每日免费扭蛋 banner */}
         <Pressable
           onPress={() => (isMember ? daily && goPool(daily.id) : router.push("/membership" as Href))}
           style={[{ marginHorizontal: 18, marginTop: 14, borderRadius: 24, overflow: "hidden", backgroundColor: t.violet, flexDirection: "row", alignItems: "center", padding: 18 }, shadow(t, "md")]}
         >
           <View style={{ position: "absolute", width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.18)", top: -30, right: 30 }} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "800", fontSize: 19, color: "#fff" }}>会员每日免费扭蛋</Text>
-            <Text style={{ fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: "600", marginTop: 4 }}>
-              {isMember ? `今日剩余 ${freeLeft}/${dailyTotal} 次 · 概率公开` : "开通会员即享每日免费扭蛋 · 概率公开"}
+            <Text style={{ fontWeight: "800", fontSize: 19, color: "#fff" }}>潮光之盒</Text>
+            <Text style={{ fontSize: 11.5, color: "rgba(255,255,255,0.92)", fontWeight: "600", marginTop: 4, lineHeight: 17 }}>
+              开通会员解锁专属扭蛋池，月/季/年会员免费抽取次数逐级提升，概率公开
             </Text>
+            {isMember ? (
+              <Text style={{ fontSize: 12, color: "#fff", fontWeight: "800", marginTop: 4 }}>今日免费剩余 {freeLeft}/{dailyTotal} 次</Text>
+            ) : null}
             <View style={{ marginTop: 12, alignSelf: "flex-start", height: 36, paddingHorizontal: 20, borderRadius: 18, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: t.aqua, fontWeight: "800", fontSize: 14 }}>{isMember ? "免费扭一次 ✦" : "开通会员 ✦"}</Text>
             </View>
