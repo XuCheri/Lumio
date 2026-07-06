@@ -55,7 +55,7 @@ function CopyIcon() {
     <Svg width={54} height={54} viewBox="0 0 56 56">
       <Circle cx={28} cy={28} r={27} fill={t.surfaceMuted} stroke={t.border} strokeWidth={1} />
       <G transform="translate(16 16)">
-        <Path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1" stroke="#2F6FD8" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M9 15l6-6M10 6l1-1a4 4 0 0 1 6 6l-1 1M14 18l-1 1a4 4 0 0 1-6-6l1-1" stroke="#FF5C90" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       </G>
     </Svg>
   );

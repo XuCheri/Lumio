@@ -9,6 +9,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { FloatingBag } from "@/components/floating-bag";
 import { RechargeSheet } from "@/components/recharge-sheet";
+import { SceneBackground } from "@/components/scene-bg";
 import { IconButton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
@@ -31,11 +32,11 @@ function MiniMachine() {
       <Circle cx={34} cy={38} r={9} fill="#F4C56B" />
       <Path d="M25 38a9 9 0 0 1 18 0Z" fill="#FFE9BD" />
       <Circle cx={52} cy={32} r={8} fill="#fff" />
-      <Path d="M44 32a8 8 0 0 1 16 0Z" fill="#DCEBFF" />
+      <Path d="M44 32a8 8 0 0 1 16 0Z" fill="#FFD5E9" />
       <Ellipse cx={32} cy={22} rx={11} ry={6} fill="#fff" opacity={0.55} />
       <Rect x={18} y={60} width={48} height={32} rx={12} fill="#fff" />
-      <Rect x={17} y={56} width={50} height={9} rx={4.5} fill="#2F6FD8" />
-      <Circle cx={42} cy={76} r={8} fill="#CDE5FF" stroke="#2F6FD8" strokeWidth={2.5} />
+      <Rect x={17} y={56} width={50} height={9} rx={4.5} fill="#9C7BF0" />
+      <Circle cx={42} cy={76} r={8} fill="#FFE0EC" stroke="#9C7BF0" strokeWidth={2.5} />
     </Svg>
   );
 }
@@ -184,7 +185,8 @@ export default function MallScreen() {
 
   return (
     <View className="flex-1">
-      <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+      <SceneBackground variant="tide" />
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
       <SafeAreaView edges={["top"]}>
         {/* 标题栏 */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 6 }}>

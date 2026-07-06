@@ -5,7 +5,9 @@
 @source "./src/**/*.{ts,tsx}";
 
 /* 语义色 token —— 类名(bg-bg / text-fg / bg-aqua/15 …)不变，
-   暗色通过 prefers-color-scheme 切换底层 CSS 变量。 */
+   暗色通过 prefers-color-scheme 切换底层 CSS 变量。
+   「潮汐少女」二次元配色：奶油底 + 珊瑚粉(主) + 薰衣草 + 水色青 + 闪金。
+   注：历史命名 aqua 现承担「主色」= 珊瑚粉；新代码请用 coral/lav/water 语义名。 */
 @theme {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -19,37 +21,72 @@
   --color-gold: var(--gold);
   --color-positive: var(--positive);
   --color-danger: var(--danger);
+  /* 新语义名 */
+  --color-coral: var(--coral);
+  --color-coral-d: var(--coral-d);
+  --color-lav: var(--lav);
+  --color-lav-d: var(--lav-d);
+  --color-water: var(--water);
+  --color-water-d: var(--water-d);
+  --color-gold-lt: var(--gold-lt);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-cream: var(--cream);
+  --color-warn: var(--warn);
 }
 
-/* 亮色：蓝色为主（背景 CDE5FF）+ 副色米白 FFFCF1 与白色 */
+/* 亮色：奶油粉底 + 珊瑚粉主色 */
 :root {
-  --bg: rgb(205 229 255);
+  --bg: rgb(255 245 251);
   --surface: rgb(255 255 255);
-  --surface-muted: rgb(255 252 241);
-  --border: rgb(183 211 242);
-  --fg: rgb(22 36 63);
-  --fg-muted: rgb(90 107 134);
-  --aqua: rgb(47 111 216);
-  --warm: rgb(92 147 239);
-  --violet: rgb(110 140 230);
-  --gold: rgb(217 154 46);
-  --positive: rgb(60 172 121);
-  --danger: rgb(229 72 77);
+  --surface-muted: rgb(251 234 245);
+  --border: rgb(242 218 236);
+  --fg: rgb(61 43 87);
+  --fg-muted: rgb(138 122 166);
+  --aqua: rgb(255 92 144);        /* 历史名=主色 → 珊瑚粉深 */
+  --warm: rgb(183 156 245);       /* → 薰衣草 */
+  --violet: rgb(156 123 240);     /* → 薰衣草深 */
+  --gold: rgb(244 201 93);
+  --positive: rgb(63 199 154);
+  --danger: rgb(255 107 107);
+  /* 新语义名 */
+  --coral: rgb(255 127 168);
+  --coral-d: rgb(255 92 144);
+  --lav: rgb(183 156 245);
+  --lav-d: rgb(156 123 240);
+  --water: rgb(87 211 222);
+  --water-d: rgb(49 191 206);
+  --gold-lt: rgb(255 233 168);
+  --ink: rgb(61 43 87);
+  --soft: rgb(138 122 166);
+  --cream: rgb(255 245 251);
+  --warn: rgb(246 179 61);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: rgb(18 16 24);
-    --surface: rgb(30 26 38);
-    --surface-muted: rgb(40 32 50);
-    --border: rgb(60 50 72);
-    --fg: rgb(245 240 250);
-    --fg-muted: rgb(178 166 188);
-    --aqua: rgb(120 216 214);
-    --warm: rgb(255 149 184);
-    --violet: rgb(184 164 255);
-    --gold: rgb(255 199 125);
-    --positive: rgb(131 215 167);
-    --danger: rgb(255 107 107);
+    --bg: rgb(29 22 43);
+    --surface: rgb(43 33 61);
+    --surface-muted: rgb(54 42 74);
+    --border: rgb(74 60 100);
+    --fg: rgb(245 238 255);
+    --fg-muted: rgb(184 170 205);
+    --aqua: rgb(255 133 173);      /* 主色(暗色更亮的粉) */
+    --warm: rgb(199 180 248);
+    --violet: rgb(199 180 248);
+    --gold: rgb(255 217 133);
+    --positive: rgb(105 224 190);
+    --danger: rgb(255 122 122);
+    --coral: rgb(255 158 193);
+    --coral-d: rgb(255 133 173);
+    --lav: rgb(199 180 248);
+    --lav-d: rgb(183 156 245);
+    --water: rgb(126 227 232);
+    --water-d: rgb(87 211 222);
+    --gold-lt: rgb(255 233 168);
+    --ink: rgb(245 238 255);
+    --soft: rgb(184 170 205);
+    --cream: rgb(29 22 43);
+    --warn: rgb(246 179 61);
   }
 }

@@ -31,21 +31,21 @@ type Anim = Animated.Value | Animated.AnimatedInterpolation<number>;
 // 15 颗胶囊：idle 静止坐标 / shake 散布坐标 + 自转角 / 颜色（gold 带光晕）
 type Cap = { idle: [number, number]; shake: [number, number]; rot: number; fill: string; gold?: boolean };
 const CAPS: Cap[] = [
-  { idle: [95, 210], shake: [84, 208], rot: -23, fill: "#5C93EF" },
+  { idle: [95, 210], shake: [84, 208], rot: -23, fill: "#B79CF5" },
   { idle: [135, 210], shake: [138, 187], rot: -16, fill: "#8B7CE0" },
-  { idle: [175, 210], shake: [169, 192], rot: -9, fill: "#5FC8D8" },
+  { idle: [175, 210], shake: [169, 192], rot: -9, fill: "#7DE3E8" },
   { idle: [213, 208], shake: [221, 195], rot: -2, fill: "#F4A6C4" },
   { idle: [80, 172], shake: [79, 164], rot: 5, fill: "#8FE0BE" },
   { idle: [118, 172], shake: [108, 169], rot: 12, fill: "#F4C56B", gold: true },
-  { idle: [150, 173], shake: [154, 149], rot: 19, fill: "#2F6FD8" },
+  { idle: [150, 173], shake: [154, 149], rot: 19, fill: "#9C7BF0" },
   { idle: [182, 172], shake: [177, 153], rot: -20, fill: "#F4B86B" },
   { idle: [218, 170], shake: [227, 156], rot: -13, fill: "#B9A9EA" },
-  { idle: [102, 134], shake: [102, 125], rot: -6, fill: "#5FC8D8" },
+  { idle: [102, 134], shake: [102, 125], rot: -6, fill: "#7DE3E8" },
   { idle: [140, 132], shake: [131, 128], rot: 1, fill: "#F4A6C4" },
   { idle: [180, 132], shake: [185, 107], rot: 8, fill: "#F4C56B", gold: true },
-  { idle: [122, 98], shake: [118, 78], rot: 15, fill: "#5C93EF" },
+  { idle: [122, 98], shake: [118, 78], rot: 15, fill: "#B79CF5" },
   { idle: [160, 96], shake: [170, 81], rot: 22, fill: "#8FE0BE" },
-  { idle: [142, 72], shake: [143, 62], rot: -17, fill: "#6E8CE6" },
+  { idle: [142, 72], shake: [143, 62], rot: -17, fill: "#FF9EC1" },
 ];
 
 function Capsule({ cap, jostle, goldId }: { cap: Cap; jostle: Anim; goldId: string }) {
@@ -127,26 +127,26 @@ export function GachaMachine({
       <Defs>
         <RadialGradient id={gGlass} cx="38%" cy="30%" r="75%">
           <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.85} />
-          <Stop offset="45%" stopColor="#DCEBFF" stopOpacity={0.35} />
-          <Stop offset="100%" stopColor="#9FB8F0" stopOpacity={0.22} />
+          <Stop offset="45%" stopColor="#F3E9FF" stopOpacity={0.35} />
+          <Stop offset="100%" stopColor="#C9B4F8" stopOpacity={0.22} />
         </RadialGradient>
         <RadialGradient id={gGlassHi} cx="34%" cy="26%" r="40%">
           <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.9} />
           <Stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
         </RadialGradient>
         <LinearGradient id={gBody} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor="#7FB0F4" />
-          <Stop offset="55%" stopColor="#5C93EF" />
-          <Stop offset="100%" stopColor="#3F77DB" />
+          <Stop offset="0%" stopColor="#CDBBFA" />
+          <Stop offset="55%" stopColor="#B79CF5" />
+          <Stop offset="100%" stopColor="#9C7BF0" />
         </LinearGradient>
         <LinearGradient id={gBand} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0%" stopColor="#6E8CE6" />
-          <Stop offset="50%" stopColor="#2F6FD8" />
-          <Stop offset="100%" stopColor="#5FC8D8" />
+          <Stop offset="0%" stopColor="#FF9EC1" />
+          <Stop offset="50%" stopColor="#9C7BF0" />
+          <Stop offset="100%" stopColor="#7DE3E8" />
         </LinearGradient>
         <RadialGradient id={gKnob} cx="40%" cy="34%" r="70%">
-          <Stop offset="0%" stopColor="#EAF3FF" />
-          <Stop offset="100%" stopColor="#BCD6FF" />
+          <Stop offset="0%" stopColor="#FFF0F7" />
+          <Stop offset="100%" stopColor="#FFD5E9" />
         </RadialGradient>
         <RadialGradient id={gGold} cx="50%" cy="50%" r="50%">
           <Stop offset="0%" stopColor="#F4C56B" stopOpacity={0.85} />
@@ -165,14 +165,14 @@ export function GachaMachine({
         </ClipPath>
       </Defs>
 
-      <Ellipse cx={150} cy={414} rx={104} ry={16} fill="#16243F" opacity={0.12} />
+      <Ellipse cx={150} cy={414} rx={104} ry={16} fill="#3D2B57" opacity={0.12} />
 
       <AG transform={machineTransform}>
         {/* BODY */}
         <G>
           <Rect x={54} y={236} width={192} height={172} rx={48} fill={`url(#${gBody})`} />
           <Ellipse cx={92} cy={320} rx={16} ry={44} fill="#ffffff" opacity={0.28} />
-          <Rect x={54} y={236} width={192} height={172} rx={48} fill="none" stroke="#2F6FD8" strokeWidth={2} opacity={0.35} />
+          <Rect x={54} y={236} width={192} height={172} rx={48} fill="none" stroke="#9C7BF0" strokeWidth={2} opacity={0.35} />
         </G>
         {/* BAND */}
         <G>
@@ -180,14 +180,14 @@ export function GachaMachine({
           <Rect x={48} y={228} width={204} height={9} rx={5} fill="#ffffff" opacity={0.25} />
         </G>
         {/* SLOT */}
-        <Rect x={118} y={352} width={64} height={24} rx={12} fill="#16243F" opacity={0.78} />
-        <Rect x={116} y={350} width={68} height={28} rx={14} fill="none" stroke="#2F6FD8" strokeWidth={3} opacity={0.5} />
+        <Rect x={118} y={352} width={64} height={24} rx={12} fill="#3D2B57" opacity={0.78} />
+        <Rect x={116} y={350} width={68} height={28} rx={14} fill="none" stroke="#9C7BF0" strokeWidth={3} opacity={0.5} />
         {/* KNOB */}
         <AG transform={knobTransform}>
-          <Circle cx={150} cy={312} r={27} fill={`url(#${gKnob})`} stroke="#2F6FD8" strokeWidth={4} />
-          <Rect x={145} y={290} width={10} height={44} rx={5} fill="#2F6FD8" />
-          <Rect x={128} y={307} width={44} height={10} rx={5} fill="#2F6FD8" />
-          <Circle cx={150} cy={312} r={7} fill="#EAF3FF" stroke="#2F6FD8" strokeWidth={2.5} />
+          <Circle cx={150} cy={312} r={27} fill={`url(#${gKnob})`} stroke="#9C7BF0" strokeWidth={4} />
+          <Rect x={145} y={290} width={10} height={44} rx={5} fill="#9C7BF0" />
+          <Rect x={128} y={307} width={44} height={10} rx={5} fill="#9C7BF0" />
+          <Circle cx={150} cy={312} r={7} fill="#FFF0F7" stroke="#9C7BF0" strokeWidth={2.5} />
         </AG>
 
         {/* DOME */}
@@ -203,7 +203,7 @@ export function GachaMachine({
             <Ellipse cx={112} cy={92} rx={36} ry={22} fill="#ffffff" opacity={0.55} transform="rotate(-28 112 92)" />
           </G>
           <Circle cx={150} cy={150} r={106} fill="none" stroke="#ffffff" strokeWidth={5} />
-          <Circle cx={150} cy={150} r={106} fill="none" stroke="#BCD6FF" strokeWidth={1.5} opacity={0.8} />
+          <Circle cx={150} cy={150} r={106} fill="none" stroke="#FFD5E9" strokeWidth={1.5} opacity={0.8} />
         </G>
       </AG>
 
@@ -352,7 +352,7 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
     <View style={{ height: 360, overflow: "hidden" }}>
       {/* 池名气泡 */}
       <View style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 6 }}>
-        <View style={[{ backgroundColor: t.surface, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 22, borderWidth: 2, borderColor: "#DCEBFF" }, shadow(t, "sm")]}>
+        <View style={[{ backgroundColor: t.surface, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 22, borderWidth: 2, borderColor: "#F3E9FF" }, shadow(t, "sm")]}>
           <Text style={{ fontWeight: "800", fontSize: 16, color: t.aqua, letterSpacing: 0.5 }}>✦ {pool.title} ✦</Text>
         </View>
       </View>

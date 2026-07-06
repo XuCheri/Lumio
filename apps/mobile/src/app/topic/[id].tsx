@@ -24,7 +24,7 @@ export default function TopicScreen() {
     <View className="flex-1 bg-bg">
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         {/* banner */}
-        <View style={{ backgroundColor: "#5C93EF", paddingBottom: 26, overflow: "hidden" }}>
+        <View style={{ backgroundColor: "#B79CF5", paddingBottom: 26, overflow: "hidden" }}>
           <View style={{ position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(255,255,255,0.22)", top: -40, right: -20 }} />
           <SafeAreaView edges={["top"]}>
             <View style={{ height: 44, justifyContent: "center", paddingHorizontal: 14 }}>

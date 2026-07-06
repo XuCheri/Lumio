@@ -5,31 +5,40 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 
+import { LinearGradient } from "expo-linear-gradient";
+
 import { GachaMachine } from "@/components/gacha-machine";
+import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { performDraw } from "@/lib/draw-flow";
 import { useDrawSession } from "@/store/draw-session";
 import { type DrawKind } from "@/store/gacha";
-import { useTokens } from "@/theme/tokens";
+import { gradients, useTokens } from "@/theme/tokens";
 import { drawModeLabel, type GachaDrawResultItem, type Rarity } from "@lumio/shared";
 
 const web = Platform.OS === "web";
 
+// 稀有度：SSR(hidden)=闪金 / SR(rare)=薰衣草 / R(normal)=水色浅
 function rarityBorder(r: Rarity) {
   return r === "hidden"
-    ? { borderWidth: 2, borderColor: "#FFD98A" }
+    ? { borderWidth: 3, borderColor: "#F4C95D" }
     : r === "rare"
-      ? { borderWidth: 2, borderColor: "#A6BCF7" }
-      : { borderWidth: 1.5, borderColor: "rgba(255,255,255,0.4)" };
+      ? { borderWidth: 2.5, borderColor: "#B79CF5" }
+      : { borderWidth: 2, borderColor: "#CDE7EA" };
 }
 function rarityGlow(r: Rarity): any {
   if (!web) return null;
   return r === "hidden"
-    ? { boxShadow: "0 0 16px rgba(217,154,46,0.85)" }
+    ? { boxShadow: "0 0 22px rgba(244,201,93,0.9)" }
     : r === "rare"
-      ? { boxShadow: "0 0 12px rgba(110,140,230,0.65)" }
+      ? { boxShadow: "0 0 14px rgba(183,156,245,0.7)" }
       : null;
 }
+const RARITY = {
+  hidden: { label: "SSR · 隐藏", tag: "SSR", color: "#F4C95D" },
+  rare: { label: "SR · 稀有", tag: "SR", color: "#9C7BF0" },
+  normal: { label: "R · 常规", tag: "R", color: "#7FA3AC" },
+} as const;
 
 type Drivers = {
   jostle: Animated.AnimatedInterpolation<number>;
@@ -41,7 +50,8 @@ type Drivers = {
 
 function DrawingView({ onSkip, drivers }: { onSkip: () => void; drivers: Drivers }) {
   return (
-    <View style={{ flex: 1, backgroundColor: "#26335C", alignItems: "center", justifyContent: "center" }}>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+      <SceneBackground variant="abyss" />
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 10, right: 22, zIndex: 10 }}>
         <Pressable onPress={onSkip} style={{ backgroundColor: "rgba(255,255,255,0.22)", paddingHorizontal: 18, paddingVertical: 7, borderRadius: 20 }}>
           <Text style={{ color: "#fff", fontSize: 13, fontWeight: "800" }}>跳过</Text>
@@ -62,16 +72,19 @@ function DrawingView({ onSkip, drivers }: { onSkip: () => void; drivers: Drivers
 }
 
 function ResultCard({ r, onPress }: { r: GachaDrawResultItem; onPress: () => void }) {
+  const meta = RARITY[r.rarity];
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, aspectRatio: 0.8, borderRadius: 16, overflow: "hidden", opacity: pressed ? 0.85 : 1 }, rarityBorder(r.rarity), rarityGlow(r.rarity)]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, aspectRatio: 0.8, borderRadius: 16, overflow: "hidden", opacity: pressed ? 0.85 : 1, backgroundColor: "#fff" }, rarityBorder(r.rarity), rarityGlow(r.rarity)]}>
       <Image source={{ uri: r.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
-      <View style={{ position: "absolute", top: 5, right: 5, backgroundColor: r.duplicate ? "rgba(90,107,134,0.95)" : "#3CAC79", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7 }}>
-        <Text style={{ fontSize: 9, fontWeight: "800", color: "#fff" }}>{r.duplicate ? "重复" : "NEW"}</Text>
+      {/* 稀有度角标 */}
+      <View style={{ position: "absolute", top: 5, left: 5, backgroundColor: meta.color, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7 }}>
+        <Text style={{ fontSize: 9, fontWeight: "900", color: "#fff", letterSpacing: 0.5 }}>{meta.tag}</Text>
       </View>
-      <View style={{ position: "absolute", top: 5, left: 5, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.4)", alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 11, color: "#fff" }}>🔍</Text>
+      <View style={{ position: "absolute", top: 5, right: 5, backgroundColor: r.duplicate ? "rgba(61,43,87,0.6)" : "#FF5C90", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 7 }}>
+        <Text style={{ fontSize: 9, fontWeight: "900", color: "#fff" }}>{r.duplicate ? "重复" : "NEW"}</Text>
       </View>
-      <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, paddingVertical: 4, backgroundColor: "rgba(0,0,0,0.42)" }}>
+      {r.rarity === "hidden" ? <Text style={{ position: "absolute", top: 26, right: 6, fontSize: 13, color: "#FFE9A8" }}>✦</Text> : null}
+      <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, paddingVertical: 4, backgroundColor: "rgba(61,43,87,0.5)" }}>
         <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: "800", color: "#fff", textAlign: "center", paddingHorizontal: 4 }}>{r.name}</Text>
       </View>
     </Pressable>
@@ -79,25 +92,30 @@ function ResultCard({ r, onPress }: { r: GachaDrawResultItem; onPress: () => voi
 }
 
 function SingleBigCard({ r, onPress }: { r: GachaDrawResultItem; onPress: () => void }) {
-  const tierColor = r.rarity === "hidden" ? "#D99A2E" : r.rarity === "rare" ? "#6E8CE6" : "#5A6B86";
-  const tierLabel = r.rarity === "hidden" ? "隐藏" : r.rarity === "rare" ? "稀有" : "常规";
+  const meta = RARITY[r.rarity];
+  // SSR 走金/幻彩渐变描边，其余用实色描边
+  const frameColors: readonly [string, string, ...string[]] =
+    r.rarity === "hidden" ? gradients.holo : r.rarity === "rare" ? ["#B79CF5", "#9C7BF0"] : ["#CDE7EA", "#CDE7EA"];
   return (
     <View style={{ alignItems: "center", gap: 16 }}>
-      <Pressable onPress={onPress} style={({ pressed }) => [{ width: 212, height: 286, borderRadius: 26, overflow: "hidden", borderWidth: 3, borderColor: r.rarity === "hidden" ? "#FFE3A8" : r.rarity === "rare" ? "#A6BCF7" : "rgba(255,255,255,0.5)", opacity: pressed ? 0.9 : 1 }, rarityGlow(r.rarity)]}>
-        <Image source={{ uri: r.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
-        <View style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.42)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }}>
-          <Text style={{ fontSize: 11, color: "#fff" }}>🔍</Text>
-          <Text style={{ fontSize: 10, color: "#fff", fontWeight: "800" }}>原图</Text>
-        </View>
-      </Pressable>
-      <View style={{ alignItems: "center", gap: 8 }}>
-        <Text style={{ fontSize: 22, fontWeight: "800", color: "#fff" }}>{r.name}</Text>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ backgroundColor: tierColor, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 }}>
-            <Text style={{ fontSize: 12, fontWeight: "800", color: "#fff" }}>{tierLabel}</Text>
+      <LinearGradient colors={frameColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ padding: 3.5, borderRadius: 26 }, rarityGlow(r.rarity)]}>
+        <Pressable onPress={onPress} style={({ pressed }) => [{ width: 212, height: 286, borderRadius: 23, overflow: "hidden", opacity: pressed ? 0.9 : 1, backgroundColor: "#fff" }]}>
+          <Image source={{ uri: r.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+          {r.rarity === "hidden" ? <Text style={{ position: "absolute", top: 8, left: 10, fontSize: 18, color: "#FFE9A8" }}>✦</Text> : null}
+          <View style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(61,43,87,0.5)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }}>
+            <Text style={{ fontSize: 11, color: "#fff" }}>🔍</Text>
+            <Text style={{ fontSize: 10, color: "#fff", fontWeight: "800" }}>原图</Text>
           </View>
-          <View style={{ backgroundColor: r.duplicate ? "rgba(90,107,134,0.9)" : "#3CAC79", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 }}>
-            <Text style={{ fontSize: 12, fontWeight: "800", color: "#fff" }}>{r.duplicate ? "重复" : "NEW"}</Text>
+        </Pressable>
+      </LinearGradient>
+      <View style={{ alignItems: "center", gap: 8 }}>
+        <Text style={{ fontSize: 22, fontWeight: "900", color: "#fff" }}>{r.name}</Text>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ backgroundColor: meta.color, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 }}>
+            <Text style={{ fontSize: 12, fontWeight: "900", color: "#fff" }}>{meta.label}</Text>
+          </View>
+          <View style={{ backgroundColor: r.duplicate ? "rgba(255,255,255,0.22)" : "#FF5C90", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 }}>
+            <Text style={{ fontSize: 12, fontWeight: "900", color: "#fff" }}>{r.duplicate ? "重复" : "NEW"}</Text>
           </View>
         </View>
       </View>
@@ -114,9 +132,9 @@ function Legend() {
   );
   return (
     <View style={{ flexDirection: "row", justifyContent: "center", gap: 16 }}>
-      {dot("#6C7E9E", "常规")}
-      {dot("#6E8CE6", "稀有")}
-      {dot("#D99A2E", "隐藏")}
+      {dot("#CDE7EA", "R 常规")}
+      {dot("#B79CF5", "SR 稀有")}
+      {dot("#F4C95D", "SSR 隐藏")}
     </View>
   );
 }
@@ -243,12 +261,13 @@ export default function DrawScreen() {
   for (let i = 0; i < results.length; i += cols) rows.push(results.slice(i, i + cols));
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#2C3A66" }}>
+    <View style={{ flex: 1 }}>
+      <SceneBackground variant="abyss" />
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
         <View style={{ alignItems: "center", marginTop: 14 }}>
-          <Text style={{ fontWeight: "800", fontSize: 28, color: "#fff" }}>{title}</Text>
-          <View style={{ marginTop: 8, backgroundColor: "rgba(60,172,121,0.22)", borderWidth: 1, borderColor: "rgba(60,172,121,0.55)", paddingHorizontal: 14, paddingVertical: 4, borderRadius: 18 }}>
-            <Text style={{ color: "#7BE3B0", fontWeight: "800", fontSize: 13 }}>本次收集 +{newCount}</Text>
+          <Text style={{ fontWeight: "900", fontSize: 28, color: "#fff", textShadowColor: "rgba(120,60,150,0.5)", textShadowRadius: 12, textShadowOffset: { width: 0, height: 2 } }}>{title}</Text>
+          <View style={{ marginTop: 8, backgroundColor: "rgba(244,201,93,0.2)", borderWidth: 1, borderColor: "rgba(244,201,93,0.6)", paddingHorizontal: 14, paddingVertical: 4, borderRadius: 18 }}>
+            <Text style={{ color: "#FFE9A8", fontWeight: "900", fontSize: 13 }}>本次收集 +{newCount}</Text>
           </View>
         </View>
 
@@ -276,13 +295,21 @@ export default function DrawScreen() {
       </SafeAreaView>
 
       <SafeAreaView edges={["bottom"]} style={{ position: "absolute", bottom: 0, left: 0, right: 0 }}>
-        <View style={{ flexDirection: "row", gap: 11, paddingHorizontal: 22, paddingTop: 8, paddingBottom: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginBottom: 4 }}>
+          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#8FD9E6", alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 13 }}>💧</Text>
+          </View>
+          <Text style={{ color: "rgba(255,255,255,0.85)", fontWeight: "800", fontSize: 11.5 }}>露米:{newCount > 0 ? "恭喜收获新藏品~" : "再试试手气吧~"}</Text>
+        </View>
+        <View style={{ flexDirection: "row", gap: 11, paddingHorizontal: 22, paddingTop: 6, paddingBottom: 14 }}>
           <Pressable onPress={again} style={{ flex: 1, height: 52, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.5)", alignItems: "center", justifyContent: "center" }}>
             <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>再抽一次</Text>
           </Pressable>
-          <Pressable onPress={done} style={{ flex: 1, height: 52, borderRadius: 22, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>收下</Text>
-          </Pressable>
+          <LinearGradient colors={gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ flex: 1, borderRadius: 22 }}>
+            <Pressable onPress={done} style={{ height: 52, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: "#6b4a10", fontWeight: "900", fontSize: 16 }}>收下 ♡</Text>
+            </Pressable>
+          </LinearGradient>
         </View>
       </SafeAreaView>
 
@@ -293,7 +320,7 @@ export default function DrawScreen() {
         >
           <View
             style={[
-              { width: "100%", maxWidth: 340, aspectRatio: 0.8, borderRadius: 24, overflow: "hidden", borderWidth: 3, backgroundColor: "#161E36", borderColor: lightbox.rarity === "hidden" ? "#FFE3A8" : lightbox.rarity === "rare" ? "#A6BCF7" : "rgba(255,255,255,0.5)" },
+              { width: "100%", maxWidth: 340, aspectRatio: 0.8, borderRadius: 24, overflow: "hidden", borderWidth: 3, backgroundColor: "#241B4A", borderColor: lightbox.rarity === "hidden" ? "#F4C95D" : lightbox.rarity === "rare" ? "#B79CF5" : "rgba(255,255,255,0.5)" },
               rarityGlow(lightbox.rarity),
             ]}
           >

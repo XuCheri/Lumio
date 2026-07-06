@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronRight, Search, Sparkles } from "lucide-react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, Text, View } from "react-native";
 
 import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
@@ -11,6 +12,16 @@ import { api } from "@/lib/api";
 import { currentEvent } from "@/lib/events";
 import { shadow, useTokens } from "@/theme/tokens";
 import { categoryLabel } from "@lumio/shared";
+
+// 分类气泡糖果渐变
+const CATG: readonly (readonly [string, string])[] = [
+  ["#FFC2DA", "#FF9EC1"],
+  ["#C3ECF2", "#7DE3E8"],
+  ["#DDCBFA", "#B79CF5"],
+  ["#FFE1A8", "#F4C95D"],
+  ["#C3EEDD", "#7FD9B8"],
+  ["#FFCFE2", "#FF9EC1"],
+];
 
 export default function HomeScreen() {
   const t = useTokens();
@@ -28,7 +39,7 @@ export default function HomeScreen() {
   }));
 
   return (
-    <Screen>
+    <Screen scene="tide">
       <ScreenHeader
         kicker="L U M I O"
         title="光与水"
@@ -52,13 +63,18 @@ export default function HomeScreen() {
       {/* 扭蛋海报轮播 */}
       <PosterCarousel posters={posters} />
 
-      {/* 分类圆形 */}
+      {/* 分类圆形 —— 糖果渐变气泡 */}
       <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>
-        {(home?.categories ?? []).map((c) => (
+        {(home?.categories ?? []).map((c, i) => (
           <Pressable key={c.category} className="items-center" style={{ width: "16%", gap: 5 }}>
-            <View className="h-12 w-12 items-center justify-center rounded-full border border-border bg-surface" style={shadow(t, "sm")}>
-              <Sparkles color={t.aqua} size={20} strokeWidth={1.9} />
-            </View>
+            <LinearGradient
+              colors={CATG[i % CATG.length]!}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[{ height: 50, width: 50, borderRadius: 18, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+            >
+              <Sparkles color="#fff" size={20} strokeWidth={2.2} />
+            </LinearGradient>
             <Text className="text-[12px] font-extrabold text-fg" numberOfLines={1}>
               {categoryLabel[c.category]}
             </Text>

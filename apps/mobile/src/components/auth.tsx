@@ -138,7 +138,7 @@ function AuthInput({
         error
           ? shadowWeb("0 0 0 4px rgba(229,72,77,0.12)")
           : focused
-            ? shadowWeb("0 0 0 4px rgba(47,111,216,0.15)")
+            ? shadowWeb("0 0 0 4px rgba(255,92,144,0.15)")
             : null,
       ]}
     >
@@ -398,7 +398,7 @@ export function AuthButton({
         off
           ? null
           : web
-            ? shadowWeb("0 6px 16px rgba(47,111,216,0.32)")
+            ? shadowWeb("0 6px 16px rgba(255,92,144,0.32)")
             : {
                 shadowColor: t.aqua,
                 shadowOpacity: 0.32,
