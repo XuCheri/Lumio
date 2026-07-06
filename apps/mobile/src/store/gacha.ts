@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import {
+  drawModeLabel,
   drawModeQuantity,
   isRare,
   mockWallet,
@@ -14,11 +15,20 @@ import {
 
 /**
  * 抽卡有状态数据层（mock「假后端 DB」）。
- * 抽卡真实改变 余额 / 库存 / 收集进度 / 已拥有藏品 / 保底计数。
+ * 抽卡真实改变 余额 / 库存 / 收集进度 / 已拥有藏品 / 保底计数 / 流水账。
  * 内存态（刷新重置为 mock 种子）；接真实后端时，draw 改为服务端权威、本 store 只反映返回。
  */
 
 export type DrawKind = DrawMode | "box";
+
+export type LedgerEntry = {
+  id: string;
+  kind: "topup" | "draw" | "box" | "member";
+  title: string;
+  diamonds: number; // ±钻石变动
+  tickets: number; // ±扭蛋券变动
+  time: string;
+};
 
 type PoolRuntime = { collectedCount: number; stock: Record<string, number>; pity: number };
 
@@ -29,22 +39,43 @@ function seedRuntime(pool: GachaPool): PoolRuntime {
 }
 const qtyOf = (pool: GachaPool, kind: DrawKind) =>
   kind === "box" ? pool.currentVersion.items.length : drawModeQuantity[kind];
-const costOf = (pool: GachaPool, kind: DrawKind) => qtyOf(pool, kind) * pool.unitPrice.amount;
-function balanceOf(wallet: Wallet, pool: GachaPool) {
-  const c = pool.unitPrice.currency;
-  return c === "diamond" ? wallet.diamonds : c === "gacha_ticket" ? wallet.gachaTickets : 0;
+
+/** 费用拆分：钻石池下扭蛋券自动抵扣（1 券 = 1 抽），券不够的部分用钻石。 */
+export function splitCost(pool: GachaPool, kind: DrawKind, wallet: Wallet): { diamonds: number; tickets: number } {
+  const qty = qtyOf(pool, kind);
+  const amount = pool.unitPrice.amount;
+  if (amount === 0) return { diamonds: 0, tickets: 0 };
+  if (pool.unitPrice.currency === "gacha_ticket") return { diamonds: 0, tickets: qty * amount };
+  const useTickets = Math.min(wallet.gachaTickets, qty);
+  return { diamonds: (qty - useTickets) * amount, tickets: useTickets };
+}
+
+function timeLabel(): string {
+  const d = new Date();
+  return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 let acqSeq = 0; // 单调获得序号，背包按"购买时间"排序用（越大越新）
+let ledgerSeq = 0;
+
+const entry = (kind: LedgerEntry["kind"], title: string, diamonds: number, tickets: number): LedgerEntry => ({
+  id: `lg-${++ledgerSeq}`,
+  kind,
+  title,
+  diamonds,
+  tickets,
+  time: timeLabel(),
+});
 
 type GachaState = {
   wallet: Wallet;
   owned: Record<string, number>;
   acquiredAt: Record<string, number>; // itemId -> 最近获得序号
   pools: Record<string, PoolRuntime>;
+  ledger: LedgerEntry[];
   canDraw: (pool: GachaPool, kind: DrawKind) => { ok: boolean; reason?: string };
   draw: (pool: GachaPool, kind: DrawKind) => GachaDrawResultItem[];
-  topUp: (diamonds: number) => void;
+  topUp: (diamonds: number, title?: string) => void;
 };
 
 export const useGacha = create<GachaState>((set, get) => ({
@@ -52,21 +83,23 @@ export const useGacha = create<GachaState>((set, get) => ({
   owned: {},
   acquiredAt: {},
   pools: {},
+  ledger: [],
 
   canDraw(pool, kind) {
     const s = get();
     const rt = s.pools[pool.id] ?? seedRuntime(pool);
     const totalStock = Object.values(rt.stock).reduce((a, b) => a + b, 0);
     if (totalStock <= 0) return { ok: false, reason: "已售罄" };
-    if (costOf(pool, kind) > balanceOf(s.wallet, pool)) return { ok: false, reason: "余额不足" };
+    const c = splitCost(pool, kind, s.wallet);
+    if (c.diamonds > s.wallet.diamonds || c.tickets > s.wallet.gachaTickets) return { ok: false, reason: "余额不足" };
     return { ok: true };
   },
 
   draw(pool, kind) {
     const s = get();
     const rt = s.pools[pool.id] ?? seedRuntime(pool);
-    const cost = costOf(pool, kind);
-    if (cost > balanceOf(s.wallet, pool)) throw new Error("余额不足");
+    const c = splitCost(pool, kind, s.wallet);
+    if (c.diamonds > s.wallet.diamonds || c.tickets > s.wallet.gachaTickets) throw new Error("余额不足");
 
     const stock = { ...rt.stock };
     const owned = { ...s.owned };
@@ -100,15 +133,22 @@ export const useGacha = create<GachaState>((set, get) => ({
 
     if (results.length === 0) throw new Error("已售罄");
 
-    const wallet = { ...s.wallet };
-    if (pool.unitPrice.currency === "diamond") wallet.diamonds -= cost;
-    else if (pool.unitPrice.currency === "gacha_ticket") wallet.gachaTickets -= cost;
+    const wallet = { ...s.wallet, diamonds: s.wallet.diamonds - c.diamonds, gachaTickets: s.wallet.gachaTickets - c.tickets };
+    const label = kind === "box" ? "抱盒" : drawModeLabel[kind];
+    const ticketNote = pool.unitPrice.currency === "diamond" && c.tickets > 0 ? ` · 券抵 ${c.tickets} 抽` : "";
+    const ledger =
+      c.diamonds > 0 || c.tickets > 0
+        ? [entry(kind === "box" ? "box" : "draw", `${pool.title} · ${label}${ticketNote}`, -c.diamonds, -c.tickets), ...s.ledger]
+        : s.ledger;
 
-    set({ wallet, owned, acquiredAt, pools: { ...s.pools, [pool.id]: { collectedCount: collected, stock, pity } } });
+    set({ wallet, owned, acquiredAt, ledger, pools: { ...s.pools, [pool.id]: { collectedCount: collected, stock, pity } } });
     return results;
   },
 
-  topUp(diamonds) {
-    set((s) => ({ wallet: { ...s.wallet, diamonds: s.wallet.diamonds + diamonds } }));
+  topUp(diamonds, title = "钻石充值") {
+    set((s) => ({
+      wallet: { ...s.wallet, diamonds: s.wallet.diamonds + diamonds },
+      ledger: [entry(title === "钻石充值" ? "topup" : "member", title, diamonds, 0), ...s.ledger],
+    }));
   },
 }));

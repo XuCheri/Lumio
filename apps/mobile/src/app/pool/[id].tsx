@@ -10,6 +10,7 @@ import { FloatingBag } from "@/components/floating-bag";
 import { WinnerBroadcast } from "@/components/gacha-machine";
 import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { api } from "@/lib/api";
+import { ConfirmModal } from "@/components/confirm-modal";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCollections } from "@/store/collections";
 import { useGacha, type DrawKind } from "@/store/gacha";
@@ -160,6 +161,7 @@ export default function PoolDetailScreen() {
   const canDraw = useGacha((s) => s.canDraw);
   const rt = useGacha((s) => (pool ? s.pools[pool.id] : undefined));
   const [toast, setToast] = useState("");
+  const [boxConfirm, setBoxConfirm] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -198,11 +200,22 @@ export default function PoolDetailScreen() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 2200);
   }
+  // 校验并进入抽卡页（免费池以外的公共路径）
+  const startDraw = (kind: DrawKind) => {
+    if (!pool) return;
+    const res = canDraw(pool, kind);
+    if (!res.ok) {
+      showToast(res.reason ?? "暂时无法抽卡");
+      return;
+    }
+    router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
+  };
+
   const onDraw = (kind: DrawKind) =>
     guard({
       run: () => {
         if (!pool) return;
-        // 免费池（每日免费扭蛋）走会员配额
+        // 免费池（潮光之盒·会员专属）走会员配额
         if (pool.unitPrice.amount === 0) {
           const m = useMembership.getState();
           if (!m.isMember()) {
@@ -217,12 +230,12 @@ export default function PoolDetailScreen() {
           router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
           return;
         }
-        const res = canDraw(pool, kind);
-        if (!res.ok) {
-          showToast(res.reason ?? "暂时无法抽卡");
+        // 抱盒是大额消费，先弹确认
+        if (kind === "box") {
+          setBoxConfirm(true);
           return;
         }
-        router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
+        startDraw(kind);
       },
     });
 
@@ -283,6 +296,11 @@ export default function PoolDetailScreen() {
                 <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
                 <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="main" onPress={() => onDraw("five")} />
               </View>
+              {c === "diamond" && amount > 0 && wallet.gachaTickets > 0 ? (
+                <Text style={{ fontSize: 11, fontWeight: "700", color: t.fgMuted, paddingHorizontal: 18, paddingTop: 8 }}>
+                  🎫 持有 {wallet.gachaTickets} 张扭蛋券，抽卡自动抵扣（1 券 = 1 抽）
+                </Text>
+              ) : null}
 
               <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 12 }}>
                 {/* 标题 + 信息行（信息项内容后续接入，暂不可点） */}
@@ -468,6 +486,18 @@ export default function PoolDetailScreen() {
       ) : null}
 
       <FloatingBag bottom={insets.bottom + 20} />
+      {/* 抱盒确认 */}
+      <ConfirmModal
+        visible={boxConfirm}
+        title="抱盒 · 整盒收齐"
+        message={`整盒 ${items.length} 款 × ${amount}${c === "diamond" ? "钻" : "券"} = 共 ${items.length * amount}${c === "diamond" ? "钻" : "券"}，一次性收齐全套（含隐藏款），确认抱走？`}
+        confirmLabel="确认抱盒"
+        onConfirm={() => {
+          setBoxConfirm(false);
+          startDraw("box");
+        }}
+        onCancel={() => setBoxConfirm(false)}
+      />
     </View>
   );
 }

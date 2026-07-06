@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
@@ -17,6 +18,7 @@ import {
 import { Pressable, Text, View } from "react-native";
 
 import { FloatingService } from "@/components/floating-bag";
+import { RechargeSheet } from "@/components/recharge-sheet";
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
@@ -33,7 +35,7 @@ export default function ProfileScreen() {
   const { isAuthed, user, logout } = useSession();
   const guard = useAuthGuard();
   const wallet = useGacha((s) => s.wallet);
-  const topUp = useGacha((s) => s.topUp);
+  const [recharge, setRecharge] = useState(false);
   const memberTier = useMembership((s) => s.tier);
   const isMember = memberTier !== "none";
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
@@ -144,13 +146,13 @@ export default function ProfileScreen() {
         </View>
         <View className="flex-row" style={{ gap: 8 }}>
           <Pressable
-            onPress={() => topUp(100)}
+            onPress={() => setRecharge(true)}
             className="flex-1 min-h-[42px] items-center justify-center rounded-2xl bg-bg active:opacity-80"
           >
             <Text className="text-[14px] font-black text-fg">充值</Text>
           </Pressable>
           <Pressable
-            onPress={() => guard({ run: () => { /* TODO ②: 钱包明细 */ } })}
+            onPress={() => guard({ to: "/wallet" as Href })}
             className="flex-1 min-h-[42px] items-center justify-center rounded-2xl border border-bg/25 active:opacity-80"
           >
             <Text className="text-[14px] font-black text-bg">明细</Text>
@@ -194,6 +196,7 @@ export default function ProfileScreen() {
       </View>
       </Screen>
       <FloatingService bottom={100} />
+      <RechargeSheet visible={recharge} onClose={() => setRecharge(false)} />
     </View>
   );
 }

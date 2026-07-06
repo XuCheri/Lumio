@@ -8,6 +8,7 @@ import { Bell, ChevronRight, Crown, Search } from "lucide-react-native";
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { FloatingBag } from "@/components/floating-bag";
+import { RechargeSheet } from "@/components/recharge-sheet";
 import { IconButton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
@@ -151,12 +152,12 @@ export default function MallScreen() {
   const router = useRouter();
   const [selectedTheme, setSelectedTheme] = useState("综合");
   const [browseMode, setBrowseMode] = useState<"theme" | "hall">("theme");
+  const [recharge, setRecharge] = useState(false);
 
   const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
   const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
   const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
   const wallet = useGacha((s) => s.wallet);
-  const topUp = useGacha((s) => s.topUp);
   const memberTier = useMembership((s) => s.tier);
   const isMember = memberTier !== "none";
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
@@ -208,7 +209,7 @@ export default function MallScreen() {
           <Text style={{ fontSize: 15, marginRight: 6 }}>🎫</Text>
           <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.gachaTickets}</Text>
           <Text
-            onPress={() => topUp(100)}
+            onPress={() => setRecharge(true)}
             style={{ marginLeft: "auto", color: t.aqua, fontWeight: "800", fontSize: 13 }}
           >
             充值
@@ -391,6 +392,7 @@ export default function MallScreen() {
       </SafeAreaView>
       </ScrollView>
       <FloatingBag />
+      <RechargeSheet visible={recharge} onClose={() => setRecharge(false)} />
     </View>
   );
 }
