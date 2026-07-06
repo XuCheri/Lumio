@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
+import { Animated, Easing, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -11,34 +11,11 @@ import { GachaMachine } from "@/components/gacha-machine";
 import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { performDraw } from "@/lib/draw-flow";
+import { RARITY_META as RARITY, RARITY_HOLO, rarityBorder, rarityGlow } from "@/lib/rarity";
 import { useDrawSession } from "@/store/draw-session";
 import { type DrawKind } from "@/store/gacha";
 import { gradients, useTokens } from "@/theme/tokens";
-import { drawModeLabel, type GachaDrawResultItem, type Rarity } from "@lumio/shared";
-
-const web = Platform.OS === "web";
-
-// 稀有度：SSR(hidden)=闪金 / SR(rare)=薰衣草 / R(normal)=水色浅
-function rarityBorder(r: Rarity) {
-  return r === "hidden"
-    ? { borderWidth: 3, borderColor: "#F4C95D" }
-    : r === "rare"
-      ? { borderWidth: 2.5, borderColor: "#B79CF5" }
-      : { borderWidth: 2, borderColor: "#CDE7EA" };
-}
-function rarityGlow(r: Rarity): any {
-  if (!web) return null;
-  return r === "hidden"
-    ? { boxShadow: "0 0 22px rgba(244,201,93,0.9)" }
-    : r === "rare"
-      ? { boxShadow: "0 0 14px rgba(183,156,245,0.7)" }
-      : null;
-}
-const RARITY = {
-  hidden: { label: "SSR · 隐藏", tag: "SSR", color: "#F4C95D" },
-  rare: { label: "SR · 稀有", tag: "SR", color: "#9C7BF0" },
-  normal: { label: "R · 常规", tag: "R", color: "#7FA3AC" },
-} as const;
+import { drawModeLabel, type GachaDrawResultItem } from "@lumio/shared";
 
 type Drivers = {
   jostle: Animated.AnimatedInterpolation<number>;
@@ -95,7 +72,7 @@ function SingleBigCard({ r, onPress }: { r: GachaDrawResultItem; onPress: () => 
   const meta = RARITY[r.rarity];
   // SSR 走金/幻彩渐变描边，其余用实色描边
   const frameColors: readonly [string, string, ...string[]] =
-    r.rarity === "hidden" ? gradients.holo : r.rarity === "rare" ? ["#B79CF5", "#9C7BF0"] : ["#CDE7EA", "#CDE7EA"];
+    r.rarity === "hidden" ? RARITY_HOLO : r.rarity === "rare" ? ["#B79CF5", "#9C7BF0"] : ["#CDE7EA", "#CDE7EA"];
   return (
     <View style={{ alignItems: "center", gap: 16 }}>
       <LinearGradient colors={frameColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ padding: 3.5, borderRadius: 26 }, rarityGlow(r.rarity)]}>

@@ -6,6 +6,7 @@ import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Search } from "lucide-react-native";
 
+import { EmptyState } from "@/components/kit";
 import { api } from "@/lib/api";
 import { useCommunity } from "@/store/community";
 import { shadow, useTokens } from "@/theme/tokens";
@@ -73,9 +74,7 @@ export default function SearchScreen() {
               </View>
             </>
           ) : empty ? (
-            <View style={{ padding: 48, alignItems: "center" }}>
-              <Text style={{ fontSize: 13, fontWeight: "700", color: t.fgMuted }}>没有找到「{q.trim()}」相关内容</Text>
-            </View>
+            <EmptyState title={`没有找到「${q.trim()}」相关内容`} sub="换个关键词试试吧～" />
           ) : (
             <View style={{ gap: 20 }}>
               {hitPools.length > 0 ? (

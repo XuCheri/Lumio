@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react-native";
 
+import { EmptyState } from "@/components/kit";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
+import { rarityBorder, rarityGlow } from "@/lib/rarity";
 import { useGacha } from "@/store/gacha";
 import { shadow, useTokens } from "@/theme/tokens";
 import type { GachaItem, GachaPool, Rarity } from "@lumio/shared";
 
-const web = Platform.OS === "web";
 const FILTERS: { key: "all" | Rarity; label: string }[] = [
   { key: "all", label: "全部" },
   { key: "hidden", label: "隐藏" },
@@ -20,25 +21,10 @@ const FILTERS: { key: "all" | Rarity; label: string }[] = [
   { key: "normal", label: "常规" },
 ];
 
-function rarityStyle(r: Rarity) {
-  const border =
-    r === "hidden"
-      ? { borderWidth: 2.5, borderColor: "#F4C95D" }
-      : r === "rare"
-        ? { borderWidth: 2, borderColor: "#B79CF5" }
-        : { borderWidth: 1.5, borderColor: "#CDE7EA" };
-  const glow: any =
-    web && r === "hidden"
-      ? { boxShadow: "0 0 12px rgba(244,201,93,0.75)" }
-      : web && r === "rare"
-        ? { boxShadow: "0 0 10px rgba(183,156,245,0.6)" }
-        : null;
-  return { border, glow };
-}
-
 function ItemCard({ item, n }: { item: GachaItem; n: number }) {
   const t = useTokens();
-  const { border, glow } = rarityStyle(item.rarity);
+  const border = rarityBorder(item.rarity);
+  const glow = rarityGlow(item.rarity);
   const tag =
     item.rarity === "hidden"
       ? { label: "隐藏", bg: t.gold }
@@ -215,12 +201,7 @@ export default function BackpackScreen() {
 
         {/* 藏品 */}
         {shown.length === 0 ? (
-          <View style={{ padding: 48, alignItems: "center", gap: 8 }}>
-            <Text style={{ fontSize: 34 }}>🎴</Text>
-            <Text style={{ fontSize: 13, fontWeight: "700", color: t.fgMuted }}>
-              {collected === 0 ? "还没有藏品，去扭蛋抽几只吧～" : "该分类下还没有藏品"}
-            </Text>
-          </View>
+          <EmptyState title={collected === 0 ? "还没有藏品" : "该分类下还没有藏品"} sub={collected === 0 ? "去扭蛋抽几只吧～" : undefined} />
         ) : mode === "hall" ? (
           <View style={{ gap: 16, paddingTop: 16 }}>
             {hallGroups.map(([shop, list]) => (
