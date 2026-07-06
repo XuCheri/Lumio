@@ -15,9 +15,17 @@ const memoryStorage: StateStorage = {
   },
 };
 
-export const appStorage: StateStorage =
-  Platform.OS === "web"
-    ? typeof localStorage !== "undefined"
-      ? (localStorage as unknown as StateStorage)
-      : memoryStorage
-    : AsyncStorage;
+// localStorage 是 accessor：隐私模式/禁 Cookie/受限 iframe 下访问会直接抛 SecurityError，
+// 必须 try/catch 实探，typeof 检查防不住。
+function detectWebStorage(): StateStorage {
+  try {
+    const k = "__lumio_probe__";
+    localStorage.setItem(k, "1");
+    localStorage.removeItem(k);
+    return localStorage as unknown as StateStorage;
+  } catch {
+    return memoryStorage;
+  }
+}
+
+export const appStorage: StateStorage = Platform.OS === "web" ? detectWebStorage() : AsyncStorage;

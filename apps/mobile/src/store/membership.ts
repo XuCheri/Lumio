@@ -38,24 +38,28 @@ export const useMembership = create<MembershipState>()(
       dailyDate: todayStr(),
 
   isMember() {
-    return get().tier !== "none";
+    const s = get();
+    if (s.tier === "none") return false;
+    // 到期失效（expiresAt 为 ISO 日期字符串，可直接比较）
+    if (s.expiresAt && s.expiresAt < new Date().toISOString().slice(0, 10)) return false;
+    return true;
   },
 
   dailyFreeTotal() {
-    const { tier } = get();
-    return tier === "none" ? 0 : membershipPlans[tier].dailyFreeDraws;
+    const s = get();
+    return !s.isMember() || s.tier === "none" ? 0 : membershipPlans[s.tier].dailyFreeDraws;
   },
 
   freeDrawsLeft() {
     const s = get();
-    if (s.tier === "none") return 0;
+    if (!s.isMember() || s.tier === "none") return 0;
     const used = s.dailyDate === todayStr() ? s.dailyUsed : 0;
     return Math.max(0, membershipPlans[s.tier].dailyFreeDraws - used);
   },
 
   consumeFreeDraw() {
     const s = get();
-    if (s.tier === "none") return false;
+    if (!s.isMember() || s.tier === "none") return false;
     const today = todayStr();
     const used = s.dailyDate === today ? s.dailyUsed : 0;
     const total = membershipPlans[s.tier].dailyFreeDraws;
@@ -70,7 +74,7 @@ export const useMembership = create<MembershipState>()(
         exp.setDate(exp.getDate() + plan.durationDays);
         set({ tier, expiresAt: exp.toISOString().slice(0, 10), dailyUsed: 0, dailyDate: todayStr() });
         // 开通赠钻（mock）
-        useGacha.getState().topUp(plan.signupBonusDiamonds, "会员开通赠钻");
+        useGacha.getState().topUp(plan.signupBonusDiamonds, "会员开通赠钻", "member");
       },
     }),
     {
