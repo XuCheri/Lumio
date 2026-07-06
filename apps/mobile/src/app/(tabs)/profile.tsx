@@ -46,7 +46,7 @@ export default function ProfileScreen() {
 
   return (
     <View className="flex-1">
-      <Screen>
+      <Screen scene="tide">
       <ScreenHeader
         kicker="LUMIO"
         title="个人中心"

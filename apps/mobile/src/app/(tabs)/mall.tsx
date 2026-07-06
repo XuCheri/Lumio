@@ -9,6 +9,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 
 import { FloatingBag } from "@/components/floating-bag";
 import { RechargeSheet } from "@/components/recharge-sheet";
+import { SceneBackground } from "@/components/scene-bg";
 import { IconButton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
@@ -184,7 +185,8 @@ export default function MallScreen() {
 
   return (
     <View className="flex-1">
-      <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+      <SceneBackground variant="tide" />
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
       <SafeAreaView edges={["top"]}>
         {/* 标题栏 */}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 6 }}>
