@@ -28,7 +28,7 @@ export function PostWaterfall({ posts, showAuthor = true, pinnable = false }: { 
             .map((p) => {
               const u = users[p.userId];
               return (
-                <View key={p.id} style={[{ borderRadius: 18, overflow: "hidden", backgroundColor: t.surface }, shadow(t, "sm")]}>
+                <View key={p.id} style={[{ borderRadius: 18, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}>
                   <Pressable onPress={() => router.push(`/post/${p.id}` as Href)}>
                     <View style={{ height: p.h }}>
                       <Image source={{ uri: p.images[0] }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />

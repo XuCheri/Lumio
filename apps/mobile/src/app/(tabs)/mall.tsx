@@ -90,7 +90,7 @@ function HCard({ pool, rank, onPress }: { pool: GachaPool; rank?: number; onPres
   const t = useTokens();
   const rankBg = rank === 1 ? "#D99A2E" : rank === 2 ? "#A9B6CC" : rank === 3 ? "#C9805A" : "rgba(255,255,255,0.9)";
   return (
-    <Pressable onPress={onPress} style={[{ width: 142, borderRadius: 20, overflow: "hidden", backgroundColor: t.surface }, shadow(t, "sm")]}>
+    <Pressable onPress={onPress} style={[{ width: 142, borderRadius: 20, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}>
       <View style={{ height: 178 }}>
         <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
         {rank ? (
@@ -124,7 +124,7 @@ function PoolGridCard({ pool, self, h, onPress }: { pool: GachaPool; self: boole
   const t = useTokens();
   const limited = pool.tier === "limited";
   return (
-    <Pressable onPress={onPress} style={[{ borderRadius: 20, overflow: "hidden", backgroundColor: t.surface }, shadow(t, "sm")]}>
+    <Pressable onPress={onPress} style={[{ borderRadius: 20, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}>
       <View style={{ height: h }}>
         <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
         <View style={{ position: "absolute", top: 8, left: 8 }}>
@@ -257,7 +257,7 @@ export default function MallScreen() {
         {/* 排行榜入口 */}
         <Pressable
           onPress={() => router.push("/ranking?tab=gacha" as Href)}
-          style={[{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 18, marginTop: 14, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }, shadow(t, "sm")]}
+          style={[{ flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 18, marginTop: 14, backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }, shadow(t, "sm")]}
         >
           <Text style={{ fontSize: 20 }}>🏆</Text>
           <View style={{ flex: 1 }}>
@@ -291,7 +291,7 @@ export default function MallScreen() {
                 <Pressable
                   key={p.id}
                   onPress={() => goPool(p.id)}
-                  style={[{ flexDirection: "row", borderRadius: 22, overflow: "hidden", backgroundColor: t.surface }, shadow(t, "sm")]}
+                  style={[{ flexDirection: "row", borderRadius: 22, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}
                 >
                   <View style={{ width: 130 }}>
                     <Image source={{ uri: p.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />

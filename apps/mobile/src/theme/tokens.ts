@@ -34,6 +34,8 @@ const light = {
   soft: "#8A7AA6",
   cream: "#FFF5FB",
   warn: "#F6B33D",
+  glassBg: "rgba(255,255,255,0.72)", // 毛玻璃卡背景(浮在插画上)
+  glassBorder: "rgba(255,255,255,0.85)",
 } as const;
 
 const dark = {
@@ -61,6 +63,8 @@ const dark = {
   soft: "#B8AACD",
   cream: "#1D162B",
   warn: "#F6B33D",
+  glassBg: "rgba(70,58,96,0.62)",
+  glassBorder: "rgba(255,255,255,0.14)",
 } as const;
 
 export type Tokens = { [K in keyof typeof light]: string };

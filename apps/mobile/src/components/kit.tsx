@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, Text, useColorScheme, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { gradients, shadow, useTokens } from "@/theme/tokens";
 
@@ -20,15 +20,14 @@ export function GlassCard({
   elevated?: boolean;
 }) {
   const t = useTokens();
-  const dark = useColorScheme() === "dark";
   return (
     <View
       style={[
         {
           borderRadius: 20,
           borderWidth: 1.5,
-          borderColor: dark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.85)",
-          backgroundColor: dark ? "rgba(70,58,96,0.62)" : "rgba(255,255,255,0.72)",
+          borderColor: t.glassBorder,
+          backgroundColor: t.glassBg,
           overflow: "hidden",
         },
         elevated ? shadow(t, "sm") : null,
