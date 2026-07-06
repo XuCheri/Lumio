@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { ChevronLeft, MoreHorizontal } from "lucide-react-native";
 
 import { PostWaterfall } from "@/components/post-waterfall";
@@ -53,9 +53,9 @@ export default function UserProfileScreen() {
               <Text style={{ color: "#fff" }}><Text style={{ fontWeight: "800", fontSize: 16 }}>{user?.following ?? 0}</Text> <Text style={{ fontSize: 11, opacity: 0.85, fontWeight: "600" }}>关注</Text></Text>
               <Text style={{ color: "#fff" }}><Text style={{ fontWeight: "800", fontSize: 16 }}>{user?.followers ?? 0}</Text> <Text style={{ fontSize: 11, opacity: 0.85, fontWeight: "600" }}>粉丝</Text></Text>
               {isMe ? (
-                <View style={{ marginLeft: "auto", height: 34, paddingHorizontal: 18, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.25)" }}>
+                <Pressable onPress={() => router.push("/profile/edit" as Href)} style={{ marginLeft: "auto", height: 34, paddingHorizontal: 18, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.25)" }}>
                   <Text style={{ fontWeight: "800", fontSize: 13, color: "#fff" }}>编辑资料</Text>
-                </View>
+                </Pressable>
               ) : (
                 <Pressable
                   onPress={() => id && guard({ run: () => toggleFollow(id) })}

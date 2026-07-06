@@ -34,20 +34,20 @@ export default function HomeScreen() {
         title="光与水"
         right={
           <View className="flex-row" style={{ gap: 8 }}>
-            <IconButton>
+            <IconButton onPress={() => router.push("/search" as Href)}>
               <Search color={t.fg} size={19} strokeWidth={2.1} />
             </IconButton>
-            <IconButton>
+            <IconButton onPress={() => router.push("/notifications" as Href)}>
               <Bell color={t.fg} size={19} strokeWidth={2.1} />
             </IconButton>
           </View>
         }
       />
 
-      <View className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center" style={[{ gap: 8 }, shadow(t, "sm")]}>
+      <Pressable onPress={() => router.push("/search" as Href)} className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center active:opacity-80" style={[{ gap: 8 }, shadow(t, "sm")]}>
         <Search color={t.fgMuted} size={18} strokeWidth={2.2} />
         <Text className="text-[14px] font-semibold text-fg-muted">搜索作品、画师、系列</Text>
-      </View>
+      </Pressable>
 
       {/* 扭蛋海报轮播 */}
       <PosterCarousel posters={posters} />

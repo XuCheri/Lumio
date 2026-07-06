@@ -35,10 +35,10 @@ export default function CommunityScreen() {
           {/* 标题 + 搜索 + 铃铛 */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 4 }}>
             <Text style={{ fontWeight: "800", fontSize: 22, color: t.fg }}>动态社区</Text>
-            <View style={{ flex: 1, height: 36, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14 }}>
+            <Pressable onPress={() => router.push("/search" as Href)} style={{ flex: 1, height: 36, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 14 }}>
               <Search size={15} color={t.fgMuted} strokeWidth={2.2} />
               <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "600" }}>搜索头像 / 话题</Text>
-            </View>
+            </Pressable>
             <Pressable onPress={() => router.push("/notifications" as Href)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }}>
               <Bell size={19} color={t.fg} strokeWidth={2} />
               <View style={{ position: "absolute", top: 7, right: 8, width: 7, height: 7, borderRadius: 4, backgroundColor: t.danger, borderWidth: 1.5, borderColor: t.bg }} />
