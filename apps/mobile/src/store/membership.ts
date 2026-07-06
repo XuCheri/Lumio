@@ -1,11 +1,13 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
+import { appStorage } from "@/lib/storage";
 import { membershipPlans, type MembershipTier, type PaidTier } from "@lumio/shared";
 
 import { useGacha } from "./gacha";
 
 /**
- * 会员有状态层（mock）。免费扭蛋为会员专属，按档位每日配额；内存态（刷新重置）。
+ * 会员有状态层（mock）。免费扭蛋为会员专属，按档位每日配额；本地持久化。
  * 接真实后端时改为服务端权威，本 store 只反映返回。
  */
 
@@ -27,31 +29,37 @@ type MembershipState = {
   subscribe: (tier: PaidTier) => void;
 };
 
-export const useMembership = create<MembershipState>((set, get) => ({
-  tier: "none",
-  expiresAt: null,
-  dailyUsed: 0,
-  dailyDate: todayStr(),
+export const useMembership = create<MembershipState>()(
+  persist(
+    (set, get) => ({
+      tier: "none",
+      expiresAt: null,
+      dailyUsed: 0,
+      dailyDate: todayStr(),
 
   isMember() {
-    return get().tier !== "none";
+    const s = get();
+    if (s.tier === "none") return false;
+    // 到期失效（expiresAt 为 ISO 日期字符串，可直接比较）
+    if (s.expiresAt && s.expiresAt < new Date().toISOString().slice(0, 10)) return false;
+    return true;
   },
 
   dailyFreeTotal() {
-    const { tier } = get();
-    return tier === "none" ? 0 : membershipPlans[tier].dailyFreeDraws;
+    const s = get();
+    return !s.isMember() || s.tier === "none" ? 0 : membershipPlans[s.tier].dailyFreeDraws;
   },
 
   freeDrawsLeft() {
     const s = get();
-    if (s.tier === "none") return 0;
+    if (!s.isMember() || s.tier === "none") return 0;
     const used = s.dailyDate === todayStr() ? s.dailyUsed : 0;
     return Math.max(0, membershipPlans[s.tier].dailyFreeDraws - used);
   },
 
   consumeFreeDraw() {
     const s = get();
-    if (s.tier === "none") return false;
+    if (!s.isMember() || s.tier === "none") return false;
     const today = todayStr();
     const used = s.dailyDate === today ? s.dailyUsed : 0;
     const total = membershipPlans[s.tier].dailyFreeDraws;
@@ -60,12 +68,20 @@ export const useMembership = create<MembershipState>((set, get) => ({
     return true;
   },
 
-  subscribe(tier) {
-    const plan = membershipPlans[tier];
-    const exp = new Date();
-    exp.setDate(exp.getDate() + plan.durationDays);
-    set({ tier, expiresAt: exp.toISOString().slice(0, 10), dailyUsed: 0, dailyDate: todayStr() });
-    // 开通赠钻（mock）
-    useGacha.getState().topUp(plan.signupBonusDiamonds);
-  },
-}));
+      subscribe(tier) {
+        const plan = membershipPlans[tier];
+        const exp = new Date();
+        exp.setDate(exp.getDate() + plan.durationDays);
+        set({ tier, expiresAt: exp.toISOString().slice(0, 10), dailyUsed: 0, dailyDate: todayStr() });
+        // 开通赠钻（mock）
+        useGacha.getState().topUp(plan.signupBonusDiamonds, "会员开通赠钻", "member");
+      },
+    }),
+    {
+      name: "lumio-membership",
+      version: 1,
+      storage: createJSONStorage(() => appStorage),
+      partialize: (s) => ({ tier: s.tier, expiresAt: s.expiresAt, dailyUsed: s.dailyUsed, dailyDate: s.dailyDate }),
+    },
+  ),
+);

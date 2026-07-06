@@ -102,6 +102,7 @@ type CommunityState = {
   toggleRepost: (postId: string) => void;
   togglePin: (postId: string) => void;
   addPost: (input: AddPostInput) => string;
+  updateMe: (patch: { name?: string; bio?: string; avatar?: string }) => void;
 };
 
 let seq = 0;
@@ -182,6 +183,13 @@ export const useCommunity = create<CommunityState>((set, get) => ({
 
   togglePin: (postId) =>
     set((s) => ({ posts: s.posts.map((p) => (p.id === postId ? { ...p, pinned: !p.pinned } : p)) })),
+
+  updateMe: (patch) =>
+    set((s) => {
+      const me = s.users[s.me];
+      if (!me) return s;
+      return { users: { ...s.users, [s.me]: { ...me, ...patch } } };
+    }),
 
   addPost: (input) => {
     const id = `np-${++seq}`;

@@ -17,7 +17,7 @@ function fmtCount(n: number): string {
   return String(n);
 }
 
-const TABS = ["全部", "扭蛋", "直购"];
+const TABS = ["全部", "扭蛋"]; // 「直购」tab 随直购一期隐藏
 const MASONRY_H = [210, 260, 240, 196, 224, 204];
 
 function ShopPoolCard({ pool, h, onPress }: { pool: GachaPool; h: number; onPress: () => void }) {
@@ -132,23 +132,17 @@ export default function ShopScreen() {
       </View>
 
       {/* 店内奖池 masonry */}
-      {tab === 2 ? (
-        <View style={{ padding: 40, alignItems: "center" }}>
-          <Text style={{ fontSize: 13, fontWeight: "600", color: t.fgMuted }}>直购作品即将上线</Text>
-        </View>
-      ) : (
-        <View style={{ flexDirection: "row", paddingHorizontal: 14, paddingTop: 14, gap: 10 }}>
-          {[0, 1].map((col) => (
-            <View key={col} style={{ flex: 1, gap: 10 }}>
-              {myPools
-                .filter((_, i) => i % 2 === col)
-                .map((p, i) => (
-                  <ShopPoolCard key={p.id} pool={p} h={MASONRY_H[(i * 2 + col) % MASONRY_H.length]} onPress={() => goPool(p.id)} />
-                ))}
-            </View>
-          ))}
-        </View>
-      )}
+      <View style={{ flexDirection: "row", paddingHorizontal: 14, paddingTop: 14, gap: 10 }}>
+        {[0, 1].map((col) => (
+          <View key={col} style={{ flex: 1, gap: 10 }}>
+            {myPools
+              .filter((_, i) => i % 2 === col)
+              .map((p, i) => (
+                <ShopPoolCard key={p.id} pool={p} h={MASONRY_H[(i * 2 + col) % MASONRY_H.length]} onPress={() => goPool(p.id)} />
+              ))}
+          </View>
+        ))}
+      </View>
     </ScrollView>
   );
 }

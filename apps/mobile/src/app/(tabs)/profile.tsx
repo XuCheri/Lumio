@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image } from "expo-image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
@@ -8,7 +9,6 @@ import {
   Gem,
   History,
   LogOut,
-  ReceiptText,
   Settings,
   ShieldCheck,
   Star,
@@ -18,9 +18,11 @@ import {
 import { Pressable, Text, View } from "react-native";
 
 import { FloatingService } from "@/components/floating-bag";
+import { RechargeSheet } from "@/components/recharge-sheet";
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { useBond } from "@/store/bond";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
@@ -34,12 +36,12 @@ export default function ProfileScreen() {
   const { isAuthed, user, logout } = useSession();
   const guard = useAuthGuard();
   const wallet = useGacha((s) => s.wallet);
-  const topUp = useGacha((s) => s.topUp);
+  const [recharge, setRecharge] = useState(false);
   const memberTier = useMembership((s) => s.tier);
   const isMember = memberTier !== "none";
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
   const dailyTotal = useMembership((s) => s.dailyFreeTotal());
-  const { data: rel } = useQuery({ queryKey: ["relationship"], queryFn: api.getRelationship });
+  const bond = useBond();
   const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
 
   return (
@@ -110,23 +112,34 @@ export default function ProfileScreen() {
       </Pressable>
 
       {/* 情侣/闺蜜绑定 —— 差异化核心 */}
-      {isAuthed && rel ? (
+      {bond.status === "bonded" ? (
         <Card className="overflow-hidden">
           <View className="flex-row items-center bg-warm/12 p-4" style={{ gap: 12 }}>
-            <Image source={{ uri: rel.partnerAvatarUrl }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
+            <Image source={{ uri: bond.partnerAvatar }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
             <View style={{ flex: 1 }}>
               <View className="flex-row items-center" style={{ gap: 6 }}>
-                <Text className="text-[15px] font-black text-fg">{relationshipLabel[rel.type]}绑定 · {rel.partnerName}</Text>
+                <Text className="text-[15px] font-black text-fg">{bond.type ? relationshipLabel[bond.type] : ""}绑定 · {bond.partnerName}</Text>
                 <BadgeCheck color={t.warm} size={16} strokeWidth={2.4} />
               </View>
-              <Text className="text-[12px] font-bold text-fg-muted">纪念日 {rel.anniversary} · 已解锁绑定专属池</Text>
+              <Text className="text-[12px] font-bold text-fg-muted">纪念日 {bond.anniversary} · 已解锁绑定专属池</Text>
             </View>
-            <Pressable className="rounded-2xl bg-warm px-3 py-2 active:opacity-80">
+            <Pressable onPress={() => router.push("/pool/pool-couple-bound" as Href)} className="rounded-2xl bg-warm px-3 py-2 active:opacity-80">
               <Text className="text-[12px] font-black text-white">专属池</Text>
             </Pressable>
           </View>
         </Card>
-      ) : null}
+      ) : (
+        <Pressable onPress={() => guard({ to: "/bond" as Href })} className="active:opacity-90">
+          <Card className="flex-row items-center gap-3 p-4">
+            <Text style={{ fontSize: 26 }}>💞</Text>
+            <View style={{ flex: 1 }}>
+              <Text className="text-[15px] font-black text-fg">情侣 / 闺蜜绑定</Text>
+              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">互填邀请码，解锁双人专属扭蛋池</Text>
+            </View>
+            <ChevronRight color={t.fgMuted} size={20} strokeWidth={2.4} />
+          </Card>
+        </Pressable>
+      )}
 
       {/* 资产中心 钻石/扭蛋券 */}
       <View className="rounded-2xl bg-fg p-4" style={{ gap: 12 }}>
@@ -145,13 +158,13 @@ export default function ProfileScreen() {
         </View>
         <View className="flex-row" style={{ gap: 8 }}>
           <Pressable
-            onPress={() => topUp(100)}
+            onPress={() => setRecharge(true)}
             className="flex-1 min-h-[42px] items-center justify-center rounded-2xl bg-bg active:opacity-80"
           >
             <Text className="text-[14px] font-black text-fg">充值</Text>
           </Pressable>
           <Pressable
-            onPress={() => guard({ run: () => { /* TODO ②: 钱包明细 */ } })}
+            onPress={() => guard({ to: "/wallet" as Href })}
             className="flex-1 min-h-[42px] items-center justify-center rounded-2xl border border-bg/25 active:opacity-80"
           >
             <Text className="text-[14px] font-black text-bg">明细</Text>
@@ -162,9 +175,9 @@ export default function ProfileScreen() {
       {/* 快捷入口 */}
       <View className="flex-row" style={{ gap: 8 }}>
         {[
+          // 「订单」入口随直购一期隐藏
           { label: "浏览记录", icon: History, onPress: () => router.push("/history" as Href) },
           { label: "收藏袋", icon: Star, onPress: () => router.push("/favorites" as Href) },
-          { label: "订单", icon: ReceiptText, onPress: () => guard({ run: () => {} }) },
         ].map((m) => {
           const Icon = m.icon;
           return (
@@ -195,6 +208,7 @@ export default function ProfileScreen() {
       </View>
       </Screen>
       <FloatingService bottom={100} />
+      <RechargeSheet visible={recharge} onClose={() => setRecharge(false)} />
     </View>
   );
 }

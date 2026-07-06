@@ -7,10 +7,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { GachaMachine } from "@/components/gacha-machine";
 import { api } from "@/lib/api";
-import { useGacha, type DrawKind } from "@/store/gacha";
-import { useMembership } from "@/store/membership";
+import { performDraw } from "@/lib/draw-flow";
+import { useDrawSession } from "@/store/draw-session";
+import { type DrawKind } from "@/store/gacha";
 import { useTokens } from "@/theme/tokens";
-import { drawModeLabel, type GachaDrawResultItem, type GachaPool, type Rarity } from "@lumio/shared";
+import { drawModeLabel, type GachaDrawResultItem, type Rarity } from "@lumio/shared";
 
 const web = Platform.OS === "web";
 
@@ -123,17 +124,17 @@ function Legend() {
 export default function DrawScreen() {
   const t = useTokens();
   const router = useRouter();
-  const { id, mode } = useLocalSearchParams<{ id: string; mode: DrawKind }>();
-  const kind = (mode ?? "single") as DrawKind;
-  const { draw, canDraw } = useGacha();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  // 真实抽卡在进入本页之前完成（lib/draw-flow），这里只播动画+展示 drawSession 的结果。
+  // 刷新/深链时 session 为空 → 引导回奖池页，不会重复扣费。
+  const session = useDrawSession((s) => s.session);
+  const kind: DrawKind = session?.kind ?? "single";
 
   const { data: pool } = useQuery({ queryKey: ["pool", id], queryFn: () => api.getPool(String(id)) });
 
-  const [phase, setPhase] = useState<"loading" | "drawing" | "result" | "error">("loading");
-  const [results, setResults] = useState<GachaDrawResultItem[]>([]);
+  const [phase, setPhase] = useState<"drawing" | "result" | "error">("drawing");
   const [lightbox, setLightbox] = useState<GachaDrawResultItem | null>(null);
   const [err, setErr] = useState("");
-  const ranRef = useRef(false);
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
   // 抽卡动画驱动：蓄力(knob) → 摇蛋(shake) → 出货(drop) → 开壳(crack)
@@ -155,65 +156,59 @@ export default function DrawScreen() {
     crack,
   };
 
-  function runDraw(p: GachaPool) {
-    try {
-      const r = draw(p, kind);
-      setResults(r);
-      setErr("");
-      setPhase("drawing");
-      knobV.setValue(0);
-      shakeV.setValue(0);
-      drop.setValue(0);
-      crack.setValue(0);
-      const seq = Animated.sequence([
-        Animated.timing(knobV, { toValue: 1, duration: 450, easing: Easing.in(Easing.cubic), useNativeDriver: false }),
-        Animated.timing(shakeV, { toValue: 1, duration: 950, easing: Easing.linear, useNativeDriver: false }),
-        Animated.timing(drop, { toValue: 1, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-        Animated.timing(crack, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-      ]);
-      animRef.current = seq;
-      seq.start(({ finished }) => {
-        if (finished) setPhase("result");
-      });
-    } catch (e) {
-      setErr((e as Error).message);
-      setPhase("error");
-    }
-  }
-
+  // session.seq 变化（首抽/再抽）→ 播放对应结果的动画（结果本身直接读 session，不复制进 state）
   useEffect(() => {
-    if (pool && !ranRef.current) {
-      ranRef.current = true;
-      runDraw(pool);
-    }
+    if (!session || session.poolId !== id) return;
+    knobV.setValue(0);
+    shakeV.setValue(0);
+    drop.setValue(0);
+    crack.setValue(0);
+    const seq = Animated.sequence([
+      Animated.timing(knobV, { toValue: 1, duration: 450, easing: Easing.in(Easing.cubic), useNativeDriver: false }),
+      Animated.timing(shakeV, { toValue: 1, duration: 950, easing: Easing.linear, useNativeDriver: false }),
+      Animated.timing(drop, { toValue: 1, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+      Animated.timing(crack, { toValue: 1, duration: 560, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+    ]);
+    animRef.current = seq;
+    seq.start(({ finished }) => {
+      if (finished) setPhase("result");
+    });
     return () => {
       animRef.current?.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pool]);
+  }, [session?.seq]);
 
   function again() {
     if (!pool) return;
-    // 免费池（每日免费扭蛋）再抽一次走会员配额
-    if (pool.unitPrice.amount === 0) {
-      if (!useMembership.getState().consumeFreeDraw()) {
-        setErr("今日免费扭蛋次数已用完");
-        setPhase("error");
-        return;
-      }
-      runDraw(pool);
-      return;
-    }
-    const c = canDraw(pool, kind);
-    if (!c.ok) {
-      setErr(c.reason ?? "无法继续");
+    // 与首抽同一入口：绑定/会员配额/余额校验 + 真实扣费 + 更新 session（触发上面的 effect 重播动画）
+    const r = performDraw(pool, kind);
+    if (!r.ok) {
+      setErr(r.reason);
       setPhase("error");
       return;
     }
-    runDraw(pool);
+    setPhase("drawing");
   }
 
   const done = () => (router.canGoBack() ? router.back() : router.replace("/mall"));
+
+  // 刷新/深链进入：没有抽卡会话，引导回奖池页（不重复扣费）
+  if (!session || session.poolId !== id) {
+    return (
+      <View style={{ flex: 1, backgroundColor: "#2C3A66", alignItems: "center", justifyContent: "center", padding: 32 }}>
+        <Text style={{ fontSize: 40, marginBottom: 10 }}>🥚</Text>
+        <Text style={{ fontSize: 16, fontWeight: "800", color: "#fff", marginBottom: 6 }}>本次抽蛋已结束</Text>
+        <Text style={{ fontSize: 12.5, fontWeight: "600", color: "rgba(255,255,255,0.8)", marginBottom: 18 }}>请从奖池页重新开始扭蛋～</Text>
+        <Pressable
+          onPress={() => router.replace({ pathname: "/pool/[id]", params: { id: String(id) } })}
+          style={{ height: 48, paddingHorizontal: 28, borderRadius: 22, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }}
+        >
+          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 15 }}>回到奖池</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (phase === "error") {
     return (
@@ -226,7 +221,7 @@ export default function DrawScreen() {
     );
   }
 
-  if (phase === "drawing" || phase === "loading") {
+  if (phase === "drawing") {
     return (
       <DrawingView
         onSkip={() => {
@@ -239,6 +234,7 @@ export default function DrawScreen() {
   }
 
   // result
+  const results = session.results;
   const single = results.length === 1;
   const newCount = results.filter((r) => !r.duplicate).length;
   const title = single ? "🎉 出货" : `✨ ${kind === "box" ? "整盒" : drawModeLabel[kind]}出货 ✨`;

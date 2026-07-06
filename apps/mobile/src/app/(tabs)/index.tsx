@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronRight, Search, Sparkles } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { PoolCard } from "@/components/pool-card";
@@ -34,20 +34,20 @@ export default function HomeScreen() {
         title="光与水"
         right={
           <View className="flex-row" style={{ gap: 8 }}>
-            <IconButton>
+            <IconButton onPress={() => router.push("/search" as Href)}>
               <Search color={t.fg} size={19} strokeWidth={2.1} />
             </IconButton>
-            <IconButton>
+            <IconButton onPress={() => router.push("/notifications" as Href)}>
               <Bell color={t.fg} size={19} strokeWidth={2.1} />
             </IconButton>
           </View>
         }
       />
 
-      <View className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center" style={[{ gap: 8 }, shadow(t, "sm")]}>
+      <Pressable onPress={() => router.push("/search" as Href)} className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center active:opacity-80" style={[{ gap: 8 }, shadow(t, "sm")]}>
         <Search color={t.fgMuted} size={18} strokeWidth={2.2} />
         <Text className="text-[14px] font-semibold text-fg-muted">搜索作品、画师、系列</Text>
-      </View>
+      </Pressable>
 
       {/* 扭蛋海报轮播 */}
       <PosterCarousel posters={posters} />
@@ -101,22 +101,7 @@ export default function HomeScreen() {
         ))}
       </View>
 
-      <SectionHeader title="直购精选" action="更多" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-4">
-        {(home?.directPicks ?? []).map((p) => (
-          <Pressable key={p.id} className="w-[150px] overflow-hidden rounded-2xl active:opacity-90">
-            <View className="h-[190px] justify-end overflow-hidden rounded-2xl">
-              <Image source={{ uri: p.coverUrl }} style={{ position: "absolute", width: "100%", height: "100%" }} contentFit="cover" transition={180} />
-              <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.22)" }} />
-              <View className="p-2.5" style={{ gap: 3 }}>
-                <Text className="text-[15px] font-black text-white" numberOfLines={1}>{p.title}</Text>
-                <Text className="text-[12px] font-bold text-white/80" numberOfLines={1}>by {p.creatorName}</Text>
-                <Text className="mt-0.5 text-[16px] font-black text-gold">¥{p.priceCny}</Text>
-              </View>
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
+      {/* 直购精选区块随直购一期隐藏 */}
 
       <SectionHeader title="画师上新" action="换一组" />
       <View style={{ gap: 8 }}>

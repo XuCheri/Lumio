@@ -5,6 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { Bookmark, ChevronLeft, Heart, MessageCircle, MoreHorizontal, Repeat2, Share2 } from "lucide-react-native";
 
+import { ReportSheet } from "@/components/report-sheet";
 import { ShareSheet } from "@/components/share-sheet";
 import { fmtK } from "@/components/post-waterfall";
 import { useAuthGuard } from "@/lib/auth-guard";
@@ -35,6 +36,7 @@ export default function PostDetailScreen() {
   const [draft, setDraft] = useState("");
   const [share, setShare] = useState(false);
   const [viewer, setViewer] = useState(false);
+  const [report, setReport] = useState(false);
   const scRef = useRef<ScrollView>(null);
 
   if (!post) {
@@ -79,7 +81,9 @@ export default function PostDetailScreen() {
             >
               <Text style={{ fontWeight: "800", fontSize: 12, color: author?.isFollowing ? t.fgMuted : "#fff" }}>{author?.isFollowing ? "已关注" : "+ 关注"}</Text>
             </Pressable>
-            <MoreHorizontal size={22} color={t.fg} strokeWidth={2} />
+            <Pressable onPress={() => setReport(true)} hitSlop={8}>
+              <MoreHorizontal size={22} color={t.fg} strokeWidth={2} />
+            </Pressable>
           </View>
         </SafeAreaView>
       </View>
@@ -237,6 +241,7 @@ export default function PostDetailScreen() {
       ) : null}
 
       <ShareSheet visible={share} onClose={() => setShare(false)} />
+      <ReportSheet visible={report} onClose={() => setReport(false)} />
     </View>
   );
 }

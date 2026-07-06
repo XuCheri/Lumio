@@ -10,9 +10,11 @@ import { FloatingBag } from "@/components/floating-bag";
 import { WinnerBroadcast } from "@/components/gacha-machine";
 import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { api } from "@/lib/api";
+import { ConfirmModal } from "@/components/confirm-modal";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { performDraw } from "@/lib/draw-flow";
 import { useCollections } from "@/store/collections";
-import { useGacha, type DrawKind } from "@/store/gacha";
+import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { shadow, useTokens } from "@/theme/tokens";
 import type { CurrencyKind, GachaItem } from "@lumio/shared";
@@ -157,9 +159,9 @@ export default function PoolDetailScreen() {
   const { data: pool } = useQuery({ queryKey: ["pool", id], queryFn: () => api.getPool(String(id)) });
   const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
   const wallet = useGacha((s) => s.wallet);
-  const canDraw = useGacha((s) => s.canDraw);
   const rt = useGacha((s) => (pool ? s.pools[pool.id] : undefined));
   const [toast, setToast] = useState("");
+  const [boxConfirm, setBoxConfirm] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -178,6 +180,17 @@ export default function PoolDetailScreen() {
   const c = pool?.unitPrice.currency ?? "diamond";
   const amount = pool?.unitPrice.amount ?? 0;
   const collected = rt?.collectedCount ?? pool?.collectedCount ?? 0;
+  const isFreePool = !!pool && amount === 0 && !pool.boundOnly;
+  const freeLeft = useMembership((s) => s.freeDrawsLeft());
+  // 抱盒报价：按在库款数 + 扭蛋券自动抵扣拆分（与 store 实际扣费一致）
+  const inStockCount = rt ? items.filter((it) => (rt.stock[it.id] ?? 0) > 0).length : items.length;
+  const boxCost = pool ? splitCostQty(pool, inStockCount, wallet) : { diamonds: 0, tickets: 0 };
+  const boxCostLine =
+    boxCost.diamonds > 0 && boxCost.tickets > 0
+      ? `${boxCost.diamonds} 钻 + ${boxCost.tickets} 张扭蛋券（自动抵扣）`
+      : boxCost.diamonds > 0
+        ? `${boxCost.diamonds} 钻`
+        : `${boxCost.tickets} 张扭蛋券`;
 
   const galleryItems: GalleryItem[] = items.map((it) => ({
     thumbUrl: it.thumbUrl,
@@ -198,31 +211,29 @@ export default function PoolDetailScreen() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 2200);
   }
+  // 真实抽卡在导航前执行（见 lib/draw-flow），/draw/[id] 只播动画展示结果
+  const goDraw = (kind: DrawKind) => {
+    if (!pool) return;
+    const r = performDraw(pool, kind);
+    if (!r.ok) {
+      showToast(r.reason);
+      if (r.action === "membership") router.push("/membership" as Href);
+      else if (r.action === "bond") router.push("/bond" as Href);
+      return;
+    }
+    router.push({ pathname: "/draw/[id]", params: { id: pool.id } });
+  };
+
   const onDraw = (kind: DrawKind) =>
     guard({
       run: () => {
         if (!pool) return;
-        // 免费池（每日免费扭蛋）走会员配额
-        if (pool.unitPrice.amount === 0) {
-          const m = useMembership.getState();
-          if (!m.isMember()) {
-            showToast("开通会员后可享每日免费扭蛋");
-            router.push("/membership" as Href);
-            return;
-          }
-          if (!m.consumeFreeDraw()) {
-            showToast("今日免费扭蛋次数已用完");
-            return;
-          }
-          router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
+        // 抱盒是大额消费，先弹确认（免费池无抱盒）
+        if (kind === "box" && pool.unitPrice.amount > 0) {
+          setBoxConfirm(true);
           return;
         }
-        const res = canDraw(pool, kind);
-        if (!res.ok) {
-          showToast(res.reason ?? "暂时无法抽卡");
-          return;
-        }
-        router.push({ pathname: "/draw/[id]", params: { id: pool.id, mode: kind } });
+        goDraw(kind);
       },
     });
 
@@ -277,12 +288,23 @@ export default function PoolDetailScreen() {
                 <PoolGallery items={galleryItems} />
               </View>
 
-              {/* 抽法：抱盒 / 扭一次 / 五连（已去掉十连） */}
-              <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
-                <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
-                <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
-                <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="main" onPress={() => onDraw("five")} />
-              </View>
+              {/* 抽法：免费池只有单抽（1 次配额 = 1 抽）；其余 抱盒 / 扭一次 / 五连 */}
+              {isFreePool ? (
+                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+                  <DrawBtn label="免费扭一次" sub={`会员今日剩余 ${freeLeft} 次`} kind="main" onPress={() => onDraw("single")} />
+                </View>
+              ) : (
+                <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
+                  <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
+                  <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
+                  <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="main" onPress={() => onDraw("five")} />
+                </View>
+              )}
+              {c === "diamond" && amount > 0 && wallet.gachaTickets > 0 ? (
+                <Text style={{ fontSize: 11, fontWeight: "700", color: t.fgMuted, paddingHorizontal: 18, paddingTop: 8 }}>
+                  🎫 持有 {wallet.gachaTickets} 张扭蛋券，抽卡自动抵扣（1 券 = 1 抽）
+                </Text>
+              ) : null}
 
               <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 12 }}>
                 {/* 标题 + 信息行（信息项内容后续接入，暂不可点） */}
@@ -468,6 +490,18 @@ export default function PoolDetailScreen() {
       ) : null}
 
       <FloatingBag bottom={insets.bottom + 20} />
+      {/* 抱盒确认 */}
+      <ConfirmModal
+        visible={boxConfirm}
+        title="抱盒 · 整盒收齐"
+        message={`整盒共 ${inStockCount} 款在售，应付 ${boxCostLine}。确认后一次性收齐全部在售款式${inStockCount < items.length ? "（部分款式已售罄）" : "（含隐藏款）"}，确认抱走？`}
+        confirmLabel="确认抱盒"
+        onConfirm={() => {
+          setBoxConfirm(false);
+          goDraw("box");
+        }}
+        onCancel={() => setBoxConfirm(false)}
+      />
     </View>
   );
 }
