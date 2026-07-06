@@ -28,7 +28,7 @@ function FloatBtn({ emoji, label, badge, badgeColor, onPress }: { emoji: string;
   );
 }
 
-/** 右下角浮窗：🎒背包（角标=收集数）/ 🛒购物车。bottom 按页面是否有 tab 栏调整。 */
+/** 右下角浮窗：🎒背包（角标=收集数）/ 💬客服。bottom 按页面是否有 tab 栏调整。（🛒购物车随直购一期隐藏） */
 export function FloatingBag({ bottom = 104 }: { bottom?: number }) {
   const t = useTokens();
   const router = useRouter();
@@ -46,7 +46,6 @@ export function FloatingBag({ bottom = 104 }: { bottom?: number }) {
       style={{ position: "absolute", right: 16, bottom, gap: 14, transform: [{ translateY: y.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -5, 0] }) }] }}
     >
       <FloatBtn emoji="🎒" label="背包" badge={ownedCount} badgeColor={t.danger} onPress={() => router.push("/backpack" as Href)} />
-      <FloatBtn emoji="🛒" label="购物车" badgeColor={t.positive} onPress={() => router.push("/cart" as Href)} />
       <FloatBtn emoji="💬" label="客服" onPress={openCustomerService} />
     </Animated.View>
   );

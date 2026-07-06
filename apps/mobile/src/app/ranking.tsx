@@ -17,11 +17,11 @@ function fmtCount(n: number): string {
 }
 
 type Entry = { name: string; stat: string; self?: boolean; cover: string };
-type TabKey = "shop" | "gacha" | "direct" | "watermark";
+// 直购销量榜随直购一期隐藏
+type TabKey = "shop" | "gacha" | "watermark";
 const TABS: { key: TabKey; label: string }[] = [
   { key: "shop", label: "商家榜" },
   { key: "gacha", label: "扭蛋销量榜" },
-  { key: "direct", label: "直购销量榜" },
   { key: "watermark", label: "水印榜" },
 ];
 
@@ -34,14 +34,6 @@ const SHOP: Entry[] = [
   { name: "浮光工作室", stat: "12.1w 销量 · 粉丝 8.1k", self: true, cover: img("s-fuguang") },
   { name: "潮汐研究所", stat: "9.7w 销量 · 粉丝 6.4k", cover: img("s-chaoxi") },
   { name: "软绵糖铺", stat: "7.2w 销量 · 粉丝 5.0k", cover: img("s-ruanmian") },
-];
-const DIRECT: Entry[] = [
-  { name: "月下双生·情侣套", stat: "已售 3.2w", self: true, cover: img("d-couple") },
-  { name: "白夜蝶语 PSD", stat: "已售 2.6w", cover: img("d-butterfly") },
-  { name: "潮光花影壁纸", stat: "已售 1.9w", cover: img("d-tide") },
-  { name: "静海秘语头像", stat: "已售 1.4w", self: true, cover: img("d-sea") },
-  { name: "薄荷玻璃头像", stat: "已售 1.1w", cover: img("d-mint") },
-  { name: "星砂蝴蝶 Live2D", stat: "已售 8.7k", cover: img("d-live2d") },
 ];
 const WATERMARK: Entry[] = [
   { name: "潮汐物语·悟空杨戬", stat: "出图 5.4w", self: true, cover: img("w-tide") },
@@ -111,7 +103,7 @@ export default function RankingScreen() {
       cover: p.coverUrl,
     }));
 
-  const list = tab === "gacha" ? gachaList : tab === "direct" ? DIRECT : tab === "watermark" ? WATERMARK : SHOP;
+  const list = tab === "gacha" ? gachaList : tab === "watermark" ? WATERMARK : SHOP;
   const top = list.slice(0, 3);
   const rest = list.slice(3);
 

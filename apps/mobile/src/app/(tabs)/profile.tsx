@@ -8,7 +8,6 @@ import {
   Gem,
   History,
   LogOut,
-  ReceiptText,
   Settings,
   ShieldCheck,
   Star,
@@ -162,9 +161,9 @@ export default function ProfileScreen() {
       {/* 快捷入口 */}
       <View className="flex-row" style={{ gap: 8 }}>
         {[
+          // 「订单」入口随直购一期隐藏
           { label: "浏览记录", icon: History, onPress: () => router.push("/history" as Href) },
           { label: "收藏袋", icon: Star, onPress: () => router.push("/favorites" as Href) },
-          { label: "订单", icon: ReceiptText, onPress: () => guard({ run: () => {} }) },
         ].map((m) => {
           const Icon = m.icon;
           return (
