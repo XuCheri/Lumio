@@ -5,7 +5,9 @@ import { useRouter } from "expo-router";
 import { Check, ChevronLeft, Crown } from "lucide-react-native";
 
 import { useMembership } from "@/store/membership";
-import { shadow, useTokens } from "@/theme/tokens";
+import { LinearGradient } from "expo-linear-gradient";
+
+import { gradients, shadow, useTokens } from "@/theme/tokens";
 import { membershipPerks, membershipPlans, membershipTierLabel, paidTiers, type PaidTier } from "@lumio/shared";
 
 export default function MembershipScreen() {
@@ -117,12 +119,14 @@ export default function MembershipScreen() {
 
       {/* 底部开通栏 */}
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: t.border, paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 12 }}>
-        <Pressable onPress={onSubscribe} style={[{ height: 52, borderRadius: 22, backgroundColor: t.aqua, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }, shadow(t, "md")]}>
-          <Check size={18} color="#fff" strokeWidth={2.6} />
-          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 16 }}>
-            {tier === selected ? "续费" : tier === "none" ? "立即开通" : "升级 / 切换"} {plan.label} · ¥{plan.priceCny}
-          </Text>
-        </Pressable>
+        <LinearGradient colors={gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 22 }, shadow(t, "md")]}>
+          <Pressable onPress={onSubscribe} style={{ height: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+            <Check size={18} color="#6b4a10" strokeWidth={2.6} />
+            <Text style={{ color: "#6b4a10", fontWeight: "900", fontSize: 16 }}>
+              {tier === selected ? "续费" : tier === "none" ? "立即开通" : "升级 / 切换"} {plan.label} · ¥{plan.priceCny}
+            </Text>
+          </Pressable>
+        </LinearGradient>
       </View>
 
       {toast ? (

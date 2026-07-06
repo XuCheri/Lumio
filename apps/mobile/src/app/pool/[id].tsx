@@ -17,7 +17,9 @@ import { performDraw } from "@/lib/draw-flow";
 import { useCollections } from "@/store/collections";
 import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
-import { shadow, useTokens } from "@/theme/tokens";
+import { LinearGradient } from "expo-linear-gradient";
+
+import { gradients, shadow, useTokens } from "@/theme/tokens";
 import type { CurrencyKind, GachaItem } from "@lumio/shared";
 
 function fmtCount(n: number): string {
@@ -136,17 +138,28 @@ function PrizeCard({ item, h, tier, stock }: { item: GachaItem; h: number; tier:
 
 function DrawBtn({ label, sub, kind, onPress }: { label: string; sub: string; kind: "minor" | "main" | "box"; onPress: () => void }) {
   const t = useTokens();
-  const bg = kind === "main" ? t.aqua : kind === "box" ? t.gold : t.aqua + "14";
-  const fg = kind === "minor" ? t.aqua : "#fff";
-  const subColor = kind === "minor" ? t.fgMuted : "rgba(255,255,255,0.92)";
+  // 扭一次=珊瑚粉描边;五连=珊瑚粉渐变(主);抱盒=金渐变
+  if (kind === "minor") {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={[{ flex: 1, borderRadius: 20, alignItems: "center", justifyContent: "center", paddingVertical: 11, backgroundColor: t.coral + "16", borderWidth: 1.5, borderColor: t.coral + "66" }, shadow(t, "sm")]}
+      >
+        <Text style={{ fontWeight: "900", fontSize: 15, color: t.coralD }}>{label}</Text>
+        <Text style={{ fontSize: 11, fontWeight: "700", color: t.fgMuted, marginTop: 1 }}>{sub}</Text>
+      </Pressable>
+    );
+  }
+  const colors = kind === "box" ? gradients.gold : gradients.sweet;
+  const fg = kind === "box" ? "#6b4a10" : "#fff";
+  const subColor = kind === "box" ? "rgba(107,74,16,0.78)" : "rgba(255,255,255,0.92)";
   return (
-    <Pressable
-      onPress={onPress}
-      style={[{ flex: 1, borderRadius: 20, alignItems: "center", justifyContent: "center", paddingVertical: 11, backgroundColor: bg }, shadow(t, "md")]}
-    >
-      <Text style={{ fontWeight: "800", fontSize: 15, color: fg }}>{label}</Text>
-      <Text style={{ fontSize: 11, fontWeight: "700", color: subColor, marginTop: 1 }}>{sub}</Text>
-    </Pressable>
+    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ flex: 1, borderRadius: 20 }, shadow(t, "md")]}>
+      <Pressable onPress={onPress} style={{ alignItems: "center", justifyContent: "center", paddingVertical: 11 }}>
+        <Text style={{ fontWeight: "900", fontSize: 15, color: fg }}>{label}</Text>
+        <Text style={{ fontSize: 11, fontWeight: "700", color: subColor, marginTop: 1 }}>{sub}</Text>
+      </Pressable>
+    </LinearGradient>
   );
 }
 
