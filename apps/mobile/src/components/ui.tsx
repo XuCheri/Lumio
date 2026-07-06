@@ -3,13 +3,14 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ChevronRight } from "lucide-react-native";
 
+import { SceneBackground } from "@/components/scene-bg";
 import { shadow, useTokens } from "@/theme/tokens";
 
-/** 画廊式滚动屏：象牙/墨潮背景 + Web 居中限宽 */
-export function Screen({ children }: { children: ReactNode }) {
-  return (
+/** 画廊式滚动屏：Web 居中限宽。scene 传入时铺插画背景(内容浮其上),否则用纯底色 bg。 */
+export function Screen({ children, scene }: { children: ReactNode; scene?: "tide" | "abyss" }) {
+  const body = (
     <ScrollView
-      className="flex-1 bg-bg"
+      className={scene ? "flex-1" : "flex-1 bg-bg"}
       contentContainerClassName="items-center pb-32"
       showsVerticalScrollIndicator={false}
     >
@@ -19,6 +20,13 @@ export function Screen({ children }: { children: ReactNode }) {
         </View>
       </SafeAreaView>
     </ScrollView>
+  );
+  if (!scene) return body;
+  return (
+    <View className="flex-1">
+      <SceneBackground variant={scene} />
+      {body}
+    </View>
   );
 }
 
