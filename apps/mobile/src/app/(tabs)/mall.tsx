@@ -31,11 +31,11 @@ function MiniMachine() {
       <Circle cx={34} cy={38} r={9} fill="#F4C56B" />
       <Path d="M25 38a9 9 0 0 1 18 0Z" fill="#FFE9BD" />
       <Circle cx={52} cy={32} r={8} fill="#fff" />
-      <Path d="M44 32a8 8 0 0 1 16 0Z" fill="#DCEBFF" />
+      <Path d="M44 32a8 8 0 0 1 16 0Z" fill="#FFD5E9" />
       <Ellipse cx={32} cy={22} rx={11} ry={6} fill="#fff" opacity={0.55} />
       <Rect x={18} y={60} width={48} height={32} rx={12} fill="#fff" />
-      <Rect x={17} y={56} width={50} height={9} rx={4.5} fill="#2F6FD8" />
-      <Circle cx={42} cy={76} r={8} fill="#CDE5FF" stroke="#2F6FD8" strokeWidth={2.5} />
+      <Rect x={17} y={56} width={50} height={9} rx={4.5} fill="#9C7BF0" />
+      <Circle cx={42} cy={76} r={8} fill="#FFE0EC" stroke="#9C7BF0" strokeWidth={2.5} />
     </Svg>
   );
 }

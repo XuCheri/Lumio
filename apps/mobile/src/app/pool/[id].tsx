@@ -99,17 +99,17 @@ function PrizeCard({ item, h, tier, stock }: { item: GachaItem; h: number; tier:
   const t = useTokens();
   const border =
     tier === "hidden"
-      ? { borderWidth: 3, borderColor: "#FFD98A" }
+      ? { borderWidth: 3, borderColor: "#F4C95D" }
       : tier === "rare"
-        ? { borderWidth: 2.5, borderColor: "#A6BCF7" }
+        ? { borderWidth: 2.5, borderColor: "#B79CF5" }
         : { borderWidth: 1.5, borderColor: t.border };
   const glow =
     tier === "hidden"
-      ? { boxShadow: "0 0 22px rgba(217,154,46,0.6)" }
+      ? { boxShadow: "0 0 22px rgba(244,201,93,0.65)" }
       : tier === "rare"
-        ? { boxShadow: "0 0 14px rgba(110,140,230,0.5)" }
+        ? { boxShadow: "0 0 14px rgba(183,156,245,0.55)" }
         : {};
-  const badgeBg = tier === "hidden" ? "rgba(217,154,46,0.95)" : tier === "rare" ? "#6E8CE6" : "rgba(90,107,134,0.9)";
+  const badgeBg = tier === "hidden" ? "rgba(244,201,93,0.95)" : tier === "rare" ? "#9C7BF0" : "rgba(138,122,166,0.9)";
   const badge =
     tier === "hidden"
       ? `隐藏 ${ratePct(item.rate)} · 剩余${stock ?? item.remainingStock}`

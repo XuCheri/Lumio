@@ -23,15 +23,15 @@ const FILTERS: { key: "all" | Rarity; label: string }[] = [
 function rarityStyle(r: Rarity) {
   const border =
     r === "hidden"
-      ? { borderWidth: 2, borderColor: "#FFD98A" }
+      ? { borderWidth: 2.5, borderColor: "#F4C95D" }
       : r === "rare"
-        ? { borderWidth: 2, borderColor: "#A6BCF7" }
-        : { borderWidth: 1.5, borderColor: "#B7D3F2" };
+        ? { borderWidth: 2, borderColor: "#B79CF5" }
+        : { borderWidth: 1.5, borderColor: "#CDE7EA" };
   const glow: any =
     web && r === "hidden"
-      ? { boxShadow: "0 0 12px rgba(217,154,46,0.7)" }
+      ? { boxShadow: "0 0 12px rgba(244,201,93,0.75)" }
       : web && r === "rare"
-        ? { boxShadow: "0 0 10px rgba(110,140,230,0.55)" }
+        ? { boxShadow: "0 0 10px rgba(183,156,245,0.6)" }
         : null;
   return { border, glow };
 }
