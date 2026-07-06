@@ -12,6 +12,7 @@ import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { useBond } from "@/store/bond";
 import { useCollections } from "@/store/collections";
 import { useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
@@ -215,8 +216,14 @@ export default function PoolDetailScreen() {
     guard({
       run: () => {
         if (!pool) return;
-        // 免费池（潮光之盒·会员专属）走会员配额
-        if (pool.unitPrice.amount === 0) {
+        // 双人绑定专属池：未绑定先去绑定
+        if (pool.boundOnly && useBond.getState().status !== "bonded") {
+          showToast("绑定情侣/闺蜜后解锁该专属池");
+          router.push("/bond" as Href);
+          return;
+        }
+        // 免费池（潮光之盒·会员专属）走会员配额；绑定专属池 0 费但不占会员配额
+        if (pool.unitPrice.amount === 0 && !pool.boundOnly) {
           const m = useMembership.getState();
           if (!m.isMember()) {
             showToast("开通会员后可享每日免费扭蛋");

@@ -22,6 +22,7 @@ import { RechargeSheet } from "@/components/recharge-sheet";
 import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { useBond } from "@/store/bond";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
@@ -40,7 +41,7 @@ export default function ProfileScreen() {
   const isMember = memberTier !== "none";
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
   const dailyTotal = useMembership((s) => s.dailyFreeTotal());
-  const { data: rel } = useQuery({ queryKey: ["relationship"], queryFn: api.getRelationship });
+  const bond = useBond();
   const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
 
   return (
@@ -111,23 +112,34 @@ export default function ProfileScreen() {
       </Pressable>
 
       {/* 情侣/闺蜜绑定 —— 差异化核心 */}
-      {isAuthed && rel ? (
+      {bond.status === "bonded" ? (
         <Card className="overflow-hidden">
           <View className="flex-row items-center bg-warm/12 p-4" style={{ gap: 12 }}>
-            <Image source={{ uri: rel.partnerAvatarUrl }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
+            <Image source={{ uri: bond.partnerAvatar }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
             <View style={{ flex: 1 }}>
               <View className="flex-row items-center" style={{ gap: 6 }}>
-                <Text className="text-[15px] font-black text-fg">{relationshipLabel[rel.type]}绑定 · {rel.partnerName}</Text>
+                <Text className="text-[15px] font-black text-fg">{bond.type ? relationshipLabel[bond.type] : ""}绑定 · {bond.partnerName}</Text>
                 <BadgeCheck color={t.warm} size={16} strokeWidth={2.4} />
               </View>
-              <Text className="text-[12px] font-bold text-fg-muted">纪念日 {rel.anniversary} · 已解锁绑定专属池</Text>
+              <Text className="text-[12px] font-bold text-fg-muted">纪念日 {bond.anniversary} · 已解锁绑定专属池</Text>
             </View>
-            <Pressable className="rounded-2xl bg-warm px-3 py-2 active:opacity-80">
+            <Pressable onPress={() => router.push("/pool/pool-couple-bound" as Href)} className="rounded-2xl bg-warm px-3 py-2 active:opacity-80">
               <Text className="text-[12px] font-black text-white">专属池</Text>
             </Pressable>
           </View>
         </Card>
-      ) : null}
+      ) : (
+        <Pressable onPress={() => guard({ to: "/bond" as Href })} className="active:opacity-90">
+          <Card className="flex-row items-center gap-3 p-4">
+            <Text style={{ fontSize: 26 }}>💞</Text>
+            <View style={{ flex: 1 }}>
+              <Text className="text-[15px] font-black text-fg">情侣 / 闺蜜绑定</Text>
+              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">互填邀请码，解锁双人专属扭蛋池</Text>
+            </View>
+            <ChevronRight color={t.fgMuted} size={20} strokeWidth={2.4} />
+          </Card>
+        </Pressable>
+      )}
 
       {/* 资产中心 钻石/扭蛋券 */}
       <View className="rounded-2xl bg-fg p-4" style={{ gap: 12 }}>
