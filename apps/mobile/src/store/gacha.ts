@@ -1,5 +1,7 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
+import { appStorage } from "@/lib/storage";
 import {
   drawModeLabel,
   drawModeQuantity,
@@ -16,7 +18,7 @@ import {
 /**
  * 抽卡有状态数据层（mock「假后端 DB」）。
  * 抽卡真实改变 余额 / 库存 / 收集进度 / 已拥有藏品 / 保底计数 / 流水账。
- * 内存态（刷新重置为 mock 种子）；接真实后端时，draw 改为服务端权威、本 store 只反映返回。
+ * 本地持久化（刷新/重启保留）；接真实后端时，draw 改为服务端权威、本 store 只反映返回。
  */
 
 export type DrawKind = DrawMode | "box";
@@ -78,12 +80,14 @@ type GachaState = {
   topUp: (diamonds: number, title?: string) => void;
 };
 
-export const useGacha = create<GachaState>((set, get) => ({
-  wallet: { ...mockWallet },
-  owned: {},
-  acquiredAt: {},
-  pools: {},
-  ledger: [],
+export const useGacha = create<GachaState>()(
+  persist(
+    (set, get) => ({
+      wallet: { ...mockWallet },
+      owned: {},
+      acquiredAt: {},
+      pools: {},
+      ledger: [],
 
   canDraw(pool, kind) {
     const s = get();
@@ -145,10 +149,24 @@ export const useGacha = create<GachaState>((set, get) => ({
     return results;
   },
 
-  topUp(diamonds, title = "钻石充值") {
-    set((s) => ({
-      wallet: { ...s.wallet, diamonds: s.wallet.diamonds + diamonds },
-      ledger: [entry(title === "钻石充值" ? "topup" : "member", title, diamonds, 0), ...s.ledger],
-    }));
-  },
-}));
+      topUp(diamonds, title = "钻石充值") {
+        set((s) => ({
+          wallet: { ...s.wallet, diamonds: s.wallet.diamonds + diamonds },
+          ledger: [entry(title === "钻石充值" ? "topup" : "member", title, diamonds, 0), ...s.ledger],
+        }));
+      },
+    }),
+    {
+      name: "lumio-gacha",
+      version: 1,
+      storage: createJSONStorage(() => appStorage),
+      partialize: (s) => ({ wallet: s.wallet, owned: s.owned, acquiredAt: s.acquiredAt, pools: s.pools, ledger: s.ledger }),
+      onRehydrateStorage: () => (state) => {
+        // 模块级序号跟上已持久化的最大值，避免重启后 id/排序冲突
+        if (!state) return;
+        acqSeq = Math.max(0, ...Object.values(state.acquiredAt ?? {}));
+        ledgerSeq = (state.ledger ?? []).reduce((m, e) => Math.max(m, Number(e.id.replace("lg-", "")) || 0), 0);
+      },
+    },
+  ),
+);

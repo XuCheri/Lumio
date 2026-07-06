@@ -1,9 +1,8 @@
-import { Platform } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 import { api } from "@/lib/api";
+import { appStorage } from "@/lib/storage";
 import type { AuthProvider, User } from "@lumio/shared";
 
 /**
@@ -13,23 +12,6 @@ import type { AuthProvider, User } from "@lumio/shared";
  *
  * 持久化：Web 走 localStorage（H5 刷新保留登录）；原生走 AsyncStorage（重启保留登录）。
  */
-
-const memoryStore: Record<string, string> = {};
-const memoryStorage: StateStorage = {
-  getItem: (k) => (k in memoryStore ? memoryStore[k] : null),
-  setItem: (k, v) => {
-    memoryStore[k] = v;
-  },
-  removeItem: (k) => {
-    delete memoryStore[k];
-  },
-};
-const storage: StateStorage =
-  Platform.OS === "web"
-    ? typeof localStorage !== "undefined"
-      ? (localStorage as unknown as StateStorage)
-      : memoryStorage
-    : AsyncStorage;
 
 /** 第三方授权后、尚未绑定手机号的中间态（驱动「绑定手机号」页的账号卡） */
 export type PendingProvider = { provider: AuthProvider; nickname: string };
@@ -116,7 +98,7 @@ export const useSession = create<SessionState>()(
     }),
     {
       name: "lumio-session",
-      storage: createJSONStorage(() => storage),
+      storage: createJSONStorage(() => appStorage),
       partialize: (s) => ({ user: s.user, isAuthed: s.isAuthed }),
     },
   ),

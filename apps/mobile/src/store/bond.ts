@@ -1,8 +1,11 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+import { appStorage } from "@/lib/storage";
 
 /**
  * 情侣/闺蜜绑定（mock）。绑定后解锁 boundOnly 专属奖池。
- * 内存态；接真实后端时邀请码校验/关系存储走服务端。
+ * 本地持久化；接真实后端时邀请码校验/关系存储走服务端。
  */
 
 export type BondType = "couple" | "bestie";
@@ -28,13 +31,15 @@ function today(): string {
   return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
-export const useBond = create<BondState>((set) => ({
-  status: "none",
-  type: null,
-  partnerName: "",
-  partnerAvatar: "",
-  anniversary: "",
-  myCode: "LUMIO-ME-0001",
+export const useBond = create<BondState>()(
+  persist(
+    (set) => ({
+      status: "none",
+      type: null,
+      partnerName: "",
+      partnerAvatar: "",
+      anniversary: "",
+      myCode: "LUMIO-ME-0001",
 
   bind(code, type) {
     const c = code.trim().toUpperCase();
@@ -51,7 +56,10 @@ export const useBond = create<BondState>((set) => ({
     return { ok: true };
   },
 
-  unbind() {
-    set({ status: "none", type: null, partnerName: "", partnerAvatar: "", anniversary: "" });
-  },
-}));
+      unbind() {
+        set({ status: "none", type: null, partnerName: "", partnerAvatar: "", anniversary: "" });
+      },
+    }),
+    { name: "lumio-bond", version: 1, storage: createJSONStorage(() => appStorage) },
+  ),
+);
