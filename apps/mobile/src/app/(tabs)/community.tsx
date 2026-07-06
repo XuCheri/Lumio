@@ -6,6 +6,7 @@ import { useRouter, type Href } from "expo-router";
 import { Bell, ChevronRight, Plus, Search } from "lucide-react-native";
 
 import { PostWaterfall } from "@/components/post-waterfall";
+import { SceneBackground } from "@/components/scene-bg";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
 import { shadow, useTokens } from "@/theme/tokens";
@@ -29,7 +30,8 @@ export default function CommunityScreen() {
   const feed = tab === "follow" ? posts.filter((p) => users[p.userId]?.isFollowing) : posts;
 
   return (
-    <View className="flex-1 bg-bg">
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
       <ScrollView contentContainerStyle={{ paddingBottom: 96 }} showsVerticalScrollIndicator={false}>
         <SafeAreaView edges={["top"]}>
           {/* 标题 + 搜索 + 铃铛 */}

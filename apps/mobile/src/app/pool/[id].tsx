@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight, Clock, Gift, Heart, Stamp } from "lucide-rea
 import { FloatingBag } from "@/components/floating-bag";
 import { WinnerBroadcast } from "@/components/gacha-machine";
 import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
+import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { useAuthGuard } from "@/lib/auth-guard";
@@ -238,7 +239,8 @@ export default function PoolDetailScreen() {
     });
 
   return (
-    <View className="flex-1 bg-bg">
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
       <ScrollView stickyHeaderIndices={[0]} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
         {/* 常驻店铺头条（滚动时固定在顶部）：返回 + 店铺（点进店）+ 关注 */}
         <View style={[{ backgroundColor: t.bg }, shadow(t, "sm")]}>
