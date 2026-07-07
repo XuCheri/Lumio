@@ -90,6 +90,36 @@ function tileLayer(text: string): WatermarkLayer {
   };
 }
 
+function shapeLayer(shape: "rect" | "circle"): WatermarkLayer {
+  return {
+    id: newId("l-shape"),
+    name: shape === "circle" ? "圆形" : "矩形",
+    transform: { parentAnchor: { x: 0.5, y: 0.5 }, selfAnchor: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 }, sizeMode: "shorter_edge", sizeRatio: 0.4, rotation: 0 },
+    opacity: 1,
+    blendMode: "normal",
+    effects: [],
+    clipToBelow: false,
+    locked: false,
+    hidden: false,
+    content: { kind: "shape", shape, fill: "#FF5C90" },
+  };
+}
+
+function fillLayer(color: string): WatermarkLayer {
+  return {
+    id: newId("l-fill"),
+    name: "彩色图层",
+    transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+    opacity: 1,
+    blendMode: "normal",
+    effects: [],
+    clipToBelow: false,
+    locked: false,
+    hidden: false,
+    content: { kind: "shape", shape: "rect", fill: color },
+  };
+}
+
 function mapLayer(doc: WatermarkDoc, id: string, fn: (l: WatermarkLayer) => WatermarkLayer): WatermarkDoc {
   return { ...doc, layers: doc.layers.map((l) => (l.id === id ? fn(l) : l)) };
 }
@@ -99,20 +129,26 @@ export interface EditorState {
   source: PickedImage | null;
   selectedId: string | null;
   multiSel: string[];
+  /** 自定义画布尺寸（null=跟随底图宽高比）。影响预览宽高比与导出分辨率 */
+  canvasSize: { w: number; h: number } | null;
   past: WatermarkDoc[];
   future: WatermarkDoc[];
 
   setSource: (img: PickedImage) => void;
+  setCanvasSize: (size: { w: number; h: number } | null) => void;
   loadDoc: (doc: WatermarkDoc) => void;
   addText: (text?: string) => void;
   addImage: (img: PickedImage) => void;
   addTile: (text?: string) => void;
+  addShape: (shape: "rect" | "circle") => void;
+  addFill: (color: string) => void;
   setText: (id: string, text: string) => void;
   setColor: (id: string, color: string) => void;
   nudge: (id: string, dxNorm: number, dyNorm: number) => void;
   alignToCanvas: (ids: string[], axis: "x" | "y", pos: "start" | "center" | "end") => void;
   setOpacity: (id: string, opacity: number) => void;
   scaleBy: (id: string, factor: number) => void;
+  setScale: (id: string, ratio: number) => void;
   rotateBy: (id: string, deltaRad: number) => void;
   setBlendMode: (id: string, blendMode: WatermarkBlendMode) => void;
   setFont: (id: string, fontId: string) => void;
@@ -125,6 +161,7 @@ export interface EditorState {
   moveLayer: (id: string, dir: "up" | "down") => void;
   mergeLayers: (ids: string[], dataUrl: string) => void;
   toggleMulti: (id: string) => void;
+  setMulti: (ids: string[]) => void;
   clearMulti: () => void;
   groupSelected: () => void;
   ungroup: (id: string) => void;
@@ -148,6 +185,7 @@ export const useEditor = create<EditorState>()(
     source: null,
     selectedId: null,
     multiSel: [],
+    canvasSize: null,
     past: [],
     future: [],
 
@@ -156,6 +194,10 @@ export const useEditor = create<EditorState>()(
         (doc) => ({ ...doc, layers: [baseLayer(img.uri), ...doc.layers.filter((l) => l.id !== BASE_ID)] }),
         { source: img },
       );
+    },
+
+    setCanvasSize(size) {
+      set({ canvasSize: size });
     },
 
     loadDoc(doc) {
@@ -174,6 +216,16 @@ export const useEditor = create<EditorState>()(
 
     addTile(text = "@我的ID") {
       const layer = tileLayer(text);
+      commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+    },
+
+    addShape(shape) {
+      const layer = shapeLayer(shape);
+      commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+    },
+
+    addFill(color) {
+      const layer = fillLayer(color);
       commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
     },
 
@@ -243,6 +295,16 @@ export const useEditor = create<EditorState>()(
           }
           return { ...l, transform: { ...l.transform, sizeRatio: Math.max(0.02, l.transform.sizeRatio * factor) } };
         }),
+      );
+    },
+
+    setScale(id, ratio) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) =>
+          l.content?.kind === "text"
+            ? { ...l, content: { ...l.content, fontSizeRatio: Math.max(0.005, ratio) } }
+            : { ...l, transform: { ...l.transform, sizeRatio: Math.max(0.02, ratio) } },
+        ),
       );
     },
 
@@ -325,6 +387,10 @@ export const useEditor = create<EditorState>()(
       set((s) => ({ multiSel: s.multiSel.includes(id) ? s.multiSel.filter((x) => x !== id) : [...s.multiSel, id] }));
     },
 
+    setMulti(ids) {
+      set({ multiSel: ids });
+    },
+
     clearMulti() {
       set({ multiSel: [] });
     },
@@ -396,11 +462,8 @@ export const useEditor = create<EditorState>()(
     duplicate(id) {
       const src = get().doc.layers.find((l) => l.id === id);
       if (!src || src.id === BASE_ID) return;
-      const copy: WatermarkLayer = {
-        ...src,
-        id: newId("l-copy"),
-        transform: { ...src.transform, offset: { x: src.transform.offset.x + 0.03, y: src.transform.offset.y + 0.03 } },
-      };
+      // 原位复制（客户反馈：复制不应移位）
+      const copy: WatermarkLayer = { ...src, id: newId("l-copy"), transform: { ...src.transform } };
       commit((doc) => ({ ...doc, layers: [...doc.layers, copy] }), { selectedId: copy.id });
     },
 
@@ -421,7 +484,7 @@ export const useEditor = create<EditorState>()(
     },
 
     reset() {
-      set({ doc: EMPTY_DOC, source: null, selectedId: null, multiSel: [], past: [], future: [] });
+      set({ doc: EMPTY_DOC, source: null, selectedId: null, multiSel: [], canvasSize: null, past: [], future: [] });
     },
   };
     },
@@ -429,7 +492,7 @@ export const useEditor = create<EditorState>()(
       name: "lumio-wm-editor",
       version: 1,
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ doc: s.doc, source: s.source, selectedId: s.selectedId }),
+      partialize: (s) => ({ doc: s.doc, source: s.source, selectedId: s.selectedId, canvasSize: s.canvasSize }),
     },
   ),
 );
