@@ -7,10 +7,12 @@ import type {
   Post,
   Relationship,
   WatermarkTemplate,
+  WatermarkFlow,
   Entitlement,
   Wallet,
   User,
 } from "./types";
+import { DEFAULT_TEST_SIZES } from "./watermark-engine";
 
 /**
  * Phase 0 mock 数据 —— 字段对齐领域模型/未来 OpenAPI 契约。
@@ -371,10 +373,135 @@ export const mockRelationship: Relationship = {
 };
 
 export const mockWatermarkTemplates: WatermarkTemplate[] = [
-  { id: "wm-1", name: "潮汐细体", kind: "text", previewUrl: img("wm-tide", 400, 400), free: true, priceCny: 0 },
-  { id: "wm-2", name: "光屑斜纹", kind: "text", previewUrl: img("wm-shine", 400, 400), free: true, priceCny: 0 },
-  { id: "wm-3", name: "馆主 LOGO 印", kind: "logo", previewUrl: img("wm-logo", 400, 400), free: false, priceCny: 6 },
-  { id: "wm-4", name: "星砂浮签", kind: "logo", previewUrl: img("wm-star", 400, 400), free: false, priceCny: 12 },
+  { id: "wm-1", name: "潮汐细体", kind: "text", previewUrl: img("wm-tide", 400, 400), free: true, priceCny: 0, flowId: "flow-tile-id" },
+  { id: "wm-2", name: "光屑斜纹", kind: "text", previewUrl: img("wm-shine", 400, 400), free: true, priceCny: 0, flowId: "flow-tile-id" },
+  { id: "wm-3", name: "馆主 LOGO 印", kind: "logo", previewUrl: img("wm-logo", 400, 400), free: false, priceCny: 6, creatorId: "c-zhihai", flowId: "flow-corner-logo" },
+  { id: "wm-4", name: "星砂浮签", kind: "logo", previewUrl: img("wm-star", 400, 400), free: false, priceCny: 12, creatorId: "c-ajing" },
+];
+
+/**
+ * 示例水印流程：卖家可交易的自适应打水印配方。
+ * 图层坐标全归一化，套到买家任意尺寸目标图时由 solveFlow() 重算（见 watermark-engine.ts）。
+ */
+export const mockWatermarkFlows: WatermarkFlow[] = [
+  {
+    id: "flow-tile-id",
+    schemaVersion: 1,
+    editorVersion: "1.0.0",
+    status: "live",
+    slots: [
+      { id: "base", kind: "baseImage", label: "你的作品", required: true },
+      { id: "idText", kind: "text", label: "你的 ID", required: false, default: "@我的ID" },
+    ],
+    standardTestSizes: DEFAULT_TEST_SIZES,
+    meta: {
+      sellerId: "c-zhihai",
+      sellerName: "织海 ZHIHAI",
+      title: "斜纹平铺·防盗基础款",
+      coverUrl: img("flow-tile", 600, 600),
+      priceCny: 0,
+      free: true,
+      entitlementKind: "perpetual_unlimited",
+    },
+    doc: {
+      schemaVersion: 1,
+      canvas: {},
+      layers: [
+        {
+          id: "l-base",
+          name: "目标图",
+          transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+          opacity: 1,
+          blendMode: "normal",
+          effects: [],
+          clipToBelow: false,
+          locked: true,
+          hidden: false,
+          content: { kind: "image", assetSlotId: "base" },
+        },
+        {
+          id: "l-tile",
+          name: "斜向平铺 ID",
+          transform: { parentAnchor: { x: 0.5, y: 0.5 }, selfAnchor: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 0.12, rotation: 0 },
+          opacity: 0.16,
+          blendMode: "normal",
+          effects: [],
+          clipToBelow: false,
+          locked: false,
+          hidden: false,
+          content: {
+            kind: "tile",
+            unit: { kind: "text", text: "@我的ID", textSlotId: "idText", fontId: "sans", fontSizeRatio: 0.045, color: "#ffffff", letterSpacing: 0.02 },
+            angle: -Math.PI / 6,
+            gap: { x: 0.42, y: 0.32 },
+            stagger: true,
+          },
+        },
+        {
+          id: "l-badge",
+          name: "右下角标",
+          transform: { parentAnchor: { x: 1, y: 1 }, selfAnchor: { x: 1, y: 1 }, offset: { x: -0.045, y: -0.045 }, sizeMode: "shorter_edge", sizeRatio: 1, rotation: 0 },
+          opacity: 0.9,
+          blendMode: "normal",
+          effects: [{ type: "dropShadow", color: "#00000066", dxRatio: 0, dyRatio: 0.004, blurRatio: 0.006 }],
+          clipToBelow: false,
+          locked: false,
+          hidden: false,
+          content: { kind: "text", text: "@我的ID", textSlotId: "idText", fontId: "sans", fontSizeRatio: 0.05, color: "#ffffff", letterSpacing: 0 },
+        },
+      ],
+    },
+  },
+  {
+    id: "flow-corner-logo",
+    schemaVersion: 1,
+    editorVersion: "1.0.0",
+    status: "live",
+    slots: [
+      { id: "base", kind: "baseImage", label: "你的作品", required: true },
+      { id: "logo", kind: "logoImage", label: "你的 Logo", required: true },
+    ],
+    standardTestSizes: DEFAULT_TEST_SIZES,
+    meta: {
+      sellerId: "c-zhihai",
+      sellerName: "织海 ZHIHAI",
+      title: "馆主印·右下 Logo 角标",
+      coverUrl: img("flow-logo", 600, 600),
+      priceCny: 6,
+      free: false,
+      entitlementKind: "credit_pack",
+    },
+    doc: {
+      schemaVersion: 1,
+      canvas: {},
+      layers: [
+        {
+          id: "l-base",
+          name: "目标图",
+          transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+          opacity: 1,
+          blendMode: "normal",
+          effects: [],
+          clipToBelow: false,
+          locked: true,
+          hidden: false,
+          content: { kind: "image", assetSlotId: "base" },
+        },
+        {
+          id: "l-logo",
+          name: "Logo 角标",
+          transform: { parentAnchor: { x: 1, y: 1 }, selfAnchor: { x: 1, y: 1 }, offset: { x: -0.05, y: -0.05 }, sizeMode: "shorter_edge", sizeRatio: 0.18, rotation: 0 },
+          opacity: 0.85,
+          blendMode: "normal",
+          effects: [{ type: "dropShadow", color: "#00000059", dxRatio: 0, dyRatio: 0.006, blurRatio: 0.01 }],
+          clipToBelow: false,
+          locked: false,
+          hidden: false,
+          content: { kind: "image", assetSlotId: "logo", aspectRatio: 1 },
+        },
+      ],
+    },
+  },
 ];
 
 export const mockEntitlements: Entitlement[] = [
@@ -389,6 +516,7 @@ export const mockEntitlements: Entitlement[] = [
     status: "verified",
     traceId: "TRC-7F3A-9C21",
     sha256: "9f86d0818...",
+    kind: "perpetual_unlimited",
     acquiredAt: "2026-06-19T18:20:00Z",
   },
   {
@@ -401,6 +529,7 @@ export const mockEntitlements: Entitlement[] = [
     thumbUrl: img("night-butterfly", 240, 240),
     status: "downloadable",
     traceId: "TRC-2B88-41D0",
+    kind: "perpetual_unlimited",
     acquiredAt: "2026-06-18T22:14:00Z",
   },
 ];

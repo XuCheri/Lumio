@@ -18,6 +18,7 @@ export const ProductCategory = z.enum([
   "couple", // 双人·情侣款
   "bestie", // 双人·闺蜜款
   "watermark", // 水印
+  "watermark_flow", // 水印流程（可交易的自适应打水印配方）
   "psd", // PSD 分层包
   "live2d", // Live2D
   "bundle", // 套装
@@ -27,6 +28,7 @@ export const ProductCategory = z.enum([
 export const DeliveryType = z.enum([
   "image",
   "watermark_pack",
+  "watermark_flow", // 水印流程：应用权/次数/订阅（非文件包）
   "psd_package",
   "live2d_package",
   "bundle",
@@ -99,6 +101,13 @@ export const LedgerEntryType = z.enum([
   "creator_pending_credit",
   "refund_credit",
   "settlement_paid",
+]);
+
+/** 权益类型：永久无限 / 次数包 / 会员随附 */
+export const EntitlementKind = z.enum([
+  "perpetual_unlimited",
+  "credit_pack",
+  "membership_included",
 ]);
 
 /** 社交绑定关系类型 */
@@ -261,6 +270,13 @@ export const Entitlement = z.object({
   /** 溯源 ID：绑定买家+订单，嵌入交付图的隐形盲水印 */
   traceId: z.string(),
   sha256: z.string().optional(),
+  /** 权益类型：永久无限 / 次数包 / 会员随附（缺省=永久，兼容一次性文件交付） */
+  kind: EntitlementKind.default("perpetual_unlimited"),
+  /** 次数包剩余可用次数（credit_pack 时有意义） */
+  remainingUses: z.number().int().nonnegative().optional(),
+  expiresAt: z.string().optional(),
+  /** 购买的是水印流程时指向具体流程版本 */
+  flowVersionId: z.string().optional(),
   acquiredAt: z.string(),
 });
 
@@ -307,7 +323,188 @@ export const Relationship = z.object({
 });
 
 // 水印坊 ---------------------------------------------------------
+// 水印流程（WatermarkFlow）= 卖家可交易的「自适应打水印配方」。声明式参数化图层树：
+// 坐标全归一化 + 双锚点，套到买家任意尺寸/宽高比的目标图时由 solve() 纯函数重算布局。
+// 详见 docs/watermark-flow-marketplace-plan.md 与 watermark-engine.ts。
 
+/** 混合模式（W3C Compositing Level 1 全 16 种；hue/saturation/color/luminosity 为非分离混合，部分端降级） */
+export const WatermarkBlendMode = z.enum([
+  "normal", "multiply", "screen", "overlay",
+  "darken", "lighten", "color-dodge", "color-burn",
+  "hard-light", "soft-light", "difference", "exclusion",
+  "hue", "saturation", "color", "luminosity",
+]);
+
+/** 尺寸基准：图层尺寸/字号/描边随目标图的哪个维度缩放（短边最稳，见方案 §3.2） */
+export const SizeBasis = z.enum([
+  "shorter_edge", // 短边 min(W,H)：视觉一致性默认
+  "width",
+  "height",
+  "diagonal", // 对角线：描边/间距更均匀
+  "fit_base", // 铺满整图（底图层用）
+]);
+
+/** 买家可填槽位类型 */
+export const WatermarkSlotKind = z.enum(["baseImage", "text", "logoImage", "color"]);
+
+// 归一化基元（局部）
+const WmAnchor = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) });
+const WmVec2 = z.object({ x: z.number(), y: z.number() }); // 相对短边的归一化量（可正负）
+
+// 图层样式（effects）—— 尺寸量均为「相对短边归一化」，solve() 时换算成 px
+const WmStrokeEffect = z.object({
+  type: z.literal("stroke"),
+  color: z.string(),
+  widthRatio: z.number().nonnegative(),
+});
+const WmDropShadowEffect = z.object({
+  type: z.literal("dropShadow"),
+  color: z.string(),
+  dxRatio: z.number(),
+  dyRatio: z.number(),
+  blurRatio: z.number().nonnegative(),
+});
+const WmOuterGlowEffect = z.object({
+  type: z.literal("outerGlow"),
+  color: z.string(),
+  blurRatio: z.number().nonnegative(),
+});
+const WmGradientFillEffect = z.object({
+  type: z.literal("gradientFill"),
+  stops: z.array(z.object({ offset: z.number().min(0).max(1), color: z.string() })).min(2),
+  angle: z.number().default(0), // 弧度
+});
+const WmPatternFillEffect = z.object({
+  type: z.literal("patternFill"),
+  assetRef: z.string(),
+  scaleRatio: z.number().positive().default(1),
+});
+export const WatermarkLayerEffect = z.discriminatedUnion("type", [
+  WmStrokeEffect,
+  WmDropShadowEffect,
+  WmOuterGlowEffect,
+  WmGradientFillEffect,
+  WmPatternFillEffect,
+]);
+
+// 图层内容 —— 文字/图片可把「内容」绑到买家槽位（样式仍由卖家锁定）
+const WmTextContent = z.object({
+  kind: z.literal("text"),
+  text: z.string(), // 固定文案，或槽位缺省回落值
+  textSlotId: z.string().optional(), // 绑定买家填的文字槽位（有值则覆盖 text）
+  lines: z.array(z.string()).optional(), // 显式断行；缺省=按 text 单行
+  fontId: z.string(), // 自托管字体白名单 id
+  fontSizeRatio: z.number().positive(), // 相对尺寸基准
+  color: z.string(),
+  letterSpacing: z.number().default(0), // 相对字号
+});
+const WmImageContent = z.object({
+  kind: z.literal("image"),
+  assetRef: z.string().optional(), // 固定素材（logo/纹理）
+  assetSlotId: z.string().optional(), // 绑定买家槽位（底图/自己的 logo）
+  aspectRatio: z.number().positive().optional(), // 宽/高，已知则 solve 可定 box
+});
+const WmShapeContent = z.object({
+  kind: z.literal("shape"),
+  shape: z.enum(["rect", "circle", "line", "arrow"]),
+  fill: z.string().optional(),
+  stroke: z.string().optional(),
+});
+const WmTileContent = z.object({
+  kind: z.literal("tile"), // 平铺水印：画师防盗刚需
+  unit: z.discriminatedUnion("kind", [WmTextContent, WmImageContent]),
+  angle: z.number().default(-Math.PI / 6), // 默认 -30°
+  gap: WmVec2, // 行列间距（相对短边）
+  stagger: z.boolean().default(true), // 交错错位
+});
+export const WatermarkLayerContent = z.discriminatedUnion("kind", [
+  WmTextContent,
+  WmImageContent,
+  WmShapeContent,
+  WmTileContent,
+]);
+
+/** 图层定位（泛化核心）：双锚点 + 相对短边偏移 + 尺寸基准 */
+export const LayerTransform = z.object({
+  parentAnchor: WmAnchor, // 落在目标图九宫格哪个位置
+  selfAnchor: WmAnchor, // 自身哪个点对齐到该位置
+  offset: WmVec2, // 相对短边的归一化边距（可正负）
+  sizeMode: SizeBasis,
+  sizeRatio: z.number().positive(), // 相对基准的比例
+  rotation: z.number().default(0), // 弧度
+});
+
+const WatermarkLayerBase = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  transform: LayerTransform,
+  opacity: z.number().min(0).max(1).default(1),
+  blendMode: WatermarkBlendMode.default("normal"),
+  effects: z.array(WatermarkLayerEffect).default([]),
+  clipToBelow: z.boolean().default(false), // 剪贴蒙版：裁到下方图层
+  locked: z.boolean().default(false),
+  hidden: z.boolean().default(false),
+  content: WatermarkLayerContent.optional(), // 叶子层有 content；编组用 children
+});
+
+/** 图层（递归：children 为编组）。zod 递归需显式类型标注（输入/输出分别标注以匹配默认值）。 */
+export type WatermarkLayerNode = z.infer<typeof WatermarkLayerBase> & {
+  children?: WatermarkLayerNode[];
+};
+type WatermarkLayerInput = z.input<typeof WatermarkLayerBase> & {
+  children?: WatermarkLayerInput[];
+};
+export const WatermarkLayer: z.ZodType<WatermarkLayerNode, z.ZodTypeDef, WatermarkLayerInput> =
+  WatermarkLayerBase.extend({
+    children: z.array(z.lazy(() => WatermarkLayer)).optional(),
+  });
+
+/** 水印文档：尺寸无关的声明式图层树（数组序 = z 序，底→顶） */
+export const WatermarkDoc = z.object({
+  schemaVersion: z.literal(1),
+  canvas: z.object({ aspectRatioHint: z.number().positive().optional() }).default({}),
+  layers: z.array(WatermarkLayer).default([]),
+});
+
+/** 买家可填槽位 */
+export const WatermarkSlot = z.object({
+  id: z.string(),
+  kind: WatermarkSlotKind,
+  label: z.string(),
+  required: z.boolean().default(false),
+  default: z.string().optional(), // 缺省回落（文字/色值/assetRef）
+});
+
+/** 上架体检用的标准尺寸 */
+export const WatermarkTestSize = z.object({
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+  label: z.string(),
+});
+
+export const WatermarkFlowMeta = z.object({
+  sellerId: z.string(),
+  sellerName: z.string(),
+  title: z.string(),
+  coverUrl: z.string(),
+  priceCny: z.number().nonnegative().default(0),
+  free: z.boolean().default(false),
+  entitlementKind: EntitlementKind.default("perpetual_unlimited"),
+});
+
+/** 水印流程（可交易资产）。schemaVersion 内嵌以支持读时向上迁移。 */
+export const WatermarkFlow = z.object({
+  id: z.string(),
+  schemaVersion: z.literal(1),
+  editorVersion: z.string(),
+  status: ProductStatus.default("draft"),
+  doc: WatermarkDoc,
+  slots: z.array(WatermarkSlot).default([]),
+  standardTestSizes: z.array(WatermarkTestSize).default([]),
+  meta: WatermarkFlowMeta,
+});
+
+/** 商城水印模板卡（薄元数据；可指向完整流程 flowId） */
 export const WatermarkTemplate = z.object({
   id: z.string(),
   name: z.string(),
@@ -315,6 +512,8 @@ export const WatermarkTemplate = z.object({
   previewUrl: z.string(),
   free: z.boolean().default(true),
   priceCny: z.number().nonnegative().default(0),
+  creatorId: z.string().optional(),
+  flowId: z.string().optional(),
 });
 
 // 风控 / 版权溯源 ------------------------------------------------

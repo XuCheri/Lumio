@@ -1,0 +1,435 @@
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+import type { WatermarkBlendMode, WatermarkDoc, WatermarkLayer, WatermarkLayerEffect } from "@lumio/shared";
+
+import { appStorage } from "@/lib/storage";
+import type { PickedImage } from "@/lib/watermark/pick-image";
+
+export type EffectType = "stroke" | "dropShadow" | "outerGlow";
+
+/** 图层样式默认参数（尺寸量均相对短边归一化） */
+const DEFAULT_EFFECTS: Record<EffectType, WatermarkLayerEffect> = {
+  stroke: { type: "stroke", color: "#000000", widthRatio: 0.005 },
+  dropShadow: { type: "dropShadow", color: "#00000080", dxRatio: 0, dyRatio: 0.005, blurRatio: 0.012 },
+  outerGlow: { type: "outerGlow", color: "#ffffff", blurRatio: 0.025 },
+};
+
+/**
+ * 水印编辑器有状态数据层（MVP，纯内存）。
+ * doc = 声明式图层树（归一化坐标）；预览/导出都对它跑 solve()。
+ * 撤销/重做用 doc 快照栈；手势结束才提交一条历史（非每帧）。
+ * 草稿持久化留后续（blob: URL 刷新即失效，需先接 OSS 上传）。
+ */
+
+const HISTORY_MAX = 50;
+const BASE_ID = "l-base";
+
+let seq = 0;
+const newId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`;
+
+const EMPTY_DOC: WatermarkDoc = { schemaVersion: 1, canvas: {}, layers: [] };
+
+function baseLayer(uri: string): WatermarkLayer {
+  return {
+    id: BASE_ID,
+    name: "目标图",
+    transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+    opacity: 1,
+    blendMode: "normal",
+    effects: [],
+    clipToBelow: false,
+    locked: true,
+    hidden: false,
+    content: { kind: "image", assetRef: uri },
+  };
+}
+
+function textLayer(text: string): WatermarkLayer {
+  return {
+    id: newId("l-text"),
+    name: "文字",
+    transform: { parentAnchor: { x: 0.5, y: 0.5 }, selfAnchor: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 }, sizeMode: "shorter_edge", sizeRatio: 1, rotation: 0 },
+    opacity: 1,
+    blendMode: "normal",
+    effects: [{ type: "dropShadow", color: "#00000066", dxRatio: 0, dyRatio: 0.004, blurRatio: 0.008 }],
+    clipToBelow: false,
+    locked: false,
+    hidden: false,
+    content: { kind: "text", text, fontId: "sans", fontSizeRatio: 0.08, color: "#ffffff", letterSpacing: 0 },
+  };
+}
+
+function imageLayer(img: PickedImage): WatermarkLayer {
+  return {
+    id: newId("l-img"),
+    name: "图片",
+    transform: { parentAnchor: { x: 0.5, y: 0.5 }, selfAnchor: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 }, sizeMode: "shorter_edge", sizeRatio: 0.35, rotation: 0 },
+    opacity: 1,
+    blendMode: "normal",
+    effects: [],
+    clipToBelow: false,
+    locked: false,
+    hidden: false,
+    content: { kind: "image", assetRef: img.uri, aspectRatio: img.height > 0 ? img.width / img.height : 1 },
+  };
+}
+
+function tileLayer(text: string): WatermarkLayer {
+  return {
+    id: newId("l-tile"),
+    name: "平铺水印",
+    transform: { parentAnchor: { x: 0.5, y: 0.5 }, selfAnchor: { x: 0.5, y: 0.5 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 0.12, rotation: 0 },
+    opacity: 0.16,
+    blendMode: "normal",
+    effects: [],
+    clipToBelow: false,
+    locked: false,
+    hidden: false,
+    content: { kind: "tile", unit: { kind: "text", text, fontId: "sans", fontSizeRatio: 0.045, color: "#ffffff", letterSpacing: 0.02 }, angle: -Math.PI / 6, gap: { x: 0.42, y: 0.32 }, stagger: true },
+  };
+}
+
+function mapLayer(doc: WatermarkDoc, id: string, fn: (l: WatermarkLayer) => WatermarkLayer): WatermarkDoc {
+  return { ...doc, layers: doc.layers.map((l) => (l.id === id ? fn(l) : l)) };
+}
+
+export interface EditorState {
+  doc: WatermarkDoc;
+  source: PickedImage | null;
+  selectedId: string | null;
+  multiSel: string[];
+  past: WatermarkDoc[];
+  future: WatermarkDoc[];
+
+  setSource: (img: PickedImage) => void;
+  loadDoc: (doc: WatermarkDoc) => void;
+  addText: (text?: string) => void;
+  addImage: (img: PickedImage) => void;
+  addTile: (text?: string) => void;
+  setText: (id: string, text: string) => void;
+  setColor: (id: string, color: string) => void;
+  nudge: (id: string, dxNorm: number, dyNorm: number) => void;
+  alignToCanvas: (ids: string[], axis: "x" | "y", pos: "start" | "center" | "end") => void;
+  setOpacity: (id: string, opacity: number) => void;
+  scaleBy: (id: string, factor: number) => void;
+  rotateBy: (id: string, deltaRad: number) => void;
+  setBlendMode: (id: string, blendMode: WatermarkBlendMode) => void;
+  setFont: (id: string, fontId: string) => void;
+  toggleEffect: (id: string, type: EffectType) => void;
+  setEffectColor: (id: string, type: EffectType, color: string) => void;
+  setEffectParam: (id: string, type: EffectType, patch: Record<string, number>) => void;
+  toggleHidden: (id: string) => void;
+  toggleLocked: (id: string) => void;
+  toggleClip: (id: string) => void;
+  moveLayer: (id: string, dir: "up" | "down") => void;
+  mergeLayers: (ids: string[], dataUrl: string) => void;
+  toggleMulti: (id: string) => void;
+  clearMulti: () => void;
+  groupSelected: () => void;
+  ungroup: (id: string) => void;
+  select: (id: string | null) => void;
+  remove: (id: string) => void;
+  duplicate: (id: string) => void;
+  undo: () => void;
+  redo: () => void;
+  reset: () => void;
+}
+
+export const useEditor = create<EditorState>()(
+  persist(
+    (set, get) => {
+  /** 提交一条历史 + 应用 doc 变更 */
+  const commit = (producer: (doc: WatermarkDoc) => WatermarkDoc, extra?: Partial<EditorState>) =>
+    set((s) => ({ doc: producer(s.doc), past: [...s.past, s.doc].slice(-HISTORY_MAX), future: [], ...extra }));
+
+  return {
+    doc: EMPTY_DOC,
+    source: null,
+    selectedId: null,
+    multiSel: [],
+    past: [],
+    future: [],
+
+    setSource(img) {
+      commit(
+        (doc) => ({ ...doc, layers: [baseLayer(img.uri), ...doc.layers.filter((l) => l.id !== BASE_ID)] }),
+        { source: img },
+      );
+    },
+
+    loadDoc(doc) {
+      set((s) => ({ doc, past: [...s.past, s.doc].slice(-HISTORY_MAX), future: [], selectedId: null }));
+    },
+
+    addText(text = "双击编辑") {
+      const layer = textLayer(text);
+      commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+    },
+
+    addImage(img) {
+      const layer = imageLayer(img);
+      commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+    },
+
+    addTile(text = "@我的ID") {
+      const layer = tileLayer(text);
+      commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+    },
+
+    setText(id, text) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => {
+          if (l.content?.kind === "text") return { ...l, content: { ...l.content, text, lines: undefined } };
+          if (l.content?.kind === "tile" && l.content.unit.kind === "text")
+            return { ...l, content: { ...l.content, unit: { ...l.content.unit, text, lines: undefined } } };
+          return l;
+        }),
+      );
+    },
+
+    setColor(id, color) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => {
+          if (l.content?.kind === "text") return { ...l, content: { ...l.content, color } };
+          if (l.content?.kind === "shape") return { ...l, content: { ...l.content, fill: color } };
+          if (l.content?.kind === "tile" && l.content.unit.kind === "text")
+            return { ...l, content: { ...l.content, unit: { ...l.content.unit, color } } };
+          return l;
+        }),
+      );
+    },
+
+    nudge(id, dxNorm, dyNorm) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => ({
+          ...l,
+          transform: { ...l.transform, offset: { x: l.transform.offset.x + dxNorm, y: l.transform.offset.y + dyNorm } },
+        })),
+      );
+    },
+
+    alignToCanvas(ids, axis, pos) {
+      const anchor = pos === "start" ? 0 : pos === "center" ? 0.5 : 1;
+      const set = new Set(ids);
+      commit((doc) => ({
+        ...doc,
+        layers: doc.layers.map((l) => {
+          if (!set.has(l.id) || l.id === BASE_ID) return l;
+          const tf = l.transform;
+          return {
+            ...l,
+            transform: {
+              ...tf,
+              parentAnchor: axis === "x" ? { ...tf.parentAnchor, x: anchor } : { ...tf.parentAnchor, y: anchor },
+              selfAnchor: axis === "x" ? { ...tf.selfAnchor, x: anchor } : { ...tf.selfAnchor, y: anchor },
+              offset: axis === "x" ? { ...tf.offset, x: 0 } : { ...tf.offset, y: 0 },
+            },
+          };
+        }),
+      }));
+    },
+
+    setOpacity(id, opacity) {
+      const o = Math.max(0, Math.min(1, opacity));
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, opacity: o })));
+    },
+
+    scaleBy(id, factor) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => {
+          if (l.content?.kind === "text") {
+            return { ...l, content: { ...l.content, fontSizeRatio: Math.max(0.01, l.content.fontSizeRatio * factor) } };
+          }
+          return { ...l, transform: { ...l.transform, sizeRatio: Math.max(0.02, l.transform.sizeRatio * factor) } };
+        }),
+      );
+    },
+
+    rotateBy(id, deltaRad) {
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, transform: { ...l.transform, rotation: l.transform.rotation + deltaRad } })));
+    },
+
+    setBlendMode(id, blendMode) {
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, blendMode })));
+    },
+
+    setFont(id, fontId) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => {
+          if (l.content?.kind === "text") return { ...l, content: { ...l.content, fontId } };
+          if (l.content?.kind === "tile" && l.content.unit.kind === "text") return { ...l, content: { ...l.content, unit: { ...l.content.unit, fontId } } };
+          return l;
+        }),
+      );
+    },
+
+    setEffectParam(id, type, patch) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => ({ ...l, effects: l.effects.map((e) => (e.type === type ? ({ ...e, ...patch } as WatermarkLayerEffect) : e)) })),
+      );
+    },
+
+    toggleEffect(id, type) {
+      commit((doc) =>
+        mapLayer(doc, id, (l) => {
+          const has = l.effects.some((e) => e.type === type);
+          return { ...l, effects: has ? l.effects.filter((e) => e.type !== type) : [...l.effects, DEFAULT_EFFECTS[type]] };
+        }),
+      );
+    },
+
+    setEffectColor(id, type, color) {
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, effects: l.effects.map((e) => (e.type === type ? { ...e, color } : e)) })));
+    },
+
+    toggleHidden(id) {
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, hidden: !l.hidden })));
+    },
+
+    toggleLocked(id) {
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, locked: !l.locked })));
+    },
+
+    toggleClip(id) {
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, clipToBelow: !l.clipToBelow })));
+    },
+
+    mergeLayers(ids, dataUrl) {
+      const removed = new Set(ids);
+      commit(
+        (doc) => {
+          const minIdx = Math.min(...ids.map((id) => doc.layers.findIndex((l) => l.id === id)).filter((i) => i >= 0));
+          const before = doc.layers.slice(0, minIdx).filter((l) => !removed.has(l.id)).length;
+          const kept = doc.layers.filter((l) => !removed.has(l.id));
+          const merged: WatermarkLayer = {
+            id: newId("l-merged"),
+            name: "合并层",
+            transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+            opacity: 1,
+            blendMode: "normal",
+            effects: [],
+            clipToBelow: false,
+            locked: false,
+            hidden: false,
+            content: { kind: "image", assetRef: dataUrl },
+          };
+          kept.splice(before, 0, merged);
+          return { ...doc, layers: kept };
+        },
+        { selectedId: null },
+      );
+    },
+
+    toggleMulti(id) {
+      set((s) => ({ multiSel: s.multiSel.includes(id) ? s.multiSel.filter((x) => x !== id) : [...s.multiSel, id] }));
+    },
+
+    clearMulti() {
+      set({ multiSel: [] });
+    },
+
+    groupSelected() {
+      const ids = get().multiSel.filter((id) => id !== BASE_ID);
+      if (ids.length < 2) return;
+      const removed = new Set(ids);
+      commit(
+        (doc) => {
+          const children = doc.layers.filter((l) => removed.has(l.id));
+          const minIdx = Math.min(...ids.map((id) => doc.layers.findIndex((l) => l.id === id)));
+          const before = doc.layers.slice(0, minIdx).filter((l) => !removed.has(l.id)).length;
+          const kept = doc.layers.filter((l) => !removed.has(l.id));
+          const group: WatermarkLayer = {
+            id: newId("l-group"),
+            name: "编组",
+            transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+            opacity: 1,
+            blendMode: "normal",
+            effects: [],
+            clipToBelow: false,
+            locked: false,
+            hidden: false,
+            children,
+          };
+          kept.splice(before, 0, group);
+          return { ...doc, layers: kept };
+        },
+        { multiSel: [], selectedId: null },
+      );
+    },
+
+    ungroup(id) {
+      commit(
+        (doc) => {
+          const idx = doc.layers.findIndex((l) => l.id === id);
+          const kids = doc.layers[idx]?.children;
+          if (idx < 0 || !kids?.length) return doc;
+          return { ...doc, layers: [...doc.layers.slice(0, idx), ...kids, ...doc.layers.slice(idx + 1)] };
+        },
+        { selectedId: null },
+      );
+    },
+
+    moveLayer(id, dir) {
+      commit((doc) => {
+        const i = doc.layers.findIndex((l) => l.id === id);
+        if (i < 0) return doc;
+        const j = dir === "up" ? i + 1 : i - 1;
+        if (j < 0 || j >= doc.layers.length) return doc;
+        if (doc.layers[i].id === BASE_ID || doc.layers[j].id === BASE_ID) return doc; // 底图钉在最底
+        const layers = doc.layers.slice();
+        [layers[i], layers[j]] = [layers[j], layers[i]];
+        return { ...doc, layers };
+      });
+    },
+
+    select(id) {
+      set({ selectedId: id });
+    },
+
+    remove(id) {
+      commit((doc) => ({ ...doc, layers: doc.layers.filter((l) => l.id !== id) }), {
+        selectedId: get().selectedId === id ? null : get().selectedId,
+      });
+    },
+
+    duplicate(id) {
+      const src = get().doc.layers.find((l) => l.id === id);
+      if (!src || src.id === BASE_ID) return;
+      const copy: WatermarkLayer = {
+        ...src,
+        id: newId("l-copy"),
+        transform: { ...src.transform, offset: { x: src.transform.offset.x + 0.03, y: src.transform.offset.y + 0.03 } },
+      };
+      commit((doc) => ({ ...doc, layers: [...doc.layers, copy] }), { selectedId: copy.id });
+    },
+
+    undo() {
+      set((s) => {
+        if (!s.past.length) return {};
+        const prev = s.past[s.past.length - 1];
+        return { doc: prev, past: s.past.slice(0, -1), future: [s.doc, ...s.future].slice(0, HISTORY_MAX) };
+      });
+    },
+
+    redo() {
+      set((s) => {
+        if (!s.future.length) return {};
+        const next = s.future[0];
+        return { doc: next, past: [...s.past, s.doc].slice(-HISTORY_MAX), future: s.future.slice(1) };
+      });
+    },
+
+    reset() {
+      set({ doc: EMPTY_DOC, source: null, selectedId: null, multiSel: [], past: [], future: [] });
+    },
+  };
+    },
+    {
+      name: "lumio-wm-editor",
+      version: 1,
+      storage: createJSONStorage(() => appStorage),
+      partialize: (s) => ({ doc: s.doc, source: s.source, selectedId: s.selectedId }),
+    },
+  ),
+);

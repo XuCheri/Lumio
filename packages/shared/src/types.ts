@@ -37,3 +37,18 @@ export type Relationship = z.infer<typeof S.Relationship>;
 export type WatermarkTemplate = z.infer<typeof S.WatermarkTemplate>;
 export type CopyrightCase = z.infer<typeof S.CopyrightCase>;
 export type HomeFeed = z.infer<typeof S.HomeFeed>;
+
+// 水印流程
+export type EntitlementKind = z.infer<typeof S.EntitlementKind>;
+export type WatermarkBlendMode = z.infer<typeof S.WatermarkBlendMode>;
+export type SizeBasis = z.infer<typeof S.SizeBasis>;
+export type WatermarkSlotKind = z.infer<typeof S.WatermarkSlotKind>;
+export type WatermarkLayerEffect = z.infer<typeof S.WatermarkLayerEffect>;
+export type WatermarkLayerContent = z.infer<typeof S.WatermarkLayerContent>;
+export type LayerTransform = z.infer<typeof S.LayerTransform>;
+export type WatermarkLayer = z.infer<typeof S.WatermarkLayer>;
+export type WatermarkDoc = z.infer<typeof S.WatermarkDoc>;
+export type WatermarkSlot = z.infer<typeof S.WatermarkSlot>;
+export type WatermarkTestSize = z.infer<typeof S.WatermarkTestSize>;
+export type WatermarkFlowMeta = z.infer<typeof S.WatermarkFlowMeta>;
+export type WatermarkFlow = z.infer<typeof S.WatermarkFlow>;
