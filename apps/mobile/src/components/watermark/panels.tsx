@@ -2,9 +2,10 @@ import { useState } from "react";
 import { LayoutChangeEvent, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
-import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, Lock, Trash2, Ungroup, Unlock, X } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, Lock, Plus, Trash2, Ungroup, Unlock, X } from "lucide-react-native";
 
 import { GlassCard } from "@/components/kit";
+import { ColorPicker } from "@/components/watermark/color-picker";
 import { bakeLayersToDataURL } from "@/lib/watermark/render-canvas";
 import { useEditor, type EffectType } from "@/store/watermark-editor";
 import { useTokens } from "@/theme/tokens";
@@ -85,7 +86,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /** 选中图层属性检查器（PS 风：混合模式 / 不透明度 / 颜色 / 图层样式 / 变换） */
 export function Inspector({ layer }: { layer: WatermarkLayer }) {
   const t = useTokens();
-  const { doc, source, multiSel, alignToCanvas, setBlendMode, setOpacity, setColor, setText, setFont, toggleEffect, setEffectColor, setEffectParam, toggleClip, mergeLayers, scaleBy, rotateBy, duplicate, remove } = useEditor();
+  const { doc, source, multiSel, alignToCanvas, setBlendMode, setOpacity, setColor, setText, setFont, toggleEffect, setEffectColor, setEffectParam, toggleClip, mergeLayers, scaleBy, setScale, rotateBy, duplicate, remove } = useEditor();
   const alignTargets = multiSel.length ? multiSel : [layer.id];
 
   const onMerge = async () => {
@@ -110,6 +111,11 @@ export function Inspector({ layer }: { layer: WatermarkLayer }) {
   })();
   const textContent = layer.content?.kind === "text" ? layer.content : layer.content?.kind === "tile" && layer.content.unit.kind === "text" ? layer.content.unit : null;
   const isText = !!textContent;
+  // 大小倍率拉条（客户反馈：拉条比多次点放大/缩小方便）
+  const sizeMin = isText ? 0.01 : 0.05;
+  const sizeMax = isText ? 0.4 : 2;
+  const curSize = textContent ? textContent.fontSizeRatio : layer.transform.sizeRatio;
+  const sizeVal = Math.max(0, Math.min(1, (curSize - sizeMin) / (sizeMax - sizeMin)));
   const isShape = layer.content?.kind === "shape";
   const curColor = textContent ? textContent.color : layer.content?.kind === "shape" ? layer.content.fill : undefined;
   const curText = textContent ? textContent.text : "";
@@ -149,7 +155,7 @@ export function Inspector({ layer }: { layer: WatermarkLayer }) {
 
         {(isText || isShape) && (
           <Section title="颜色">
-            <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
               {SWATCHES.map((c) => {
                 const on = curColor?.toLowerCase() === c.toLowerCase();
                 return (
@@ -157,6 +163,7 @@ export function Inspector({ layer }: { layer: WatermarkLayer }) {
                 );
               })}
             </View>
+            <ColorPicker color={curColor ?? "#ffffff"} onChange={(hex) => setColor(layer.id, hex)} />
           </Section>
         )}
 
@@ -231,6 +238,10 @@ export function Inspector({ layer }: { layer: WatermarkLayer }) {
           </View>
         </Section>
 
+        <Section title="大小">
+          <Slider value={sizeVal} onChange={(v) => setScale(layer.id, sizeMin + v * (sizeMax - sizeMin))} accent={t.aqua} track={t.surfaceMuted} />
+        </Section>
+
         <Section title="变换 / 操作">
           <View style={{ flexDirection: "row", gap: 8 }}>
             <MiniBtn label="缩小" onPress={() => scaleBy(layer.id, 0.9)} t={t} />
@@ -257,7 +268,7 @@ function MiniBtn({ label, onPress, t, danger }: { label: string; onPress: () => 
 /** 图层面板（PS 风：显隐 / 锁定 / 排序 / 选中 / 复制删除） */
 export function LayerPanel({ onClose }: { onClose: () => void }) {
   const t = useTokens();
-  const { doc, selectedId, multiSel, select, toggleMulti, clearMulti, groupSelected, ungroup, toggleHidden, toggleLocked, moveLayer, duplicate, remove } = useEditor();
+  const { doc, selectedId, multiSel, addFill, select, toggleMulti, clearMulti, groupSelected, ungroup, toggleHidden, toggleLocked, moveLayer, duplicate, remove } = useEditor();
   const ordered = [...doc.layers].reverse(); // 顶层在上
 
   return (
@@ -266,7 +277,13 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
       <View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 280, backgroundColor: t.bg, borderLeftWidth: 1, borderLeftColor: t.border, paddingTop: 52 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingBottom: 10 }}>
           <Text style={{ fontSize: 16, fontWeight: "900", color: t.fg }}>图层</Text>
-          <Pressable onPress={onClose} hitSlop={10}><X color={t.fg} size={22} /></Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Pressable onPress={() => addFill("#FF5C90")} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Plus color={t.aqua} size={16} />
+              <Text style={{ fontSize: 13, fontWeight: "800", color: t.aqua }}>彩色层</Text>
+            </Pressable>
+            <Pressable onPress={onClose} hitSlop={10}><X color={t.fg} size={22} /></Pressable>
+          </View>
         </View>
         {multiSel.length >= 2 && (
           <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 14, paddingBottom: 10 }}>
@@ -283,7 +300,14 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
             const sel = l.id === selectedId;
             const isBase = l.id === "l-base";
             return (
-              <Pressable key={l.id} onPress={() => select(l.id)} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: 12, backgroundColor: sel ? `${t.aqua}1A` : t.surface, borderWidth: 1.5, borderColor: sel ? t.aqua : t.border }}>
+              <Pressable
+                key={l.id}
+                onPress={() => {
+                  select(l.id);
+                  onClose();
+                }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: 12, backgroundColor: sel ? `${t.aqua}1A` : t.surface, borderWidth: 1.5, borderColor: sel ? t.aqua : t.border }}
+              >
                 {!isBase && (
                   <Pressable
                     onPress={() => toggleMulti(l.id)}
