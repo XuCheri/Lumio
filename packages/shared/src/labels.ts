@@ -7,6 +7,9 @@ import type {
   CurrencyKind,
   RelationshipType,
   CreatorModel,
+  WatermarkBlendMode,
+  WatermarkSlotKind,
+  EntitlementKind,
 } from "./types";
 
 /** 枚举 -> 中文展示文案（前端/后台共用，避免散落硬编码） */
@@ -18,6 +21,7 @@ export const categoryLabel: Record<ProductCategory, string> = {
   couple: "情侣款",
   bestie: "闺蜜款",
   watermark: "水印",
+  watermark_flow: "水印流程",
   psd: "PSD",
   live2d: "Live2D",
   bundle: "套装",
@@ -70,4 +74,39 @@ export const relationshipLabel: Record<RelationshipType, string> = {
 export const creatorModelLabel: Record<CreatorModel, string> = {
   direct_signed: "自营",
   user_onboarded: "入驻",
+};
+
+/** 混合模式中文（PS 同款命名） */
+export const blendModeLabel: Record<WatermarkBlendMode, string> = {
+  normal: "正常",
+  multiply: "正片叠底",
+  screen: "滤色",
+  overlay: "叠加",
+  darken: "变暗",
+  lighten: "变亮",
+  "color-dodge": "颜色减淡",
+  "color-burn": "颜色加深",
+  "hard-light": "强光",
+  "soft-light": "柔光",
+  difference: "差值",
+  exclusion: "排除",
+  hue: "色相",
+  saturation: "饱和度",
+  color: "颜色",
+  luminosity: "明度",
+};
+
+/** 水印流程槽位类型中文 */
+export const slotKindLabel: Record<WatermarkSlotKind, string> = {
+  baseImage: "目标图",
+  text: "文字",
+  logoImage: "Logo 图",
+  color: "颜色",
+};
+
+/** 权益类型中文 */
+export const entitlementKindLabel: Record<EntitlementKind, string> = {
+  perpetual_unlimited: "永久无限次",
+  credit_pack: "次数包",
+  membership_included: "会员随附",
 };
