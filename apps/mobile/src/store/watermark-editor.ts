@@ -120,6 +120,21 @@ function fillLayer(color: string): WatermarkLayer {
   };
 }
 
+function rasterLayer(dataUrl: string, w: number, h: number): WatermarkLayer {
+  return {
+    id: newId("l-raster"),
+    name: "绘制层",
+    transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+    opacity: 1,
+    blendMode: "normal",
+    effects: [],
+    clipToBelow: false,
+    locked: false,
+    hidden: false,
+    content: { kind: "raster", assetRef: dataUrl, authoredWidth: w, authoredHeight: h, alphaLocked: false },
+  };
+}
+
 function mapLayer(doc: WatermarkDoc, id: string, fn: (l: WatermarkLayer) => WatermarkLayer): WatermarkDoc {
   return { ...doc, layers: doc.layers.map((l) => (l.id === id ? fn(l) : l)) };
 }
@@ -142,6 +157,8 @@ export interface EditorState {
   addTile: (text?: string) => void;
   addShape: (shape: "rect" | "circle") => void;
   addFill: (color: string) => void;
+  addRasterLayer: (dataUrl: string, w: number, h: number) => string;
+  updateRaster: (id: string, dataUrl: string) => void;
   setText: (id: string, text: string) => void;
   setColor: (id: string, color: string) => void;
   nudge: (id: string, dxNorm: number, dyNorm: number) => void;
@@ -227,6 +244,16 @@ export const useEditor = create<EditorState>()(
     addFill(color) {
       const layer = fillLayer(color);
       commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+    },
+
+    addRasterLayer(dataUrl, w, h) {
+      const layer = rasterLayer(dataUrl, w, h);
+      commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+      return layer.id;
+    },
+
+    updateRaster(id, dataUrl) {
+      commit((doc) => mapLayer(doc, id, (l) => (l.content?.kind === "raster" ? { ...l, content: { ...l.content, assetRef: dataUrl } } : l)));
     },
 
     setText(id, text) {
