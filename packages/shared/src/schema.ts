@@ -410,6 +410,14 @@ const WmShapeContent = z.object({
   fill: z.string().optional(),
   stroke: z.string().optional(),
 });
+// 栅格层：画师用画笔/橡皮画出的像素（一张 PNG）。与 image 同构，重放器当图片画。
+const WmRasterContent = z.object({
+  kind: z.literal("raster"),
+  assetRef: z.string(), // PNG dataURL（编辑器临时）/ OSS key（生产）
+  authoredWidth: z.number().int().positive(), // 作图分辨率（判放大失真/重画）
+  authoredHeight: z.number().int().positive(),
+  alphaLocked: z.boolean().default(false), // 保护透明度
+});
 const WmTileContent = z.object({
   kind: z.literal("tile"), // 平铺水印：画师防盗刚需
   unit: z.discriminatedUnion("kind", [WmTextContent, WmImageContent]),
@@ -422,6 +430,7 @@ export const WatermarkLayerContent = z.discriminatedUnion("kind", [
   WmImageContent,
   WmShapeContent,
   WmTileContent,
+  WmRasterContent,
 ]);
 
 /** 图层定位（泛化核心）：双锚点 + 相对短边偏移 + 尺寸基准 */

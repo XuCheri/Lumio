@@ -8,6 +8,7 @@ import { useRouter } from "expo-router";
 import { Copy, Crop, ImagePlus, Layers, LayoutGrid, Paintbrush, Palette, Redo2, SlidersHorizontal, Square, Trash2, Type, Undo2, X } from "lucide-react-native";
 
 import { CanvasSheet, ColorSheet, Inspector, LayerPanel, Slider, textOf } from "@/components/watermark/panels";
+import { PaintSurface } from "@/components/watermark/paint-surface";
 import { E } from "@/components/watermark/theme";
 import { fontFamily } from "@/lib/watermark/fonts";
 import { pickImage } from "@/lib/watermark/pick-image";
@@ -261,10 +262,11 @@ type Sheet = null | "style" | "color" | "canvas" | "layers";
 
 export default function WatermarkEditorScreen() {
   const router = useRouter();
-  const { doc, source, selectedId, past, future, canvasSize, setSource, loadDoc, addText, addImage, addTile, addShape, nudge, scaleBy, setScale, setOpacity, setText, rotateBy, duplicate, remove, select, setMulti, clearMulti, undo, redo } = useEditor();
+  const { doc, source, selectedId, past, future, canvasSize, setSource, loadDoc, addText, addImage, addTile, addShape, addRasterLayer, updateRaster, nudge, scaleBy, setScale, setOpacity, setText, rotateBy, duplicate, remove, select, setMulti, clearMulti, undo, redo } = useEditor();
 
   const [canvasBox, setCanvasBox] = useState({ w: 0, h: 0 });
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [painting, setPainting] = useState<{ layerId?: string; seedUrl?: string } | null>(null);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
   const zoom = useSharedValue(1);
   const panX = useSharedValue(0);
@@ -290,6 +292,11 @@ export default function WatermarkEditorScreen() {
   const resolved = useMemo(() => (preview.w > 0 ? solveDoc(doc, {}, { width: preview.w, height: preview.h }) : null), [doc, preview]);
   const previewShort = Math.min(preview.w, preview.h) || 1;
   const selected = doc.layers.find((l) => l.id === selectedId && l.id !== BASE_ID) ?? null;
+
+  // 绘制层作图分辨率（长边 1200，按画布宽高比）
+  const paintLong = 1200;
+  const paintW = aspect >= 1 ? paintLong : Math.round(paintLong * aspect);
+  const paintH = aspect >= 1 ? Math.round(paintLong / aspect) : paintLong;
 
   const selText = selected ? textOf(selected) : null;
   const isTextSel = !!selText;
@@ -328,6 +335,15 @@ export default function WatermarkEditorScreen() {
 
   // 注意：store 动作（select/setMulti/clearMulti）必须在 setState 更新函数之外调用，
   // 否则会在渲染阶段触发别组件更新，报 "Cannot update a component while rendering"。
+  const onPaint = () => {
+    if (Platform.OS !== "web") {
+      Alert.alert("画笔", "画笔功能目前仅 H5 支持，原生端稍后接入。");
+      return;
+    }
+    if (selected && selected.content?.kind === "raster") setPainting({ layerId: selected.id, seedUrl: selected.content.assetRef });
+    else setPainting({});
+  };
+
   const endMarquee = () => {
     const m = marquee;
     setMarquee(null);
@@ -499,7 +515,7 @@ export default function WatermarkEditorScreen() {
             <RailBtn icon={ImagePlus} label="图片" onPress={onAddImage} />
             <RailBtn icon={LayoutGrid} label="平铺" onPress={() => addTile()} />
             <RailBtn icon={Square} label="形状" onPress={() => addShape("rect")} />
-            <RailBtn icon={Paintbrush} label="画笔" onPress={() => Alert.alert("画笔", "画师绘画功能开发中（P0）。")} />
+            <RailBtn icon={Paintbrush} label="画笔" onPress={onPaint} />
             <RailBtn icon={Crop} label="画布" onPress={() => setSheet("canvas")} />
           </ScrollView>
         </View>
@@ -509,6 +525,25 @@ export default function WatermarkEditorScreen() {
       {sheet === "color" && selected ? <ColorSheet layer={selected} onClose={() => setSheet(null)} /> : null}
       {sheet === "canvas" ? <CanvasSheet onPickBase={onPickBase} onClose={() => setSheet(null)} /> : null}
       {sheet === "layers" ? <LayerPanel onClose={() => setSheet(null)} /> : null}
+
+      {painting ? (
+        <PaintSurface
+          seedUrl={painting.seedUrl ?? null}
+          baseUrl={source?.uri ?? null}
+          width={paintW}
+          height={paintH}
+          boxW={preview.w}
+          boxH={preview.h}
+          onDone={(url) => {
+            if (url) {
+              if (painting.layerId) updateRaster(painting.layerId, url);
+              else addRasterLayer(url, paintW, paintH);
+            }
+            setPainting(null);
+          }}
+          onCancel={() => setPainting(null)}
+        />
+      ) : null}
     </View>
   );
 }

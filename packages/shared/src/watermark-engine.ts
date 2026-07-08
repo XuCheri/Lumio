@@ -257,6 +257,11 @@ function resolveContent(
       if (!assetRef) return null; // 缺素材 → 跳过
       return { kind: "image", assetRef };
     }
+    case "raster": {
+      // 栅格层 ≡ image：所有重放器（RN 预览 / canvas 导出 / 服务端）当图片一样 drawImage
+      if (!content.assetRef) return null;
+      return { kind: "image", assetRef: content.assetRef };
+    }
     case "shape":
       return { kind: "shape", shape: content.shape, fill: content.fill, stroke: content.stroke };
     case "tile": {
