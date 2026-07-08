@@ -1,34 +1,30 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, LayoutChangeEvent, Platform, Pressable, Text, View } from "react-native";
+import { Alert, LayoutChangeEvent, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { ChevronLeft, ImagePlus, LayoutGrid, Layers, Redo2, Square, Type, Undo2 } from "lucide-react-native";
+import { Copy, Crop, ImagePlus, Layers, LayoutGrid, Paintbrush, Palette, Redo2, SlidersHorizontal, Square, Trash2, Type, Undo2, X } from "lucide-react-native";
 
-import { EmptyState, GlassCard, GradientButton } from "@/components/kit";
-import { Inspector, LayerPanel } from "@/components/watermark/panels";
+import { CanvasSheet, ColorSheet, Inspector, LayerPanel, Slider, textOf } from "@/components/watermark/panels";
+import { E } from "@/components/watermark/theme";
 import { fontFamily } from "@/lib/watermark/fonts";
 import { pickImage } from "@/lib/watermark/pick-image";
 import { bakeClippedLayerToDataURL, downloadDoc } from "@/lib/watermark/render-canvas";
 import { useEditor } from "@/store/watermark-editor";
-import { useTokens } from "@/theme/tokens";
 import { mockWatermarkFlows, solveDoc, type ResolvedContent, type ResolvedEffect, type ResolvedLayer, type ResolvedSize, type WatermarkDoc } from "@lumio/shared";
 
 const BASE_ID = "l-base";
 
-const CANVAS_PRESETS: { label: string; size: { w: number; h: number } | null }[] = [
-  { label: "跟随图", size: null },
-  { label: "1:1", size: { w: 1400, h: 1400 } },
-  { label: "3:4", size: { w: 1050, h: 1400 } },
-  { label: "4:3", size: { w: 1400, h: 1050 } },
-  { label: "9:16", size: { w: 810, h: 1440 } },
-  { label: "16:9", size: { w: 1440, h: 810 } },
-];
-
-// Web：禁用图片长按弹出的"保存到手机/分享给好友"系统菜单 + 文本选择（客户反馈会干扰移动水印）
+// Web：禁用图片长按弹出的"保存/分享"系统菜单 + 文本选择（客户反馈会干扰移动水印）
 const NO_CALLOUT = Platform.OS === "web" ? ({ userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as Record<string, unknown>) : null;
+const CORNERS: [number, number][] = [
+  [0, 0],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+];
 
 /** 结算内容 → RN 节点（LayerItem 与 TilePreview 共用） */
 function ContentNode({ content, size, effects }: { content: ResolvedContent; size: ResolvedSize; effects?: ResolvedEffect[] }) {
@@ -37,7 +33,6 @@ function ContentNode({ content, size, effects }: { content: ResolvedContent; siz
     return <Image source={{ uri: content.assetRef }} draggable={false} style={[wh, NO_CALLOUT] as object} contentFit="fill" />;
   }
   if (content.kind === "text" && size.mode === "text") {
-    // 描边：H5 预览用 CSS text-stroke（RN Text 无原生描边），导出端 canvas strokeText 同步
     const stroke = effects?.find((e): e is Extract<ResolvedEffect, { type: "stroke" }> => e.type === "stroke");
     const strokeStyle =
       stroke && Platform.OS === "web"
@@ -56,34 +51,27 @@ function ContentNode({ content, size, effects }: { content: ResolvedContent; siz
   return null;
 }
 
-/** 交互图层（文字/图片）：拖拽移动 + 点选。手势结束才提交历史。 */
-const CORNERS: [number, number][] = [
-  [0, 0],
-  [1, 0],
-  [0, 1],
-  [1, 1],
-];
-
+/** 交互图层：拖拽移动 + 双指/单指拖角缩放旋转 + 贴纸式选框（×删除 / ⤢缩放旋转） */
 function LayerItem({
   layer,
   previewShort,
   selected,
-  accent,
   locked,
   onSelect,
   onDragEnd,
   onScaleEnd,
   onRotateEnd,
+  onDelete,
 }: {
   layer: ResolvedLayer;
   previewShort: number;
   selected: boolean;
-  accent: string;
   locked?: boolean;
   onSelect: (id: string) => void;
   onDragEnd: (id: string, dxNorm: number, dyNorm: number) => void;
   onScaleEnd: (id: string, factor: number) => void;
   onRotateEnd: (id: string, deltaRad: number) => void;
+  onDelete: (id: string) => void;
 }) {
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -95,12 +83,11 @@ function LayerItem({
   const left = box ? layer.anchorPx.x - layer.selfAnchor.x * box.w : layer.anchorPx.x;
   const top = box ? layer.anchorPx.y - layer.selfAnchor.y * box.h : layer.anchorPx.y;
 
-  // 单指拖角缩放+旋转（StickerView / PS 自由变换手柄）：以图层中心为锚，按到中心距离比例缩放、按角度差旋转
   const halfW = (box?.w ?? 0) / 2;
   const halfH = (box?.h ?? 0) / 2;
   const cosr = Math.cos(layer.rotation);
   const sinr = Math.sin(layer.rotation);
-  const ivx = halfW * cosr - halfH * sinr; // 中心→右下角向量（含旋转），屏幕坐标
+  const ivx = halfW * cosr - halfH * sinr;
   const ivy = halfW * sinr + halfH * cosr;
   const ivLen = Math.max(1, Math.hypot(ivx, ivy));
   const handlePan = Gesture.Pan()
@@ -118,6 +105,7 @@ function LayerItem({
       pScale.value = 1;
       pRot.value = 0;
     });
+  const delTap = Gesture.Tap().onEnd(() => runOnJS(onDelete)(layer.id));
 
   const pan = Gesture.Pan()
     .requireExternalGestureToFail(handlePan)
@@ -135,8 +123,6 @@ function LayerItem({
       tx.value = 0;
       ty.value = 0;
     });
-
-  // 双指缩放/旋转（PS 自由变换的触摸版）：gesture-handler 直接给出累计 scale/rotation，结束时一次性提交（保证撤销粒度）
   const pinch = Gesture.Pinch()
     .onUpdate((e) => {
       if (!locked) pScale.value = e.scale;
@@ -158,15 +144,9 @@ function LayerItem({
   const composed = Gesture.Simultaneous(pan, pinch, rotation);
 
   const aStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: left + tx.value },
-      { translateY: top + ty.value },
-      { rotate: `${layer.rotation + pRot.value}rad` },
-      { scale: pScale.value },
-    ],
+    transform: [{ translateX: left + tx.value }, { translateY: top + ty.value }, { rotate: `${layer.rotation + pRot.value}rad` }, { scale: pScale.value }],
     opacity: box ? layer.opacity : 0,
   }));
-
   const sizeStyle = layer.size.mode === "box" ? { width: box?.w, height: box?.h } : undefined;
 
   return (
@@ -178,26 +158,29 @@ function LayerItem({
         style={[
           { position: "absolute", left: 0, top: 0, mixBlendMode: layer.blendMode },
           sizeStyle,
-          selected ? { borderWidth: 1.5, borderColor: accent, borderStyle: "dashed", borderRadius: 4 } : null,
+          selected ? { borderWidth: 1.5, borderColor: E.accent, borderStyle: "dashed", borderRadius: 4 } : null,
           aStyle,
         ]}
       >
         <ContentNode content={layer.content} size={layer.size} effects={layer.effects} />
         {selected && box
           ? CORNERS.map(([cx, cy], i) => (
-              <View
-                key={i}
-                pointerEvents="none"
-                style={{ position: "absolute", left: cx * box.w - 5, top: cy * box.h - 5, width: 10, height: 10, borderRadius: 3, backgroundColor: "#fff", borderWidth: 1.5, borderColor: accent }}
-              />
+              <View key={i} pointerEvents="none" style={{ position: "absolute", left: cx * box.w - 4, top: cy * box.h - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: "#fff", borderWidth: 1.5, borderColor: E.accent }} />
             ))
           : null}
         {selected && box && !locked ? (
-          <GestureDetector gesture={handlePan}>
-            <View style={{ position: "absolute", left: box.w - 14, top: box.h - 14, width: 28, height: 28, borderRadius: 14, backgroundColor: accent, borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: "#fff", fontSize: 13, fontWeight: "900" }}>⤡</Text>
-            </View>
-          </GestureDetector>
+          <>
+            <GestureDetector gesture={delTap}>
+              <View style={{ position: "absolute", left: -13, top: -13, width: 26, height: 26, borderRadius: 13, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
+                <X color="#17131f" size={15} strokeWidth={3} />
+              </View>
+            </GestureDetector>
+            <GestureDetector gesture={handlePan}>
+              <View style={{ position: "absolute", left: box.w - 13, top: box.h - 13, width: 26, height: 26, borderRadius: 13, backgroundColor: E.accent, borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: "#fff", fontSize: 13, fontWeight: "900" }}>⤡</Text>
+              </View>
+            </GestureDetector>
+          </>
         ) : null}
       </Animated.View>
     </GestureDetector>
@@ -236,7 +219,7 @@ function TilePreview({ layer, W, H }: { layer: ResolvedLayer; W: number; H: numb
   );
 }
 
-/** 剪贴蒙版预览（Web 精确）：把「被下层 alpha 裁剪后」的本层烘焙成透明图铺在画布上，非交互 */
+/** 剪贴蒙版预览（Web 精确）：烘焙「被下层 alpha 裁剪后」的本层铺回画布，非交互 */
 function ClipLayer({ doc, belowId, layer, W, H }: { doc: WatermarkDoc; belowId: string; layer: ResolvedLayer; W: number; H: number }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -256,24 +239,33 @@ function ClipLayer({ doc, belowId, layer, W, H }: { doc: WatermarkDoc; belowId: 
   );
 }
 
-function ToolButton({ icon, label, onPress, disabled, accent }: { icon: React.ReactNode; label: string; onPress: () => void; disabled?: boolean; accent?: string }) {
+function CtxBtn({ icon, label, onPress, danger }: { icon: React.ReactNode; label: string; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={{ alignItems: "center", gap: 4, opacity: disabled ? 0.35 : 1, minWidth: 56 }}>
-      <View style={{ height: 40, width: 40, alignItems: "center", justifyContent: "center", borderRadius: 14 }}>{icon}</View>
-      <Text style={{ fontSize: 11, fontWeight: "800", color: accent }}>{label}</Text>
+    <Pressable onPress={onPress} style={{ alignItems: "center", gap: 4, minWidth: 52 }}>
+      {icon}
+      <Text style={{ fontSize: 11, fontWeight: "800", color: danger ? E.danger : E.text }}>{label}</Text>
     </Pressable>
   );
 }
 
+function RailBtn({ icon: Icon, label, onPress }: { icon: typeof Type; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={{ alignItems: "center", gap: 5, minWidth: 46 }}>
+      <Icon color={E.text} size={22} strokeWidth={2} />
+      <Text style={{ fontSize: 11, fontWeight: "700", color: E.muted }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+type Sheet = null | "style" | "color" | "canvas" | "layers";
+
 export default function WatermarkEditorScreen() {
-  const t = useTokens();
   const router = useRouter();
-  const { doc, source, selectedId, past, future, canvasSize, setSource, setCanvasSize, loadDoc, addText, addImage, addTile, addShape, nudge, scaleBy, rotateBy, select, setMulti, clearMulti, undo, redo } = useEditor();
+  const { doc, source, selectedId, past, future, canvasSize, setSource, loadDoc, addText, addImage, addTile, addShape, nudge, scaleBy, setScale, setOpacity, setText, rotateBy, duplicate, remove, select, setMulti, clearMulti, undo, redo } = useEditor();
 
   const [canvasBox, setCanvasBox] = useState({ w: 0, h: 0 });
-  const [showLayers, setShowLayers] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
-  // 画布缩放/平移（客户反馈：无法放大画布看细节）
   const zoom = useSharedValue(1);
   const panX = useSharedValue(0);
   const panY = useSharedValue(0);
@@ -281,7 +273,6 @@ export default function WatermarkEditorScreen() {
   const basePanX = useSharedValue(0);
   const basePanY = useSharedValue(0);
 
-  // 画布宽高比：自定义画布尺寸优先，否则跟随目标图
   const aspect = canvasSize ? canvasSize.w / canvasSize.h : source ? source.width / source.height : 0.75;
   const preview = useMemo(() => {
     const availW = canvasBox.w;
@@ -299,6 +290,14 @@ export default function WatermarkEditorScreen() {
   const resolved = useMemo(() => (preview.w > 0 ? solveDoc(doc, {}, { width: preview.w, height: preview.h }) : null), [doc, preview]);
   const previewShort = Math.min(preview.w, preview.h) || 1;
   const selected = doc.layers.find((l) => l.id === selectedId && l.id !== BASE_ID) ?? null;
+
+  const selText = selected ? textOf(selected) : null;
+  const isTextSel = !!selText;
+  const isShapeSel = selected?.content?.kind === "shape";
+  const sizeMin = selText ? 0.01 : 0.05;
+  const sizeMax = selText ? 0.4 : 2;
+  const curSize = selText ? selText.fontSizeRatio : selected?.transform.sizeRatio ?? 0.2;
+  const sizeVal = Math.max(0, Math.min(1, (curSize - sizeMin) / (sizeMax - sizeMin)));
 
   async function onPickBase() {
     const img = await pickImage();
@@ -327,28 +326,27 @@ export default function WatermarkEditorScreen() {
     }
   }
 
-  // 框选（客户反馈：多个水印同图时选取部分）：单指在空白拖出矩形 → 命中锚点的图层进多选
+  // 注意：store 动作（select/setMulti/clearMulti）必须在 setState 更新函数之外调用，
+  // 否则会在渲染阶段触发别组件更新，报 "Cannot update a component while rendering"。
   const endMarquee = () => {
-    setMarquee((m) => {
-      if (m && resolved) {
-        const x1 = Math.min(m.x0, m.x);
-        const y1 = Math.min(m.y0, m.y);
-        const x2 = Math.max(m.x0, m.x);
-        const y2 = Math.max(m.y0, m.y);
-        if (x2 - x1 < 6 && y2 - y1 < 6) {
-          select(null);
-          clearMulti();
-        } else {
-          const ids = resolved.layers.filter((l) => l.id !== BASE_ID && l.anchorPx.x >= x1 && l.anchorPx.x <= x2 && l.anchorPx.y >= y1 && l.anchorPx.y <= y2).map((l) => l.id);
-          if (ids.length) setMulti(ids);
-          else {
-            select(null);
-            clearMulti();
-          }
-        }
-      }
-      return null;
-    });
+    const m = marquee;
+    setMarquee(null);
+    if (!m || !resolved) return;
+    const x1 = Math.min(m.x0, m.x);
+    const y1 = Math.min(m.y0, m.y);
+    const x2 = Math.max(m.x0, m.x);
+    const y2 = Math.max(m.y0, m.y);
+    if (x2 - x1 < 6 && y2 - y1 < 6) {
+      select(null);
+      clearMulti();
+      return;
+    }
+    const ids = resolved.layers.filter((l) => l.id !== BASE_ID && l.anchorPx.x >= x1 && l.anchorPx.x <= x2 && l.anchorPx.y >= y1 && l.anchorPx.y <= y2).map((l) => l.id);
+    if (ids.length) setMulti(ids);
+    else {
+      select(null);
+      clearMulti();
+    }
   };
   const pinchG = Gesture.Pinch()
     .onBegin(() => {
@@ -385,110 +383,132 @@ export default function WatermarkEditorScreen() {
     .onUpdate((e) => runOnJS(setMarquee)((m) => (m ? { ...m, x: e.x, y: e.y } : null)))
     .onEnd(() => runOnJS(endMarquee)());
   const canvasGesture = Gesture.Simultaneous(pinchG, panG, marqueeG);
-  // useAnimatedStyle 会"冻结"其读取的 shared value；须在所有写入(手势回调)之后声明，否则 react-compiler 报错
   const stageStyle = useAnimatedStyle(() => ({ transform: [{ translateX: panX.value }, { translateY: panY.value }, { scale: zoom.value }] }));
 
+  const empty = !source && doc.layers.length === 0;
+
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-        {/* 顶部栏 */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 10, gap: 12 }}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-            <ChevronLeft color={t.fg} size={24} strokeWidth={2.4} />
-            <Text style={{ color: t.fg, fontSize: 16, fontWeight: "900" }}>水印编辑器</Text>
+    <View style={{ flex: 1, backgroundColor: E.screen }}>
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: E.chrome }}>
+          <Pressable onPress={() => router.back()} hitSlop={10}>
+            <X color={E.text} size={24} strokeWidth={2.4} />
           </Pressable>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ flexDirection: "row", gap: 20 }}>
             <Pressable onPress={undo} disabled={!past.length} hitSlop={8} style={{ opacity: past.length ? 1 : 0.3 }}>
-              <Undo2 color={t.fg} size={22} strokeWidth={2.3} />
+              <Undo2 color={E.text} size={22} strokeWidth={2.3} />
             </Pressable>
             <Pressable onPress={redo} disabled={!future.length} hitSlop={8} style={{ opacity: future.length ? 1 : 0.3 }}>
-              <Redo2 color={t.fg} size={22} strokeWidth={2.3} />
+              <Redo2 color={E.text} size={22} strokeWidth={2.3} />
             </Pressable>
-            <GradientButton label="导出" onPress={onExport} height={38} style={{ paddingHorizontal: 18 }} />
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <Pressable onPress={() => setSheet("layers")} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+              <Layers color={E.text} size={21} strokeWidth={2.2} />
+              <Text style={{ color: E.text, fontSize: 13, fontWeight: "800" }}>图层</Text>
+            </Pressable>
+            <Pressable onPress={onExport} style={{ backgroundColor: E.accent, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 8 }}>
+              <Text style={{ color: "#fff", fontWeight: "900", fontSize: 14 }}>保存</Text>
+            </Pressable>
           </View>
         </View>
 
-        {/* 画布尺寸预设（客户反馈：可设定画布大小，保证底图/水印尺寸一致） */}
-        <View style={{ flexDirection: "row", gap: 6, paddingHorizontal: 14, paddingBottom: 8, flexWrap: "wrap" }}>
-          {CANVAS_PRESETS.map((p) => {
-            const on = p.size ? !!canvasSize && Math.abs(p.size.w / p.size.h - canvasSize.w / canvasSize.h) < 0.01 : !canvasSize;
-            return (
-              <Pressable key={p.label} onPress={() => setCanvasSize(p.size)} style={{ paddingHorizontal: 11, paddingVertical: 5, borderRadius: 10, backgroundColor: on ? t.aqua : t.surface, borderWidth: 1, borderColor: on ? t.aqua : t.border }}>
-                <Text style={{ fontSize: 12, fontWeight: "800", color: on ? "#fff" : t.soft }}>{p.label}</Text>
+        <View style={{ flex: 1, backgroundColor: E.canvas, alignItems: "center", justifyContent: "center", padding: 16 }} onLayout={(e) => setCanvasBox({ w: e.nativeEvent.layout.width - 32, h: e.nativeEvent.layout.height - 32 })}>
+          {empty ? (
+            <View style={{ alignItems: "center", gap: 14, padding: 20 }}>
+              <ImagePlus color={E.muted} size={46} strokeWidth={1.6} />
+              <Text style={{ color: E.text, fontSize: 15, fontWeight: "800" }}>从一张目标图开始</Text>
+              <Text style={{ color: E.muted, fontSize: 12.5, fontWeight: "600" }}>上传作品 · 加水印 · 导出高清</Text>
+              <Pressable onPress={onPickBase} style={{ backgroundColor: E.accent, borderRadius: 18, paddingHorizontal: 26, paddingVertical: 12, marginTop: 4 }}>
+                <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>＋ 选择目标图</Text>
               </Pressable>
-            );
-          })}
-        </View>
-
-        {/* 画布 */}
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 16 }} onLayout={(e) => setCanvasBox({ w: e.nativeEvent.layout.width - 32, h: e.nativeEvent.layout.height - 32 })}>
-          {!source && doc.layers.length === 0 ? (
-            <GlassCard style={{ padding: 8 }}>
-              <EmptyState title="从一张目标图开始" sub="上传你的作品，加水印图层，导出高清成品" />
-              <View style={{ padding: 12, gap: 8 }}>
-                <GradientButton label="＋ 选择目标图" onPress={onPickBase} />
-                <Pressable onPress={() => loadDoc(mockWatermarkFlows[0].doc)} style={{ alignItems: "center", paddingVertical: 8 }}>
-                  <Text style={{ color: t.soft, fontSize: 13, fontWeight: "700" }}>或载入示例流程</Text>
-                </Pressable>
-              </View>
-            </GlassCard>
-          ) : (
-            <View style={{ width: preview.w, height: preview.h, borderRadius: 8, overflow: "hidden", backgroundColor: t.surfaceMuted }}>
-              <Animated.View style={[{ width: preview.w, height: preview.h }, stageStyle]}>
-              {source ? <Image source={{ uri: source.uri }} draggable={false} style={[{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h }, NO_CALLOUT] as object} contentFit="fill" /> : null}
-              {/* 空白区手势：单指框选 / 双指平移 / 捏合缩放（在图层之下、底图之上） */}
-              <GestureDetector gesture={canvasGesture}>
-                <View style={{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h }} />
-              </GestureDetector>
-              {resolved?.layers.map((l, i) => {
-                if (l.id === BASE_ID) return null;
-                if (l.content.kind === "tile") return <TilePreview key={l.id} layer={l} W={preview.w} H={preview.h} />;
-                if (l.clipToBelow && Platform.OS === "web" && i > 0) {
-                  return <ClipLayer key={l.id} doc={doc} belowId={resolved.layers[i - 1].id} layer={l} W={preview.w} H={preview.h} />;
-                }
-                return (
-                  <LayerItem
-                    key={l.id}
-                    layer={l}
-                    previewShort={previewShort}
-                    selected={l.id === selectedId}
-                    accent={t.aqua}
-                    locked={doc.layers.find((d) => d.id === l.id)?.locked}
-                    onSelect={select}
-                    onDragEnd={nudge}
-                    onScaleEnd={scaleBy}
-                    onRotateEnd={rotateBy}
-                  />
-                );
-              })}
-              {marquee ? (
-                <View
-                  pointerEvents="none"
-                  style={{ position: "absolute", left: Math.min(marquee.x0, marquee.x), top: Math.min(marquee.y0, marquee.y), width: Math.abs(marquee.x - marquee.x0), height: Math.abs(marquee.y - marquee.y0), borderWidth: 1.5, borderColor: t.aqua, borderStyle: "dashed", backgroundColor: `${t.aqua}18` }}
-                />
-              ) : null}
-              </Animated.View>
+              <Pressable onPress={() => loadDoc(mockWatermarkFlows[0].doc)} hitSlop={8}>
+                <Text style={{ color: E.muted, fontSize: 13, fontWeight: "700" }}>或载入示例流程</Text>
+              </Pressable>
             </View>
+          ) : (
+            <>
+              <View style={{ width: preview.w, height: preview.h, borderRadius: 8, overflow: "hidden", backgroundColor: "#000" }}>
+                <Animated.View style={[{ width: preview.w, height: preview.h }, stageStyle]}>
+                  {source ? <Image source={{ uri: source.uri }} draggable={false} style={[{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h }, NO_CALLOUT] as object} contentFit="fill" /> : null}
+                  <GestureDetector gesture={canvasGesture}>
+                    <View style={{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h }} />
+                  </GestureDetector>
+                  {resolved?.layers.map((l, i) => {
+                    if (l.id === BASE_ID) return null;
+                    if (l.content.kind === "tile") return <TilePreview key={l.id} layer={l} W={preview.w} H={preview.h} />;
+                    if (l.clipToBelow && Platform.OS === "web" && i > 0) {
+                      return <ClipLayer key={l.id} doc={doc} belowId={resolved.layers[i - 1].id} layer={l} W={preview.w} H={preview.h} />;
+                    }
+                    return (
+                      <LayerItem
+                        key={l.id}
+                        layer={l}
+                        previewShort={previewShort}
+                        selected={l.id === selectedId}
+                        locked={doc.layers.find((d) => d.id === l.id)?.locked}
+                        onSelect={select}
+                        onDragEnd={nudge}
+                        onScaleEnd={scaleBy}
+                        onRotateEnd={rotateBy}
+                        onDelete={remove}
+                      />
+                    );
+                  })}
+                  {marquee ? (
+                    <View pointerEvents="none" style={{ position: "absolute", left: Math.min(marquee.x0, marquee.x), top: Math.min(marquee.y0, marquee.y), width: Math.abs(marquee.x - marquee.x0), height: Math.abs(marquee.y - marquee.y0), borderWidth: 1.5, borderColor: E.accent, borderStyle: "dashed", backgroundColor: `${E.accent}22` }} />
+                  ) : null}
+                </Animated.View>
+              </View>
+              <Pressable onPress={() => setSheet("canvas")} style={{ position: "absolute", right: 20, bottom: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: E.chrome, borderWidth: 1, borderColor: E.border, alignItems: "center", justifyContent: "center" }}>
+                <Crop color={E.text} size={19} />
+              </Pressable>
+            </>
           )}
         </View>
 
-        {/* 选中层属性检查器（PS 风） */}
-        {selected ? <Inspector layer={selected} /> : null}
-
-        {/* 底部工具条 */}
-        <GlassCard style={{ marginHorizontal: 12, marginBottom: 12, paddingVertical: 10, paddingHorizontal: 4 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around" }}>
-            <ToolButton icon={<ImagePlus color={t.aqua} size={22} />} label={source ? "换图" : "目标图"} onPress={onPickBase} accent={t.fg} />
-            <ToolButton icon={<Type color={t.violet} size={22} />} label="文字" onPress={() => addText()} accent={t.fg} />
-            <ToolButton icon={<ImagePlus color={t.violet} size={22} />} label="图片" onPress={onAddImage} accent={t.fg} />
-            <ToolButton icon={<LayoutGrid color={t.water} size={22} />} label="平铺" onPress={() => addTile()} accent={t.fg} />
-            <ToolButton icon={<Square color={t.water} size={22} />} label="形状" onPress={() => addShape("rect")} accent={t.fg} />
-            <ToolButton icon={<Layers color={t.fg} size={22} />} label="图层" onPress={() => setShowLayers(true)} accent={t.fg} />
+        {selected && !sheet ? (
+          <View style={{ backgroundColor: E.chrome, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6, gap: 10, borderTopWidth: 1, borderTopColor: E.border }}>
+            {isTextSel ? (
+              <TextInput value={selText?.text ?? ""} onChangeText={(v) => setText(selected.id, v)} placeholder="输入文字" placeholderTextColor={E.muted} style={{ color: E.text, backgroundColor: E.chip, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, fontSize: 15, fontWeight: "700", borderWidth: 1, borderColor: E.border }} />
+            ) : null}
+            <View style={{ flexDirection: "row", justifyContent: "space-around", alignItems: "center" }}>
+              <CtxBtn icon={<SlidersHorizontal color={E.text} size={21} />} label="样式" onPress={() => setSheet("style")} />
+              {isTextSel || isShapeSel ? <CtxBtn icon={<Palette color={E.text} size={21} />} label="颜色" onPress={() => setSheet("color")} /> : null}
+              <CtxBtn icon={<Copy color={E.text} size={20} />} label="复制" onPress={() => duplicate(selected.id)} />
+              <CtxBtn icon={<Trash2 color={E.danger} size={20} />} label="删除" danger onPress={() => remove(selected.id)} />
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Text style={{ color: E.muted, fontSize: 12, fontWeight: "700", width: 30 }}>大小</Text>
+              <View style={{ flex: 1 }}>
+                <Slider value={sizeVal} onChange={(v) => setScale(selected.id, sizeMin + v * (sizeMax - sizeMin))} />
+              </View>
+            </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Text style={{ color: E.muted, fontSize: 12, fontWeight: "700", width: 30 }}>透明</Text>
+              <View style={{ flex: 1 }}>
+                <Slider value={selected.opacity ?? 1} onChange={(v) => setOpacity(selected.id, v)} />
+              </View>
+            </View>
           </View>
-        </GlassCard>
+        ) : null}
+
+        <View style={{ backgroundColor: E.chrome, borderTopWidth: 1, borderTopColor: E.border }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 12, gap: 24, alignItems: "center" }}>
+            <RailBtn icon={Type} label="文字" onPress={() => addText()} />
+            <RailBtn icon={ImagePlus} label="图片" onPress={onAddImage} />
+            <RailBtn icon={LayoutGrid} label="平铺" onPress={() => addTile()} />
+            <RailBtn icon={Square} label="形状" onPress={() => addShape("rect")} />
+            <RailBtn icon={Paintbrush} label="画笔" onPress={() => Alert.alert("画笔", "画师绘画功能开发中（P0）。")} />
+            <RailBtn icon={Crop} label="画布" onPress={() => setSheet("canvas")} />
+          </ScrollView>
+        </View>
       </SafeAreaView>
 
-      {showLayers ? <LayerPanel onClose={() => setShowLayers(false)} /> : null}
+      {sheet === "style" && selected ? <Inspector layer={selected} onClose={() => setSheet(null)} /> : null}
+      {sheet === "color" && selected ? <ColorSheet layer={selected} onClose={() => setSheet(null)} /> : null}
+      {sheet === "canvas" ? <CanvasSheet onPickBase={onPickBase} onClose={() => setSheet(null)} /> : null}
+      {sheet === "layers" ? <LayerPanel onClose={() => setSheet(null)} /> : null}
     </View>
   );
 }
