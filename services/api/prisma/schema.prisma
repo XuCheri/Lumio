@@ -1,0 +1,415 @@
+// Lumio 后端数据模型 v1（PostgreSQL）
+// 把 packages/shared 的领域模型翻成表；限界上下文：identity / catalog / gacha / order-ledger / social / watermark
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ 枚举 ============
+enum CreatorModel {
+  direct_signed
+  user_onboarded
+}
+
+enum PoolTier {
+  standard
+  limited
+  daily_free
+}
+
+enum Currency {
+  diamond
+  gacha_ticket
+}
+
+enum PoolStatus {
+  live
+  ending_soon
+  ended
+  draft
+}
+
+enum Rarity {
+  normal
+  rare
+  hidden
+}
+
+enum LedgerKind {
+  topup
+  draw
+  box
+  member
+  refund
+}
+
+enum MembershipTier {
+  none
+  monthly
+  quarterly
+  annual
+}
+
+enum BondType {
+  couple
+  bestie
+}
+
+enum BondStatus {
+  pending
+  bonded
+}
+
+enum OrderStatus {
+  created
+  paid
+  canceled
+  refunded
+}
+
+enum AuthProviderKind {
+  password
+  phone_otp
+  wechat
+  qq
+  apple
+}
+
+// ============ identity ============
+model User {
+  id           String   @id @default(cuid())
+  phone        String?  @unique
+  passwordHash String?
+  nickname     String
+  avatarUrl    String?
+  bio          String?
+  lumioNo      String?  @unique
+  level        Int      @default(1)
+  ageVerified  Boolean  @default(false)
+  isCreator    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  wallet        Wallet?
+  membership    Membership?
+  identities    AuthIdentity[]
+  owned         Owned[]
+  ledger        LedgerEntry[]
+  progress      UserPoolProgress[]
+  orders        Order[]
+  posts         Post[]
+  comments      Comment[]
+  likes         PostLike[]
+  collects      PostCollect[]
+  following     Follow[]         @relation("follower")
+  followers     Follow[]         @relation("followee")
+  bondsInitiated Bond[]          @relation("bondSelf")
+  bondsReceived Bond[]           @relation("bondPartner")
+  watermarks    WatermarkTrace[]
+}
+
+model AuthIdentity {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider    AuthProviderKind
+  providerUid String
+  createdAt   DateTime         @default(now())
+
+  @@unique([provider, providerUid])
+  @@index([userId])
+}
+
+// ============ catalog ============
+model Creator {
+  id            String       @id @default(cuid())
+  displayName   String
+  shopName      String
+  avatarUrl     String?
+  model         CreatorModel @default(user_onboarded)
+  verified      Boolean      @default(false)
+  followerCount Int          @default(0)
+  rating        Float?
+  createdAt     DateTime     @default(now())
+
+  pools Pool[]
+}
+
+model Product {
+  id                String   @id @default(cuid())
+  title             String
+  category          String
+  deliveryType      String
+  coverUrl          String?
+  priceCny          Int?
+  commercialAllowed Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  poolItems PoolItem[]
+}
+
+model Pool {
+  id              String     @id @default(cuid())
+  title           String
+  tier            PoolTier   @default(standard)
+  shopName        String
+  creatorId       String
+  creator         Creator    @relation(fields: [creatorId], references: [id])
+  coverUrl        String?
+  unitPriceAmount Int        @default(0)
+  unitPriceCcy    Currency   @default(diamond)
+  status          PoolStatus @default(live)
+  endsAt          DateTime?
+  collectionTotal Int        @default(0)
+  favoriteCount   Int        @default(0)
+  soldCount       Int        @default(0)
+  boundOnly       Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+
+  versions PoolVersion[]
+  progress UserPoolProgress[]
+
+  @@index([creatorId])
+}
+
+model PoolVersion {
+  id              String     @id @default(cuid())
+  poolId          String
+  pool            Pool       @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  version         Int        @default(1)
+  publishedAt     DateTime   @default(now())
+  pityEvery       Int?
+  duplicatePolicy String?
+  isCurrent       Boolean    @default(true)
+
+  items PoolItem[]
+
+  @@unique([poolId, version])
+}
+
+model PoolItem {
+  id             String      @id @default(cuid())
+  versionId      String
+  version        PoolVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?    @relation(fields: [productId], references: [id])
+  name           String
+  rarity         Rarity      @default(normal)
+  rate           Float
+  totalStock     Int
+  remainingStock Int
+  thumbUrl       String?
+
+  owned      Owned[]
+  watermarks WatermarkTrace[]
+
+  @@index([versionId])
+}
+
+// ============ gacha / ledger ============
+model Wallet {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  diamonds     Int      @default(0)
+  gachaTickets Int      @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model LedgerEntry {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      LedgerKind
+  title     String
+  diamonds  Int        @default(0)
+  tickets   Int        @default(0)
+  createdAt DateTime   @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Owned {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId     String
+  item       PoolItem @relation(fields: [itemId], references: [id])
+  count      Int      @default(1)
+  acquiredAt DateTime @default(now())
+
+  @@unique([userId, itemId])
+  @@index([userId])
+}
+
+// 每个用户在某池的收集进度 + 保底计数（服务端权威）
+model UserPoolProgress {
+  id             String @id @default(cuid())
+  userId         String
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  poolId         String
+  pool           Pool   @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  collectedCount Int    @default(0)
+  pity           Int    @default(0)
+
+  @@unique([userId, poolId])
+}
+
+// ============ membership / bond ============
+model Membership {
+  userId    String         @id
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier      MembershipTier @default(none)
+  expiresAt DateTime?
+  dailyUsed Int            @default(0)
+  dailyDate String         @default("")
+  updatedAt DateTime       @updatedAt
+}
+
+model Bond {
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation("bondSelf", fields: [userId], references: [id], onDelete: Cascade)
+  partnerUserId String?
+  partner       User?      @relation("bondPartner", fields: [partnerUserId], references: [id])
+  type          BondType
+  status        BondStatus @default(pending)
+  code          String     @unique
+  anniversary   DateTime?
+  createdAt     DateTime   @default(now())
+
+  @@index([userId])
+}
+
+// ============ order / payment（M3 用，先建表）============
+model Order {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  kind       String // topup | membership
+  amountCny  Int
+  status     OrderStatus @default(created)
+  createdAt  DateTime    @default(now())
+  paidAt     DateTime?
+
+  payment Payment?
+
+  @@index([userId])
+}
+
+model Payment {
+  id         String   @id @default(cuid())
+  orderId    String   @unique
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  channel    String // apple_iap | wechat | alipay
+  externalId String? // 三方交易号 / IAP transactionId
+  raw        Json?
+  createdAt  DateTime @default(now())
+}
+
+// ============ social ============
+model Topic {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  cover     String?
+  desc      String?
+  hot       Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  posts PostTopic[]
+}
+
+model Post {
+  id                String   @id @default(cuid())
+  authorId          String
+  author            User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text              String
+  images            String[]
+  relatedPoolId     String?
+  relatedPoolTitle  String?
+  repostOfId        String?
+  repostOf          Post?    @relation("repost", fields: [repostOfId], references: [id])
+  reposts           Post[]   @relation("repost")
+  pinned            Boolean  @default(false)
+  likeCount         Int      @default(0)
+  commentCount      Int      @default(0)
+  repostCount       Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  comments Comment[]
+  likes    PostLike[]
+  collects PostCollect[]
+  topics   PostTopic[]
+
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model PostTopic {
+  postId  String
+  post    Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([postId, topicId])
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  postId     String
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text       String
+  replyToId  String?
+  replyTo    Comment? @relation("commentReply", fields: [replyToId], references: [id])
+  replies    Comment[] @relation("commentReply")
+  likeCount  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([postId])
+}
+
+model PostLike {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+model PostCollect {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+model Follow {
+  followerId String
+  follower   User   @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followeeId String
+  followee   User   @relation("followee", fields: [followeeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([followerId, followeeId])
+}
+
+// ============ watermark（溯源）============
+model WatermarkTrace {
+  id        String    @id @default(cuid())
+  traceId   String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  itemId    String?
+  item      PoolItem? @relation(fields: [itemId], references: [id])
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
