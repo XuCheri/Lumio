@@ -93,6 +93,7 @@ export const useSession = create<SessionState>()(
         set({ user: null, isAuthed: false, pending: null });
       },
       logout() {
+        void api.logout();
         set({ user: null, isAuthed: false, pending: null });
       },
     }),
