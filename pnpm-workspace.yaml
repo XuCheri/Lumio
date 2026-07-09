@@ -6,11 +6,18 @@ packages:
 allowBuilds:
   esbuild: true
   unrs-resolver: true
+  "@prisma/client": true
+  "@prisma/engines": true
+  prisma: true
+  "@scarf/scarf": false
 
-# 允许这些依赖运行构建脚本（vitest/eslint 解析器需要）
+# 允许这些依赖运行构建脚本（vitest/eslint 解析器 + prisma 引擎）
 onlyBuiltDependencies:
   - esbuild
   - unrs-resolver
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
 
 # 强制 lightningcss 版本（react-native-css / Tailwind v4 要求）
 overrides:
