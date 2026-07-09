@@ -1,0 +1,96 @@
+name: Deploy API Staging
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+    paths:
+      - "services/api/**"
+      - "packages/shared/**"
+      - "infra/docker/docker-compose.prod.yml"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: api-staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy NestJS API
+    runs-on: ubuntu-latest
+
+    env:
+      API_HOST: ${{ secrets.API_HOST }}
+      API_PORT: ${{ secrets.API_SSH_PORT || '22' }}
+      API_DEPLOY_PATH: ${{ secrets.API_DEPLOY_PATH || '/opt/lumio' }}
+      API_HEALTH_URL: ${{ secrets.API_HEALTH_URL }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build API (tsc -> services/api/dist)
+        run: pnpm --filter @lumio/api build
+
+      # 以下部署仅在配置了 API_HOST secret 时执行;未配置则优雅跳过(构建仍验证通过,不报红)。
+      - name: Prepare SSH
+        if: ${{ env.API_HOST != '' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.API_SSH_PRIVATE_KEY }}" > ~/.ssh/api_key
+          chmod 600 ~/.ssh/api_key
+          ssh-keyscan -p "$API_PORT" "$API_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync repo to server
+        if: ${{ env.API_HOST != '' }}
+        run: |
+          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.API_USER }}@$API_HOST" "mkdir -p '$API_DEPLOY_PATH'"
+          rsync -az --delete \
+            --exclude '.git' --exclude 'node_modules' --exclude 'dist' \
+            --exclude '.next' --exclude 'web-build' \
+            -e "ssh -i ~/.ssh/api_key -p $API_PORT" \
+            ./ "${{ secrets.API_USER }}@$API_HOST:$API_DEPLOY_PATH/"
+
+      - name: Build & start containers (compose)
+        if: ${{ env.API_HOST != '' }}
+        run: |
+          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.API_USER }}@$API_HOST" \
+            "cd '$API_DEPLOY_PATH' && docker compose -f infra/docker/docker-compose.prod.yml up -d --build && docker image prune -f"
+
+      - name: Verify health
+        if: ${{ env.API_HOST != '' && env.API_HEALTH_URL != '' }}
+        run: |
+          for i in $(seq 1 10); do
+            if curl --fail --silent --show-error "$API_HEALTH_URL" > /dev/null; then
+              echo "API 健康检查通过"; exit 0
+            fi
+            echo "等待 API 起来… ($i/10)"; sleep 6
+          done
+          echo "::error::健康检查未通过 $API_HEALTH_URL"; exit 1
+
+      - name: Deploy skipped (no API_HOST secret)
+        if: ${{ env.API_HOST == '' }}
+        run: |
+          echo "::notice::未配置 API_HOST secret,已跳过部署(构建/检查已通过)。"
+          echo "配置步骤:1) 在 ECS 上 sudo bash deploy/scripts/bootstrap-ecs-backend.sh"
+          echo "         2) 在仓库加 secrets:API_HOST / API_USER / API_SSH_PRIVATE_KEY / API_SSH_PORT / API_DEPLOY_PATH / API_HEALTH_URL"
