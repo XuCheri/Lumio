@@ -21,5 +21,7 @@ ENV NODE_ENV=production
 ENV PORT=3001
 EXPOSE 3001
 
-# 启动前跑数据库迁移(幂等),再起服务
-CMD ["sh", "-c", "pnpm exec prisma migrate deploy && node dist/main.js"]
+# 启动前建表再起服务。
+# 现用 `prisma db push`(直接按 schema 建/同步表,无需迁移文件)——首次部署即可用;
+# 带重试等 Postgres 就绪。生成并提交迁移文件后,改回 `prisma migrate deploy`(有版本历史,生产更稳)。
+CMD ["sh", "-c", "for i in 1 2 3 4 5 6 7 8 9 10; do pnpm exec prisma db push --skip-generate && break; echo 'waiting for db...'; sleep 3; done; node dist/main.js"]
