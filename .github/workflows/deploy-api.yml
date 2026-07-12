@@ -76,7 +76,10 @@ jobs:
       - name: Build & start containers (compose)
         if: ${{ env.API_HOST != '' }}
         run: |
-          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.STAGING_USER }}@$API_HOST" \
+          # 构建耗时长,加 SSH 保活防止连接被空闲掐断(Broken pipe)
+          ssh -i ~/.ssh/api_key -p "$API_PORT" \
+            -o ServerAliveInterval=30 -o ServerAliveCountMax=120 -o TCPKeepAlive=yes \
+            "${{ secrets.STAGING_USER }}@$API_HOST" \
             "cd '$API_DEPLOY_PATH' && docker compose -f infra/docker/docker-compose.prod.yml up -d --build && docker image prune -f"
 
       - name: Verify health
