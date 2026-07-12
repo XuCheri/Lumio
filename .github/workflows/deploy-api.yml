@@ -22,8 +22,10 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      API_HOST: ${{ secrets.API_HOST }}
-      API_PORT: ${{ secrets.API_SSH_PORT || '22' }}
+      # 复用前端已配好的 STAGING_* SSH secrets(同一台服务器,后端不用重配密钥)。
+      # 后端只用一个专属的部署目录(与前端 /var/www 分开),默认 /opt/lumio,无需额外 secret。
+      API_HOST: ${{ secrets.STAGING_HOST }}
+      API_PORT: ${{ secrets.STAGING_PORT || '22' }}
       API_DEPLOY_PATH: ${{ secrets.API_DEPLOY_PATH || '/opt/lumio' }}
       API_HEALTH_URL: ${{ secrets.API_HEALTH_URL }}
 
@@ -57,24 +59,24 @@ jobs:
         if: ${{ env.API_HOST != '' }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.API_SSH_PRIVATE_KEY }}" > ~/.ssh/api_key
+          printf '%s\n' "${{ secrets.STAGING_SSH_PRIVATE_KEY }}" > ~/.ssh/api_key
           chmod 600 ~/.ssh/api_key
           ssh-keyscan -p "$API_PORT" "$API_HOST" >> ~/.ssh/known_hosts
 
       - name: Sync repo to server
         if: ${{ env.API_HOST != '' }}
         run: |
-          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.API_USER }}@$API_HOST" "mkdir -p '$API_DEPLOY_PATH'"
+          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.STAGING_USER }}@$API_HOST" "mkdir -p '$API_DEPLOY_PATH'"
           rsync -az --delete \
             --exclude '.git' --exclude 'node_modules' --exclude 'dist' \
             --exclude '.next' --exclude 'web-build' \
             -e "ssh -i ~/.ssh/api_key -p $API_PORT" \
-            ./ "${{ secrets.API_USER }}@$API_HOST:$API_DEPLOY_PATH/"
+            ./ "${{ secrets.STAGING_USER }}@$API_HOST:$API_DEPLOY_PATH/"
 
       - name: Build & start containers (compose)
         if: ${{ env.API_HOST != '' }}
         run: |
-          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.API_USER }}@$API_HOST" \
+          ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.STAGING_USER }}@$API_HOST" \
             "cd '$API_DEPLOY_PATH' && docker compose -f infra/docker/docker-compose.prod.yml up -d --build && docker image prune -f"
 
       - name: Verify health
@@ -88,9 +90,8 @@ jobs:
           done
           echo "::error::健康检查未通过 $API_HEALTH_URL"; exit 1
 
-      - name: Deploy skipped (no API_HOST secret)
+      - name: Deploy skipped (no STAGING_HOST secret)
         if: ${{ env.API_HOST == '' }}
         run: |
-          echo "::notice::未配置 API_HOST secret,已跳过部署(构建/检查已通过)。"
-          echo "配置步骤:1) 在 ECS 上 sudo bash deploy/scripts/bootstrap-ecs-backend.sh"
-          echo "         2) 在仓库加 secrets:API_HOST / API_USER / API_SSH_PRIVATE_KEY / API_SSH_PORT / API_DEPLOY_PATH / API_HEALTH_URL"
+          echo "::notice::未配置 STAGING_HOST secret,已跳过部署(构建/检查已通过)。"
+          echo "复用前端同一套 STAGING_* SSH secrets 即可;服务器需已装 Docker + 有 /opt/lumio/.env。"
