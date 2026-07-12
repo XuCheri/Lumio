@@ -12,6 +12,9 @@ RUN apt-get update \
 WORKDIR /repo
 COPY . .
 
+# 国内构建走 npmmirror 源,大幅提速(避免拉 npm 包超时/构建过久)
+RUN pnpm config set registry https://registry.npmmirror.com
+
 # 只装 api 及其依赖(排除 mobile/admin 的 RN/Next 依赖);postinstall 会自动 prisma generate
 RUN pnpm install --frozen-lockfile --filter "@lumio/api..."
 RUN pnpm --filter @lumio/api build
