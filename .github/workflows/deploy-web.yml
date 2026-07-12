@@ -49,6 +49,10 @@ jobs:
         run: pnpm test
 
       - name: Build Expo Web (static export -> apps/mobile/dist)
+        # 让 H5 走真实后端:相对路径 /api(与 H5 同源,经 Nginx 反代到 :3001;换域名也不用改)。
+        # 不设则回退 mock。可用仓库变量 EXPO_PUBLIC_API_BASE 覆盖。
+        env:
+          EXPO_PUBLIC_API_BASE: ${{ vars.EXPO_PUBLIC_API_BASE || '/api' }}
         run: pnpm --filter @lumio/mobile build
 
       # 始终上传构建产物：没配服务器也能下载验证

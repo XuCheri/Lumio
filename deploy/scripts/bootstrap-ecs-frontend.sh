@@ -51,6 +51,17 @@ server {
     access_log /var/log/nginx/lumio-mobile.access.log;
     error_log /var/log/nginx/lumio-mobile.error.log;
 
+    # 后端 API 反代（H5 与 App 用 /api,同源经此转发到本机 :3001）
+    location /api/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 30s;
+    }
+
     # Expo 静态导出：/profile -> profile.html，回退 index.html
     location / {
         try_files \$uri \$uri.html \$uri/ /index.html;
