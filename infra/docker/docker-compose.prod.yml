@@ -1,0 +1,36 @@
+# 生产:api + postgres + redis。密钥从服务器上的 .env 读(见 deploy/scripts/bootstrap-ecs-backend.sh)。
+# 用法(在 ECS 上):docker compose -f infra/docker/docker-compose.prod.yml up -d --build
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: services/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      DATABASE_URL: postgresql://lumio:${POSTGRES_PASSWORD:-lumio}@postgres:5432/lumio?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-prod}
+      PORT: "3001"
+    ports:
+      # 只绑本地回环,由 Nginx 反代 + HTTPS 对外(见 deploy/nginx/lumio-api.conf.example)
+      - "127.0.0.1:3001:3001"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lumio}
+      POSTGRES_DB: lumio
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  pgdata:
