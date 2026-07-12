@@ -24,13 +24,30 @@ import {
   type AuthProvider,
 } from "@lumio/shared";
 
+import { USE_REAL_API, clearTokens, http, setTokens } from "./http";
+
 /**
- * Mock API 服务 —— Phase 0 的「后端接缝」。
- * 现在返回本地 mock；接真实后端时，仅把这些函数换成对 services/api 的 HTTP 调用，
- * 上层 UI / TanStack Query 不变。函数签名即未来 OpenAPI 操作。
+ * API 服务 —— 后端接缝。
+ * 设了 EXPO_PUBLIC_API_BASE → 鉴权走真实 services/api(/api/auth/*);否则回退本地 mock。
+ * 其余业务接口(奖池/社区等)暂仍 mock,随后端 M2+ 逐模块切换。
  */
 
 const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms));
+
+// 后端返回的用户结构 → 前端 User
+type ApiUser = { id: string; phone: string | null; nickname: string; avatarUrl: string | null; level: number; ageVerified: boolean; isCreator: boolean };
+type ApiAuth = { user: ApiUser; accessToken: string; refreshToken: string };
+function fromApiUser(u: ApiUser): User {
+  return {
+    id: u.id,
+    nickname: u.nickname,
+    avatarUrl: u.avatarUrl ?? mockUser.avatarUrl,
+    level: u.level,
+    isCreator: u.isCreator,
+    ageVerified: u.ageVerified,
+    authProviders: ["phone_otp"],
+  };
+}
 
 // 校验函数下沉到 @lumio/shared（assertPhone/assertCode/assertPassword，FE/BE 共用）。
 /** 以当前 mock 用户为模板造一个「登录后的用户」 */
@@ -92,18 +109,32 @@ export const api = {
   // --- 鉴权（mock；接后端时换成对应 OpenAPI 操作）-------------------------
   async sendOtp(phone: string, _scene: "login" | "register" | "reset" | "bind"): Promise<{ sent: true }> {
     assertPhone(phone);
+    if (USE_REAL_API) {
+      await http("/auth/otp/send", { method: "POST", body: { phone } });
+      return { sent: true };
+    }
     await delay(400);
     return { sent: true };
   },
   async loginByPassword(phone: string, password: string): Promise<User> {
     assertPhone(phone);
     if (!password) throw new Error("请输入密码");
+    if (USE_REAL_API) {
+      const r = await http<ApiAuth>("/auth/login", { method: "POST", body: { phone, password } });
+      setTokens(r.accessToken, r.refreshToken);
+      return fromApiUser(r.user);
+    }
     await delay();
     return makeUser({ authProviders: ["phone_otp"] });
   },
   async loginByOtp(phone: string, code: string): Promise<User> {
     assertPhone(phone);
     assertCode(code);
+    if (USE_REAL_API) {
+      const r = await http<ApiAuth>("/auth/otp/login", { method: "POST", body: { phone, code } });
+      setTokens(r.accessToken, r.refreshToken);
+      return fromApiUser(r.user);
+    }
     await delay();
     return makeUser({ authProviders: ["phone_otp"] });
   },
@@ -111,6 +142,11 @@ export const api = {
     assertPhone(phone);
     assertCode(code);
     assertPassword(password);
+    if (USE_REAL_API) {
+      const r = await http<ApiAuth>("/auth/register", { method: "POST", body: { phone, code, password } });
+      setTokens(r.accessToken, r.refreshToken);
+      return fromApiUser(r.user);
+    }
     await delay();
     return makeUser({ authProviders: ["phone_otp"] });
   },
@@ -159,8 +195,24 @@ export const api = {
     return { ok: true };
   },
   async deleteAccount(): Promise<{ ok: true }> {
+    if (USE_REAL_API) {
+      await http("/auth/account", { method: "DELETE", auth: true });
+      clearTokens();
+      return { ok: true };
+    }
     await delay();
     return { ok: true };
+  },
+  /** 登出:清本地 token(真实模式顺带通知后端,失败忽略)。 */
+  async logout(): Promise<void> {
+    if (USE_REAL_API) {
+      try {
+        await http("/auth/logout", { method: "POST", auth: true });
+      } catch {
+        /* 忽略:登出以本地清除为准 */
+      }
+      clearTokens();
+    }
   },
 };
 
