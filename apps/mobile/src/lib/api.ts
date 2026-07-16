@@ -5,6 +5,7 @@ import {
   mockPosts,
   mockRelationship,
   mockWatermarkTemplates,
+  mockWatermarkFlows,
   mockEntitlements,
   mockWallet,
   mockUser,
@@ -17,12 +18,16 @@ import {
   type Post,
   type Relationship,
   type WatermarkTemplate,
+  type WatermarkFlow,
+  type SlotValues,
   type Entitlement,
   type Wallet,
   type User,
   type Creator,
   type AuthProvider,
 } from "@lumio/shared";
+
+import { renderFlowToDataURL } from "@/lib/watermark/render-canvas";
 
 import { USE_REAL_API, clearTokens, http, setTokens } from "./http";
 
@@ -92,6 +97,23 @@ export const api = {
   async getWatermarkTemplates(): Promise<WatermarkTemplate[]> {
     await delay();
     return mockWatermarkTemplates;
+  },
+  async getWatermarkFlows(): Promise<WatermarkFlow[]> {
+    await delay();
+    return mockWatermarkFlows;
+  },
+  /**
+   * 一键套用（后端接缝）：正式版为 POST /watermark/exports —— 流程 JSON 不下发，
+   * 服务端重放 + 嵌隐形溯源盲水印后回成品 URL（防白嫖第 0 层，方案 §5.2）。
+   * MVP 在 H5 本地渲染，但 UI 只许走本接缝，保证二期切服务端时 UI 不动。
+   */
+  async applyWatermarkFlow(
+    flow: WatermarkFlow,
+    slotValues: SlotValues,
+    targetSize: { width: number; height: number },
+    opts?: { maxArea?: number },
+  ): Promise<{ url: string; width: number; height: number }> {
+    return renderFlowToDataURL(flow, slotValues, targetSize, opts);
   },
   async getEntitlements(): Promise<Entitlement[]> {
     await delay();

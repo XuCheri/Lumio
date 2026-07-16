@@ -124,11 +124,17 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
     if (baseRef.current) d.drawImage(baseRef.current, 0, 0);
     if (current.current) drawStroke(d, current.current);
   };
+  // 快照用 toBlob + objectURL：不阻塞主线程、不持有几十 MB 的 dataURL 字符串（审查 perf：每笔卡 100-300ms）
   const snapshot = () => {
-    const url = baseRef.current?.toDataURL("image/png") ?? "";
-    undoStack.current.push(url);
-    if (undoStack.current.length > UNDO_MAX) undoStack.current.shift();
-    setCount(undoStack.current.length);
+    baseRef.current?.toBlob((b) => {
+      if (!b) return;
+      undoStack.current.push(URL.createObjectURL(b));
+      if (undoStack.current.length > UNDO_MAX) {
+        const dropped = undoStack.current.shift();
+        if (dropped?.startsWith("blob:")) URL.revokeObjectURL(dropped);
+      }
+      setCount(undoStack.current.length);
+    }, "image/png");
   };
   const loadInto = (url: string, cb?: () => void) => {
     const base = ensureBase();
@@ -148,6 +154,10 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
     ensureBase();
     if (seedUrl) loadInto(seedUrl, () => { snapshot(); blit(); });
     else { snapshot(); blit(); }
+    const stack = undoStack.current;
+    return () => {
+      for (const u of stack) if (u.startsWith("blob:")) URL.revokeObjectURL(u);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
