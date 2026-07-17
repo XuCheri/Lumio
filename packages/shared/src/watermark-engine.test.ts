@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { solveFlow, DEFAULT_TEST_SIZES } from "./watermark-engine";
+import { compileFlow, solveFlow, DEFAULT_TEST_SIZES } from "./watermark-engine";
 import type { ResolvedLayer } from "./watermark-engine";
 import type { WatermarkFlow } from "./types";
 
@@ -140,5 +140,67 @@ describe("solveFlow 泛化", () => {
     const r = solveFlow(flow, { base: "x" }, { width: 1000, height: 1000 });
     expect(r.layers.map((l) => l.id)).toEqual(["l-base", "l-tile", "l-badge"]);
     expect(byId(r.layers, "l-tile").opacity).toBeCloseTo(0.15);
+  });
+});
+
+describe("compileFlow 流程编译", () => {
+  const doc = {
+    schemaVersion: 1 as const,
+    canvas: {},
+    layers: [
+      {
+        id: "l-base",
+        name: "目标图",
+        transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base" as const, sizeRatio: 1, rotation: 0 },
+        opacity: 1,
+        blendMode: "normal" as const,
+        effects: [],
+        clipToBelow: false,
+        locked: true,
+        hidden: false,
+        content: { kind: "image" as const, assetRef: "seller.jpg" },
+      },
+      {
+        id: "l-id",
+        name: "ID",
+        transform: { parentAnchor: { x: 1, y: 1 }, selfAnchor: { x: 1, y: 1 }, offset: { x: -0.04, y: -0.04 }, sizeMode: "shorter_edge" as const, sizeRatio: 1, rotation: 0 },
+        opacity: 0.9,
+        blendMode: "multiply" as const,
+        effects: [],
+        clipToBelow: false,
+        locked: false,
+        hidden: false,
+        content: { kind: "text" as const, text: "@seller", fontId: "sans", fontSizeRatio: 0.05, color: "#fff", letterSpacing: 0 },
+      },
+    ],
+  };
+  const compiled = compileFlow(doc, { id: "f1", title: "测试流程", sellerId: "s1", sellerName: "卖家", coverUrl: "", baseLayerId: "l-base" });
+
+  it("目标图变成 base 槽位，买家图代入", () => {
+    expect(compiled.slots.some((s) => s.id === "base" && s.kind === "baseImage" && s.required)).toBe(true);
+    const r = solveFlow(compiled, { base: "buyer.jpg" }, { width: 1000, height: 1000 });
+    const base = r.layers.find((l) => l.id === "l-base")!;
+    expect(base.content).toEqual({ kind: "image", assetRef: "buyer.jpg" });
+  });
+
+  it("文字自动绑定槽位：买家可覆盖、不填回落卖家原文；样式(混合模式)锁定", () => {
+    const ts = compiled.slots.find((s) => s.kind === "text")!;
+    expect(ts.default).toBe("@seller");
+    const withVal = solveFlow(compiled, { base: "b.jpg", [ts.id]: "@buyer" }, { width: 1000, height: 1000 });
+    const idLayer = withVal.layers.find((l) => l.id === "l-id")!;
+    expect(idLayer.content.kind === "text" && idLayer.content.lines).toEqual(["@buyer"]);
+    expect(idLayer.blendMode).toBe("multiply");
+    const noVal = solveFlow(compiled, { base: "b.jpg" }, { width: 1000, height: 1000 });
+    const idLayer2 = noVal.layers.find((l) => l.id === "l-id")!;
+    expect(idLayer2.content.kind === "text" && idLayer2.content.lines).toEqual(["@seller"]);
+  });
+
+  it("doc 无目标图层时自动补 base 槽位底图层", () => {
+    const textLayer = doc.layers[1]!;
+    const only = compileFlow({ schemaVersion: 1, canvas: {}, layers: [textLayer] }, { id: "f2", title: "t", sellerId: "s", sellerName: "n", coverUrl: "" });
+    const r = solveFlow(only, { base: "x.jpg" }, { width: 800, height: 600 });
+    const first = r.layers[0]!;
+    expect(first.content).toEqual({ kind: "image", assetRef: "x.jpg" });
+    expect(first.size).toEqual({ mode: "box", w: 800, h: 600 });
   });
 });

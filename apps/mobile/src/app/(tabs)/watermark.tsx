@@ -1,20 +1,30 @@
 import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Eye, Lock, ShieldCheck, Sparkles, Type } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Eye, Lock, ShieldCheck, Sparkles, Type, Wand2 } from "lucide-react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { Card, Pill, PrimaryButton, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useWatermarkFlows } from "@/store/watermark-flows";
 import { useTokens } from "@/theme/tokens";
 
 export default function WatermarkScreen() {
   const t = useTokens();
   const router = useRouter();
   const { data: templates } = useQuery({ queryKey: ["wmTemplates"], queryFn: api.getWatermarkTemplates });
+  const { data: shopFlows } = useQuery({ queryKey: ["wmFlows"], queryFn: api.getWatermarkFlows });
+  const { myFlows } = useWatermarkFlows();
   // as Href：expo-router 类型化路由在 dev server 启动时才为新路由生成类型；运行时正常。
   const openEditor = (params?: Record<string, string>) =>
     router.push({ pathname: "/watermark/editor", params } as unknown as Href);
+  const openApply = (flowId: string) =>
+    router.push({ pathname: "/watermark/apply", params: { flowId } } as unknown as Href);
+
+  const flowCards = [
+    ...myFlows.map((f) => ({ f, mine: true })),
+    ...(shopFlows ?? []).map((f) => ({ f, mine: false })),
+  ];
 
   return (
     <Screen>
@@ -52,6 +62,34 @@ export default function WatermarkScreen() {
           <Text className="text-[11px] font-bold text-fg-muted">上传图案/印章</Text>
         </Pressable>
       </View>
+
+      {/* 水印流程：编辑器「存流程」的成果 + 官方示例；点开一键套用到自己的图 */}
+      <SectionHeader title="水印流程 · 一键套用" />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+        {flowCards.map(({ f, mine }) => (
+          <Pressable key={f.id} onPress={() => openApply(f.id)} className="overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90" style={{ width: 132 }}>
+            <View className="h-[92px] items-center justify-center bg-surface-muted">
+              {f.meta.coverUrl ? (
+                <Image source={{ uri: f.meta.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+              ) : (
+                <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
+              )}
+              <View style={{ position: "absolute", left: 6, top: 6 }}>
+                <Pill tone={mine ? "aqua" : "violet"}>{mine ? "我的" : "官方"}</Pill>
+              </View>
+            </View>
+            <View className="p-2" style={{ gap: 2 }}>
+              <Text className="text-[12.5px] font-black text-fg" numberOfLines={1}>{f.meta.title}</Text>
+              <Text className="text-[10.5px] font-bold text-fg-muted">点击一键套用</Text>
+            </View>
+          </Pressable>
+        ))}
+        {!flowCards.length ? (
+          <View className="rounded-2xl border border-border bg-surface px-4 py-6">
+            <Text className="text-[12px] font-bold text-fg-muted">在编辑器里点「存流程」，你的打水印流程会出现在这里</Text>
+          </View>
+        ) : null}
+      </ScrollView>
 
       <SectionHeader title="水印模板" action="全部" />
       <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>

@@ -1,5 +1,7 @@
 import {
   solveDoc,
+  solveFlow,
+  type WatermarkFlow,
   type ResolvedContent,
   type ResolvedDoc,
   type ResolvedEffect,
@@ -81,19 +83,11 @@ function textBox(ctx: CanvasRenderingContext2D, size: Extract<ResolvedSize, { mo
   return { w, h: lineHeight * Math.max(1, size.lines.length) };
 }
 
-/** 结算内容在自身坐标系里的包围盒（用于按 selfAnchor 定位） */
+/** 结算内容在自身坐标系里的包围盒（用于按 selfAnchor 定位）。
+ *  图片一律尊重 solve 的 box（与预览一致），比例差异由 drawContent 的 cover 裁剪处理——
+ *  审查 bug：之前按 naturalWidth 重算高度，与预览端策略相反导致预览≠导出。 */
 function contentBox(ctx: CanvasRenderingContext2D, content: ResolvedContent, size: ResolvedSize, images: Map<string, HTMLImageElement>): Box {
-  if (size.mode === "box") {
-    if (content.kind === "image") {
-      const img = images.get(content.assetRef);
-      if (img && img.naturalWidth > 0) {
-        // 以 box 宽为准，按图片真实宽高比定高
-        const h = (size.w * img.naturalHeight) / img.naturalWidth;
-        return { w: size.w, h };
-      }
-    }
-    return { w: size.w, h: size.h };
-  }
+  if (size.mode === "box") return { w: size.w, h: size.h };
   applyTextFont(ctx, content, size);
   return textBox(ctx, size);
 }
@@ -144,7 +138,14 @@ function drawContent(
   switch (content.kind) {
     case "image": {
       const img = images.get(content.assetRef);
-      if (img) ctx.drawImage(img, 0, 0, box.w, box.h);
+      if (!img) return;
+      // cover 裁剪（与预览端 expo-image contentFit="cover" 一致）：比例不合时裁边不拉伸
+      const nw = img.naturalWidth || box.w;
+      const nh = img.naturalHeight || box.h;
+      const scale = Math.max(box.w / nw, box.h / nh);
+      const sw = box.w / scale;
+      const sh = box.h / scale;
+      ctx.drawImage(img, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, box.w, box.h);
       return;
     }
     case "text": {
@@ -169,6 +170,7 @@ function drawContent(
     case "shape": {
       ctx.fillStyle = content.fill ?? "transparent";
       ctx.strokeStyle = content.stroke ?? "transparent";
+      ctx.lineWidth = 2; // 与预览端 borderWidth 2 对齐（之前默认 1px 导致预览≠导出）
       if (content.shape === "rect") {
         if (content.fill) ctx.fillRect(0, 0, box.w, box.h);
         if (content.stroke) ctx.strokeRect(0, 0, box.w, box.h);
@@ -228,9 +230,12 @@ function drawLayer(ctx: CanvasRenderingContext2D, layer: ResolvedLayer, W: numbe
   ctx.save();
   ctx.globalAlpha = layer.opacity;
   ctx.globalCompositeOperation = toCompositeOp(layer.blendMode);
-  ctx.translate(layer.anchorPx.x, layer.anchorPx.y);
+  // 绕盒中心旋转（与 RN 预览 transform rotate 默认锚点一致；之前绕 selfAnchor 转导致角标类图层预览≠导出）
+  const cx = layer.anchorPx.x - layer.selfAnchor.x * box.w + box.w / 2;
+  const cy = layer.anchorPx.y - layer.selfAnchor.y * box.h + box.h / 2;
+  ctx.translate(cx, cy);
   if (layer.rotation) ctx.rotate(layer.rotation);
-  ctx.translate(-layer.selfAnchor.x * box.w, -layer.selfAnchor.y * box.h);
+  ctx.translate(-box.w / 2, -box.h / 2);
   drawContent(ctx, layer.content, layer.size, box, images, layer.effects);
   ctx.restore();
 }
@@ -348,6 +353,23 @@ export async function exportDocToBlob(
   });
   const out = { blob, width: canvas.width, height: canvas.height };
   canvas.width = 1; // 立即释放（iOS Safari 会缓存已弃用 canvas）
+  canvas.height = 1;
+  return out;
+}
+
+/** 流程套用渲染：solveFlow(flow, 买家槽位, 目标尺寸) → 重放 → PNG dataURL（预览与成品同一条路径） */
+export async function renderFlowToDataURL(
+  flow: WatermarkFlow,
+  slotValues: SlotValues,
+  targetSize: { width: number; height: number },
+  opts?: { maxArea?: number },
+): Promise<{ url: string; width: number; height: number }> {
+  if (!isWeb()) throw new Error("流程渲染目前仅支持 H5");
+  const size = capTargetSize(targetSize.width, targetSize.height, opts?.maxArea);
+  const resolved = solveFlow(flow, slotValues, size);
+  const canvas = await renderResolvedToCanvas(resolved);
+  const out = { url: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height };
+  canvas.width = 1;
   canvas.height = 1;
   return out;
 }

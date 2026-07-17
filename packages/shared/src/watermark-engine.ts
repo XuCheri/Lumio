@@ -5,6 +5,7 @@ import type {
   WatermarkLayerContent,
   WatermarkLayerEffect,
   WatermarkBlendMode,
+  WatermarkSlot,
   SizeBasis,
 } from "./types";
 
@@ -47,6 +48,8 @@ export interface ResolvedLayer {
   opacity: number; // 已累乘 group
   blendMode: WatermarkBlendMode;
   clipToBelow: boolean;
+  /** 铺满整个画布（fit_base/tile）：offset/sizeRatio 不参与解析，编辑器应渲染为非交互层 */
+  covers: boolean;
   rotation: number;
   /** 图层要对齐到的画布点（px） */
   anchorPx: { x: number; y: number };
@@ -196,6 +199,7 @@ function resolveLayer(
     opacity,
     blendMode: layer.blendMode ?? "normal",
     clipToBelow: layer.clipToBelow ?? false,
+    covers: coversCanvas,
     rotation: t.rotation ?? 0,
     anchorPx,
     selfAnchor,
@@ -309,4 +313,92 @@ function resolveEffects(effects: WatermarkLayerEffect[], short: number): Resolve
         return { type: "patternFill", assetRef: e.assetRef, scalePx: (e.scaleRatio ?? 1) * short };
     }
   });
+}
+
+// ---------------------------------------------------------------------------
+// 流程编译：把编辑器成品 doc 固化成可套用/可交易的 WatermarkFlow（方案 §2.2）
+// 卖家制作时随便调；「存为流程」时目标图变成 baseImage 槽位、文字内容变成可替换槽位，
+// 其余（位置/混合/样式/图层结构）全部锁定为卖家资产。买家套用 = solveFlow 代入槽位重算。
+// ---------------------------------------------------------------------------
+
+export interface CompileFlowMeta {
+  id: string;
+  title: string;
+  sellerId: string;
+  sellerName: string;
+  coverUrl: string;
+  priceCny?: number;
+  free?: boolean;
+  /** 编辑器里作为「目标图」的图层 id；该层会绑定到买家 baseImage 槽位 */
+  baseLayerId?: string;
+  editorVersion?: string;
+}
+
+export function compileFlow(doc: WatermarkDoc, meta: CompileFlowMeta): WatermarkFlow {
+  const baseId = meta.baseLayerId ?? "l-base";
+  const slots: WatermarkSlot[] = [{ id: "base", kind: "baseImage", label: "你的图片", required: true }];
+  const seen = new Set<string>(["base"]);
+  let seq = 0;
+  let foundBase = false;
+
+  const bindText = <T extends { text: string; textSlotId?: string }>(c: T): T => {
+    const id = c.textSlotId ?? `text-${++seq}`;
+    if (!seen.has(id)) {
+      seen.add(id);
+      const label = c.text.trim().slice(0, 10) || "文字";
+      slots.push({ id, kind: "text", label, required: false, default: c.text });
+    }
+    return { ...c, textSlotId: id };
+  };
+
+  const walk = (l: WatermarkLayer): WatermarkLayer => {
+    let content = l.content;
+    if (content) {
+      if (l.id === baseId && content.kind === "image") {
+        foundBase = true;
+        content = { ...content, assetRef: undefined, assetSlotId: "base" };
+      } else if (content.kind === "text") {
+        content = bindText(content);
+      } else if (content.kind === "tile" && content.unit.kind === "text") {
+        content = { ...content, unit: bindText(content.unit) };
+      }
+    }
+    return { ...l, content, locked: l.id === baseId ? true : l.locked, children: l.children?.map(walk) };
+  };
+
+  const layers = doc.layers.map(walk);
+  if (!foundBase) {
+    // doc 里没有目标图层（比如纯水印组合）：补一个绑定 base 槽位的底图层
+    layers.unshift({
+      id: baseId,
+      name: "目标图",
+      transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+      opacity: 1,
+      blendMode: "normal",
+      effects: [],
+      clipToBelow: false,
+      locked: true,
+      hidden: false,
+      content: { kind: "image", assetSlotId: "base" },
+    });
+  }
+
+  return {
+    id: meta.id,
+    schemaVersion: 1,
+    editorVersion: meta.editorVersion ?? "1.0.0",
+    status: "live",
+    doc: { schemaVersion: 1, canvas: doc.canvas ?? {}, layers },
+    slots,
+    standardTestSizes: DEFAULT_TEST_SIZES,
+    meta: {
+      sellerId: meta.sellerId,
+      sellerName: meta.sellerName,
+      title: meta.title,
+      coverUrl: meta.coverUrl,
+      priceCny: meta.priceCny ?? 0,
+      free: meta.free ?? true,
+      entitlementKind: "perpetual_unlimited",
+    },
+  };
 }

@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { WatermarkBlendMode, WatermarkDoc, WatermarkLayer, WatermarkLayerEffect } from "@lumio/shared";
 
-import { appStorage } from "@/lib/storage";
+import { debouncedSafeStorage } from "@/lib/watermark/flow-storage";
 import type { PickedImage } from "@/lib/watermark/pick-image";
 
 export type EffectType = "stroke" | "dropShadow" | "outerGlow";
@@ -135,8 +135,44 @@ function rasterLayer(dataUrl: string, w: number, h: number): WatermarkLayer {
   };
 }
 
+// 图层树工具：编组后子层在 children 里，所有按 id 的查找/修改/删除必须递归（审查 bug：只遍历顶层导致子层操作静默失效）
+function mapLayerIn(layers: WatermarkLayer[], id: string, fn: (l: WatermarkLayer) => WatermarkLayer): WatermarkLayer[] {
+  return layers.map((l) => {
+    if (l.id === id) return fn(l);
+    if (l.children?.length) return { ...l, children: mapLayerIn(l.children, id, fn) };
+    return l;
+  });
+}
+
 function mapLayer(doc: WatermarkDoc, id: string, fn: (l: WatermarkLayer) => WatermarkLayer): WatermarkDoc {
-  return { ...doc, layers: doc.layers.map((l) => (l.id === id ? fn(l) : l)) };
+  return { ...doc, layers: mapLayerIn(doc.layers, id, fn) };
+}
+
+/** 递归按 id 找图层（含编组子层）。编辑器选中态查找也用它。 */
+export function findLayer(layers: WatermarkLayer[], id: string): WatermarkLayer | null {
+  for (const l of layers) {
+    if (l.id === id) return l;
+    if (l.children?.length) {
+      const hit = findLayer(l.children, id);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+function removeLayerIn(layers: WatermarkLayer[], id: string): WatermarkLayer[] {
+  return layers.filter((l) => l.id !== id).map((l) => (l.children?.length ? { ...l, children: removeLayerIn(l.children, id) } : l));
+}
+
+/** 深拷贝图层并重新生成 id（复制编组时避免与原组共享 children/重复 id） */
+function cloneLayer(l: WatermarkLayer): WatermarkLayer {
+  return {
+    ...l,
+    id: newId("l-copy"),
+    transform: { ...l.transform },
+    effects: l.effects.map((e) => ({ ...e })),
+    children: l.children?.map(cloneLayer),
+  };
 }
 
 export interface EditorState {
@@ -166,6 +202,7 @@ export interface EditorState {
   setOpacity: (id: string, opacity: number) => void;
   scaleBy: (id: string, factor: number) => void;
   setScale: (id: string, ratio: number) => void;
+  setTileParam: (id: string, patch: { angle?: number; gapX?: number; gapY?: number; stagger?: boolean }) => void;
   rotateBy: (id: string, deltaRad: number) => void;
   setBlendMode: (id: string, blendMode: WatermarkBlendMode) => void;
   setFont: (id: string, fontId: string) => void;
@@ -193,9 +230,22 @@ export interface EditorState {
 export const useEditor = create<EditorState>()(
   persist(
     (set, get) => {
-  /** 提交一条历史 + 应用 doc 变更 */
-  const commit = (producer: (doc: WatermarkDoc) => WatermarkDoc, extra?: Partial<EditorState>) =>
-    set((s) => ({ doc: producer(s.doc), past: [...s.past, s.doc].slice(-HISTORY_MAX), future: [], ...extra }));
+  /**
+   * 提交历史 + 应用 doc 变更。
+   * coalesceKey：滑杆/取色盘/打字这类高频连续变更传同一个 key，800ms 内合并为一条历史
+   * （否则拖一次滑杆 = 60 条 commit，直接把 HISTORY_MAX=50 的撤销栈整个冲掉——审查 high bug）。
+   */
+  let lastCoalesceKey: string | null = null;
+  let lastCommitAt = 0;
+  const COALESCE_MS = 800;
+  const commit = (producer: (doc: WatermarkDoc) => WatermarkDoc, extra?: Partial<EditorState>, coalesceKey?: string) =>
+    set((s) => {
+      const now = Date.now();
+      const coalesce = !!coalesceKey && coalesceKey === lastCoalesceKey && now - lastCommitAt < COALESCE_MS;
+      lastCoalesceKey = coalesceKey ?? null;
+      lastCommitAt = now;
+      return { doc: producer(s.doc), past: coalesce ? s.past : [...s.past, s.doc].slice(-HISTORY_MAX), future: [], ...extra };
+    });
 
   return {
     doc: EMPTY_DOC,
@@ -257,25 +307,31 @@ export const useEditor = create<EditorState>()(
     },
 
     setText(id, text) {
-      commit((doc) =>
-        mapLayer(doc, id, (l) => {
-          if (l.content?.kind === "text") return { ...l, content: { ...l.content, text, lines: undefined } };
-          if (l.content?.kind === "tile" && l.content.unit.kind === "text")
-            return { ...l, content: { ...l.content, unit: { ...l.content.unit, text, lines: undefined } } };
-          return l;
-        }),
+      commit(
+        (doc) =>
+          mapLayer(doc, id, (l) => {
+            if (l.content?.kind === "text") return { ...l, content: { ...l.content, text, lines: undefined } };
+            if (l.content?.kind === "tile" && l.content.unit.kind === "text")
+              return { ...l, content: { ...l.content, unit: { ...l.content.unit, text, lines: undefined } } };
+            return l;
+          }),
+        undefined,
+        `text:${id}`,
       );
     },
 
     setColor(id, color) {
-      commit((doc) =>
-        mapLayer(doc, id, (l) => {
-          if (l.content?.kind === "text") return { ...l, content: { ...l.content, color } };
-          if (l.content?.kind === "shape") return { ...l, content: { ...l.content, fill: color } };
-          if (l.content?.kind === "tile" && l.content.unit.kind === "text")
-            return { ...l, content: { ...l.content, unit: { ...l.content.unit, color } } };
-          return l;
-        }),
+      commit(
+        (doc) =>
+          mapLayer(doc, id, (l) => {
+            if (l.content?.kind === "text") return { ...l, content: { ...l.content, color } };
+            if (l.content?.kind === "shape") return { ...l, content: { ...l.content, fill: color } };
+            if (l.content?.kind === "tile" && l.content.unit.kind === "text")
+              return { ...l, content: { ...l.content, unit: { ...l.content.unit, color } } };
+            return l;
+          }),
+        undefined,
+        `color:${id}`,
       );
     },
 
@@ -311,7 +367,7 @@ export const useEditor = create<EditorState>()(
 
     setOpacity(id, opacity) {
       const o = Math.max(0, Math.min(1, opacity));
-      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, opacity: o })));
+      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, opacity: o })), undefined, `op:${id}`);
     },
 
     scaleBy(id, factor) {
@@ -320,6 +376,10 @@ export const useEditor = create<EditorState>()(
           if (l.content?.kind === "text") {
             return { ...l, content: { ...l.content, fontSizeRatio: Math.max(0.01, l.content.fontSizeRatio * factor) } };
           }
+          // 平铺文字单元的字号在 unit.fontSizeRatio（solve 如此消费），写 transform.sizeRatio 无效
+          if (l.content?.kind === "tile" && l.content.unit.kind === "text") {
+            return { ...l, content: { ...l.content, unit: { ...l.content.unit, fontSizeRatio: Math.max(0.01, l.content.unit.fontSizeRatio * factor) } } };
+          }
           return { ...l, transform: { ...l.transform, sizeRatio: Math.max(0.02, l.transform.sizeRatio * factor) } };
         }),
       );
@@ -327,11 +387,35 @@ export const useEditor = create<EditorState>()(
 
     setScale(id, ratio) {
       commit((doc) =>
+        mapLayer(doc, id, (l) => {
+          if (l.content?.kind === "text") return { ...l, content: { ...l.content, fontSizeRatio: Math.max(0.005, ratio) } };
+          if (l.content?.kind === "tile" && l.content.unit.kind === "text") {
+            return { ...l, content: { ...l.content, unit: { ...l.content.unit, fontSizeRatio: Math.max(0.005, ratio) } } };
+          }
+          return { ...l, transform: { ...l.transform, sizeRatio: Math.max(0.02, ratio) } };
+        }),
+        undefined,
+        `scale:${id}`,
+      );
+    },
+
+    setTileParam(id, patch) {
+      commit((doc) =>
         mapLayer(doc, id, (l) =>
-          l.content?.kind === "text"
-            ? { ...l, content: { ...l.content, fontSizeRatio: Math.max(0.005, ratio) } }
-            : { ...l, transform: { ...l.transform, sizeRatio: Math.max(0.02, ratio) } },
+          l.content?.kind === "tile"
+            ? {
+                ...l,
+                content: {
+                  ...l.content,
+                  angle: patch.angle ?? l.content.angle,
+                  gap: { x: patch.gapX ?? l.content.gap.x, y: patch.gapY ?? l.content.gap.y },
+                  stagger: patch.stagger ?? l.content.stagger,
+                },
+              }
+            : l,
         ),
+        undefined,
+        `tile:${id}`,
       );
     },
 
@@ -354,8 +438,10 @@ export const useEditor = create<EditorState>()(
     },
 
     setEffectParam(id, type, patch) {
-      commit((doc) =>
-        mapLayer(doc, id, (l) => ({ ...l, effects: l.effects.map((e) => (e.type === type ? ({ ...e, ...patch } as WatermarkLayerEffect) : e)) })),
+      commit(
+        (doc) => mapLayer(doc, id, (l) => ({ ...l, effects: l.effects.map((e) => (e.type === type ? ({ ...e, ...patch } as WatermarkLayerEffect) : e)) })),
+        undefined,
+        `fx:${id}:${type}`,
       );
     },
 
@@ -369,7 +455,11 @@ export const useEditor = create<EditorState>()(
     },
 
     setEffectColor(id, type, color) {
-      commit((doc) => mapLayer(doc, id, (l) => ({ ...l, effects: l.effects.map((e) => (e.type === type ? { ...e, color } : e)) })));
+      commit(
+        (doc) => mapLayer(doc, id, (l) => ({ ...l, effects: l.effects.map((e) => (e.type === type ? { ...e, color } : e)) })),
+        undefined,
+        `fxc:${id}:${type}`,
+      );
     },
 
     toggleHidden(id) {
@@ -481,16 +571,17 @@ export const useEditor = create<EditorState>()(
     },
 
     remove(id) {
-      commit((doc) => ({ ...doc, layers: doc.layers.filter((l) => l.id !== id) }), {
+      commit((doc) => ({ ...doc, layers: removeLayerIn(doc.layers, id) }), {
         selectedId: get().selectedId === id ? null : get().selectedId,
+        multiSel: get().multiSel.filter((x) => x !== id),
       });
     },
 
     duplicate(id) {
-      const src = get().doc.layers.find((l) => l.id === id);
+      const src = findLayer(get().doc.layers, id);
       if (!src || src.id === BASE_ID) return;
-      // 原位复制（客户反馈：复制不应移位）
-      const copy: WatermarkLayer = { ...src, id: newId("l-copy"), transform: { ...src.transform } };
+      // 原位复制（客户反馈：复制不应移位）；深拷贝并重生成 id（编组共享 children 会导致重复 key）
+      const copy = cloneLayer(src);
       commit((doc) => ({ ...doc, layers: [...doc.layers, copy] }), { selectedId: copy.id });
     },
 
@@ -518,7 +609,7 @@ export const useEditor = create<EditorState>()(
     {
       name: "lumio-wm-editor",
       version: 1,
-      storage: createJSONStorage(() => appStorage),
+      storage: createJSONStorage(() => debouncedSafeStorage),
       partialize: (s) => ({ doc: s.doc, source: s.source, selectedId: s.selectedId, canvasSize: s.canvasSize }),
     },
   ),

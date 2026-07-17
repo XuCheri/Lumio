@@ -1,20 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, LayoutChangeEvent, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { LayoutChangeEvent, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
-import { Copy, Crop, ImagePlus, Layers, LayoutGrid, Paintbrush, Palette, Redo2, SlidersHorizontal, Square, Trash2, Type, Undo2, X } from "lucide-react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { BookmarkPlus, Copy, Crop, ImagePlus, Layers, LayoutGrid, Paintbrush, Palette, Redo2, SlidersHorizontal, Square, Trash2, Type, Undo2, X } from "lucide-react-native";
 
-import { CanvasSheet, ColorSheet, Inspector, LayerPanel, Slider, textOf } from "@/components/watermark/panels";
+import { CanvasSheet, ColorSheet, Inspector, LayerPanel, SheetShell, Slider, textOf } from "@/components/watermark/panels";
+import { SaveImageSheet } from "@/components/watermark/save-sheet";
 import { PaintSurface } from "@/components/watermark/paint-surface";
 import { E } from "@/components/watermark/theme";
+import { api } from "@/lib/api";
 import { fontFamily } from "@/lib/watermark/fonts";
 import { pickImage } from "@/lib/watermark/pick-image";
-import { bakeClippedLayerToDataURL, downloadDoc } from "@/lib/watermark/render-canvas";
-import { useEditor } from "@/store/watermark-editor";
-import { mockWatermarkFlows, solveDoc, type ResolvedContent, type ResolvedEffect, type ResolvedLayer, type ResolvedSize, type WatermarkDoc } from "@lumio/shared";
+import { isWeChat, notify } from "@/lib/watermark/notify";
+import { bakeClippedLayerToDataURL, exportDocToBlob } from "@/lib/watermark/render-canvas";
+import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
+import { findLayer, useEditor } from "@/store/watermark-editor";
+import { useWatermarkFlows } from "@/store/watermark-flows";
+import { compileFlow, mockWatermarkFlows, solveDoc, type ResolvedContent, type ResolvedEffect, type ResolvedLayer, type ResolvedSize, type WatermarkDoc } from "@lumio/shared";
 
 const BASE_ID = "l-base";
 
@@ -31,7 +36,8 @@ const CORNERS: [number, number][] = [
 function ContentNode({ content, size, effects }: { content: ResolvedContent; size: ResolvedSize; effects?: ResolvedEffect[] }) {
   if (content.kind === "image") {
     const wh = size.mode === "box" ? { width: size.w, height: size.h } : { width: 1, height: 1 };
-    return <Image source={{ uri: content.assetRef }} draggable={false} style={[wh, NO_CALLOUT] as object} contentFit="fill" />;
+    // cover：与导出端一致（导出用源裁剪 drawImage），底图/绘制层不拉伸变形
+    return <Image source={{ uri: content.assetRef }} draggable={false} style={[wh, NO_CALLOUT] as object} contentFit="cover" />;
   }
   if (content.kind === "text" && size.mode === "text") {
     const stroke = effects?.find((e): e is Extract<ResolvedEffect, { type: "stroke" }> => e.type === "stroke");
@@ -39,15 +45,44 @@ function ContentNode({ content, size, effects }: { content: ResolvedContent; siz
       stroke && Platform.OS === "web"
         ? ({ WebkitTextStrokeWidth: `${stroke.widthPx}px`, WebkitTextStrokeColor: stroke.color, paintOrder: "stroke" } as Record<string, unknown>)
         : null;
+    // 投影/外发光预览可见（审查 bug：之前只有导出才出现）。RN Text 单阴影：dropShadow 优先，其次 outerGlow
+    const shadow = effects?.find((e): e is Extract<ResolvedEffect, { type: "dropShadow" }> => e.type === "dropShadow");
+    const glow = effects?.find((e): e is Extract<ResolvedEffect, { type: "outerGlow" }> => e.type === "outerGlow");
+    const shadowStyle = shadow
+      ? { textShadowColor: shadow.color, textShadowOffset: { width: shadow.dxPx, height: shadow.dyPx }, textShadowRadius: shadow.blurPx }
+      : glow
+        ? { textShadowColor: glow.color, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: glow.blurPx }
+        : null;
     return (
-      <Text style={[{ fontSize: size.fontSizePx, color: content.color, fontWeight: "600", letterSpacing: size.letterSpacingPx, fontFamily: fontFamily(content.fontId) }, NO_CALLOUT, strokeStyle] as object}>
+      <Text
+        style={[
+          // lineHeight 1.25 与导出端 canvas 行高常数一致（审查：预览用浏览器默认 ~1.15 导致多行错位）
+          { fontSize: size.fontSizePx, lineHeight: size.fontSizePx * 1.25, color: content.color, fontWeight: "600", letterSpacing: size.letterSpacingPx, fontFamily: fontFamily(content.fontId) },
+          shadowStyle,
+          NO_CALLOUT,
+          strokeStyle,
+        ] as object}
+      >
         {content.lines.join("\n")}
       </Text>
     );
   }
   if (content.kind === "shape" && size.mode === "box") {
-    const radius = content.shape === "circle" ? Math.min(size.w, size.h) / 2 : 6;
-    return <View style={{ width: size.w, height: size.h, backgroundColor: content.fill ?? "transparent", borderRadius: radius, borderColor: content.stroke, borderWidth: content.stroke ? 2 : 0 }} />;
+    // 与导出对齐：矩形直角（导出无圆角）、描边 2px（导出 lineWidth=2）
+    const radius = content.shape === "circle" ? Math.min(size.w, size.h) / 2 : 0;
+    const isLine = content.shape === "line" || content.shape === "arrow";
+    return (
+      <View
+        style={{
+          width: size.w,
+          height: size.h,
+          backgroundColor: isLine ? content.stroke ?? content.fill ?? "transparent" : content.fill ?? "transparent",
+          borderRadius: radius,
+          borderColor: content.stroke,
+          borderWidth: !isLine && content.stroke ? 2 : 0,
+        }}
+      />
+    );
   }
   return null;
 }
@@ -58,6 +93,7 @@ function LayerItem({
   previewShort,
   selected,
   locked,
+  zoom,
   onSelect,
   onDragEnd,
   onScaleEnd,
@@ -68,6 +104,8 @@ function LayerItem({
   previewShort: number;
   selected: boolean;
   locked?: boolean;
+  /** 画布缩放：RNGH web 的 translation/坐标是屏幕像素，需除以 zoom 还原 stage 本地坐标 */
+  zoom: SharedValue<number>;
   onSelect: (id: string) => void;
   onDragEnd: (id: string, dxNorm: number, dyNorm: number) => void;
   onScaleEnd: (id: string, factor: number) => void;
@@ -94,8 +132,9 @@ function LayerItem({
   const handlePan = Gesture.Pan()
     .onUpdate((e) => {
       if (locked) return;
-      const nvx = ivx + e.translationX;
-      const nvy = ivy + e.translationY;
+      const z = zoom.value || 1;
+      const nvx = ivx + e.translationX / z;
+      const nvy = ivy + e.translationY / z;
       pScale.value = Math.max(0.15, Math.hypot(nvx, nvy) / ivLen);
       pRot.value = Math.atan2(nvy, nvx) - Math.atan2(ivy, ivx);
     })
@@ -115,8 +154,9 @@ function LayerItem({
     })
     .onUpdate((e) => {
       if (locked) return;
-      tx.value = e.translationX;
-      ty.value = e.translationY;
+      const z = zoom.value || 1;
+      tx.value = e.translationX / z;
+      ty.value = e.translationY / z;
     })
     .onEnd(() => {
       if (locked) return;
@@ -192,10 +232,12 @@ function LayerItem({
 function TilePreview({ layer, W, H }: { layer: ResolvedLayer; W: number; H: number }) {
   if (layer.content.kind !== "tile") return null;
   const { unit, unitSize, angle, gapPx, stagger } = layer.content;
+  // 估宽：CJK≈1em、ASCII≈0.6em（审查：之前统一 0.6em 使中文平铺密度预览≠导出）
+  const estWidth = (s: string) => Array.from(s).reduce((acc, ch) => acc + ((ch.codePointAt(0) ?? 0) > 0xff ? 1 : 0.6), 0);
   const box =
     unitSize.mode === "box"
       ? { w: unitSize.w, h: unitSize.h }
-      : { w: Math.max(unitSize.fontSizePx, unitSize.fontSizePx * (unit.kind === "text" ? unit.lines[0]?.length ?? 1 : 1) * 0.6), h: unitSize.fontSizePx * 1.25 };
+      : { w: Math.max(unitSize.fontSizePx, unitSize.fontSizePx * (unit.kind === "text" ? estWidth(unit.lines[0] ?? "") : 1)), h: unitSize.fontSizePx * 1.25 };
   const stepX = box.w + gapPx.x;
   const stepY = box.h + gapPx.y;
   const diag = Math.hypot(W, H);
@@ -240,6 +282,19 @@ function ClipLayer({ doc, belowId, layer, W, H }: { doc: WatermarkDoc; belowId: 
   );
 }
 
+/** 铺满画布的层（画笔绘制层/彩色层/合并层）：solve 忽略其 offset/sizeRatio，拖动无意义；
+ *  必须非交互渲染，否则会盖住整个画布拦截所有手势（审查 high bug）。选中/调属性走图层面板。 */
+function CoverLayer({ layer, W, H, selected }: { layer: ResolvedLayer; W: number; H: number; selected: boolean }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: "absolute", left: 0, top: 0, width: W, height: H, opacity: layer.opacity, mixBlendMode: layer.blendMode, borderWidth: selected ? 1.5 : 0, borderColor: E.accent, borderStyle: "dashed" }}
+    >
+      <ContentNode content={layer.content} size={layer.size} effects={layer.effects} />
+    </View>
+  );
+}
+
 function CtxBtn({ icon, label, onPress, danger }: { icon: React.ReactNode; label: string; onPress: () => void; danger?: boolean }) {
   return (
     <Pressable onPress={onPress} style={{ alignItems: "center", gap: 4, minWidth: 52 }}>
@@ -267,7 +322,31 @@ export default function WatermarkEditorScreen() {
   const [canvasBox, setCanvasBox] = useState({ w: 0, h: 0 });
   const [sheet, setSheet] = useState<Sheet>(null);
   const [painting, setPainting] = useState<{ layerId?: string; seedUrl?: string } | null>(null);
-  const [marquee, setMarquee] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
+  const [showSaveFlow, setShowSaveFlow] = useState(false);
+  const [saveUrl, setSaveUrl] = useState<string | null>(null);
+  const kbInset = useKeyboardInset();
+  const [flowName, setFlowName] = useState("");
+  const { saveFlow } = useWatermarkFlows();
+
+  // 消费水印坊入口参数（审查 bug：模板卡/文字·LOGO 入口传了 flowId/kind 但编辑器从不读）
+  const params = useLocalSearchParams<{ flowId?: string; kind?: string }>();
+  useEffect(() => {
+    const fid = typeof params.flowId === "string" ? params.flowId : undefined;
+    if (fid) {
+      const f = useWatermarkFlows.getState().myFlows.find((x) => x.id === fid) ?? mockWatermarkFlows.find((x) => x.id === fid);
+      if (f) loadDoc(f.doc);
+      return;
+    }
+    // kind=text：空画布时预置一个文字层，让「文字水印」入口所见即所得
+    if (params.kind === "text" && !useEditor.getState().doc.layers.some((l) => l.id !== BASE_ID)) addText();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // 框选走 shared values（审查 perf：之前每个 pointermove setState 整树重渲）
+  const mqOn = useSharedValue(0);
+  const mqX0 = useSharedValue(0);
+  const mqY0 = useSharedValue(0);
+  const mqX1 = useSharedValue(0);
+  const mqY1 = useSharedValue(0);
   const zoom = useSharedValue(1);
   const panX = useSharedValue(0);
   const panY = useSharedValue(0);
@@ -291,7 +370,8 @@ export default function WatermarkEditorScreen() {
 
   const resolved = useMemo(() => (preview.w > 0 ? solveDoc(doc, {}, { width: preview.w, height: preview.h }) : null), [doc, preview]);
   const previewShort = Math.min(preview.w, preview.h) || 1;
-  const selected = doc.layers.find((l) => l.id === selectedId && l.id !== BASE_ID) ?? null;
+  // 递归查找：编组子层也能选中（审查 bug：只查顶层导致子层无属性条）
+  const selected = selectedId && selectedId !== BASE_ID ? findLayer(doc.layers, selectedId) : null;
 
   // 绘制层作图分辨率（长边 1200，按画布宽高比）
   const paintLong = 1200;
@@ -309,60 +389,95 @@ export default function WatermarkEditorScreen() {
   async function onPickBase() {
     const img = await pickImage();
     if (img) setSource(img);
-    else if (Platform.OS !== "web") Alert.alert("选图", "MVP 暂仅 H5 支持选图，原生端稍后接入。");
+    else if (Platform.OS !== "web") notify("选图", "MVP 暂仅 H5 支持选图，原生端稍后接入。");
   }
   async function onAddImage() {
-    const img = await pickImage();
+    const img = await pickImage({ maxLong: 1024 }); // 水印素材（logo/签名）不需要大图
     if (img) addImage(img);
-    else if (Platform.OS !== "web") Alert.alert("加图片", "MVP 暂仅 H5 支持，原生端稍后接入。");
+    else if (Platform.OS !== "web") notify("加图片", "MVP 暂仅 H5 支持，原生端稍后接入。");
   }
   async function onExport() {
     if (Platform.OS !== "web") {
-      Alert.alert("导出", "MVP 高清导出仅 H5；原生端走服务端渲染（见方案三期）。");
+      notify("导出", "MVP 高清导出仅 H5；原生端走服务端渲染（见方案三期）。");
       return;
     }
     if (!source) {
-      Alert.alert("导出", "请先选择一张目标图。");
+      notify("导出", "请先选择一张目标图。");
       return;
     }
     const exportSize = canvasSize ? { width: canvasSize.w, height: canvasSize.h } : { width: source.width, height: source.height };
     try {
-      await downloadDoc(doc, {}, exportSize, "lumio-watermark.png");
+      const { blob } = await exportDocToBlob(doc, {}, exportSize);
+      const url = URL.createObjectURL(blob);
+      if (isWeChat()) {
+        setSaveUrl(url); // 微信屏蔽 a[download]：改为长按图片保存
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "lumio-watermark.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
     } catch (e) {
-      Alert.alert("导出失败", e instanceof Error ? e.message : String(e));
+      notify("导出失败", e instanceof Error ? e.message : String(e));
     }
   }
 
   // 注意：store 动作（select/setMulti/clearMulti）必须在 setState 更新函数之外调用，
   // 否则会在渲染阶段触发别组件更新，报 "Cannot update a component while rendering"。
+  // 存为流程：doc 固化为声明式配方（目标图→base 槽位、文字→可替换槽位），落「我的流程」
+  async function onSaveFlow() {
+    const hasLayers = doc.layers.some((l) => l.id !== BASE_ID);
+    if (!hasLayers) {
+      notify("存为流程", "先加至少一个水印图层再存流程。");
+      return;
+    }
+    const id = `flow-${Date.now().toString(36)}`;
+    const title = flowName.trim() || "我的水印流程";
+    let compiled = compileFlow(doc, { id, title, sellerId: "u-self", sellerName: "我", coverUrl: "", baseLayerId: BASE_ID });
+    // 封面：用当前目标图小尺寸重放一张预览（H5）；失败则留空
+    if (Platform.OS === "web" && source) {
+      try {
+        const long = 480;
+        const scale = Math.min(1, long / Math.max(source.width, source.height));
+        const r = await api.applyWatermarkFlow(compiled, { base: source.uri }, { width: Math.round(source.width * scale), height: Math.round(source.height * scale) });
+        compiled = { ...compiled, meta: { ...compiled.meta, coverUrl: r.url } };
+      } catch {
+        /* 无封面也可保存 */
+      }
+    }
+    saveFlow(compiled);
+    setShowSaveFlow(false);
+    setFlowName("");
+    notify("流程已保存", "去水印坊即可一键套用到其他图片。");
+  }
+
   const onPaint = () => {
     if (Platform.OS !== "web") {
-      Alert.alert("画笔", "画笔功能目前仅 H5 支持，原生端稍后接入。");
+      notify("画笔", "画笔功能目前仅 H5 支持，原生端稍后接入。");
       return;
     }
     if (selected && selected.content?.kind === "raster") setPainting({ layerId: selected.id, seedUrl: selected.content.assetRef });
     else setPainting({});
   };
 
-  const endMarquee = () => {
-    const m = marquee;
-    setMarquee(null);
-    if (!m || !resolved) return;
-    const x1 = Math.min(m.x0, m.x);
-    const y1 = Math.min(m.y0, m.y);
-    const x2 = Math.max(m.x0, m.x);
-    const y2 = Math.max(m.y0, m.y);
-    if (x2 - x1 < 6 && y2 - y1 < 6) {
-      select(null);
-      clearMulti();
-      return;
-    }
-    const ids = resolved.layers.filter((l) => l.id !== BASE_ID && l.anchorPx.x >= x1 && l.anchorPx.x <= x2 && l.anchorPx.y >= y1 && l.anchorPx.y <= y2).map((l) => l.id);
+  const endMarqueeWith = (ax: number, ay: number, bx: number, by: number) => {
+    if (!resolved) return;
+    const x1 = Math.min(ax, bx);
+    const y1 = Math.min(ay, by);
+    const x2 = Math.max(ax, bx);
+    const y2 = Math.max(ay, by);
+    if (x2 - x1 < 6 && y2 - y1 < 6) return; // 过小视为误动，交给 tap 处理取消选中
+    const ids = resolved.layers.filter((l) => !l.covers && l.id !== BASE_ID && l.anchorPx.x >= x1 && l.anchorPx.x <= x2 && l.anchorPx.y >= y1 && l.anchorPx.y <= y2).map((l) => l.id);
     if (ids.length) setMulti(ids);
     else {
       select(null);
       clearMulti();
     }
+  };
+  const deselect = () => {
+    select(null);
+    clearMulti();
   };
   const pinchG = Gesture.Pinch()
     .onBegin(() => {
@@ -393,19 +508,55 @@ export default function WatermarkEditorScreen() {
       panX.value = Math.max(-maxX, Math.min(maxX, basePanX.value + e.translationX));
       panY.value = Math.max(-maxY, Math.min(maxY, basePanY.value + e.translationY));
     });
+  // 框选：坐标除以 zoom 还原 stage 本地坐标（RNGH web 给的是屏幕像素，审查 high bug）；
+  // 全程 shared values 驱动，不触发 React 重渲（审查 perf）
   const marqueeG = Gesture.Pan()
     .maxPointers(1)
-    .onBegin((e) => runOnJS(setMarquee)({ x0: e.x, y0: e.y, x: e.x, y: e.y }))
-    .onUpdate((e) => runOnJS(setMarquee)((m) => (m ? { ...m, x: e.x, y: e.y } : null)))
-    .onEnd(() => runOnJS(endMarquee)());
-  const canvasGesture = Gesture.Simultaneous(pinchG, panG, marqueeG);
+    .minDistance(8)
+    .onBegin((e) => {
+      "worklet";
+      const z = zoom.value || 1;
+      mqX0.value = e.x / z;
+      mqY0.value = e.y / z;
+      mqX1.value = mqX0.value;
+      mqY1.value = mqY0.value;
+    })
+    .onStart(() => {
+      "worklet";
+      mqOn.value = 1;
+    })
+    .onUpdate((e) => {
+      "worklet";
+      const z = zoom.value || 1;
+      mqX1.value = e.x / z;
+      mqY1.value = e.y / z;
+    })
+    .onEnd((_e, success) => {
+      mqOn.value = 0;
+      if (success) runOnJS(endMarqueeWith)(mqX0.value, mqY0.value, mqX1.value, mqY1.value);
+    });
+  // 轻点空白取消选中（Pan 未达 minDistance 不回调 onEnd，必须单独用 Tap）
+  const tapG = Gesture.Tap()
+    .maxDuration(300)
+    .onEnd((_e, success) => {
+      if (success) runOnJS(deselect)();
+    });
+  const canvasGesture = Gesture.Simultaneous(pinchG, panG, Gesture.Exclusive(marqueeG, tapG));
+  // useAnimatedStyle 须声明在所有 shared value 写入之后（react-compiler 约束）
   const stageStyle = useAnimatedStyle(() => ({ transform: [{ translateX: panX.value }, { translateY: panY.value }, { scale: zoom.value }] }));
+  const marqueeStyle = useAnimatedStyle(() => ({
+    opacity: mqOn.value,
+    left: Math.min(mqX0.value, mqX1.value),
+    top: Math.min(mqY0.value, mqY1.value),
+    width: Math.abs(mqX1.value - mqX0.value),
+    height: Math.abs(mqY1.value - mqY0.value),
+  }));
 
   const empty = !source && doc.layers.length === 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: E.screen }}>
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
+      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, paddingBottom: kbInset }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: E.chrome }}>
           <Pressable onPress={() => router.back()} hitSlop={10}>
             <X color={E.text} size={24} strokeWidth={2.4} />
@@ -418,13 +569,17 @@ export default function WatermarkEditorScreen() {
               <Redo2 color={E.text} size={22} strokeWidth={2.3} />
             </Pressable>
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-            <Pressable onPress={() => setSheet("layers")} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <Pressable onPress={() => setSheet("layers")} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <Layers color={E.text} size={21} strokeWidth={2.2} />
               <Text style={{ color: E.text, fontSize: 13, fontWeight: "800" }}>图层</Text>
             </Pressable>
-            <Pressable onPress={onExport} style={{ backgroundColor: E.accent, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 8 }}>
-              <Text style={{ color: "#fff", fontWeight: "900", fontSize: 14 }}>保存</Text>
+            <Pressable onPress={() => setShowSaveFlow(true)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <BookmarkPlus color={E.text} size={21} strokeWidth={2.2} />
+              <Text style={{ color: E.text, fontSize: 13, fontWeight: "800" }}>存流程</Text>
+            </Pressable>
+            <Pressable onPress={onExport} style={{ backgroundColor: E.accent, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8 }}>
+              <Text style={{ color: "#fff", fontWeight: "900", fontSize: 14 }}>导出</Text>
             </Pressable>
           </View>
         </View>
@@ -446,7 +601,13 @@ export default function WatermarkEditorScreen() {
             <>
               <View style={{ width: preview.w, height: preview.h, borderRadius: 8, overflow: "hidden", backgroundColor: "#000" }}>
                 <Animated.View style={[{ width: preview.w, height: preview.h }, stageStyle]}>
-                  {source ? <Image source={{ uri: source.uri }} draggable={false} style={[{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h }, NO_CALLOUT] as object} contentFit="fill" /> : null}
+                  {/* 底图从 resolved doc 渲染（而非 source 状态）：撤销换图/隐藏底图时预览与导出一致；cover 不变形 */}
+                  {(() => {
+                    const base = resolved?.layers.find((l) => l.id === BASE_ID);
+                    return base && base.content.kind === "image" ? (
+                      <Image source={{ uri: base.content.assetRef }} draggable={false} style={[{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h, opacity: base.opacity }, NO_CALLOUT] as object} contentFit="cover" />
+                    ) : null;
+                  })()}
                   <GestureDetector gesture={canvasGesture}>
                     <View style={{ position: "absolute", left: 0, top: 0, width: preview.w, height: preview.h }} />
                   </GestureDetector>
@@ -456,13 +617,16 @@ export default function WatermarkEditorScreen() {
                     if (l.clipToBelow && Platform.OS === "web" && i > 0) {
                       return <ClipLayer key={l.id} doc={doc} belowId={resolved.layers[i - 1].id} layer={l} W={preview.w} H={preview.h} />;
                     }
+                    // 铺满画布的层（绘制层/彩色层/合并层）非交互渲染，否则拦截整个画布手势
+                    if (l.covers) return <CoverLayer key={l.id} layer={l} W={preview.w} H={preview.h} selected={l.id === selectedId} />;
                     return (
                       <LayerItem
                         key={l.id}
                         layer={l}
                         previewShort={previewShort}
                         selected={l.id === selectedId}
-                        locked={doc.layers.find((d) => d.id === l.id)?.locked}
+                        locked={findLayer(doc.layers, l.id)?.locked}
+                        zoom={zoom}
                         onSelect={select}
                         onDragEnd={nudge}
                         onScaleEnd={scaleBy}
@@ -471,9 +635,7 @@ export default function WatermarkEditorScreen() {
                       />
                     );
                   })}
-                  {marquee ? (
-                    <View pointerEvents="none" style={{ position: "absolute", left: Math.min(marquee.x0, marquee.x), top: Math.min(marquee.y0, marquee.y), width: Math.abs(marquee.x - marquee.x0), height: Math.abs(marquee.y - marquee.y0), borderWidth: 1.5, borderColor: E.accent, borderStyle: "dashed", backgroundColor: `${E.accent}22` }} />
-                  ) : null}
+                  <Animated.View pointerEvents="none" style={[{ position: "absolute", borderWidth: 1.5, borderColor: E.accent, borderStyle: "dashed", backgroundColor: `${E.accent}22` }, marqueeStyle]} />
                 </Animated.View>
               </View>
               <Pressable onPress={() => setSheet("canvas")} style={{ position: "absolute", right: 20, bottom: 20, width: 40, height: 40, borderRadius: 20, backgroundColor: E.chrome, borderWidth: 1, borderColor: E.border, alignItems: "center", justifyContent: "center" }}>
@@ -525,6 +687,36 @@ export default function WatermarkEditorScreen() {
       {sheet === "color" && selected ? <ColorSheet layer={selected} onClose={() => setSheet(null)} /> : null}
       {sheet === "canvas" ? <CanvasSheet onPickBase={onPickBase} onClose={() => setSheet(null)} /> : null}
       {sheet === "layers" ? <LayerPanel onClose={() => setSheet(null)} /> : null}
+
+      {showSaveFlow ? (
+        <SheetShell title="存为流程" onClose={() => setShowSaveFlow(false)}>
+          <View style={{ paddingHorizontal: 18, gap: 12 }}>
+            <TextInput
+              value={flowName}
+              onChangeText={setFlowName}
+              placeholder="流程名称（如：斜纹平铺·防盗款）"
+              placeholderTextColor={E.muted}
+              style={{ color: E.text, backgroundColor: E.chip, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, fontWeight: "700", borderWidth: 1, borderColor: E.border }}
+            />
+            <Text style={{ color: E.muted, fontSize: 12, fontWeight: "600", lineHeight: 18 }}>
+              保存后：目标图变成「可替换」，文字内容可改，位置/样式/混合模式等全部锁定。在水印坊可一键套用到任何图片。
+            </Text>
+            <Pressable onPress={onSaveFlow} style={{ alignItems: "center", paddingVertical: 13, borderRadius: 14, backgroundColor: E.accent }}>
+              <Text style={{ color: "#fff", fontSize: 15, fontWeight: "900" }}>保存流程</Text>
+            </Pressable>
+          </View>
+        </SheetShell>
+      ) : null}
+
+      {saveUrl ? (
+        <SaveImageSheet
+          url={saveUrl}
+          onClose={() => {
+            URL.revokeObjectURL(saveUrl);
+            setSaveUrl(null);
+          }}
+        />
+      ) : null}
 
       {painting ? (
         <PaintSurface

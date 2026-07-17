@@ -121,7 +121,8 @@ export function SheetShell({ title, onClose, children }: { title: string; onClos
 
 /** 「样式」抽屉：混合模式 / 字体 / 图层样式 / 图层运算 / 对齐 / 旋转 */
 export function Inspector({ layer, onClose }: { layer: WatermarkLayer; onClose: () => void }) {
-  const { doc, source, multiSel, alignToCanvas, setBlendMode, setFont, toggleEffect, setEffectColor, setEffectParam, toggleClip, mergeLayers, rotateBy } = useEditor();
+  const { doc, source, multiSel, alignToCanvas, setBlendMode, setFont, toggleEffect, setEffectColor, setEffectParam, setTileParam, toggleClip, mergeLayers, rotateBy } = useEditor();
+  const tile = layer.content?.kind === "tile" ? layer.content : null;
   const alignTargets = multiSel.length ? multiSel : [layer.id];
   const isText = !!textOf(layer);
   const curFont = textOf(layer)?.fontId ?? "sans";
@@ -162,6 +163,26 @@ export function Inspector({ layer, onClose }: { layer: WatermarkLayer; onClose: 
             })}
           </ScrollView>
         </Section>
+
+        {tile && (
+          <Section title="平铺参数">
+            <View style={{ gap: 3 }}>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: E.muted }}>角度 {Math.round(((tile.angle ?? 0) * 180) / Math.PI)}°</Text>
+              <Slider value={((tile.angle ?? 0) + Math.PI / 2) / Math.PI} onChange={(v) => setTileParam(layer.id, { angle: (v - 0.5) * Math.PI })} accent={E.water} />
+            </View>
+            <View style={{ gap: 3 }}>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: E.muted }}>横向间距</Text>
+              <Slider value={((tile.gap?.x ?? 0.4) - 0.05) / 0.95} onChange={(v) => setTileParam(layer.id, { gapX: 0.05 + v * 0.95 })} accent={E.water} />
+            </View>
+            <View style={{ gap: 3 }}>
+              <Text style={{ fontSize: 11, fontWeight: "700", color: E.muted }}>纵向间距</Text>
+              <Slider value={((tile.gap?.y ?? 0.3) - 0.05) / 0.95} onChange={(v) => setTileParam(layer.id, { gapY: 0.05 + v * 0.95 })} accent={E.water} />
+            </View>
+            <Pressable onPress={() => setTileParam(layer.id, { stagger: !tile.stagger })} style={{ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: tile.stagger ? `${E.water}33` : E.chip, borderWidth: 1.5, borderColor: tile.stagger ? E.water : E.border }}>
+              <Text style={{ fontSize: 12.5, fontWeight: "800", color: tile.stagger ? E.water : E.text }}>交错错位</Text>
+            </Pressable>
+          </Section>
+        )}
 
         {isText && (
           <Section title="字体">
@@ -327,10 +348,10 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
               {!isBase && (
                 <Pressable onPress={() => toggleMulti(l.id)} hitSlop={6} style={{ width: 18, height: 18, borderRadius: 5, borderWidth: 2, borderColor: multiSel.includes(l.id) ? E.accent : E.border, backgroundColor: multiSel.includes(l.id) ? E.accent : "transparent" }} />
               )}
-              <Pressable onPress={() => toggleHidden(l.id)} hitSlop={6}>
+              <Pressable onPress={() => toggleHidden(l.id)} style={{ padding: 6 }}>
                 {l.hidden ? <EyeOff color={E.muted} size={18} /> : <Eye color={E.text} size={18} />}
               </Pressable>
-              <Pressable onPress={() => toggleLocked(l.id)} hitSlop={6} disabled={isBase}>
+              <Pressable onPress={() => toggleLocked(l.id)} style={{ padding: 6 }} disabled={isBase}>
                 {l.locked ? <Lock color={isBase ? E.muted : E.accent} size={16} /> : <Unlock color={E.muted} size={16} />}
               </Pressable>
               <View style={{ flex: 1 }}>
@@ -339,11 +360,11 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
               </View>
               {!isBase && (
                 <>
-                  {l.children?.length ? <Pressable onPress={() => ungroup(l.id)} hitSlop={4}><Ungroup color={E.muted} size={16} /></Pressable> : null}
-                  <Pressable onPress={() => moveLayer(l.id, "up")} hitSlop={4}><ChevronUp color={E.muted} size={18} /></Pressable>
-                  <Pressable onPress={() => moveLayer(l.id, "down")} hitSlop={4}><ChevronDown color={E.muted} size={18} /></Pressable>
-                  <Pressable onPress={() => duplicate(l.id)} hitSlop={4}><Copy color={E.muted} size={16} /></Pressable>
-                  <Pressable onPress={() => remove(l.id)} hitSlop={4}><Trash2 color={E.danger} size={16} /></Pressable>
+                  {l.children?.length ? <Pressable onPress={() => ungroup(l.id)} style={{ padding: 6 }}><Ungroup color={E.muted} size={16} /></Pressable> : null}
+                  <Pressable onPress={() => moveLayer(l.id, "up")} style={{ padding: 6 }}><ChevronUp color={E.muted} size={18} /></Pressable>
+                  <Pressable onPress={() => moveLayer(l.id, "down")} style={{ padding: 6 }}><ChevronDown color={E.muted} size={18} /></Pressable>
+                  <Pressable onPress={() => duplicate(l.id)} style={{ padding: 6 }}><Copy color={E.muted} size={16} /></Pressable>
+                  <Pressable onPress={() => remove(l.id)} style={{ padding: 6 }}><Trash2 color={E.danger} size={16} /></Pressable>
                 </>
               )}
             </Pressable>
