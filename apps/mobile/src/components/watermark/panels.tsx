@@ -2,10 +2,11 @@ import { useState } from "react";
 import { LayoutChangeEvent, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
-import { ChevronDown, ChevronUp, Copy, Eye, EyeOff, ImagePlus, Lock, Plus, Trash2, Ungroup, Unlock, X } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Copy, Eraser, Eye, EyeOff, ImagePlus, Lock, Plus, Trash2, Ungroup, Unlock, X } from "lucide-react-native";
 
 import { ColorPicker } from "@/components/watermark/color-picker";
 import { E } from "@/components/watermark/theme";
+import { confirmDialog } from "@/lib/watermark/notify";
 import { bakeLayersToDataURL } from "@/lib/watermark/render-canvas";
 import { useEditor, type EffectType } from "@/store/watermark-editor";
 import { blendModeLabel, type WatermarkBlendMode, type WatermarkLayer } from "@lumio/shared";
@@ -285,9 +286,15 @@ export function ColorSheet({ layer, onClose }: { layer: WatermarkLayer; onClose:
   );
 }
 
-/** 「画布」抽屉：尺寸预设 + 换底图 */
+/** 「画布」抽屉：尺寸预设 + 换底图 + 一键清空 */
 export function CanvasSheet({ onPickBase, onClose }: { onPickBase: () => void; onClose: () => void }) {
-  const { canvasSize, setCanvasSize } = useEditor();
+  const { canvasSize, setCanvasSize, reset } = useEditor();
+  const onClear = async () => {
+    const ok = await confirmDialog("清空画布", "将移除目标图和全部图层，重新开始。\n已保存的流程和模板不受影响。", "清空");
+    if (!ok) return;
+    reset();
+    onClose();
+  };
   return (
     <SheetShell title="画布" onClose={onClose}>
       <View style={{ paddingHorizontal: 18, gap: 16 }}>
@@ -307,6 +314,13 @@ export function CanvasSheet({ onPickBase, onClose }: { onPickBase: () => void; o
           <ImagePlus color={E.text} size={18} />
           <Text style={{ fontSize: 14, fontWeight: "800", color: E.text }}>更换目标图</Text>
         </Pressable>
+        <View style={{ gap: 6 }}>
+          <Pressable onPress={onClear} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12, borderRadius: 14, backgroundColor: `${E.danger}1A`, borderWidth: 1.5, borderColor: E.danger }}>
+            <Eraser color={E.danger} size={18} />
+            <Text style={{ fontSize: 14, fontWeight: "800", color: E.danger }}>清空画布，重新开始</Text>
+          </Pressable>
+          <Text style={{ fontSize: 11, fontWeight: "600", color: E.muted, textAlign: "center" }}>已保存的流程、模板不会被删除</Text>
+        </View>
       </View>
     </SheetShell>
   );
@@ -314,7 +328,13 @@ export function CanvasSheet({ onPickBase, onClose }: { onPickBase: () => void; o
 
 /** 「图层」抽屉：显隐 / 锁定 / 排序 / 多选编组 / 复制删除 / 新建彩色层 */
 export function LayerPanel({ onClose }: { onClose: () => void }) {
-  const { doc, selectedId, multiSel, addFill, select, toggleMulti, clearMulti, groupSelected, ungroup, toggleHidden, toggleLocked, moveLayer, duplicate, remove } = useEditor();
+  const { doc, selectedId, multiSel, addFill, select, toggleMulti, clearMulti, groupSelected, ungroup, toggleHidden, toggleLocked, moveLayer, duplicate, remove, reset } = useEditor();
+  const onClearAll = async () => {
+    const ok = await confirmDialog("清空画布", "将移除目标图和全部图层，重新开始。\n已保存的流程和模板不受影响。", "清空");
+    if (!ok) return;
+    reset();
+    onClose();
+  };
   const ordered = [...doc.layers].reverse();
 
   return (
@@ -333,7 +353,15 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
               <Text style={{ color: E.text, fontWeight: "800", fontSize: 13 }}>清除</Text>
             </Pressable>
           </>
-        ) : null}
+        ) : (
+          <>
+            <View style={{ flex: 1 }} />
+            <Pressable onPress={onClearAll} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: `${E.danger}1A`, borderWidth: 1, borderColor: E.danger }}>
+              <Eraser color={E.danger} size={14} />
+              <Text style={{ fontSize: 12.5, fontWeight: "800", color: E.danger }}>清空画布</Text>
+            </Pressable>
+          </>
+        )}
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 12, gap: 6 }}>
         {ordered.map((l) => {
