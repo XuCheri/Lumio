@@ -49,7 +49,7 @@ export function PoolListScreen({ title, ids, emptyText }: { title: string; ids: 
                   onPress={() => router.push(`/pool/${p.id}` as Href)}
                   style={[{ flexDirection: "row", borderRadius: 18, overflow: "hidden", backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }, shadow(t, "sm")]}
                 >
-                  <Image source={{ uri: p.coverUrl }} style={{ width: 96, height: 96 }} contentFit="cover" transition={140} />
+                  <Image source={p.coverUrl} style={{ width: 96, height: 96 }} contentFit="cover" transition={140} />
                   <View style={{ flex: 1, padding: 12, justifyContent: "center", gap: 5 }}>
                     <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>{p.title}</Text>
                     <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600" }} numberOfLines={1}>{p.shopName}</Text>

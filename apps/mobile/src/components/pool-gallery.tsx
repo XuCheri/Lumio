@@ -31,7 +31,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
         <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
           {items.map((it, i) => (
             <View key={i} style={{ width: w, height: w * 1.16 }}>
-              {w > 0 ? <Image source={{ uri: it.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} /> : null}
+              {w > 0 ? <Image source={it.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} /> : null}
             </View>
           ))}
         </ScrollView>
@@ -59,7 +59,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
         {items.map((it, i) => (
           <Pressable key={i} onPress={() => go(i)} style={{ alignItems: "center", gap: 4, width: 64 }}>
             <View style={{ width: 64, height: 80, borderRadius: 12, overflow: "hidden", borderWidth: i === idx ? 2 : 1, borderColor: i === idx ? t.aqua : t.border }}>
-              <Image source={{ uri: it.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
+              <Image source={it.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
             </View>
             <Text style={{ fontSize: 10, fontWeight: "700", color: i === idx ? t.aqua : t.fgMuted }} numberOfLines={1}>
               {it.name}

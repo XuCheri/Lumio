@@ -92,7 +92,7 @@ function HCard({ pool, rank, onPress }: { pool: GachaPool; rank?: number; onPres
   return (
     <Pressable onPress={onPress} style={[{ width: 142, borderRadius: 20, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}>
       <View style={{ height: 178 }}>
-        <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+        <Image source={pool.coverUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
         {rank ? (
           <View
             style={{ position: "absolute", top: 8, left: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: rankBg, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#fff" }}
@@ -126,7 +126,7 @@ function PoolGridCard({ pool, self, h, onPress }: { pool: GachaPool; self: boole
   return (
     <Pressable onPress={onPress} style={[{ borderRadius: 20, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}>
       <View style={{ height: h }}>
-        <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+        <Image source={pool.coverUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
         <View style={{ position: "absolute", top: 8, left: 8 }}>
           <Tag bg={limited ? t.violet : t.warm}>{limited ? "限定" : "普通"}</Tag>
         </View>
@@ -294,7 +294,7 @@ export default function MallScreen() {
                   style={[{ flexDirection: "row", borderRadius: 22, overflow: "hidden", backgroundColor: t.glassBg, borderWidth: 1.5, borderColor: t.glassBorder }, shadow(t, "sm")]}
                 >
                   <View style={{ width: 130 }}>
-                    <Image source={{ uri: p.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+                    <Image source={p.coverUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
                     <View style={{ position: "absolute", top: 8, left: 8 }}>
                       <Tag bg={t.violet}>限定</Tag>
                     </View>

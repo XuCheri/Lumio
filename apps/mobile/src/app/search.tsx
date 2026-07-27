@@ -82,7 +82,7 @@ export default function SearchScreen() {
                   <Text style={{ fontWeight: "900", fontSize: 15, color: t.fg }}>扭蛋奖池</Text>
                   {hitPools.map((p) => (
                     <Pressable key={p.id} onPress={() => router.push(`/pool/${p.id}` as Href)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.border, padding: 10 }, shadow(t, "sm")]}>
-                      <Image source={{ uri: p.coverUrl }} style={{ width: 56, height: 56, borderRadius: 12 }} contentFit="cover" />
+                      <Image source={p.coverUrl} style={{ width: 56, height: 56, borderRadius: 12 }} contentFit="cover" />
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={{ fontWeight: "800", fontSize: 14.5, color: t.fg }} numberOfLines={1}>{p.title}</Text>
                         <Text style={{ fontSize: 11.5, fontWeight: "600", color: t.fgMuted, marginTop: 2 }} numberOfLines={1}>{p.shopName} · {p.unitPrice.amount}💎/抽</Text>

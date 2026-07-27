@@ -84,7 +84,7 @@ export function PosterCarousel({ posters, ratio = 0.52 }: { posters: Poster[]; r
           >
             {posters.map((p) => (
               <Pressable key={p.id} onPress={p.onPress} style={{ width: w, height: h }}>
-                <Image source={{ uri: p.cover }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={200} />
+                <Image source={p.cover} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={200} />
                 {p.tag ? (
                   <View style={{ position: "absolute", top: 12, left: 12, backgroundColor: "rgba(22,36,63,0.55)", borderRadius: 11, paddingHorizontal: 10, paddingVertical: 3.5 }}>
                     <Text style={{ fontSize: 11, fontWeight: "800", color: "#fff" }}>{p.tag}</Text>

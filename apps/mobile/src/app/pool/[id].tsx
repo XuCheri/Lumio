@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { performDraw } from "@/lib/draw-flow";
+import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCollections } from "@/store/collections";
 import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
@@ -35,10 +36,10 @@ function priceLabel(amount: number, qty: number, c: CurrencyKind) {
 
 // 相关推荐（mock，内容后续接真实「猜你喜欢」）
 const RELATED = [
-  { label: "古风情头", img: "https://picsum.photos/seed/lumio-rel-guofeng/120/120" },
-  { label: "甜甜恋爱", img: "https://picsum.photos/seed/lumio-rel-love/120/120" },
-  { label: "情绪女头", img: "https://picsum.photos/seed/lumio-rel-mood/120/120" },
-  { label: "天使主题", img: "https://picsum.photos/seed/lumio-rel-angel/120/120" },
+  { label: "古风情头", img: gachaDetailImages.related[0] },
+  { label: "甜甜恋爱", img: gachaDetailImages.related[1] },
+  { label: "情绪女头", img: gachaDetailImages.related[2] },
+  { label: "天使主题", img: gachaDetailImages.related[3] },
 ];
 
 function RelatedRow() {
@@ -52,7 +53,7 @@ function RelatedRow() {
       <View style={{ flexDirection: "row", gap: 14 }}>
         {RELATED.map((r) => (
           <View key={r.label} style={{ alignItems: "center", gap: 5 }}>
-            <Image source={{ uri: r.img }} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1, borderColor: t.border }} contentFit="cover" transition={140} />
+            <Image source={r.img} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1, borderColor: t.border }} contentFit="cover" transition={140} />
             <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700" }} numberOfLines={1}>{r.label}</Text>
           </View>
         ))}
@@ -69,19 +70,18 @@ const INFO_ITEMS: { label: string; doc?: string }[] = [
 ];
 
 // 该套赠品 / 贴纸（mock，后续接真实套系数据）
-const setImg = (s: string) => `https://picsum.photos/seed/lumio-set-${s}/160/200`;
 const SET_GIFTS = [
-  { label: "秀图赠", img: setImg("show") },
-  { label: "抱盒赠", img: setImg("box1") },
-  { label: "抱盒赠 L2D", img: setImg("l2d1") },
-  { label: "抱盒赠 L2D", img: setImg("l2d2") },
-  { label: "抱盒赠", img: setImg("box2") },
+  { label: "秀图赠", img: gachaDetailImages.gifts[0] },
+  { label: "抱盒赠", img: gachaDetailImages.gifts[1] },
+  { label: "抱盒赠 L2D", img: gachaDetailImages.gifts[2] },
+  { label: "抱盒赠 L2D", img: gachaDetailImages.gifts[3] },
+  { label: "抱盒赠", img: gachaDetailImages.gifts[4] },
 ];
 const SET_STICKERS = [
-  { label: "男生贴纸", img: setImg("st-boy") },
-  { label: "女生贴纸", img: setImg("st-girl") },
-  { label: "限定贴纸", img: setImg("st-lim") },
-  { label: "情侣贴纸", img: setImg("st-couple") },
+  { label: "男生贴纸", img: gachaDetailImages.stickers[0] },
+  { label: "女生贴纸", img: gachaDetailImages.stickers[1] },
+  { label: "限定贴纸", img: gachaDetailImages.stickers[2] },
+  { label: "情侣贴纸", img: gachaDetailImages.stickers[3] },
 ];
 
 function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
@@ -122,7 +122,7 @@ function PrizeCard({ item, h, tier, stock }: { item: GachaItem; h: number; tier:
   return (
     <View style={[{ borderRadius: tier === "hidden" ? 24 : tier === "rare" ? 20 : 16, overflow: "hidden" }, border, glow as object]}>
       <View style={{ height: h }}>
-        <Image source={{ uri: item.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+        <Image source={item.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
       </View>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: tier === "normal" ? 7 : 12, paddingVertical: tier === "normal" ? 5 : 9, backgroundColor: "rgba(20,24,40,0.4)" }}>
         <Text style={{ fontWeight: "800", fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10, color: "#fff" }} numberOfLines={1}>
@@ -409,7 +409,7 @@ export default function PoolDetailScreen() {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
                     {SET_GIFTS.map((g, i) => (
                       <View key={i} style={{ width: 78, gap: 5 }}>
-                        <Image source={{ uri: g.img }} style={{ width: 78, height: 98, borderRadius: 12 }} contentFit="cover" transition={140} />
+                        <Image source={g.img} style={{ width: 78, height: 98, borderRadius: 12 }} contentFit="cover" transition={140} />
                         <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700", textAlign: "center" }} numberOfLines={1}>{g.label}</Text>
                       </View>
                     ))}
@@ -426,7 +426,7 @@ export default function PoolDetailScreen() {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
                     {SET_STICKERS.map((s, i) => (
                       <View key={i} style={{ width: 78, gap: 5 }}>
-                        <Image source={{ uri: s.img }} style={{ width: 78, height: 78, borderRadius: 12, backgroundColor: t.surfaceMuted }} contentFit="cover" transition={140} />
+                        <Image source={s.img} style={{ width: 78, height: 78, borderRadius: 12, backgroundColor: t.surfaceMuted }} contentFit="cover" transition={140} />
                         <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700", textAlign: "center" }} numberOfLines={1}>{s.label}</Text>
                       </View>
                     ))}

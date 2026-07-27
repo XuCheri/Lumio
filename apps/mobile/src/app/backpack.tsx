@@ -34,7 +34,7 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
   return (
     <View style={[{ width: "48.5%", borderRadius: 18, overflow: "hidden", backgroundColor: t.surface }, border, glow, shadow(t, "sm")]}>
       <View style={{ aspectRatio: 1 }}>
-        <Image source={{ uri: item.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={140} />
+        <Image source={item.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={140} />
         <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: tag.bg, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 9 }}>
           <Text style={{ color: "#fff", fontWeight: "800", fontSize: 10 }}>{tag.label}</Text>
         </View>

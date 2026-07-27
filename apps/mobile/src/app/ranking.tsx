@@ -56,7 +56,7 @@ function PodiumCol({ e, place }: { e: Entry; place: 1 | 2 | 3 }) {
       {place === 1 ? <Text style={{ fontSize: 18, marginBottom: 2 }}>👑</Text> : null}
       <View>
         <Image
-          source={{ uri: e.cover }}
+          source={e.cover}
           style={[
             { width: size, height: size, borderRadius: size / 2, borderWidth: place === 1 ? 3.5 : 3, borderColor: p.ring },
             place === 1 && ({ boxShadow: "0 0 18px rgba(217,154,46,0.6)" } as any),
@@ -153,7 +153,7 @@ export default function RankingScreen() {
             <View key={`${e.name}-${i}`}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 }}>
                 <Text style={{ width: 22, textAlign: "center", fontWeight: "800", fontSize: 15, color: t.fgMuted }}>{i + 4}</Text>
-                <Image source={{ uri: e.cover }} style={{ width: 46, height: 46, borderRadius: 23 }} contentFit="cover" />
+                <Image source={e.cover} style={{ width: 46, height: 46, borderRadius: 23 }} contentFit="cover" />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                     <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }} numberOfLines={1}>

@@ -19,7 +19,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
     <Pressable onPress={() => router.push(`/pool/${pool.id}` as Href)} className="active:opacity-90">
       <GlassCard>
         <View className="h-[150px] overflow-hidden">
-          <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={180} />
+          <Image source={pool.coverUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={180} />
           <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(61,43,87,0.1)" }} />
           <View style={{ position: "absolute", left: 12, top: 12 }}>
             <Pill tone={pool.tier === "limited" ? "warm" : "violet"}>{poolTierLabel[pool.tier]}</Pill>

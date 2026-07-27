@@ -25,7 +25,7 @@ function ShopPoolCard({ pool, h, onPress }: { pool: GachaPool; h: number; onPres
   return (
     <Pressable onPress={onPress} style={[{ borderRadius: 20, overflow: "hidden", backgroundColor: t.surface }, shadow(t, "sm")]}>
       <View style={{ height: h }}>
-        <Image source={{ uri: pool.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+        <Image source={pool.coverUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
         <View style={{ position: "absolute", top: 8, right: 8, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9 }}>
           <Text style={{ fontSize: 9, fontWeight: "800", color: t.gold }}>概率公开</Text>
         </View>

@@ -28,6 +28,7 @@ import {
 } from "@lumio/shared";
 
 import { renderFlowToDataURL } from "@/lib/watermark/render-canvas";
+import { withLocalGachaAssets } from "@/lib/gacha-assets";
 
 import { USE_REAL_API, clearTokens, http, setTokens } from "./http";
 
@@ -65,18 +66,23 @@ const providerNickname: Record<"wechat" | "qq" | "apple", string> = {
   apple: "Apple 用户",
 };
 
+// mock 领域数据保持平台无关；移动端在 API 接缝统一叠加本地预览素材。
+const localPools = mockPools.map(withLocalGachaAssets);
+const localDailyFreePool = withLocalGachaAssets(mockDailyFreePool);
+const localHomeFeed: HomeFeed = { ...mockHomeFeed, featuredPools: localPools };
+
 export const api = {
   async getHomeFeed(): Promise<HomeFeed> {
     await delay();
-    return mockHomeFeed;
+    return localHomeFeed;
   },
   async getDailyFreePool(): Promise<GachaPool> {
     await delay();
-    return mockDailyFreePool;
+    return localDailyFreePool;
   },
   async getPools(): Promise<GachaPool[]> {
     await delay();
-    return mockPools;
+    return localPools;
   },
   async getCreators(): Promise<Creator[]> {
     await delay();
@@ -84,7 +90,7 @@ export const api = {
   },
   async getPool(poolId: string): Promise<GachaPool | undefined> {
     await delay();
-    return [mockDailyFreePool, ...mockPools].find((p) => p.id === poolId);
+    return [localDailyFreePool, ...localPools].find((p) => p.id === poolId);
   },
   async getPosts(feed: Post["feed"] = "recommend"): Promise<Post[]> {
     await delay();

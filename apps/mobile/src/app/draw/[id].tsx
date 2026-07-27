@@ -52,7 +52,7 @@ function ResultCard({ r, onPress }: { r: GachaDrawResultItem; onPress: () => voi
   const meta = RARITY[r.rarity];
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, aspectRatio: 0.8, borderRadius: 16, overflow: "hidden", opacity: pressed ? 0.85 : 1, backgroundColor: "#fff" }, rarityBorder(r.rarity), rarityGlow(r.rarity)]}>
-      <Image source={{ uri: r.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
+      <Image source={r.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
       {/* 稀有度角标 */}
       <View style={{ position: "absolute", top: 5, left: 5, backgroundColor: meta.color, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7 }}>
         <Text style={{ fontSize: 9, fontWeight: "900", color: "#fff", letterSpacing: 0.5 }}>{meta.tag}</Text>
@@ -77,7 +77,7 @@ function SingleBigCard({ r, onPress }: { r: GachaDrawResultItem; onPress: () => 
     <View style={{ alignItems: "center", gap: 16 }}>
       <LinearGradient colors={frameColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ padding: 3.5, borderRadius: 26 }, rarityGlow(r.rarity)]}>
         <Pressable onPress={onPress} style={({ pressed }) => [{ width: 212, height: 286, borderRadius: 23, overflow: "hidden", opacity: pressed ? 0.9 : 1, backgroundColor: "#fff" }]}>
-          <Image source={{ uri: r.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+          <Image source={r.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
           {r.rarity === "hidden" ? <Text style={{ position: "absolute", top: 8, left: 10, fontSize: 18, color: "#FFE9A8" }}>✦</Text> : null}
           <View style={{ position: "absolute", top: 8, right: 8, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(61,43,87,0.5)", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }}>
             <Text style={{ fontSize: 11, color: "#fff" }}>🔍</Text>
@@ -301,7 +301,7 @@ export default function DrawScreen() {
               rarityGlow(lightbox.rarity),
             ]}
           >
-            <Image source={{ uri: lightbox.thumbUrl }} style={{ width: "100%", height: "100%" }} contentFit="contain" transition={140} />
+            <Image source={lightbox.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="contain" transition={140} />
           </View>
           <Text style={{ color: "#fff", fontSize: 18, fontWeight: "800", marginTop: 18 }}>{lightbox.name}</Text>
           <Text style={{ color: "rgba(255,255,255,0.55)", fontSize: 12, fontWeight: "700", marginTop: 8 }}>轻触任意处关闭</Text>
