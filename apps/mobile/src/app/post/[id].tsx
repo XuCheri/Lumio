@@ -32,7 +32,13 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { fmtK } from "@/components/post-waterfall";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -271,8 +277,8 @@ export default function PostDetailScreen() {
             ))}
           </ScrollView>
           <LinearGradient
-            colors={["rgba(11,26,33,0)", "rgba(11,26,33,0.86)"]}
-            locations={[0.4, 1]}
+            colors={imageTitleWashColors}
+            locations={[0.56, 0.8, 1]}
             pointerEvents="box-none"
             style={{
               position: "absolute",
@@ -286,7 +292,7 @@ export default function PostDetailScreen() {
             <Text
               style={{
                 fontSize: 14,
-                color: "#fff",
+                color: imageTitleInk,
                 fontWeight: "700",
                 lineHeight: 22,
               }}
@@ -313,7 +319,7 @@ export default function PostDetailScreen() {
                       style={{
                         fontSize: 11.5,
                         fontWeight: "800",
-                        color: "rgba(255,255,255,0.82)",
+                        color: imageTitleMuted,
                       }}
                     >
                       #{topicName(tid)}
@@ -329,7 +335,7 @@ export default function PostDetailScreen() {
                 position: "absolute",
                 top: 14,
                 right: 15,
-                color: "rgba(255,255,255,0.9)",
+                color: imageTitleMuted,
                 fontSize: 11,
                 fontWeight: "900",
               }}

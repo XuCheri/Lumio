@@ -12,7 +12,14 @@ import { Check, ChevronLeft, Crown } from "lucide-react-native";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useMembership } from "@/store/membership";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import {
   membershipPerks,
   membershipPlans,
@@ -114,12 +121,8 @@ export default function MembershipScreen() {
                 transition={180}
               />
               <LinearGradient
-                colors={[
-                  "rgba(7,17,22,0.04)",
-                  "rgba(7,17,22,0.12)",
-                  "rgba(7,17,22,0.88)",
-                ]}
-                locations={[0, 0.42, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={{
                   position: "absolute",
                   left: 0,
@@ -140,7 +143,7 @@ export default function MembershipScreen() {
                 >
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.76)",
+                      color: imageTitleMuted,
                       fontSize: 9.5,
                       fontWeight: "800",
                       letterSpacing: 2.1,
@@ -158,7 +161,7 @@ export default function MembershipScreen() {
                 <View>
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.72)",
+                      color: imageTitleMuted,
                       fontSize: 10.5,
                       fontWeight: "700",
                     }}
@@ -167,21 +170,18 @@ export default function MembershipScreen() {
                   </Text>
                   <Text
                     style={{
-                      color: "#fff",
+                      color: imageTitleInk,
                       fontSize: 25,
                       fontWeight: "900",
                       fontFamily: displayFont,
                       marginTop: 3,
-                      textShadowColor: "rgba(0,0,0,0.28)",
-                      textShadowOffset: { width: 0, height: 1 },
-                      textShadowRadius: 7,
                     }}
                   >
                     {membershipTierLabel[tier]}
                   </Text>
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.76)",
+                      color: imageTitleMuted,
                       fontSize: 11.5,
                       fontWeight: "600",
                       marginTop: 6,

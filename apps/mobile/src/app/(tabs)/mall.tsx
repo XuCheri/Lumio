@@ -14,7 +14,14 @@ import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import {
   membershipTierLabel,
   type Creator,
@@ -77,7 +84,7 @@ function ShopChip({ name, self }: { name: string; self: boolean }) {
       <Text
         style={{
           fontSize: 10,
-          color: "rgba(255,255,255,0.78)",
+          color: imageTitleMuted,
           fontWeight: "700",
           flexShrink: 1,
         }}
@@ -97,13 +104,13 @@ function PriceText({
   perDraw?: boolean;
 }) {
   return (
-    <Text style={{ fontSize: 14, color: "#FFFFFF", fontWeight: "800" }}>
+    <Text style={{ fontSize: 14, color: imageTitleInk, fontWeight: "800" }}>
       {amount}💎
       {perDraw ? (
         <Text
           style={{
             fontSize: 10,
-            color: "rgba(255,255,255,0.7)",
+            color: imageTitleMuted,
             fontWeight: "600",
           }}
         >
@@ -163,8 +170,8 @@ function HCard({
         ]}
       />
       <LinearGradient
-        colors={["transparent", "rgba(7,17,22,0.12)", "rgba(7,17,22,0.9)"]}
-        locations={[0.3, 0.56, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.56, 0.8, 1]}
         style={StyleSheet.absoluteFill}
       />
       <WhiteEdgeWash radius={21} />
@@ -173,13 +180,11 @@ function HCard({
           <Text
             numberOfLines={1}
             style={{
-              color: "#fff",
+              color: imageTitleInk,
               fontSize: 15,
               fontWeight: "800",
               fontFamily: displayFont,
               maxWidth: 128,
-              textShadowColor: "rgba(0,0,0,0.42)",
-              textShadowRadius: 8,
             }}
           >
             {sectionLabel}
@@ -187,7 +192,7 @@ function HCard({
           <Text
             numberOfLines={1}
             style={{
-              color: "rgba(255,255,255,0.68)",
+              color: imageTitleMuted,
               fontSize: 8,
               fontWeight: "800",
               letterSpacing: 1.5,
@@ -242,9 +247,7 @@ function HCard({
           style={{
             fontWeight: "800",
             fontSize: 15,
-            color: "#FFFFFF",
-            textShadowColor: "rgba(0,0,0,0.28)",
-            textShadowRadius: 8,
+            color: imageTitleInk,
           }}
           numberOfLines={2}
         >
@@ -260,13 +263,15 @@ function HCard({
           <Text
             style={{
               fontSize: 10,
-              color: "rgba(255,255,255,0.72)",
+              color: imageTitleMuted,
               fontWeight: "600",
             }}
           >
             已售 {fmtCount(pool.soldCount)}
           </Text>
-          <Text style={{ fontSize: 13, color: "#FFFFFF", fontWeight: "800" }}>
+          <Text
+            style={{ fontSize: 13, color: imageTitleInk, fontWeight: "800" }}
+          >
             {pool.unitPrice.amount}💎
           </Text>
         </View>
@@ -309,8 +314,8 @@ function PoolGridCard({
         transition={160}
       />
       <LinearGradient
-        colors={["transparent", "rgba(5,15,20,0.08)", "rgba(5,15,20,0.92)"]}
-        locations={[0.38, 0.6, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.56, 0.8, 1]}
         style={StyleSheet.absoluteFill}
       />
       <WhiteEdgeWash radius={20} />
@@ -318,19 +323,17 @@ function PoolGridCard({
         <View style={{ position: "absolute", top: 12, left: 12 }}>
           <Text
             style={{
-              color: "#fff",
+              color: imageTitleInk,
               fontSize: 15,
               fontWeight: "800",
               fontFamily: displayFont,
-              textShadowColor: "rgba(0,0,0,0.42)",
-              textShadowRadius: 8,
             }}
           >
             {sectionLabel}
           </Text>
           <Text
             style={{
-              color: "rgba(255,255,255,0.68)",
+              color: imageTitleMuted,
               fontSize: 8,
               fontWeight: "800",
               letterSpacing: 1.4,
@@ -355,10 +358,8 @@ function PoolGridCard({
           right: 12,
           fontSize: 9,
           fontWeight: "800",
-          color: "rgba(255,255,255,0.84)",
+          color: imageTitleMuted,
           letterSpacing: 0.4,
-          textShadowColor: "rgba(0,0,0,0.45)",
-          textShadowRadius: 5,
         }}
       >
         概率公开
@@ -373,7 +374,7 @@ function PoolGridCard({
         }}
       >
         <Text
-          style={{ fontWeight: "800", fontSize: 15, color: "#FFFFFF" }}
+          style={{ fontWeight: "800", fontSize: 15, color: imageTitleInk }}
           numberOfLines={2}
         >
           {pool.title}
@@ -389,7 +390,7 @@ function PoolGridCard({
           <Text
             style={{
               fontSize: 10,
-              color: "rgba(255,255,255,0.7)",
+              color: imageTitleMuted,
               fontWeight: "600",
             }}
           >
@@ -627,12 +628,8 @@ export default function MallScreen() {
                 />
               ) : null}
               <LinearGradient
-                colors={[
-                  "rgba(16,47,59,0.03)",
-                  "rgba(7,17,22,0.18)",
-                  "rgba(7,17,22,0.9)",
-                ]}
-                locations={[0, 0.48, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={StyleSheet.absoluteFill}
               />
               <WhiteEdgeWash radius={18} />
@@ -644,7 +641,7 @@ export default function MallScreen() {
                   position: "absolute",
                   top: 18,
                   right: 16,
-                  color: "rgba(255,255,255,0.84)",
+                  color: imageTitleMuted,
                   fontSize: 10,
                   fontWeight: "800",
                   letterSpacing: 1.2,
@@ -662,7 +659,7 @@ export default function MallScreen() {
               >
                 <Text
                   style={{
-                    color: "rgba(255,255,255,0.72)",
+                    color: imageTitleMuted,
                     fontSize: 10,
                     fontWeight: "800",
                     letterSpacing: 1.8,
@@ -673,7 +670,7 @@ export default function MallScreen() {
                 </Text>
                 <Text
                   style={{
-                    color: "#FFFFFF",
+                    color: imageTitleInk,
                     fontWeight: "800",
                     fontSize: 21,
                     fontFamily: displayFont,
@@ -692,7 +689,7 @@ export default function MallScreen() {
                 >
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.78)",
+                      color: imageTitleMuted,
                       fontSize: 11,
                       fontWeight: "600",
                     }}
@@ -701,7 +698,7 @@ export default function MallScreen() {
                   </Text>
                   <Text
                     style={{
-                      color: "#FFFFFF",
+                      color: imageTitleInk,
                       fontSize: 11,
                       fontWeight: "800",
                     }}
@@ -823,11 +820,8 @@ export default function MallScreen() {
                     transition={160}
                   />
                   <LinearGradient
-                    colors={[
-                      "rgba(6,16,21,0.02)",
-                      "rgba(6,16,21,0.2)",
-                      "rgba(6,16,21,0.92)",
-                    ]}
+                    colors={imageTitleWashColors}
+                    locations={[0.56, 0.8, 1]}
                     style={StyleSheet.absoluteFill}
                   />
                   <WhiteEdgeWash radius={22} />
@@ -835,19 +829,17 @@ export default function MallScreen() {
                     <View style={{ position: "absolute", top: 13, left: 14 }}>
                       <Text
                         style={{
-                          color: "#fff",
+                          color: imageTitleInk,
                           fontSize: 15,
                           fontWeight: "800",
                           fontFamily: displayFont,
-                          textShadowColor: "rgba(0,0,0,0.42)",
-                          textShadowRadius: 8,
                         }}
                       >
                         即将结束
                       </Text>
                       <Text
                         style={{
-                          color: "rgba(255,255,255,0.68)",
+                          color: imageTitleMuted,
                           fontSize: 8,
                           fontWeight: "800",
                           letterSpacing: 1.4,
@@ -867,7 +859,7 @@ export default function MallScreen() {
                       position: "absolute",
                       top: 15,
                       right: 14,
-                      color: "rgba(255,255,255,0.9)",
+                      color: imageTitleInk,
                       fontSize: 10,
                       fontWeight: "800",
                       letterSpacing: 0.6,
@@ -889,7 +881,7 @@ export default function MallScreen() {
                     <View style={{ flex: 1, paddingRight: 12 }}>
                       <Text
                         style={{
-                          color: "rgba(255,255,255,0.7)",
+                          color: imageTitleMuted,
                           fontSize: 9,
                           fontWeight: "800",
                           letterSpacing: 1.4,
@@ -902,7 +894,7 @@ export default function MallScreen() {
                         style={{
                           fontWeight: "800",
                           fontSize: 18,
-                          color: "#FFFFFF",
+                          color: imageTitleInk,
                         }}
                         numberOfLines={1}
                       >

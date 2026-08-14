@@ -9,7 +9,14 @@ import { GalleryGroup, Screen, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useWatermarkFlows } from "@/store/watermark-flows";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const TEMPLATE_HEIGHTS = [214, 180, 188, 220, 204, 190];
 
@@ -107,7 +114,8 @@ export default function WatermarkScreen() {
           <View style={{ flex: 1, backgroundColor: t.surfaceMuted }} />
         )}
         <LinearGradient
-          colors={["rgba(15,34,43,0.04)", "rgba(15,34,43,0.74)"]}
+          colors={imageTitleWashColors}
+          locations={[0.56, 0.8, 1]}
           style={{
             position: "absolute",
             inset: 0,
@@ -118,7 +126,7 @@ export default function WatermarkScreen() {
           <WhiteEdgeWash radius={23} />
           <Text
             style={{
-              color: "#fff",
+              color: imageTitleInk,
               fontSize: 20,
               fontWeight: "900",
               fontFamily: displayFont,
@@ -128,7 +136,7 @@ export default function WatermarkScreen() {
           </Text>
           <Text
             style={{
-              color: "rgba(255,255,255,0.74)",
+              color: imageTitleMuted,
               fontSize: 11.5,
               fontWeight: "700",
               marginTop: 2,
@@ -141,9 +149,13 @@ export default function WatermarkScreen() {
               onPress={() => openEditor({ kind: "text" })}
               style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
             >
-              <Type color="#fff" size={16} strokeWidth={2.3} />
+              <Type color={imageTitleInk} size={16} strokeWidth={2.3} />
               <Text
-                style={{ color: "#fff", fontSize: 12.5, fontWeight: "800" }}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 12.5,
+                  fontWeight: "800",
+                }}
               >
                 文字水印
               </Text>
@@ -152,9 +164,13 @@ export default function WatermarkScreen() {
               onPress={() => openEditor({ kind: "logo" })}
               style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
             >
-              <Sparkles color="#fff" size={16} strokeWidth={2.3} />
+              <Sparkles color={imageTitleInk} size={16} strokeWidth={2.3} />
               <Text
-                style={{ color: "#fff", fontSize: 12.5, fontWeight: "800" }}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 12.5,
+                  fontWeight: "800",
+                }}
               >
                 LOGO 水印
               </Text>
@@ -199,7 +215,8 @@ export default function WatermarkScreen() {
                   <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
                 )}
                 <LinearGradient
-                  colors={["rgba(15,34,43,0)", "rgba(15,34,43,0.72)"]}
+                  colors={imageTitleWashColors}
+                  locations={[0.56, 0.8, 1]}
                   style={{
                     position: "absolute",
                     inset: 0,
@@ -210,7 +227,7 @@ export default function WatermarkScreen() {
                   <WhiteEdgeWash radius={18} />
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.72)",
+                      color: imageTitleMuted,
                       fontSize: 9.5,
                       fontWeight: "800",
                     }}
@@ -219,7 +236,7 @@ export default function WatermarkScreen() {
                   </Text>
                   <Text
                     style={{
-                      color: "#fff",
+                      color: imageTitleInk,
                       fontSize: 13,
                       fontWeight: "900",
                       marginTop: 2,
@@ -236,7 +253,7 @@ export default function WatermarkScreen() {
                   >
                     <Text
                       style={{
-                        color: "#fff",
+                        color: imageTitleInk,
                         fontSize: 15,
                         fontWeight: "900",
                         fontFamily: displayFont,
@@ -246,7 +263,7 @@ export default function WatermarkScreen() {
                     </Text>
                     <Text
                       style={{
-                        color: "rgba(255,255,255,0.7)",
+                        color: imageTitleMuted,
                         fontSize: 8,
                         fontWeight: "800",
                         letterSpacing: 1.3,
@@ -303,7 +320,8 @@ export default function WatermarkScreen() {
                         transition={160}
                       />
                       <LinearGradient
-                        colors={["rgba(15,34,43,0)", "rgba(15,34,43,0.7)"]}
+                        colors={imageTitleWashColors}
+                        locations={[0.56, 0.8, 1]}
                         style={{
                           position: "absolute",
                           inset: 0,
@@ -314,7 +332,7 @@ export default function WatermarkScreen() {
                         <WhiteEdgeWash radius={20} />
                         <Text
                           style={{
-                            color: "#fff",
+                            color: imageTitleInk,
                             fontSize: 13.5,
                             fontWeight: "900",
                           }}
@@ -324,7 +342,7 @@ export default function WatermarkScreen() {
                         </Text>
                         <Text
                           style={{
-                            color: "rgba(255,255,255,0.75)",
+                            color: imageTitleMuted,
                             fontSize: 10.5,
                             fontWeight: "700",
                             marginTop: 2,
@@ -340,7 +358,7 @@ export default function WatermarkScreen() {
                         >
                           <Text
                             style={{
-                              color: "#fff",
+                              color: imageTitleInk,
                               fontSize: 15,
                               fontWeight: "900",
                               fontFamily: displayFont,
@@ -350,7 +368,7 @@ export default function WatermarkScreen() {
                           </Text>
                           <Text
                             style={{
-                              color: "rgba(255,255,255,0.7)",
+                              color: imageTitleMuted,
                               fontSize: 8,
                               fontWeight: "800",
                               letterSpacing: 1.3,

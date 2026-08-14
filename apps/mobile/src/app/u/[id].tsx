@@ -11,7 +11,14 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -124,8 +131,8 @@ export default function UserProfileScreen() {
                 />
               ) : null}
               <LinearGradient
-                colors={["rgba(10,24,31,0.03)", "rgba(10,24,31,0.86)"]}
-                locations={[0.28, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -157,7 +164,7 @@ export default function UserProfileScreen() {
                         fontWeight: "900",
                         fontSize: 22,
                         fontFamily: displayFont,
-                        color: "#fff",
+                        color: imageTitleInk,
                       }}
                       numberOfLines={1}
                     >
@@ -166,7 +173,7 @@ export default function UserProfileScreen() {
                     <Text
                       style={{
                         fontSize: 10.5,
-                        color: "rgba(255,255,255,0.68)",
+                        color: imageTitleMuted,
                         fontWeight: "700",
                         marginTop: 3,
                       }}
@@ -205,7 +212,7 @@ export default function UserProfileScreen() {
                 <Text
                   style={{
                     paddingTop: 12,
-                    color: "rgba(255,255,255,0.82)",
+                    color: imageTitleMuted,
                     fontSize: 12.5,
                     fontWeight: "600",
                     lineHeight: 19,
@@ -224,7 +231,7 @@ export default function UserProfileScreen() {
                 >
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.82)",
+                      color: imageTitleMuted,
                       fontSize: 11,
                       fontWeight: "800",
                     }}
@@ -233,7 +240,7 @@ export default function UserProfileScreen() {
                   </Text>
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.82)",
+                      color: imageTitleMuted,
                       fontSize: 11,
                       fontWeight: "800",
                     }}
@@ -242,7 +249,7 @@ export default function UserProfileScreen() {
                   </Text>
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.82)",
+                      color: imageTitleMuted,
                       fontSize: 11,
                       fontWeight: "800",
                     }}

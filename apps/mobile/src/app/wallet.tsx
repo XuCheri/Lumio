@@ -10,7 +10,14 @@ import { RechargeSheet } from "@/components/recharge-sheet";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useGacha, type LedgerEntry } from "@/store/gacha";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const KIND_ICON: Record<LedgerEntry["kind"], string> = {
   topup: "💎",
@@ -100,12 +107,8 @@ export default function WalletScreen() {
               transition={180}
             />
             <LinearGradient
-              colors={[
-                "rgba(7,17,22,0.10)",
-                "rgba(7,17,22,0.18)",
-                "rgba(7,17,22,0.88)",
-              ]}
-              locations={[0, 0.46, 1]}
+              colors={imageTitleWashColors}
+              locations={[0.56, 0.8, 1]}
               style={{
                 position: "absolute",
                 left: 0,
@@ -126,7 +129,7 @@ export default function WalletScreen() {
               >
                 <Text
                   style={{
-                    color: "rgba(255,255,255,0.78)",
+                    color: imageTitleMuted,
                     fontSize: 9.5,
                     fontWeight: "800",
                     letterSpacing: 2,
@@ -157,14 +160,11 @@ export default function WalletScreen() {
               <View>
                 <Text
                   style={{
-                    color: "#fff",
+                    color: imageTitleInk,
                     fontSize: 24,
                     fontWeight: "900",
                     fontFamily: displayFont,
                     marginBottom: 13,
-                    textShadowColor: "rgba(0,0,0,0.26)",
-                    textShadowOffset: { width: 0, height: 1 },
-                    textShadowRadius: 7,
                   }}
                 >
                   可用余额
@@ -172,13 +172,17 @@ export default function WalletScreen() {
                 <View style={{ flexDirection: "row", gap: 34 }}>
                   <View>
                     <Text
-                      style={{ color: "#fff", fontSize: 27, fontWeight: "900" }}
+                      style={{
+                        color: imageTitleInk,
+                        fontSize: 27,
+                        fontWeight: "900",
+                      }}
                     >
                       {wallet.diamonds}
                     </Text>
                     <Text
                       style={{
-                        color: "rgba(255,255,255,0.72)",
+                        color: imageTitleMuted,
                         fontSize: 10.5,
                         fontWeight: "700",
                         marginTop: 2,
@@ -189,13 +193,17 @@ export default function WalletScreen() {
                   </View>
                   <View>
                     <Text
-                      style={{ color: "#fff", fontSize: 27, fontWeight: "900" }}
+                      style={{
+                        color: imageTitleInk,
+                        fontSize: 27,
+                        fontWeight: "900",
+                      }}
                     >
                       {wallet.gachaTickets}
                     </Text>
                     <Text
                       style={{
-                        color: "rgba(255,255,255,0.72)",
+                        color: imageTitleMuted,
                         fontSize: 10.5,
                         fontWeight: "700",
                         marginTop: 2,

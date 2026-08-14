@@ -23,7 +23,7 @@ export function WhiteEdgeWash({
   strength?: number;
 }) {
   const compact = radius <= 18;
-  const resolvedStrength = strength ?? (compact ? 0.66 : 0.7);
+  const resolvedStrength = strength ?? (compact ? 0.54 : 0.58);
   const white = `rgba(255,255,255,${resolvedStrength})`;
   const softWhite = `rgba(255,255,255,${resolvedStrength * 0.42})`;
   const clear = "rgba(255,255,255,0)";
@@ -35,8 +35,8 @@ export function WhiteEdgeWash({
         {
           borderRadius: radius,
           backgroundColor: compact
-            ? "rgba(255,255,255,0.06)"
-            : "rgba(255,255,255,0.08)",
+            ? "rgba(255,255,255,0.03)"
+            : "rgba(255,255,255,0.04)",
         },
       ]}
     >
@@ -49,7 +49,7 @@ export function WhiteEdgeWash({
           left: 0,
           top: 0,
           bottom: 0,
-          width: compact ? 17 : 28,
+          width: compact ? 12 : 18,
         }}
       />
       <LinearGradient
@@ -61,7 +61,7 @@ export function WhiteEdgeWash({
           right: 0,
           top: 0,
           bottom: 0,
-          width: compact ? 17 : 28,
+          width: compact ? 12 : 18,
         }}
       />
       <LinearGradient
@@ -73,7 +73,7 @@ export function WhiteEdgeWash({
           left: 0,
           right: 0,
           top: 0,
-          height: compact ? 12 : 24,
+          height: compact ? 9 : 16,
         }}
       />
       <LinearGradient
@@ -85,7 +85,7 @@ export function WhiteEdgeWash({
           left: 0,
           right: 0,
           bottom: 0,
-          height: compact ? 9 : 13,
+          height: compact ? 7 : 10,
         }}
       />
     </View>

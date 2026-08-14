@@ -22,7 +22,13 @@ import { performDraw } from "@/lib/draw-flow";
 import { RARITY_META as RARITY } from "@/lib/rarity";
 import { useDrawSession } from "@/store/draw-session";
 import { type DrawKind } from "@/store/gacha";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import { drawModeLabel, type GachaDrawResultItem } from "@lumio/shared";
 
 const INK = "#091116";
@@ -215,7 +221,8 @@ function ResultCard({
         </Text>
       ) : null}
       <LinearGradient
-        colors={["transparent", "rgba(9,17,22,0.7)"]}
+        colors={imageTitleWashColors}
+        locations={[0, 0.68, 1]}
         style={{
           position: "absolute",
           bottom: 0,
@@ -232,7 +239,7 @@ function ResultCard({
             fontSize: 11,
             fontWeight: "800",
             fontFamily: displayFont,
-            color: "#fff",
+            color: imageTitleInk,
             textAlign: "center",
             paddingHorizontal: 4,
           }}
@@ -306,7 +313,8 @@ function SingleBigCard({
         </Text>
       </View>
       <LinearGradient
-        colors={["transparent", "rgba(9,17,22,0.82)"]}
+        colors={imageTitleWashColors}
+        locations={[0, 0.66, 1]}
         style={{
           position: "absolute",
           left: 0,
@@ -323,7 +331,7 @@ function SingleBigCard({
             fontSize: 22,
             fontWeight: "900",
             fontFamily: displayFont,
-            color: "#fff",
+            color: imageTitleInk,
           }}
         >
           {r.name}

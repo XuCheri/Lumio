@@ -21,16 +21,17 @@ import { api } from "@/lib/api";
 import { currentEvent } from "@/lib/events";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCommunity } from "@/store/community";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const GRID_GAP = 10;
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
-
-const overlayText = {
-  textShadowColor: "rgba(8,23,31,0.58)",
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 7,
-} as const;
 
 type CreatorCarouselItem = {
   key: string;
@@ -152,12 +153,18 @@ function CreatorCarouselTile({
           colors={[
             "rgba(255,255,255,0.8)",
             "rgba(255,255,255,0.34)",
-            "rgba(255,255,255,0.05)",
+            "rgba(255,255,255,0)",
           ]}
-          locations={[0, 0.58, 1]}
+          locations={[0, 0.5, 1]}
           start={{ x: 0, y: 0.5 }}
           end={{ x: 1, y: 0.5 }}
-          style={StyleSheet.absoluteFill}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: "72%",
+          }}
         />
         <WhiteEdgeWash radius={16} />
         <View
@@ -170,17 +177,12 @@ function CreatorCarouselTile({
         >
           <Text
             numberOfLines={1}
-            style={[
-              {
-                color: "rgba(48,82,95,0.7)",
-                fontSize: 7.5,
-                fontWeight: "800",
-                letterSpacing: 0.8,
-                textShadowColor: "rgba(255,255,255,0.94)",
-                textShadowOffset: { width: 0, height: 1 },
-                textShadowRadius: 5,
-              },
-            ]}
+            style={{
+              color: imageTitleMuted,
+              fontSize: 7.5,
+              fontWeight: "800",
+              letterSpacing: 0.8,
+            }}
           >
             画师上新 · {String(resolvedIndex + 1).padStart(2, "0")}/
             {String(itemCount).padStart(2, "0")}
@@ -188,36 +190,26 @@ function CreatorCarouselTile({
           <Text
             testID="home-fresh-creator-name"
             numberOfLines={1}
-            style={[
-              {
-                color: "rgba(38,72,85,0.92)",
-                fontSize: 11.5,
-                lineHeight: 14,
-                fontWeight: "900",
-                fontFamily: displayFont,
-                marginTop: 2,
-                textShadowColor: "rgba(255,255,255,0.96)",
-                textShadowOffset: { width: 0, height: 1 },
-                textShadowRadius: 5,
-              },
-            ]}
+            style={{
+              color: imageTitleInk,
+              fontSize: 11.5,
+              lineHeight: 14,
+              fontWeight: "900",
+              fontFamily: displayFont,
+              marginTop: 2,
+            }}
           >
             {active.title}
           </Text>
           {active.meta ? (
             <Text
               numberOfLines={1}
-              style={[
-                {
-                  color: "rgba(48,82,95,0.66)",
-                  fontSize: 8,
-                  fontWeight: "700",
-                  marginTop: 3,
-                  textShadowColor: "rgba(255,255,255,0.94)",
-                  textShadowOffset: { width: 0, height: 1 },
-                  textShadowRadius: 5,
-                },
-              ]}
+              style={{
+                color: imageTitleMuted,
+                fontSize: 8,
+                fontWeight: "700",
+                marginTop: 3,
+              }}
             >
               {active.meta}
             </Text>
@@ -293,8 +285,8 @@ function ArtworkTile({
         transition={160}
       />
       <LinearGradient
-        colors={["rgba(8,23,31,0.02)", "rgba(8,23,31,0.82)"]}
-        locations={[0.32, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.58, 0.82, 1]}
         style={StyleSheet.absoluteFill}
       />
       <WhiteEdgeWash radius={radius} />
@@ -308,46 +300,37 @@ function ArtworkTile({
       >
         <Text
           numberOfLines={1}
-          style={[
-            {
-              color: "rgba(255,255,255,0.7)",
-              fontSize: compact ? 7.5 : 8.5,
-              fontWeight: "800",
-              letterSpacing: compact ? 0.8 : 1.2,
-            },
-            overlayText,
-          ]}
+          style={{
+            color: imageTitleMuted,
+            fontSize: compact ? 7.5 : 8.5,
+            fontWeight: "800",
+            letterSpacing: compact ? 0.8 : 1.2,
+          }}
         >
           {kicker}
         </Text>
         <Text
           numberOfLines={compact ? 1 : 2}
-          style={[
-            {
-              color: "#fff",
-              fontSize: compact ? 10.5 : 14,
-              lineHeight: compact ? 13 : 18,
-              fontWeight: "900",
-              fontFamily: displayFont,
-              marginTop: 2,
-            },
-            overlayText,
-          ]}
+          style={{
+            color: imageTitleInk,
+            fontSize: compact ? 10.5 : 14,
+            lineHeight: compact ? 13 : 18,
+            fontWeight: "900",
+            fontFamily: displayFont,
+            marginTop: 2,
+          }}
         >
           {title}
         </Text>
         {meta ? (
           <Text
             numberOfLines={1}
-            style={[
-              {
-                color: "rgba(255,255,255,0.7)",
-                fontSize: 8.5,
-                fontWeight: "700",
-                marginTop: 3,
-              },
-              overlayText,
-            ]}
+            style={{
+              color: imageTitleMuted,
+              fontSize: 8.5,
+              fontWeight: "700",
+              marginTop: 3,
+            }}
           >
             {meta}
           </Text>
@@ -748,12 +731,8 @@ export default function HomeScreen() {
               transition={200}
             />
             <LinearGradient
-              colors={[
-                "rgba(8,23,31,0.01)",
-                "rgba(8,23,31,0.12)",
-                "rgba(8,23,31,0.78)",
-              ]}
-              locations={[0, 0.5, 1]}
+              colors={imageTitleWashColors}
+              locations={[0.58, 0.82, 1]}
               style={StyleSheet.absoluteFill}
             />
             <WhiteEdgeWash radius={20} />
@@ -766,30 +745,24 @@ export default function HomeScreen() {
               }}
             >
               <Text
-                style={[
-                  {
-                    color: "rgba(255,255,255,0.68)",
-                    fontSize: 8,
-                    fontWeight: "800",
-                    letterSpacing: 1.6,
-                  },
-                  overlayText,
-                ]}
+                style={{
+                  color: imageTitleMuted,
+                  fontSize: 8,
+                  fontWeight: "800",
+                  letterSpacing: 1.6,
+                }}
               >
                 FEATURED COLLECTION
               </Text>
               <Text
                 numberOfLines={1}
-                style={[
-                  {
-                    color: "#fff",
-                    fontSize: 19,
-                    fontWeight: "900",
-                    fontFamily: displayFont,
-                    marginTop: 2,
-                  },
-                  overlayText,
-                ]}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 19,
+                  fontWeight: "900",
+                  fontFamily: displayFont,
+                  marginTop: 2,
+                }}
               >
                 {hero?.title ?? "潮光之盒"}
               </Text>

@@ -12,7 +12,14 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCommunity } from "@/store/community";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const HOT_WORDS = [
   "潮光之盒",
@@ -200,8 +207,8 @@ export default function SearchScreen() {
                 />
               ) : null}
               <LinearGradient
-                colors={["rgba(10,24,31,0.03)", "rgba(10,24,31,0.86)"]}
-                locations={[0.26, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -215,7 +222,7 @@ export default function SearchScreen() {
                     fontSize: 10,
                     fontWeight: "900",
                     letterSpacing: 2,
-                    color: "rgba(255,255,255,0.7)",
+                    color: imageTitleMuted,
                   }}
                 >
                   DISCOVER LUMIO
@@ -225,7 +232,7 @@ export default function SearchScreen() {
                     fontWeight: "900",
                     fontSize: 24,
                     fontFamily: displayFont,
-                    color: "#fff",
+                    color: imageTitleInk,
                     marginTop: 8,
                   }}
                 >
@@ -254,7 +261,7 @@ export default function SearchScreen() {
                         style={{
                           fontSize: 11.5,
                           fontWeight: "800",
-                          color: "rgba(255,255,255,0.9)",
+                          color: imageTitleInk,
                         }}
                       >
                         {word}
@@ -303,8 +310,8 @@ export default function SearchScreen() {
                           contentFit="cover"
                         />
                         <LinearGradient
-                          colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.8)"]}
-                          locations={[0.38, 1]}
+                          colors={imageTitleWashColors}
+                          locations={[0.56, 0.8, 1]}
                           style={{
                             position: "absolute",
                             inset: 0,
@@ -318,7 +325,7 @@ export default function SearchScreen() {
                               fontWeight: "900",
                               fontSize: 14,
                               fontFamily: displayFont,
-                              color: "#fff",
+                              color: imageTitleInk,
                             }}
                             numberOfLines={2}
                           >
@@ -328,7 +335,7 @@ export default function SearchScreen() {
                             style={{
                               fontSize: 10,
                               fontWeight: "700",
-                              color: "rgba(255,255,255,0.7)",
+                              color: imageTitleMuted,
                               marginTop: 4,
                             }}
                             numberOfLines={1}
@@ -366,8 +373,8 @@ export default function SearchScreen() {
                           contentFit="cover"
                         />
                         <LinearGradient
-                          colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.76)"]}
-                          locations={[0.36, 1]}
+                          colors={imageTitleWashColors}
+                          locations={[0.56, 0.8, 1]}
                           style={{
                             position: "absolute",
                             inset: 0,
@@ -380,7 +387,7 @@ export default function SearchScreen() {
                             style={{
                               fontWeight: "900",
                               fontSize: 14,
-                              color: "#fff",
+                              color: imageTitleInk,
                             }}
                             numberOfLines={1}
                           >
@@ -390,7 +397,7 @@ export default function SearchScreen() {
                             style={{
                               fontSize: 10,
                               fontWeight: "700",
-                              color: "rgba(255,255,255,0.68)",
+                              color: imageTitleMuted,
                               marginTop: 3,
                             }}
                             numberOfLines={1}
@@ -428,8 +435,8 @@ export default function SearchScreen() {
                           contentFit="cover"
                         />
                         <LinearGradient
-                          colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.8)"]}
-                          locations={[0.34, 1]}
+                          colors={imageTitleWashColors}
+                          locations={[0.56, 0.8, 1]}
                           style={{
                             position: "absolute",
                             inset: 0,
@@ -442,7 +449,7 @@ export default function SearchScreen() {
                             style={{
                               fontWeight: "700",
                               fontSize: 12.5,
-                              color: "#fff",
+                              color: imageTitleInk,
                               lineHeight: 18,
                             }}
                             numberOfLines={3}
@@ -453,7 +460,7 @@ export default function SearchScreen() {
                             style={{
                               fontSize: 10,
                               fontWeight: "700",
-                              color: "rgba(255,255,255,0.68)",
+                              color: imageTitleMuted,
                               marginTop: 5,
                             }}
                             numberOfLines={1}

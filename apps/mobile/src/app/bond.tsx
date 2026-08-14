@@ -16,7 +16,14 @@ import { ConfirmModal } from "@/components/confirm-modal";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useBond, type BondType } from "@/store/bond";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import { relationshipLabel } from "@lumio/shared";
 
 const INK = "#091116";
@@ -118,12 +125,8 @@ export default function BondScreen() {
               transition={180}
             />
             <LinearGradient
-              colors={[
-                "rgba(7,17,22,0.04)",
-                "rgba(7,17,22,0.12)",
-                "rgba(7,17,22,0.90)",
-              ]}
-              locations={[0, 0.42, 1]}
+              colors={imageTitleWashColors}
+              locations={[0.56, 0.8, 1]}
               style={{
                 position: "absolute",
                 left: 0,
@@ -147,12 +150,16 @@ export default function BondScreen() {
                     width: 38,
                     height: 38,
                     borderRadius: 19,
-                    backgroundColor: "rgba(7,17,22,0.46)",
+                    backgroundColor: "rgba(255,255,255,0.62)",
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <HeartHandshake size={19} color="#fff" strokeWidth={1.8} />
+                  <HeartHandshake
+                    size={19}
+                    color={imageTitleInk}
+                    strokeWidth={1.8}
+                  />
                 </View>
                 {bond.status === "bonded" ? (
                   <View
@@ -177,7 +184,7 @@ export default function BondScreen() {
                 ) : (
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.72)",
+                      color: imageTitleMuted,
                       fontSize: 9.5,
                       fontWeight: "800",
                       letterSpacing: 2,
@@ -194,13 +201,10 @@ export default function BondScreen() {
                 >
                   <Text
                     style={{
-                      color: "#fff",
+                      color: imageTitleInk,
                       fontSize: 24,
                       fontWeight: "900",
                       fontFamily: displayFont,
-                      textShadowColor: "rgba(0,0,0,0.28)",
-                      textShadowOffset: { width: 0, height: 1 },
-                      textShadowRadius: 7,
                     }}
                   >
                     {bond.status === "bonded"
@@ -213,7 +217,7 @@ export default function BondScreen() {
                 </View>
                 <Text
                   style={{
-                    color: "rgba(255,255,255,0.76)",
+                    color: imageTitleMuted,
                     fontSize: 11.5,
                     fontWeight: "600",
                     lineHeight: 18,

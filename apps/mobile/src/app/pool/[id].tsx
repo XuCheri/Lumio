@@ -33,6 +33,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import {
   displayFont,
   gradients,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
   softCardEdge,
   useTokens,
 } from "@/theme/tokens";
@@ -106,7 +109,8 @@ function RelatedRow() {
               transition={140}
             />
             <LinearGradient
-              colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.68)"]}
+              colors={imageTitleWashColors}
+              locations={[0.56, 0.8, 1]}
               style={{
                 position: "absolute",
                 inset: 0,
@@ -114,10 +118,11 @@ function RelatedRow() {
                 padding: 6,
               }}
             >
+              <WhiteEdgeWash radius={31} />
               <Text
                 style={{
                   fontSize: 8.5,
-                  color: "#fff",
+                  color: imageTitleMuted,
                   fontWeight: "800",
                   textAlign: "center",
                 }}
@@ -235,7 +240,7 @@ function PrizeCard({
           justifyContent: "space-between",
           paddingHorizontal: tier === "normal" ? 7 : 12,
           paddingVertical: tier === "normal" ? 5 : 9,
-          backgroundColor: "rgba(20,24,40,0.4)",
+          backgroundColor: "rgba(255,255,255,0.78)",
         }}
       >
         <Text
@@ -243,7 +248,7 @@ function PrizeCard({
             fontWeight: "800",
             fontFamily: displayFont,
             fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10,
-            color: "#fff",
+            color: imageTitleInk,
           }}
           numberOfLines={1}
         >
@@ -962,7 +967,8 @@ export default function PoolDetailScreen() {
                         transition={140}
                       />
                       <LinearGradient
-                        colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.66)"]}
+                        colors={imageTitleWashColors}
+                        locations={[0.56, 0.8, 1]}
                         style={{
                           position: "absolute",
                           inset: 0,
@@ -974,7 +980,7 @@ export default function PoolDetailScreen() {
                         <Text
                           style={{
                             fontSize: 9.5,
-                            color: "#fff",
+                            color: imageTitleInk,
                             fontWeight: "800",
                             textAlign: "center",
                           }}
@@ -1036,7 +1042,8 @@ export default function PoolDetailScreen() {
                         transition={140}
                       />
                       <LinearGradient
-                        colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.62)"]}
+                        colors={imageTitleWashColors}
+                        locations={[0.56, 0.8, 1]}
                         style={{
                           position: "absolute",
                           inset: 0,
@@ -1048,7 +1055,7 @@ export default function PoolDetailScreen() {
                         <Text
                           style={{
                             fontSize: 9.5,
-                            color: "#fff",
+                            color: imageTitleInk,
                             fontWeight: "800",
                             textAlign: "center",
                           }}

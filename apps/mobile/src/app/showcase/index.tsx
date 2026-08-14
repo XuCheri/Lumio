@@ -10,7 +10,14 @@ import { ChevronLeft, Gift } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const RULES: { cond: string; reward: string }[] = [
   { cond: "秀图满 1 小时 + 8 赞", reward: "赠该套头像福利款" },
@@ -105,8 +112,8 @@ export default function ShowcaseRulesScreen() {
               transition={160}
             />
             <LinearGradient
-              colors={["rgba(9,17,22,0.02)", "rgba(9,17,22,0.76)"]}
-              locations={[0.2, 1]}
+              colors={imageTitleWashColors}
+              locations={[0.56, 0.82, 1]}
               style={{
                 position: "absolute",
                 left: 0,
@@ -144,7 +151,7 @@ export default function ShowcaseRulesScreen() {
                   fontWeight: "900",
                   fontSize: 23,
                   fontFamily: displayFont,
-                  color: "#fff",
+                  color: imageTitleInk,
                 }}
               >
                 秀图福利赠送规则
@@ -152,7 +159,7 @@ export default function ShowcaseRulesScreen() {
               <Text
                 style={{
                   fontSize: 12,
-                  color: "rgba(255,255,255,0.78)",
+                  color: imageTitleMuted,
                   fontWeight: "700",
                   marginTop: 4,
                 }}

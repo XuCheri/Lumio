@@ -11,7 +11,14 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { eventById } from "@/lib/events";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 /** 活动主会场：以一张活动主图承载标题，奖池保持统一画幅。 */
@@ -102,8 +109,8 @@ export default function EventScreen() {
                 />
               ) : null}
               <LinearGradient
-                colors={["rgba(15,31,39,0.02)", "rgba(15,31,39,0.82)"]}
-                locations={[0.26, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -117,7 +124,7 @@ export default function EventScreen() {
                 >
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.92)",
+                      color: imageTitleInk,
                       fontSize: 10.5,
                       fontWeight: "900",
                       letterSpacing: 1.2,
@@ -125,17 +132,17 @@ export default function EventScreen() {
                   >
                     {event?.tag ?? "活动"}
                   </Text>
-                  <Text style={{ color: "rgba(255,255,255,0.48)" }}>·</Text>
+                  <Text style={{ color: imageTitleMuted }}>·</Text>
                   <CalendarDays
                     size={12}
-                    color="rgba(255,255,255,0.78)"
+                    color={imageTitleMuted}
                     strokeWidth={2.2}
                   />
                   <Text
                     style={{
                       fontSize: 10.5,
                       fontWeight: "800",
-                      color: "rgba(255,255,255,0.78)",
+                      color: imageTitleMuted,
                     }}
                   >
                     {event?.period}
@@ -146,7 +153,7 @@ export default function EventScreen() {
                     fontWeight: "900",
                     fontSize: 27,
                     fontFamily: displayFont,
-                    color: "#fff",
+                    color: imageTitleInk,
                     marginTop: 10,
                   }}
                 >
@@ -155,7 +162,7 @@ export default function EventScreen() {
                 <Text
                   style={{
                     fontSize: 13,
-                    color: "rgba(255,255,255,0.8)",
+                    color: imageTitleMuted,
                     fontWeight: "700",
                     marginTop: 5,
                     lineHeight: 19,

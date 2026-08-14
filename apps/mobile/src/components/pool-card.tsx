@@ -4,7 +4,14 @@ import { useRouter, type Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { WhiteEdgeWash } from "@/components/ui";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import { currencyLabel, poolTierLabel, type GachaPool } from "@lumio/shared";
 
 /** 扭蛋池卡片（首页热门 / 商家 / 会场共用）：整张插画就是入口，信息直接叠图。 */
@@ -35,8 +42,8 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
         transition={180}
       />
       <LinearGradient
-        colors={["rgba(17,36,45,0.02)", "rgba(17,36,45,0.76)"]}
-        locations={[0.38, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.58, 0.82, 1]}
         style={{ position: "absolute", inset: 0 }}
       />
       <WhiteEdgeWash radius={23} />
@@ -52,10 +59,10 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
       >
         <Text
           style={{
-            color: "rgba(255,255,255,0.94)",
+            color: imageTitleInk,
             fontSize: 10.5,
             fontWeight: "800",
-            backgroundColor: "rgba(10,25,32,0.24)",
+            backgroundColor: "rgba(255,255,255,0.62)",
             paddingHorizontal: 9,
             paddingVertical: 4,
             borderRadius: 10,
@@ -66,7 +73,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
         {pool.endsAt ? (
           <Text
             style={{
-              color: "rgba(255,255,255,0.82)",
+              color: imageTitleMuted,
               fontSize: 10.5,
               fontWeight: "700",
               paddingTop: 4,
@@ -82,7 +89,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             position: "absolute",
             right: 15,
             top: 18,
-            color: "rgba(255,255,255,0.88)",
+            color: imageTitleInk,
             fontSize: 10.5,
             fontWeight: "800",
           }}
@@ -111,7 +118,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
           <View style={{ flex: 1 }}>
             <Text
               style={{
-                color: "#fff",
+                color: imageTitleInk,
                 fontSize: 19,
                 fontWeight: "900",
                 fontFamily: displayFont,
@@ -122,7 +129,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             </Text>
             <Text
               style={{
-                color: "rgba(255,255,255,0.76)",
+                color: imageTitleMuted,
                 fontSize: 11.5,
                 fontWeight: "700",
                 marginTop: 2,
@@ -132,14 +139,16 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             </Text>
           </View>
           <View style={{ alignItems: "flex-end", gap: 2 }}>
-            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "900" }}>
+            <Text
+              style={{ color: imageTitleInk, fontSize: 13, fontWeight: "900" }}
+            >
               {free
                 ? "免费"
                 : `${pool.unitPrice.amount} ${currencyLabel[pool.unitPrice.currency]}/抽`}
             </Text>
             <Text
               style={{
-                color: "rgba(255,255,255,0.68)",
+                color: imageTitleMuted,
                 fontSize: 9.5,
                 fontWeight: "700",
               }}
@@ -152,7 +161,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
           style={{
             height: 2,
             borderRadius: 2,
-            backgroundColor: "rgba(255,255,255,0.22)",
+            backgroundColor: "rgba(46,82,96,0.18)",
             overflow: "hidden",
           }}
         >
@@ -160,7 +169,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             style={{
               width: `${Math.round(progress * 100)}%`,
               height: "100%",
-              backgroundColor: "rgba(255,255,255,0.88)",
+              backgroundColor: imageTitleInk,
             }}
           />
         </View>

@@ -27,7 +27,14 @@ import { useBond } from "@/store/bond";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
 const COLLECTION_HEIGHTS = [230, 196, 190, 224, 210, 198];
@@ -96,19 +103,9 @@ export default function ProfileScreen() {
               transition={180}
             />
           ) : null}
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: "rgba(36,84,101,0.16)" },
-            ]}
-          />
           <LinearGradient
-            colors={[
-              "rgba(7,17,22,0.08)",
-              "rgba(7,17,22,0.05)",
-              "rgba(7,17,22,0.9)",
-            ]}
-            locations={[0, 0.42, 1]}
+            colors={imageTitleWashColors}
+            locations={[0.56, 0.8, 1]}
             style={StyleSheet.absoluteFill}
           />
           <WhiteEdgeWash radius={24} />
@@ -125,7 +122,7 @@ export default function ProfileScreen() {
           >
             <Text
               style={{
-                color: "rgba(255,255,255,0.82)",
+                color: imageTitleMuted,
                 fontSize: 9,
                 fontWeight: "800",
                 letterSpacing: 1.8,
@@ -142,11 +139,11 @@ export default function ProfileScreen() {
               }}
             >
               <Pressable onPress={() => guard({ to: "/settings" })} hitSlop={9}>
-                <Settings color="#FFFFFF" size={19} strokeWidth={2} />
+                <Settings color={imageTitleInk} size={19} strokeWidth={2} />
               </Pressable>
               {isAuthed ? (
                 <Pressable onPress={logout} hitSlop={9}>
-                  <LogOut color="#FFFFFF" size={18} strokeWidth={2} />
+                  <LogOut color={imageTitleInk} size={18} strokeWidth={2} />
                 </Pressable>
               ) : null}
             </View>
@@ -186,7 +183,7 @@ export default function ProfileScreen() {
                   contentFit="cover"
                 />
               ) : (
-                <UserRound color="#FFFFFF" size={27} strokeWidth={2} />
+                <UserRound color={imageTitleInk} size={27} strokeWidth={2} />
               )}
             </View>
             <View style={{ flex: 1 }}>
@@ -194,7 +191,11 @@ export default function ProfileScreen() {
                 style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
               >
                 <Text
-                  style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800" }}
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 19,
+                    fontWeight: "800",
+                  }}
                   numberOfLines={1}
                 >
                   {isAuthed ? (user?.nickname ?? "Lumio 用户") : "登录 / 注册"}
@@ -202,7 +203,7 @@ export default function ProfileScreen() {
                 {isAuthed ? (
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.72)",
+                      color: imageTitleMuted,
                       fontSize: 10,
                       fontWeight: "800",
                       letterSpacing: 0.5,
@@ -214,7 +215,7 @@ export default function ProfileScreen() {
               </View>
               <Text
                 style={{
-                  color: "rgba(255,255,255,0.75)",
+                  color: imageTitleMuted,
                   fontSize: 11,
                   fontWeight: "600",
                   marginTop: 3,
@@ -226,11 +227,7 @@ export default function ProfileScreen() {
                   : "登录后收藏作品、管理资产与溯源授权"}
               </Text>
             </View>
-            <ChevronRight
-              color="rgba(255,255,255,0.74)"
-              size={18}
-              strokeWidth={2}
-            />
+            <ChevronRight color={imageTitleMuted} size={18} strokeWidth={2} />
           </Pressable>
         </View>
 
@@ -251,14 +248,9 @@ export default function ProfileScreen() {
               transition={180}
             />
           ) : null}
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: "rgba(20,50,62,0.44)" },
-            ]}
-          />
           <LinearGradient
-            colors={["rgba(8,22,29,0.12)", "rgba(8,22,29,0.92)"]}
+            colors={imageTitleWashColors}
+            locations={[0.56, 0.8, 1]}
             style={StyleSheet.absoluteFill}
           />
           <WhiteEdgeWash radius={24} />
@@ -275,14 +267,18 @@ export default function ProfileScreen() {
             >
               <Crown size={17} color="#F2D287" strokeWidth={2} />
               <Text
-                style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "800" }}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 15,
+                  fontWeight: "800",
+                }}
               >
                 {isMember ? membershipTierLabel[memberTier] : "会员与资产"}
               </Text>
               <Text
                 style={{
                   marginLeft: "auto",
-                  color: "rgba(255,255,255,0.72)",
+                  color: imageTitleMuted,
                   fontSize: 10,
                   fontWeight: "700",
                 }}
@@ -303,15 +299,19 @@ export default function ProfileScreen() {
               <View
                 style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
               >
-                <Gem color="#FFFFFF" size={17} strokeWidth={2} />
+                <Gem color={imageTitleInk} size={17} strokeWidth={2} />
                 <Text
-                  style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "800" }}
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 24,
+                    fontWeight: "800",
+                  }}
                 >
                   {wallet.diamonds}
                 </Text>
                 <Text
                   style={{
-                    color: "rgba(255,255,255,0.66)",
+                    color: imageTitleMuted,
                     fontSize: 10,
                     fontWeight: "700",
                   }}
@@ -322,15 +322,19 @@ export default function ProfileScreen() {
               <View
                 style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
               >
-                <Ticket color="#FFFFFF" size={17} strokeWidth={2} />
+                <Ticket color={imageTitleInk} size={17} strokeWidth={2} />
                 <Text
-                  style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "800" }}
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 24,
+                    fontWeight: "800",
+                  }}
                 >
                   {wallet.gachaTickets}
                 </Text>
                 <Text
                   style={{
-                    color: "rgba(255,255,255,0.66)",
+                    color: imageTitleMuted,
                     fontSize: 10,
                     fontWeight: "700",
                   }}
@@ -348,7 +352,7 @@ export default function ProfileScreen() {
               bottom: 14,
               paddingTop: 11,
               borderTopWidth: 1,
-              borderTopColor: "rgba(255,255,255,0.26)",
+              borderTopColor: "rgba(46,82,96,0.22)",
               flexDirection: "row",
               alignItems: "center",
               gap: 19,
@@ -356,21 +360,33 @@ export default function ProfileScreen() {
           >
             <Pressable onPress={() => router.push("/membership" as Href)}>
               <Text
-                style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 11,
+                  fontWeight: "800",
+                }}
               >
                 会员权益 →
               </Text>
             </Pressable>
             <Pressable onPress={() => setRecharge(true)}>
               <Text
-                style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 11,
+                  fontWeight: "800",
+                }}
               >
                 充值
               </Text>
             </Pressable>
             <Pressable onPress={() => guard({ to: "/wallet" as Href })}>
               <Text
-                style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 11,
+                  fontWeight: "800",
+                }}
               >
                 资产明细
               </Text>
@@ -543,12 +559,8 @@ export default function ProfileScreen() {
                           transition={160}
                         />
                         <LinearGradient
-                          colors={[
-                            "rgba(5,15,20,0.02)",
-                            "rgba(5,15,20,0.12)",
-                            "rgba(5,15,20,0.92)",
-                          ]}
-                          locations={[0.3, 0.56, 1]}
+                          colors={imageTitleWashColors}
+                          locations={[0.56, 0.8, 1]}
                           style={StyleSheet.absoluteFill}
                         />
                         <WhiteEdgeWash radius={21} />
@@ -562,7 +574,7 @@ export default function ProfileScreen() {
                           >
                             <Text
                               style={{
-                                color: "#fff",
+                                color: imageTitleInk,
                                 fontSize: 15,
                                 fontWeight: "800",
                                 fontFamily: displayFont,
@@ -572,7 +584,7 @@ export default function ProfileScreen() {
                             </Text>
                             <Text
                               style={{
-                                color: "rgba(255,255,255,0.68)",
+                                color: imageTitleMuted,
                                 fontSize: 8,
                                 fontWeight: "800",
                                 letterSpacing: 1.5,
@@ -594,13 +606,13 @@ export default function ProfileScreen() {
                           }}
                         >
                           <ShieldCheck
-                            color="#FFFFFF"
+                            color={imageTitleInk}
                             size={13}
                             strokeWidth={2.2}
                           />
                           <Text
                             style={{
-                              color: "rgba(255,255,255,0.86)",
+                              color: imageTitleMuted,
                               fontSize: 8,
                               fontWeight: "800",
                               letterSpacing: 0.5,
@@ -619,7 +631,7 @@ export default function ProfileScreen() {
                         >
                           <Text
                             style={{
-                              color: "#FFFFFF",
+                              color: imageTitleInk,
                               fontSize: 15,
                               fontWeight: "800",
                             }}
@@ -629,7 +641,7 @@ export default function ProfileScreen() {
                           </Text>
                           <Text
                             style={{
-                              color: "rgba(255,255,255,0.68)",
+                              color: imageTitleMuted,
                               fontSize: 9,
                               fontWeight: "600",
                               marginTop: 4,
@@ -640,7 +652,7 @@ export default function ProfileScreen() {
                           </Text>
                           <Text
                             style={{
-                              color: "rgba(255,255,255,0.88)",
+                              color: imageTitleInk,
                               fontSize: 9,
                               fontWeight: "800",
                               marginTop: 7,

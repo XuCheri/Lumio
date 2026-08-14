@@ -13,7 +13,14 @@ import {
   showcaseStatusLabel,
   type ShowcaseStatus,
 } from "@/store/showcase";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const RECORD_COVERS = [
   require("../../../assets/gacha/pool-tidelight.jpg"),
@@ -98,7 +105,8 @@ export default function ShowcaseRecordsScreen() {
                 contentFit="cover"
               />
               <LinearGradient
-                colors={["rgba(9,17,22,0.02)", "rgba(9,17,22,0.78)"]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.82, 1]}
                 style={{
                   position: "absolute",
                   left: 0,
@@ -122,7 +130,7 @@ export default function ShowcaseRecordsScreen() {
                     fontSize: 23,
                     fontWeight: "900",
                     fontFamily: displayFont,
-                    color: "#fff",
+                    color: imageTitleInk,
                   }}
                 >
                   还没有秀图记录
@@ -131,7 +139,7 @@ export default function ShowcaseRecordsScreen() {
                   style={{
                     fontSize: 12.5,
                     fontWeight: "700",
-                    color: "rgba(255,255,255,0.78)",
+                    color: imageTitleMuted,
                   }}
                 >
                   秀出已购头像，领取福利图与活动赠钻
@@ -141,7 +149,7 @@ export default function ShowcaseRecordsScreen() {
                     marginTop: 6,
                     fontSize: 13,
                     fontWeight: "900",
-                    color: "#fff",
+                    color: imageTitleInk,
                   }}
                 >
                   开始秀图 →
@@ -170,8 +178,8 @@ export default function ShowcaseRecordsScreen() {
                       contentFit="cover"
                     />
                     <LinearGradient
-                      colors={["rgba(9,17,22,0.05)", "rgba(9,17,22,0.82)"]}
-                      locations={[0.26, 1]}
+                      colors={imageTitleWashColors}
+                      locations={[0.56, 0.82, 1]}
                       style={{
                         position: "absolute",
                         left: 0,
@@ -196,7 +204,7 @@ export default function ShowcaseRecordsScreen() {
                         style={{
                           fontSize: 14,
                           fontWeight: "900",
-                          color: "#fff",
+                          color: imageTitleInk,
                         }}
                       >
                         头像编号 {sub.avatarNo}
@@ -232,7 +240,7 @@ export default function ShowcaseRecordsScreen() {
                       <Text
                         style={{
                           fontSize: 12,
-                          color: "rgba(255,255,255,0.76)",
+                          color: imageTitleMuted,
                           fontWeight: "800",
                           letterSpacing: 0.6,
                         }}
@@ -244,7 +252,7 @@ export default function ShowcaseRecordsScreen() {
                         numberOfLines={1}
                         style={{
                           fontSize: 13,
-                          color: "#fff",
+                          color: imageTitleInk,
                           fontWeight: "800",
                         }}
                       >
@@ -254,7 +262,7 @@ export default function ShowcaseRecordsScreen() {
                         numberOfLines={1}
                         style={{
                           fontSize: 10.5,
-                          color: "rgba(255,255,255,0.58)",
+                          color: imageTitleMuted,
                           fontWeight: "600",
                         }}
                       >

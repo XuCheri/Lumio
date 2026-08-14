@@ -11,7 +11,14 @@ import {
 } from "react-native";
 
 import { WhiteEdgeWash } from "@/components/ui";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 export type Poster = {
   id: string;
@@ -127,7 +134,8 @@ export function PosterCarousel({
                   />
                   {/* 底部信息条 */}
                   <LinearGradient
-                    colors={["rgba(24,55,70,0)", "rgba(24,55,70,0.72)"]}
+                    colors={imageTitleWashColors}
+                    locations={[0, 0.64, 1]}
                     style={{
                       position: "absolute",
                       left: 0,
@@ -169,7 +177,7 @@ export function PosterCarousel({
                         fontSize: 15.5,
                         fontWeight: "800",
                         fontFamily: displayFont,
-                        color: "#fff",
+                        color: imageTitleInk,
                       }}
                       numberOfLines={1}
                     >
@@ -180,7 +188,7 @@ export function PosterCarousel({
                         style={{
                           fontSize: 11,
                           fontWeight: "700",
-                          color: "rgba(255,255,255,0.88)",
+                          color: imageTitleMuted,
                           marginTop: 1,
                         }}
                         numberOfLines={1}
@@ -218,19 +226,19 @@ export function PosterCarousel({
                       backgroundColor: t.glassBg,
                       borderWidth: 1,
                       borderColor: "rgba(255,255,255,0.82)",
-                      shadowColor: "#fff",
-                      shadowOpacity: 0.64,
-                      shadowRadius: 8,
-                      shadowOffset: { width: 0, height: 0 },
-                      elevation: 0,
                     },
                   ]}
                 >
-                  <Image
-                    source={poster.cover}
-                    style={{ width: "100%", height: "100%", borderRadius: 24 }}
-                    contentFit="cover"
-                  />
+                  <View
+                    style={{ flex: 1, borderRadius: 24, overflow: "hidden" }}
+                  >
+                    <Image
+                      source={poster.cover}
+                      style={{ width: "100%", height: "100%" }}
+                      contentFit="cover"
+                    />
+                    <WhiteEdgeWash radius={24} strength={0.38} />
+                  </View>
                 </View>
               ))}
             </View>

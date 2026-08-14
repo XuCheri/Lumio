@@ -11,7 +11,14 @@ import {
 } from "react-native";
 
 import { WhiteEdgeWash } from "@/components/ui";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 export type GalleryItem = {
   thumbUrl: string;
@@ -75,7 +82,8 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
           ))}
         </ScrollView>
         <LinearGradient
-          colors={["rgba(11,28,36,0)", "rgba(11,28,36,0.7)"]}
+          colors={imageTitleWashColors}
+          locations={[0, 0.64, 1]}
           style={{
             position: "absolute",
             left: 0,
@@ -97,7 +105,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
         >
           <Text
             style={{
-              color: "#fff",
+              color: imageTitleInk,
               fontSize: 20,
               fontWeight: "900",
               fontFamily: displayFont,
@@ -109,7 +117,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
           {cur?.tag ? (
             <Text
               style={{
-                color: "rgba(255,255,255,0.75)",
+                color: imageTitleMuted,
                 fontSize: 11,
                 fontWeight: "700",
                 marginTop: 2,
@@ -124,7 +132,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
             position: "absolute",
             right: 14,
             bottom: 14,
-            color: "rgba(255,255,255,0.78)",
+            color: imageTitleMuted,
             fontSize: 11,
             fontWeight: "800",
           }}
@@ -165,11 +173,6 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
                     : "rgba(255,255,255,0.64)",
                 backgroundColor: t.glassBg,
                 opacity: i === idx ? 1 : 0.78,
-                shadowColor: "#fff",
-                shadowOpacity: 0.58,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 0 },
-                elevation: 0,
               }}
             >
               <Image
@@ -178,6 +181,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
                 contentFit="cover"
                 transition={120}
               />
+              <WhiteEdgeWash radius={29} strength={0.38} />
             </View>
           </Pressable>
         ))}

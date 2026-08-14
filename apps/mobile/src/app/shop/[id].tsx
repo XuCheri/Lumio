@@ -11,7 +11,14 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 const INK = "#091116";
@@ -49,8 +56,8 @@ function ShopPoolCard({
         transition={160}
       />
       <LinearGradient
-        colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.78)"]}
-        locations={[0.38, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.56, 0.8, 1]}
         style={{
           position: "absolute",
           inset: 0,
@@ -64,7 +71,7 @@ function ShopPoolCard({
             fontWeight: "900",
             fontSize: 15,
             fontFamily: displayFont,
-            color: "#fff",
+            color: imageTitleInk,
           }}
           numberOfLines={2}
         >
@@ -73,7 +80,7 @@ function ShopPoolCard({
         <Text
           style={{
             fontSize: 10.5,
-            color: "rgba(255,255,255,0.74)",
+            color: imageTitleMuted,
             fontWeight: "700",
             marginTop: 5,
           }}
@@ -88,7 +95,7 @@ function ShopPoolCard({
           right: 12,
           fontSize: 9,
           fontWeight: "900",
-          color: "rgba(255,255,255,0.82)",
+          color: imageTitleMuted,
           letterSpacing: 0.8,
         }}
       >
@@ -196,8 +203,8 @@ export default function ShopScreen() {
                 />
               ) : null}
               <LinearGradient
-                colors={["rgba(10,24,31,0.02)", "rgba(10,24,31,0.84)"]}
-                locations={[0.3, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -250,7 +257,7 @@ export default function ShopScreen() {
                           fontWeight: "900",
                           fontSize: 23,
                           fontFamily: displayFont,
-                          color: "#fff",
+                          color: imageTitleInk,
                         }}
                         numberOfLines={1}
                       >
@@ -259,7 +266,7 @@ export default function ShopScreen() {
                       <Text
                         style={{
                           fontSize: 9.5,
-                          color: "rgba(255,255,255,0.68)",
+                          color: imageTitleMuted,
                           fontWeight: "900",
                         }}
                       >
@@ -269,7 +276,7 @@ export default function ShopScreen() {
                     <Text
                       style={{
                         fontSize: 10.5,
-                        color: "rgba(255,255,255,0.72)",
+                        color: imageTitleMuted,
                         fontWeight: "700",
                         marginTop: 4,
                       }}

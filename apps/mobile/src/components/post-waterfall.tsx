@@ -6,7 +6,13 @@ import { Heart, Pin, Repeat2 } from "lucide-react-native";
 
 import { WhiteEdgeWash } from "@/components/ui";
 import { useCommunity, type CommPost } from "@/store/community";
-import { softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 export function fmtK(n: number): string {
   if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "w";
@@ -60,8 +66,8 @@ export function PostWaterfall({
                         transition={160}
                       />
                       <LinearGradient
-                        colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.72)"]}
-                        locations={[0.32, 1]}
+                        colors={imageTitleWashColors}
+                        locations={[0.58, 0.82, 1]}
                         style={{
                           position: "absolute",
                           inset: 0,
@@ -74,7 +80,7 @@ export function PostWaterfall({
                           style={{
                             fontSize: 12.5,
                             fontWeight: "700",
-                            color: "#fff",
+                            color: imageTitleInk,
                             lineHeight: 18,
                           }}
                           numberOfLines={2}
@@ -102,7 +108,7 @@ export function PostWaterfall({
                               <Text
                                 style={{
                                   fontSize: 10.5,
-                                  color: "rgba(255,255,255,0.76)",
+                                  color: imageTitleMuted,
                                   fontWeight: "700",
                                   marginLeft: 6,
                                   flex: 1,
@@ -117,16 +123,14 @@ export function PostWaterfall({
                           )}
                           <Heart
                             size={13}
-                            color="rgba(255,255,255,0.86)"
-                            fill={
-                              p.liked ? "rgba(255,255,255,0.86)" : "transparent"
-                            }
+                            color={imageTitleInk}
+                            fill={p.liked ? imageTitleInk : "transparent"}
                             strokeWidth={1.6}
                           />
                           <Text
                             style={{
                               fontSize: 10,
-                              color: "rgba(255,255,255,0.78)",
+                              color: imageTitleMuted,
                               fontWeight: "700",
                               marginLeft: 3,
                             }}

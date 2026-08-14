@@ -7,7 +7,14 @@ import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 /** 购物车（占位 · 直购下单上线后接入）。 */
 export default function CartScreen() {
@@ -67,8 +74,8 @@ export default function CartScreen() {
             contentFit="cover"
           />
           <LinearGradient
-            colors={["transparent", "rgba(7,17,22,0.12)", "rgba(7,17,22,0.88)"]}
-            locations={[0.34, 0.58, 1]}
+            colors={imageTitleWashColors}
+            locations={[0.56, 0.8, 1]}
             style={{
               position: "absolute",
               left: 0,
@@ -82,20 +89,17 @@ export default function CartScreen() {
             <WhiteEdgeWash radius={23} />
             <Text
               style={{
-                color: "#fff",
+                color: imageTitleInk,
                 fontSize: 24,
                 fontWeight: "900",
                 fontFamily: displayFont,
-                textShadowColor: "rgba(0,0,0,0.28)",
-                textShadowOffset: { width: 0, height: 1 },
-                textShadowRadius: 7,
               }}
             >
               购物车暂时是空的
             </Text>
             <Text
               style={{
-                color: "rgba(255,255,255,0.74)",
+                color: imageTitleMuted,
                 fontSize: 11.5,
                 fontWeight: "700",
                 marginTop: 6,

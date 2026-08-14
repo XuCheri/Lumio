@@ -10,7 +10,14 @@ import { ChevronLeft, Crown } from "lucide-react-native";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -80,8 +87,8 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
         transition={160}
       />
       <LinearGradient
-        colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.82)"]}
-        locations={[0.32, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.56, 0.8, 1]}
         style={{
           position: "absolute",
           inset: 0,
@@ -102,7 +109,7 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
           ) : null}
           <Text
             style={{
-              color: "rgba(255,255,255,0.84)",
+              color: imageTitleMuted,
               fontWeight: "900",
               fontSize: 10,
               marginLeft: place === 1 ? 4 : 0,
@@ -114,7 +121,7 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
         </View>
         <Text
           style={{
-            color: "#fff",
+            color: imageTitleInk,
             fontSize: 13,
             fontWeight: "900",
             fontFamily: displayFont,
@@ -125,7 +132,7 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
         </Text>
         <Text
           style={{
-            color: "rgba(255,255,255,0.68)",
+            color: imageTitleMuted,
             fontSize: 9.5,
             fontWeight: "700",
             marginTop: 3,

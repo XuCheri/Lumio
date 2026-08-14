@@ -11,7 +11,14 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -104,8 +111,8 @@ export default function TopicScreen() {
                 />
               ) : null}
               <LinearGradient
-                colors={["rgba(13,29,37,0.02)", "rgba(13,29,37,0.82)"]}
-                locations={[0.24, 1]}
+                colors={imageTitleWashColors}
+                locations={[0.56, 0.8, 1]}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -118,7 +125,7 @@ export default function TopicScreen() {
                   style={{
                     fontSize: 10,
                     fontWeight: "900",
-                    color: "rgba(255,255,255,0.7)",
+                    color: imageTitleMuted,
                     letterSpacing: 1.7,
                   }}
                 >
@@ -129,7 +136,7 @@ export default function TopicScreen() {
                     fontWeight: "900",
                     fontSize: 27,
                     fontFamily: displayFont,
-                    color: "#fff",
+                    color: imageTitleInk,
                     marginTop: 7,
                   }}
                 >
@@ -138,7 +145,7 @@ export default function TopicScreen() {
                 <Text
                   style={{
                     fontSize: 12.5,
-                    color: "rgba(255,255,255,0.78)",
+                    color: imageTitleMuted,
                     fontWeight: "600",
                     marginTop: 5,
                     lineHeight: 19,
@@ -158,7 +165,7 @@ export default function TopicScreen() {
                   <Text
                     style={{
                       fontSize: 11,
-                      color: "rgba(255,255,255,0.82)",
+                      color: imageTitleMuted,
                       fontWeight: "800",
                     }}
                   >
@@ -167,7 +174,7 @@ export default function TopicScreen() {
                   <Text
                     style={{
                       fontSize: 11,
-                      color: "rgba(255,255,255,0.82)",
+                      color: imageTitleMuted,
                       fontWeight: "800",
                     }}
                   >

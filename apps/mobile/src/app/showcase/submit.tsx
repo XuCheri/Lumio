@@ -16,7 +16,13 @@ import {
   showcaseChannelLabel,
   type ShowcaseChannel,
 } from "@/store/showcase";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 const CHANNELS: ShowcaseChannel[] = [
   "kuaishou",
   "douyin",
@@ -288,7 +294,8 @@ export default function ShowcaseSubmitScreen() {
                       transition={120}
                     />
                     <LinearGradient
-                      colors={["transparent", "rgba(9,17,22,0.66)"]}
+                      colors={imageTitleWashColors}
+                      locations={[0, 0.68, 1]}
                       style={{
                         position: "absolute",
                         left: 0,
@@ -321,7 +328,7 @@ export default function ShowcaseSubmitScreen() {
                         left: 10,
                         bottom: 8,
                         fontSize: 11,
-                        color: "#fff",
+                        color: imageTitleInk,
                         fontWeight: "800",
                       }}
                     >

@@ -8,7 +8,14 @@ import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const img = (s: string) => `https://picsum.photos/seed/lumio-wm-${s}/240/360`;
 
@@ -71,7 +78,7 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
               left: 6,
               fontSize: 8,
               fontWeight: "800",
-              color: "rgba(255,255,255,0.75)",
+              color: imageTitleMuted,
               letterSpacing: 1,
             }}
           >
@@ -99,7 +106,7 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
               right: 6,
               fontSize: 8,
               fontWeight: "800",
-              color: "rgba(255,255,255,0.75)",
+              color: imageTitleMuted,
               letterSpacing: 1,
             }}
           >
@@ -107,14 +114,14 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
           </Text>
         </View>
         <LinearGradient
-          colors={["transparent", "rgba(8,20,27,0.12)", "rgba(8,20,27,0.78)"]}
-          locations={[0, 0.52, 1]}
+          colors={imageTitleWashColors}
+          locations={[0.56, 0.8, 1]}
           style={{
             position: "absolute",
             left: 0,
             right: 0,
+            top: 0,
             bottom: 0,
-            height: Math.min(104, s.h * 0.52),
           }}
         />
         <WhiteEdgeWash radius={21} />
@@ -133,10 +140,8 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
               fontWeight: "900",
               fontSize: 14.5,
               fontFamily: displayFont,
-              color: "#fff",
+              color: imageTitleInk,
               lineHeight: 19,
-              textShadowColor: "rgba(0,0,0,0.32)",
-              textShadowRadius: 5,
             }}
           >
             {s.name}
@@ -144,7 +149,7 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
           <Text
             style={{
               fontSize: 10.5,
-              color: "rgba(255,255,255,0.8)",
+              color: imageTitleMuted,
               fontWeight: "800",
               letterSpacing: 0.8,
             }}

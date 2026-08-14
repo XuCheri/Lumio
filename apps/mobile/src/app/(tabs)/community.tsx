@@ -10,7 +10,14 @@ import { SceneBackground } from "@/components/scene-bg";
 import { GalleryGroup, WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 type Tab = "rec" | "follow" | "topic";
 const TABS: { key: Tab; label: string }[] = [
@@ -18,12 +25,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "follow", label: "关注" },
   { key: "topic", label: "话题" },
 ];
-
-const overlayText = {
-  textShadowColor: "rgba(6, 20, 28, 0.42)",
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 7,
-} as const;
 
 function formatCount(value: number) {
   if (value >= 10000)
@@ -232,12 +233,8 @@ export default function CommunityScreen() {
                       transition={160}
                     />
                     <LinearGradient
-                      colors={[
-                        "rgba(10,27,36,0.02)",
-                        "rgba(10,27,36,0.12)",
-                        "rgba(10,27,36,0.78)",
-                      ]}
-                      locations={[0, 0.42, 1]}
+                      colors={imageTitleWashColors}
+                      locations={[0.56, 0.8, 1]}
                       style={{
                         position: "absolute",
                         left: 0,
@@ -250,15 +247,12 @@ export default function CommunityScreen() {
                     >
                       <WhiteEdgeWash radius={18} />
                       <Text
-                        style={[
-                          {
-                            color: "rgba(255,255,255,0.72)",
-                            fontSize: 8.5,
-                            fontWeight: "800",
-                            letterSpacing: 1.8,
-                          },
-                          overlayText,
-                        ]}
+                        style={{
+                          color: imageTitleMuted,
+                          fontSize: 8.5,
+                          fontWeight: "800",
+                          letterSpacing: 1.8,
+                        }}
                       >
                         TOPIC 0{index + 1}
                         {topic.hot ? "  ·  TRENDING" : ""}
@@ -266,42 +260,33 @@ export default function CommunityScreen() {
                       <View>
                         <Text
                           numberOfLines={1}
-                          style={[
-                            {
-                              color: "#fff",
-                              fontSize: index === 0 ? 23 : 20,
-                              fontWeight: "800",
-                              fontFamily: displayFont,
-                            },
-                            overlayText,
-                          ]}
+                          style={{
+                            color: imageTitleInk,
+                            fontSize: index === 0 ? 23 : 20,
+                            fontWeight: "800",
+                            fontFamily: displayFont,
+                          }}
                         >
                           #{topic.name}
                         </Text>
                         <Text
                           numberOfLines={1}
-                          style={[
-                            {
-                              color: "rgba(255,255,255,0.78)",
-                              fontSize: 11,
-                              fontWeight: "600",
-                              marginTop: 4,
-                            },
-                            overlayText,
-                          ]}
+                          style={{
+                            color: imageTitleMuted,
+                            fontSize: 11,
+                            fontWeight: "600",
+                            marginTop: 4,
+                          }}
                         >
                           {topic.desc}
                         </Text>
                         <Text
-                          style={[
-                            {
-                              color: "rgba(255,255,255,0.62)",
-                              fontSize: 9.5,
-                              fontWeight: "600",
-                              marginTop: 5,
-                            },
-                            overlayText,
-                          ]}
+                          style={{
+                            color: imageTitleMuted,
+                            fontSize: 9.5,
+                            fontWeight: "600",
+                            marginTop: 5,
+                          }}
                         >
                           {topic.join} 人参与 · {topic.posts} 条动态
                         </Text>
@@ -377,12 +362,8 @@ export default function CommunityScreen() {
                               transition={160}
                             />
                             <LinearGradient
-                              colors={[
-                                "rgba(8,24,32,0)",
-                                "rgba(8,24,32,0.12)",
-                                "rgba(8,24,32,0.82)",
-                              ]}
-                              locations={[0, 0.38, 1]}
+                              colors={imageTitleWashColors}
+                              locations={[0.56, 0.8, 1]}
                               style={{
                                 position: "absolute",
                                 left: 0,
@@ -396,15 +377,12 @@ export default function CommunityScreen() {
                               <WhiteEdgeWash radius={21} />
                               <Text
                                 numberOfLines={3}
-                                style={[
-                                  {
-                                    color: "#fff",
-                                    fontSize: 12.5,
-                                    lineHeight: 17,
-                                    fontWeight: "700",
-                                  },
-                                  overlayText,
-                                ]}
+                                style={{
+                                  color: imageTitleInk,
+                                  fontSize: 12.5,
+                                  lineHeight: 17,
+                                  fontWeight: "700",
+                                }}
                               >
                                 {post.text}
                               </Text>
@@ -428,39 +406,31 @@ export default function CommunityScreen() {
                                 />
                                 <Text
                                   numberOfLines={1}
-                                  style={[
-                                    {
-                                      color: "rgba(255,255,255,0.78)",
-                                      fontSize: 9.5,
-                                      fontWeight: "700",
-                                      marginLeft: 6,
-                                      flex: 1,
-                                    },
-                                    overlayText,
-                                  ]}
+                                  style={{
+                                    color: imageTitleMuted,
+                                    fontSize: 9.5,
+                                    fontWeight: "700",
+                                    marginLeft: 6,
+                                    flex: 1,
+                                  }}
                                 >
                                   {author?.name ?? "用户"}
                                 </Text>
                                 <Heart
                                   size={12}
-                                  color="rgba(255,255,255,0.82)"
+                                  color={imageTitleMuted}
                                   fill={
-                                    post.liked
-                                      ? "rgba(255,255,255,0.86)"
-                                      : "transparent"
+                                    post.liked ? imageTitleInk : "transparent"
                                   }
                                   strokeWidth={1.8}
                                 />
                                 <Text
-                                  style={[
-                                    {
-                                      color: "rgba(255,255,255,0.76)",
-                                      fontSize: 9,
-                                      fontWeight: "700",
-                                      marginLeft: 3,
-                                    },
-                                    overlayText,
-                                  ]}
+                                  style={{
+                                    color: imageTitleMuted,
+                                    fontSize: 9,
+                                    fontWeight: "700",
+                                    marginLeft: 3,
+                                  }}
                                 >
                                   {formatCount(post.likes)}
                                 </Text>
@@ -469,18 +439,15 @@ export default function CommunityScreen() {
 
                             {post.images.length > 1 ? (
                               <Text
-                                style={[
-                                  {
-                                    position: "absolute",
-                                    right: 12,
-                                    top: 11,
-                                    color: "rgba(255,255,255,0.88)",
-                                    fontSize: 9,
-                                    fontWeight: "800",
-                                    letterSpacing: 1,
-                                  },
-                                  overlayText,
-                                ]}
+                                style={{
+                                  position: "absolute",
+                                  right: 12,
+                                  top: 11,
+                                  color: imageTitleInk,
+                                  fontSize: 9,
+                                  fontWeight: "800",
+                                  letterSpacing: 1,
+                                }}
                               >
                                 {String(post.images.length).padStart(2, "0")}
                               </Text>

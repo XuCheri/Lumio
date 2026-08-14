@@ -85,7 +85,16 @@ export const displayFont =
     default: "serif",
   }) ?? "serif";
 
-/** 图片卡统一白色外沿；暗渐变只留在卡内承托文字，不再形成黑色外阴影。 */
+/** 图片标题统一使用乳白内衬与深青文字，不再叠黑色遮罩。 */
+export const imageTitleWashColors = [
+  "rgba(255,255,255,0.02)",
+  "rgba(255,255,255,0.48)",
+  "rgba(255,255,255,0.9)",
+] as const;
+export const imageTitleInk = "#2E5260";
+export const imageTitleMuted = "rgba(46,82,96,0.72)";
+
+/** 卡片只保留白色细边与内描边；所有光感都由图片内部的 WhiteEdgeWash 承担。 */
 type SoftCardEdgeStyle = {
   borderRadius: number;
   borderWidth: number;
@@ -103,15 +112,14 @@ export function softCardEdge(radius = 20): SoftCardEdgeStyle {
     borderRadius: radius,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.92)",
-    shadowColor: "#FFFFFF",
+    shadowColor: "transparent",
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.68,
-    shadowRadius: 14,
+    shadowOpacity: 0,
+    shadowRadius: 0,
     elevation: 0,
     ...(Platform.OS === "web"
       ? ({
-          boxShadow:
-            "0 0 20px rgba(255,255,255,0.68), inset 0 0 0 1px rgba(255,255,255,0.55)",
+          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.55)",
         } as const)
       : null),
   };

@@ -9,7 +9,14 @@ import { ChevronLeft } from "lucide-react-native";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 /** 收藏袋 / 浏览记录共用：按 id 列表展示奖池行。 */
@@ -147,7 +154,8 @@ export function PoolListScreen({
                     transition={140}
                   />
                   <LinearGradient
-                    colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.72)"]}
+                    colors={imageTitleWashColors}
+                    locations={[0.58, 0.82, 1]}
                     style={{
                       position: "absolute",
                       inset: 0,
@@ -161,7 +169,7 @@ export function PoolListScreen({
                         fontWeight: "900",
                         fontSize: 17,
                         fontFamily: displayFont,
-                        color: "#fff",
+                        color: imageTitleInk,
                       }}
                       numberOfLines={1}
                     >
@@ -170,7 +178,7 @@ export function PoolListScreen({
                     <Text
                       style={{
                         fontSize: 11.5,
-                        color: "rgba(255,255,255,0.74)",
+                        color: imageTitleMuted,
                         fontWeight: "700",
                       }}
                       numberOfLines={1}
@@ -183,7 +191,7 @@ export function PoolListScreen({
                         right: 15,
                         bottom: 15,
                         fontSize: 12,
-                        color: "#fff",
+                        color: imageTitleInk,
                         fontWeight: "900",
                       }}
                     >

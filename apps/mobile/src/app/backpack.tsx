@@ -13,7 +13,14 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageTitleInk,
+  imageTitleMuted,
+  imageTitleWashColors,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import type { GachaItem, GachaPool, Rarity } from "@lumio/shared";
 
 const FILTERS: { key: "all" | Rarity; label: string }[] = [
@@ -50,8 +57,8 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
         transition={140}
       />
       <LinearGradient
-        colors={["transparent", "rgba(7,17,22,0.10)", "rgba(7,17,22,0.88)"]}
-        locations={[0.42, 0.62, 1]}
+        colors={imageTitleWashColors}
+        locations={[0.56, 0.8, 1]}
         style={{
           position: "absolute",
           left: 0,
@@ -68,10 +75,7 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
             fontSize: 15,
             fontWeight: "900",
             fontFamily: displayFont,
-            color: "#fff",
-            textShadowColor: "rgba(0,0,0,0.28)",
-            textShadowOffset: { width: 0, height: 1 },
-            textShadowRadius: 6,
+            color: imageTitleInk,
           }}
           numberOfLines={1}
         >
@@ -79,7 +83,7 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
         </Text>
         <Text
           style={{
-            color: "rgba(255,255,255,0.72)",
+            color: imageTitleMuted,
             fontSize: 9.5,
             fontWeight: "800",
             letterSpacing: 1.2,
