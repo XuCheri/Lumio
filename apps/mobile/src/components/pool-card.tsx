@@ -6,10 +6,12 @@ import { Pressable, Text, View } from "react-native";
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 import { currencyLabel, poolTierLabel, type GachaPool } from "@lumio/shared";
@@ -32,7 +34,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
           overflow: "hidden",
           backgroundColor: t.surfaceMuted,
         },
-        softCardEdge(23),
+        imageCardEdge(23),
       ]}
     >
       <Image
@@ -115,7 +117,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             gap: 12,
           }}
         >
-          <View style={{ flex: 1 }}>
+          <View style={{ ...imageTextBubble, maxWidth: "68%" }}>
             <Text
               style={{
                 color: imageTitleInk,
@@ -138,7 +140,14 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
               {pool.shopName} · 概率公开
             </Text>
           </View>
-          <View style={{ alignItems: "flex-end", gap: 2 }}>
+          <View
+            style={{
+              ...imageTextBubbleCompact,
+              alignItems: "flex-end",
+              gap: 2,
+              maxWidth: "38%",
+            }}
+          >
             <Text
               style={{ color: imageTitleInk, fontSize: 13, fontWeight: "900" }}
             >

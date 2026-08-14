@@ -7,10 +7,11 @@ import { Heart, Pin, Repeat2 } from "lucide-react-native";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useCommunity, type CommPost } from "@/store/community";
 import {
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -52,7 +53,7 @@ export function PostWaterfall({
                       overflow: "hidden",
                       backgroundColor: t.surfaceMuted,
                     },
-                    softCardEdge(20),
+                    imageCardEdge(20),
                   ]}
                 >
                   <Pressable
@@ -76,67 +77,75 @@ export function PostWaterfall({
                         }}
                       >
                         <WhiteEdgeWash radius={20} />
-                        <Text
-                          style={{
-                            fontSize: 12.5,
-                            fontWeight: "700",
-                            color: imageTitleInk,
-                            lineHeight: 18,
-                          }}
-                          numberOfLines={2}
-                        >
-                          {p.text}
-                        </Text>
                         <View
                           style={{
-                            flexDirection: "row",
-                            alignItems: "center",
-                            marginTop: 9,
+                            ...imageTextBubbleCompact,
+                            alignSelf: "flex-start",
+                            maxWidth: "100%",
                           }}
                         >
-                          {showAuthor ? (
-                            <>
-                              <Image
-                                source={{ uri: u?.avatar }}
-                                style={{
-                                  width: 20,
-                                  height: 20,
-                                  borderRadius: 10,
-                                }}
-                                contentFit="cover"
-                              />
-                              <Text
-                                style={{
-                                  fontSize: 10.5,
-                                  color: imageTitleMuted,
-                                  fontWeight: "700",
-                                  marginLeft: 6,
-                                  flex: 1,
-                                }}
-                                numberOfLines={1}
-                              >
-                                {u?.name ?? "用户"}
-                              </Text>
-                            </>
-                          ) : (
-                            <View style={{ flex: 1 }} />
-                          )}
-                          <Heart
-                            size={13}
-                            color={imageTitleInk}
-                            fill={p.liked ? imageTitleInk : "transparent"}
-                            strokeWidth={1.6}
-                          />
                           <Text
                             style={{
-                              fontSize: 10,
-                              color: imageTitleMuted,
                               fontWeight: "700",
-                              marginLeft: 3,
+                              color: imageTitleInk,
+                              fontSize: 12.5,
+                              lineHeight: 18,
+                            }}
+                            numberOfLines={1}
+                          >
+                            {p.text}
+                          </Text>
+                          <View
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              marginTop: 5,
                             }}
                           >
-                            {fmtK(p.likes)}
-                          </Text>
+                            {showAuthor ? (
+                              <>
+                                <Image
+                                  source={{ uri: u?.avatar }}
+                                  style={{
+                                    width: 20,
+                                    height: 20,
+                                    borderRadius: 10,
+                                  }}
+                                  contentFit="cover"
+                                />
+                                <Text
+                                  style={{
+                                    fontSize: 10.5,
+                                    color: imageTitleMuted,
+                                    fontWeight: "700",
+                                    marginLeft: 6,
+                                    flex: 1,
+                                  }}
+                                  numberOfLines={1}
+                                >
+                                  {u?.name ?? "用户"}
+                                </Text>
+                              </>
+                            ) : (
+                              <View style={{ flex: 1 }} />
+                            )}
+                            <Heart
+                              size={13}
+                              color={imageTitleInk}
+                              fill={p.liked ? imageTitleInk : "transparent"}
+                              strokeWidth={1.6}
+                            />
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                color: imageTitleMuted,
+                                fontWeight: "700",
+                                marginLeft: 3,
+                              }}
+                            >
+                              {fmtK(p.likes)}
+                            </Text>
+                          </View>
                         </View>
                       </LinearGradient>
                     </View>

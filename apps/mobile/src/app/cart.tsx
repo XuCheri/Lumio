@@ -9,10 +9,11 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -65,7 +66,7 @@ export default function CartScreen() {
             overflow: "hidden",
             backgroundColor: "rgba(255,255,255,0.18)",
             opacity: pressed ? 0.82 : 1,
-            ...softCardEdge(23),
+            ...imageCardEdge(23),
           })}
         >
           <Image
@@ -87,26 +88,35 @@ export default function CartScreen() {
             }}
           >
             <WhiteEdgeWash radius={23} />
-            <Text
-              style={{
-                color: imageTitleInk,
-                fontSize: 24,
-                fontWeight: "900",
-                fontFamily: displayFont,
-              }}
+            <View
+              style={[
+                imageTextBubble,
+                { alignSelf: "flex-start", maxWidth: "100%" },
+              ]}
             >
-              购物车暂时是空的
-            </Text>
-            <Text
-              style={{
-                color: imageTitleMuted,
-                fontSize: 11.5,
-                fontWeight: "700",
-                marginTop: 6,
-              }}
-            >
-              直购下单功能开发中 · 轻触回到扭蛋商城
-            </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: imageTitleInk,
+                  fontSize: 24,
+                  fontWeight: "900",
+                  fontFamily: displayFont,
+                }}
+              >
+                购物车暂时是空的
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: imageTitleMuted,
+                  fontSize: 11.5,
+                  fontWeight: "700",
+                  marginTop: 6,
+                }}
+              >
+                直购下单功能开发中 · 轻触回到扭蛋商城
+              </Text>
+            </View>
           </LinearGradient>
         </Pressable>
       </View>

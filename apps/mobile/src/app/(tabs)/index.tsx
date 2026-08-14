@@ -23,10 +23,12 @@ import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCommunity } from "@/store/community";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -129,7 +131,7 @@ function CreatorCarouselTile({
       onPress={() => onPress(active)}
       style={({ pressed }) => [
         {
-          ...softCardEdge(16),
+          ...imageCardEdge(16),
           overflow: "hidden",
           backgroundColor: "rgba(255,255,255,0.2)",
           opacity: pressed ? 0.84 : 1,
@@ -149,23 +151,6 @@ function CreatorCarouselTile({
           style={StyleSheet.absoluteFill}
           contentFit="cover"
         />
-        <LinearGradient
-          colors={[
-            "rgba(255,255,255,0.8)",
-            "rgba(255,255,255,0.34)",
-            "rgba(255,255,255,0)",
-          ]}
-          locations={[0, 0.5, 1]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: "72%",
-          }}
-        />
         <WhiteEdgeWash radius={16} />
         <View
           style={{
@@ -175,45 +160,40 @@ function CreatorCarouselTile({
             bottom: 9,
           }}
         >
-          <Text
-            numberOfLines={1}
+          <View
             style={{
-              color: imageTitleMuted,
-              fontSize: 7.5,
-              fontWeight: "800",
-              letterSpacing: 0.8,
+              ...imageTextBubbleCompact,
+              alignSelf: "flex-start",
+              maxWidth: "100%",
             }}
           >
-            画师上新 · {String(resolvedIndex + 1).padStart(2, "0")}/
-            {String(itemCount).padStart(2, "0")}
-          </Text>
-          <Text
-            testID="home-fresh-creator-name"
-            numberOfLines={1}
-            style={{
-              color: imageTitleInk,
-              fontSize: 11.5,
-              lineHeight: 14,
-              fontWeight: "900",
-              fontFamily: displayFont,
-              marginTop: 2,
-            }}
-          >
-            {active.title}
-          </Text>
-          {active.meta ? (
             <Text
               numberOfLines={1}
               style={{
                 color: imageTitleMuted,
-                fontSize: 8,
-                fontWeight: "700",
-                marginTop: 3,
+                fontSize: 7.5,
+                fontWeight: "800",
+                letterSpacing: 0.8,
               }}
             >
-              {active.meta}
+              画师上新 · {String(resolvedIndex + 1).padStart(2, "0")}/
+              {String(itemCount).padStart(2, "0")}
             </Text>
-          ) : null}
+            <Text
+              testID="home-fresh-creator-name"
+              numberOfLines={1}
+              style={{
+                color: imageTitleInk,
+                fontSize: 11.5,
+                lineHeight: 14,
+                fontWeight: "900",
+                fontFamily: displayFont,
+                marginTop: 2,
+              }}
+            >
+              {active.title}
+            </Text>
+          </View>
         </View>
       </Animated.View>
 
@@ -251,7 +231,6 @@ function ArtworkTile({
   image,
   kicker,
   title,
-  meta,
   onPress,
   style,
   compact = false,
@@ -270,7 +249,7 @@ function ArtworkTile({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          ...softCardEdge(radius),
+          ...imageCardEdge(radius),
           overflow: "hidden",
           backgroundColor: "rgba(255,255,255,0.2)",
           opacity: pressed ? 0.84 : 1,
@@ -298,43 +277,40 @@ function ArtworkTile({
           bottom: compact ? 9 : 12,
         }}
       >
-        <Text
-          numberOfLines={1}
+        <View
           style={{
-            color: imageTitleMuted,
-            fontSize: compact ? 7.5 : 8.5,
-            fontWeight: "800",
-            letterSpacing: compact ? 0.8 : 1.2,
+            ...imageTextBubbleCompact,
+            alignSelf: "flex-start",
+            maxWidth: "100%",
           }}
         >
-          {kicker}
-        </Text>
-        <Text
-          numberOfLines={compact ? 1 : 2}
-          style={{
-            color: imageTitleInk,
-            fontSize: compact ? 10.5 : 14,
-            lineHeight: compact ? 13 : 18,
-            fontWeight: "900",
-            fontFamily: displayFont,
-            marginTop: 2,
-          }}
-        >
-          {title}
-        </Text>
-        {meta ? (
+          {!compact ? (
+            <Text
+              numberOfLines={1}
+              style={{
+                color: imageTitleMuted,
+                fontSize: 8.5,
+                fontWeight: "800",
+                letterSpacing: 1.2,
+              }}
+            >
+              {kicker}
+            </Text>
+          ) : null}
           <Text
             numberOfLines={1}
             style={{
-              color: imageTitleMuted,
-              fontSize: 8.5,
-              fontWeight: "700",
-              marginTop: 3,
+              color: imageTitleInk,
+              fontSize: compact ? 10.5 : 14,
+              lineHeight: compact ? 13 : 18,
+              fontWeight: "900",
+              fontFamily: displayFont,
+              marginTop: compact ? 0 : 2,
             }}
           >
-            {meta}
+            {title}
           </Text>
-        ) : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -713,7 +689,7 @@ export default function HomeScreen() {
           <Pressable
             onPress={() => goPool(hero?.id)}
             style={({ pressed }) => ({
-              ...softCardEdge(20),
+              ...imageCardEdge(20),
               position: "absolute",
               left: 0,
               right: 0,
@@ -744,28 +720,36 @@ export default function HomeScreen() {
                 bottom: 12,
               }}
             >
-              <Text
+              <View
                 style={{
-                  color: imageTitleMuted,
-                  fontSize: 8,
-                  fontWeight: "800",
-                  letterSpacing: 1.6,
+                  ...imageTextBubble,
+                  alignSelf: "flex-start",
+                  maxWidth: "100%",
                 }}
               >
-                FEATURED COLLECTION
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{
-                  color: imageTitleInk,
-                  fontSize: 19,
-                  fontWeight: "900",
-                  fontFamily: displayFont,
-                  marginTop: 2,
-                }}
-              >
-                {hero?.title ?? "潮光之盒"}
-              </Text>
+                <Text
+                  style={{
+                    color: imageTitleMuted,
+                    fontSize: 8,
+                    fontWeight: "800",
+                    letterSpacing: 1.6,
+                  }}
+                >
+                  FEATURED COLLECTION
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 19,
+                    fontWeight: "900",
+                    fontFamily: displayFont,
+                    marginTop: 2,
+                  }}
+                >
+                  {hero?.title ?? "潮光之盒"}
+                </Text>
+              </View>
             </View>
           </Pressable>
 

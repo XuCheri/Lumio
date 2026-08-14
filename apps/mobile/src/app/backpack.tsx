@@ -15,8 +15,9 @@ import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
-  imageTitleMuted,
   imageTitleWashColors,
   softCardEdge,
   useTokens,
@@ -47,7 +48,7 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
           overflow: "hidden",
           backgroundColor: "rgba(255,255,255,0.16)",
         },
-        softCardEdge(20),
+        imageCardEdge(20),
       ]}
     >
       <Image
@@ -70,28 +71,24 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
         }}
       >
         <WhiteEdgeWash radius={20} />
-        <Text
-          style={{
-            fontSize: 15,
-            fontWeight: "900",
-            fontFamily: displayFont,
-            color: imageTitleInk,
-          }}
-          numberOfLines={1}
+        <View
+          style={[
+            imageTextBubbleCompact,
+            { alignSelf: "flex-start", maxWidth: "100%" },
+          ]}
         >
-          {item.name}
-        </Text>
-        <Text
-          style={{
-            color: imageTitleMuted,
-            fontSize: 9.5,
-            fontWeight: "800",
-            letterSpacing: 1.2,
-            marginTop: 4,
-          }}
-        >
-          {tag.label.toUpperCase()} COLLECTION
-        </Text>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: "900",
+              fontFamily: displayFont,
+              color: imageTitleInk,
+            }}
+            numberOfLines={1}
+          >
+            {item.name}
+          </Text>
+        </View>
       </LinearGradient>
       {item.rarity !== "normal" ? (
         <View

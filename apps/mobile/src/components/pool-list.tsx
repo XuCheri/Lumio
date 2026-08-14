@@ -11,6 +11,9 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -144,7 +147,7 @@ export function PoolListScreen({
                       overflow: "hidden",
                       backgroundColor: t.surfaceMuted,
                     },
-                    softCardEdge(20),
+                    imageCardEdge(20),
                   ]}
                 >
                   <Image
@@ -164,41 +167,54 @@ export function PoolListScreen({
                     }}
                   >
                     <WhiteEdgeWash radius={20} />
-                    <Text
+                    <View
                       style={{
-                        fontWeight: "900",
-                        fontSize: 17,
-                        fontFamily: displayFont,
-                        color: imageTitleInk,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {p.title}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 11.5,
-                        color: imageTitleMuted,
-                        fontWeight: "700",
-                      }}
-                      numberOfLines={1}
-                    >
-                      {p.shopName}
-                    </Text>
-                    <Text
-                      style={{
-                        position: "absolute",
-                        right: 15,
-                        bottom: 15,
-                        fontSize: 12,
-                        color: imageTitleInk,
-                        fontWeight: "900",
+                        flexDirection: "row",
+                        alignItems: "flex-end",
+                        gap: 10,
                       }}
                     >
-                      {p.unitPrice.amount === 0
-                        ? "会员免费"
-                        : `${p.unitPrice.amount}💎/抽`}
-                    </Text>
+                      <View
+                        style={{
+                          ...imageTextBubble,
+                          maxWidth: "70%",
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontWeight: "900",
+                            fontSize: 17,
+                            fontFamily: displayFont,
+                            color: imageTitleInk,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {p.title}
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: 11.5,
+                            color: imageTitleMuted,
+                            fontWeight: "700",
+                          }}
+                          numberOfLines={1}
+                        >
+                          {p.shopName}
+                        </Text>
+                      </View>
+                      <Text
+                        style={{
+                          ...imageTextBubbleCompact,
+                          fontSize: 12,
+                          color: imageTitleInk,
+                          fontWeight: "900",
+                        }}
+                      >
+                        {p.unitPrice.amount === 0
+                          ? "会员免费"
+                          : `${p.unitPrice.amount}💎/抽`}
+                      </Text>
+                    </View>
                   </LinearGradient>
                 </Pressable>
               ))}

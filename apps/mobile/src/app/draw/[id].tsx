@@ -24,6 +24,9 @@ import { useDrawSession } from "@/store/draw-session";
 import { type DrawKind } from "@/store/gacha";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleWashColors,
   softCardEdge,
@@ -158,7 +161,7 @@ function ResultCard({
           overflow: "hidden",
           opacity: pressed ? 0.85 : 1,
           backgroundColor: "transparent",
-          ...softCardEdge(17),
+          ...imageCardEdge(17),
         },
       ]}
     >
@@ -230,22 +233,24 @@ function ResultCard({
           right: 0,
           height: "42%",
           justifyContent: "flex-end",
+          alignItems: "center",
           paddingVertical: 5,
         }}
       >
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: 11,
-            fontWeight: "800",
-            fontFamily: displayFont,
-            color: imageTitleInk,
-            textAlign: "center",
-            paddingHorizontal: 4,
-          }}
-        >
-          {r.name}
-        </Text>
+        <View style={[imageTextBubbleCompact, { maxWidth: "94%" }]}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 11,
+              fontWeight: "800",
+              fontFamily: displayFont,
+              color: imageTitleInk,
+              textAlign: "center",
+            }}
+          >
+            {r.name}
+          </Text>
+        </View>
       </LinearGradient>
     </Pressable>
   );
@@ -269,7 +274,7 @@ function SingleBigCard({
           overflow: "hidden",
           opacity: pressed ? 0.9 : 1,
           backgroundColor: "transparent",
-          ...softCardEdge(23),
+          ...imageCardEdge(23),
         },
       ]}
     >
@@ -326,16 +331,24 @@ function SingleBigCard({
           gap: 8,
         }}
       >
-        <Text
-          style={{
-            fontSize: 22,
-            fontWeight: "900",
-            fontFamily: displayFont,
-            color: imageTitleInk,
-          }}
+        <View
+          style={[
+            imageTextBubble,
+            { alignSelf: "flex-start", maxWidth: "100%" },
+          ]}
         >
-          {r.name}
-        </Text>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 22,
+              fontWeight: "900",
+              fontFamily: displayFont,
+              color: imageTitleInk,
+            }}
+          >
+            {r.name}
+          </Text>
+        </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View
             style={{
@@ -778,7 +791,7 @@ export default function DrawScreen() {
                 aspectRatio: 0.8,
                 overflow: "hidden",
                 backgroundColor: "#0B1D2A",
-                ...softCardEdge(18),
+                ...imageCardEdge(18),
               },
             ]}
           >

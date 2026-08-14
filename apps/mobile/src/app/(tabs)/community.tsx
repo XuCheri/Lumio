@@ -12,6 +12,8 @@ import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -223,7 +225,7 @@ export default function CommunityScreen() {
                       overflow: "hidden",
                       backgroundColor: "rgba(255,255,255,0.2)",
                       opacity: pressed ? 0.84 : 1,
-                      ...softCardEdge(18),
+                      ...imageCardEdge(18),
                     })}
                   >
                     <Image
@@ -252,12 +254,20 @@ export default function CommunityScreen() {
                           fontSize: 8.5,
                           fontWeight: "800",
                           letterSpacing: 1.8,
+                          alignSelf: "flex-start",
+                          ...imageTextBubbleCompact,
                         }}
                       >
                         TOPIC 0{index + 1}
                         {topic.hot ? "  ·  TRENDING" : ""}
                       </Text>
-                      <View>
+                      <View
+                        style={{
+                          ...imageTextBubbleCompact,
+                          alignSelf: "flex-start",
+                          maxWidth: "100%",
+                        }}
+                      >
                         <Text
                           numberOfLines={1}
                           style={{
@@ -268,17 +278,6 @@ export default function CommunityScreen() {
                           }}
                         >
                           #{topic.name}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            color: imageTitleMuted,
-                            fontSize: 11,
-                            fontWeight: "600",
-                            marginTop: 4,
-                          }}
-                        >
-                          {topic.desc}
                         </Text>
                         <Text
                           style={{
@@ -352,7 +351,7 @@ export default function CommunityScreen() {
                               overflow: "hidden",
                               backgroundColor: "rgba(255,255,255,0.2)",
                               opacity: pressed ? 0.84 : 1,
-                              ...softCardEdge(21),
+                              ...imageCardEdge(21),
                             })}
                           >
                             <Image
@@ -375,65 +374,73 @@ export default function CommunityScreen() {
                               }}
                             >
                               <WhiteEdgeWash radius={21} />
-                              <Text
-                                numberOfLines={3}
-                                style={{
-                                  color: imageTitleInk,
-                                  fontSize: 12.5,
-                                  lineHeight: 17,
-                                  fontWeight: "700",
-                                }}
-                              >
-                                {post.text}
-                              </Text>
                               <View
                                 style={{
-                                  flexDirection: "row",
-                                  alignItems: "center",
-                                  marginTop: 9,
+                                  ...imageTextBubbleCompact,
+                                  alignSelf: "flex-start",
+                                  maxWidth: "100%",
                                 }}
                               >
-                                <Image
-                                  source={{ uri: author?.avatar }}
-                                  style={{
-                                    width: 20,
-                                    height: 20,
-                                    borderRadius: 10,
-                                    borderWidth: 0.7,
-                                    borderColor: "rgba(255,255,255,0.7)",
-                                  }}
-                                  contentFit="cover"
-                                />
                                 <Text
                                   numberOfLines={1}
                                   style={{
-                                    color: imageTitleMuted,
-                                    fontSize: 9.5,
+                                    color: imageTitleInk,
+                                    fontSize: 12.5,
+                                    lineHeight: 17,
                                     fontWeight: "700",
-                                    marginLeft: 6,
-                                    flex: 1,
                                   }}
                                 >
-                                  {author?.name ?? "用户"}
+                                  {post.text}
                                 </Text>
-                                <Heart
-                                  size={12}
-                                  color={imageTitleMuted}
-                                  fill={
-                                    post.liked ? imageTitleInk : "transparent"
-                                  }
-                                  strokeWidth={1.8}
-                                />
-                                <Text
+                                <View
                                   style={{
-                                    color: imageTitleMuted,
-                                    fontSize: 9,
-                                    fontWeight: "700",
-                                    marginLeft: 3,
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    marginTop: 5,
                                   }}
                                 >
-                                  {formatCount(post.likes)}
-                                </Text>
+                                  <Image
+                                    source={{ uri: author?.avatar }}
+                                    style={{
+                                      width: 20,
+                                      height: 20,
+                                      borderRadius: 10,
+                                      borderWidth: 0.7,
+                                      borderColor: "rgba(0,0,0,0.72)",
+                                    }}
+                                    contentFit="cover"
+                                  />
+                                  <Text
+                                    numberOfLines={1}
+                                    style={{
+                                      color: imageTitleMuted,
+                                      fontSize: 9.5,
+                                      fontWeight: "700",
+                                      marginLeft: 6,
+                                      flex: 1,
+                                    }}
+                                  >
+                                    {author?.name ?? "用户"}
+                                  </Text>
+                                  <Heart
+                                    size={12}
+                                    color={imageTitleMuted}
+                                    fill={
+                                      post.liked ? imageTitleInk : "transparent"
+                                    }
+                                    strokeWidth={1.8}
+                                  />
+                                  <Text
+                                    style={{
+                                      color: imageTitleMuted,
+                                      fontSize: 9,
+                                      fontWeight: "700",
+                                      marginLeft: 3,
+                                    }}
+                                  >
+                                    {formatCount(post.likes)}
+                                  </Text>
+                                </View>
                               </View>
                             </LinearGradient>
 

@@ -8,7 +8,12 @@ import { ChevronRight, Hash, Plus, Stamp, X } from "lucide-react-native";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useCommunity } from "@/store/community";
-import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  imageCardEdge,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 
 const MAX_IMG = 9;
 const newImg = (n: number) =>
@@ -129,7 +134,7 @@ export default function ComposeScreen() {
                 aspectRatio: 1,
                 overflow: "hidden",
                 backgroundColor: "transparent",
-                ...softCardEdge(16),
+                ...imageCardEdge(16),
               }}
             >
               <Image

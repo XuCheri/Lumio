@@ -12,6 +12,8 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -102,7 +104,7 @@ export default function ShowcaseRulesScreen() {
                 overflow: "hidden",
                 backgroundColor: "transparent",
               },
-              softCardEdge(23),
+              imageCardEdge(23),
             ]}
           >
             <Image
@@ -146,26 +148,35 @@ export default function ShowcaseRulesScreen() {
                 bottom: 19,
               }}
             >
-              <Text
-                style={{
-                  fontWeight: "900",
-                  fontSize: 23,
-                  fontFamily: displayFont,
-                  color: imageTitleInk,
-                }}
+              <View
+                style={[
+                  imageTextBubble,
+                  { alignSelf: "flex-start", maxWidth: "100%" },
+                ]}
               >
-                秀图福利赠送规则
-              </Text>
-              <Text
-                style={{
-                  fontSize: 12,
-                  color: imageTitleMuted,
-                  fontWeight: "700",
-                  marginTop: 4,
-                }}
-              >
-                秀出已购头像，领福利图与活动赠钻
-              </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontWeight: "900",
+                    fontSize: 23,
+                    fontFamily: displayFont,
+                    color: imageTitleInk,
+                  }}
+                >
+                  秀图福利赠送规则
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: 12,
+                    color: imageTitleMuted,
+                    fontWeight: "700",
+                    marginTop: 4,
+                  }}
+                >
+                  秀出已购头像，领福利图与活动赠钻
+                </Text>
+              </View>
             </View>
           </View>
 

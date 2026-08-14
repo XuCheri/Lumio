@@ -12,6 +12,8 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -77,7 +79,7 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
         height: 190,
         overflow: "hidden",
         backgroundColor: "rgba(247,251,253,0.48)",
-        ...softCardEdge(19),
+        ...imageCardEdge(19),
       }}
     >
       <Image
@@ -119,28 +121,24 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
             NO.{place}
           </Text>
         </View>
-        <Text
-          style={{
-            color: imageTitleInk,
-            fontSize: 13,
-            fontWeight: "900",
-            fontFamily: displayFont,
-          }}
-          numberOfLines={2}
+        <View
+          style={[
+            imageTextBubbleCompact,
+            { alignSelf: "flex-start", maxWidth: "100%" },
+          ]}
         >
-          {entry.name}
-        </Text>
-        <Text
-          style={{
-            color: imageTitleMuted,
-            fontSize: 9.5,
-            fontWeight: "700",
-            marginTop: 3,
-          }}
-          numberOfLines={1}
-        >
-          {entry.stat}
-        </Text>
+          <Text
+            style={{
+              color: imageTitleInk,
+              fontSize: 13,
+              fontWeight: "900",
+              fontFamily: displayFont,
+            }}
+            numberOfLines={1}
+          >
+            {entry.name}
+          </Text>
+        </View>
       </LinearGradient>
     </View>
   );
@@ -328,7 +326,7 @@ export default function RankingScreen() {
                       height: 52,
                       borderRadius: 13,
                       borderWidth: 1,
-                      borderColor: "rgba(255,255,255,0.82)",
+                      borderColor: "rgba(0,0,0,0.72)",
                     }}
                     contentFit="cover"
                   />

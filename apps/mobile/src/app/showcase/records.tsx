@@ -15,10 +15,11 @@ import {
 } from "@/store/showcase";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -96,7 +97,7 @@ export default function ShowcaseRecordsScreen() {
                 marginTop: 28,
                 overflow: "hidden",
                 opacity: pressed ? 0.9 : 1,
-                ...softCardEdge(23),
+                ...imageCardEdge(23),
               })}
             >
               <Image
@@ -122,38 +123,36 @@ export default function ShowcaseRecordsScreen() {
                   left: 20,
                   right: 20,
                   bottom: 20,
-                  gap: 5,
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 23,
-                    fontWeight: "900",
-                    fontFamily: displayFont,
-                    color: imageTitleInk,
-                  }}
+                <View
+                  style={[
+                    imageTextBubble,
+                    { alignSelf: "flex-start", maxWidth: "100%", gap: 5 },
+                  ]}
                 >
-                  还没有秀图记录
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 12.5,
-                    fontWeight: "700",
-                    color: imageTitleMuted,
-                  }}
-                >
-                  秀出已购头像，领取福利图与活动赠钻
-                </Text>
-                <Text
-                  style={{
-                    marginTop: 6,
-                    fontSize: 13,
-                    fontWeight: "900",
-                    color: imageTitleInk,
-                  }}
-                >
-                  开始秀图 →
-                </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: 23,
+                      fontWeight: "900",
+                      fontFamily: displayFont,
+                      color: imageTitleInk,
+                    }}
+                  >
+                    还没有秀图记录
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: "700",
+                      color: imageTitleMuted,
+                    }}
+                  >
+                    秀出已购头像，领取福利图与活动赠钻
+                  </Text>
+                </View>
               </View>
             </Pressable>
           ) : (
@@ -169,7 +168,7 @@ export default function ShowcaseRecordsScreen() {
                         overflow: "hidden",
                         backgroundColor: "transparent",
                       },
-                      softCardEdge(21),
+                      imageCardEdge(21),
                     ]}
                   >
                     <Image
@@ -197,18 +196,9 @@ export default function ShowcaseRecordsScreen() {
                         top: 14,
                         flexDirection: "row",
                         alignItems: "center",
-                        justifyContent: "space-between",
+                        justifyContent: "flex-end",
                       }}
                     >
-                      <Text
-                        style={{
-                          fontSize: 14,
-                          fontWeight: "900",
-                          color: imageTitleInk,
-                        }}
-                      >
-                        头像编号 {sub.avatarNo}
-                      </Text>
                       <View
                         style={{
                           backgroundColor: "rgba(255,255,255,0.82)",
@@ -234,40 +224,40 @@ export default function ShowcaseRecordsScreen() {
                         left: 16,
                         right: 16,
                         bottom: 15,
-                        gap: 5,
                       }}
                     >
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          color: imageTitleMuted,
-                          fontWeight: "800",
-                          letterSpacing: 0.6,
-                        }}
+                      <View
+                        style={[
+                          imageTextBubble,
+                          {
+                            alignSelf: "flex-start",
+                            maxWidth: "100%",
+                            gap: 3,
+                          },
+                        ]}
                       >
-                        {showcaseChannelLabel[sub.channel]} · 截图 {sub.shots}{" "}
-                        张 · {sub.createdAt}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontSize: 13,
-                          color: imageTitleInk,
-                          fontWeight: "800",
-                        }}
-                      >
-                        {sub.reward}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontSize: 10.5,
-                          color: imageTitleMuted,
-                          fontWeight: "600",
-                        }}
-                      >
-                        {sub.link}
-                      </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: 14,
+                            color: imageTitleInk,
+                            fontWeight: "900",
+                          }}
+                        >
+                          头像编号 {sub.avatarNo}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: 11.5,
+                            color: imageTitleMuted,
+                            fontWeight: "700",
+                          }}
+                        >
+                          {sub.reward} · {showcaseChannelLabel[sub.channel]} ·{" "}
+                          {sub.createdAt}
+                        </Text>
+                      </View>
                     </View>
                   </View>
                 );

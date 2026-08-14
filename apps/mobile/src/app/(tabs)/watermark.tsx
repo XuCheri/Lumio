@@ -11,8 +11,10 @@ import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
-  imageTitleMuted,
   imageTitleWashColors,
   softCardEdge,
   useTokens,
@@ -100,7 +102,7 @@ export default function WatermarkScreen() {
         style={{
           height: 196,
           overflow: "hidden",
-          ...softCardEdge(23),
+          ...imageCardEdge(23),
         }}
       >
         {templates?.[0]?.previewUrl ? (
@@ -124,57 +126,56 @@ export default function WatermarkScreen() {
           }}
         >
           <WhiteEdgeWash radius={23} />
-          <Text
+          <View
             style={{
-              color: imageTitleInk,
-              fontSize: 20,
-              fontWeight: "900",
-              fontFamily: displayFont,
+              ...imageTextBubble,
+              alignSelf: "flex-start",
+              maxWidth: "100%",
             }}
           >
-            给作品留下自己的光
-          </Text>
-          <Text
-            style={{
-              color: imageTitleMuted,
-              fontSize: 11.5,
-              fontWeight: "700",
-              marginTop: 2,
-            }}
-          >
-            文字、LOGO 与暗水印都在同一个编辑器完成
-          </Text>
-          <View style={{ flexDirection: "row", gap: 18, marginTop: 14 }}>
-            <Pressable
-              onPress={() => openEditor({ kind: "text" })}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            <Text
+              numberOfLines={1}
+              style={{
+                color: imageTitleInk,
+                fontSize: 20,
+                fontWeight: "900",
+                fontFamily: displayFont,
+              }}
             >
-              <Type color={imageTitleInk} size={16} strokeWidth={2.3} />
-              <Text
-                style={{
-                  color: imageTitleInk,
-                  fontSize: 12.5,
-                  fontWeight: "800",
-                }}
+              给作品留下自己的光
+            </Text>
+            <View style={{ flexDirection: "row", gap: 18, marginTop: 7 }}>
+              <Pressable
+                onPress={() => openEditor({ kind: "text" })}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
               >
-                文字水印
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => openEditor({ kind: "logo" })}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-            >
-              <Sparkles color={imageTitleInk} size={16} strokeWidth={2.3} />
-              <Text
-                style={{
-                  color: imageTitleInk,
-                  fontSize: 12.5,
-                  fontWeight: "800",
-                }}
+                <Type color={imageTitleInk} size={16} strokeWidth={2.3} />
+                <Text
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 12.5,
+                    fontWeight: "800",
+                  }}
+                >
+                  文字水印
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => openEditor({ kind: "logo" })}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
               >
-                LOGO 水印
-              </Text>
-            </Pressable>
+                <Sparkles color={imageTitleInk} size={16} strokeWidth={2.3} />
+                <Text
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 12.5,
+                    fontWeight: "800",
+                  }}
+                >
+                  LOGO 水印
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </LinearGradient>
       </View>
@@ -187,7 +188,7 @@ export default function WatermarkScreen() {
           style={{ height: 188 }}
           contentContainerStyle={{ gap: 10, paddingRight: 4 }}
         >
-          {flowCards.map(({ f, mine }, index) => (
+          {flowCards.map(({ f }, index) => (
             <Pressable
               key={f.id}
               onPress={() => openApply(f.id)}
@@ -196,7 +197,7 @@ export default function WatermarkScreen() {
                 width: index === 0 ? 170 : 138,
                 height: index === 0 ? 188 : 156,
                 marginTop: index === 0 ? 0 : 32,
-                ...softCardEdge(18),
+                ...imageCardEdge(18),
               }}
             >
               <View className="h-full items-center justify-center bg-surface-muted">
@@ -225,31 +226,34 @@ export default function WatermarkScreen() {
                   }}
                 >
                   <WhiteEdgeWash radius={18} />
-                  <Text
+                  <View
                     style={{
-                      color: imageTitleMuted,
-                      fontSize: 9.5,
-                      fontWeight: "800",
+                      ...imageTextBubbleCompact,
+                      alignSelf: "flex-start",
+                      maxWidth: "100%",
                     }}
                   >
-                    {mine ? "我的流程" : "官方流程"}
-                  </Text>
-                  <Text
-                    style={{
-                      color: imageTitleInk,
-                      fontSize: 13,
-                      fontWeight: "900",
-                      marginTop: 2,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {f.meta.title}
-                  </Text>
+                    <Text
+                      style={{
+                        color: imageTitleInk,
+                        fontSize: 13,
+                        fontWeight: "900",
+                      }}
+                      numberOfLines={1}
+                    >
+                      {f.meta.title}
+                    </Text>
+                  </View>
                 </LinearGradient>
                 {index === 0 ? (
                   <View
                     pointerEvents="none"
-                    style={{ position: "absolute", top: 13, left: 13 }}
+                    style={{
+                      position: "absolute",
+                      top: 13,
+                      left: 13,
+                      ...imageTextBubbleCompact,
+                    }}
                   >
                     <Text
                       style={{
@@ -260,17 +264,6 @@ export default function WatermarkScreen() {
                       }}
                     >
                       水印流程
-                    </Text>
-                    <Text
-                      style={{
-                        color: imageTitleMuted,
-                        fontSize: 8,
-                        fontWeight: "800",
-                        letterSpacing: 1.3,
-                        marginTop: 2,
-                      }}
-                    >
-                      一键套用
                     </Text>
                   </View>
                 ) : null}
@@ -304,7 +297,7 @@ export default function WatermarkScreen() {
                     }
                     style={{
                       height: TEMPLATE_HEIGHTS[index % TEMPLATE_HEIGHTS.length],
-                      ...softCardEdge(20),
+                      ...imageCardEdge(20),
                     }}
                     className="overflow-hidden bg-white/20 active:opacity-90"
                   >
@@ -330,31 +323,34 @@ export default function WatermarkScreen() {
                         }}
                       >
                         <WhiteEdgeWash radius={20} />
-                        <Text
+                        <View
                           style={{
-                            color: imageTitleInk,
-                            fontSize: 13.5,
-                            fontWeight: "900",
-                          }}
-                          numberOfLines={1}
-                        >
-                          {tpl.name}
-                        </Text>
-                        <Text
-                          style={{
-                            color: imageTitleMuted,
-                            fontSize: 10.5,
-                            fontWeight: "700",
-                            marginTop: 2,
+                            ...imageTextBubbleCompact,
+                            alignSelf: "flex-start",
+                            maxWidth: "100%",
                           }}
                         >
-                          {tpl.free ? "免费使用" : `¥${tpl.priceCny}`}
-                        </Text>
+                          <Text
+                            style={{
+                              color: imageTitleInk,
+                              fontSize: 13.5,
+                              fontWeight: "900",
+                            }}
+                            numberOfLines={1}
+                          >
+                            {tpl.name}
+                          </Text>
+                        </View>
                       </LinearGradient>
                       {index === 0 ? (
                         <View
                           pointerEvents="none"
-                          style={{ position: "absolute", top: 13, left: 13 }}
+                          style={{
+                            position: "absolute",
+                            top: 13,
+                            left: 13,
+                            ...imageTextBubbleCompact,
+                          }}
                         >
                           <Text
                             style={{
@@ -365,17 +361,6 @@ export default function WatermarkScreen() {
                             }}
                           >
                             水印模板
-                          </Text>
-                          <Text
-                            style={{
-                              color: imageTitleMuted,
-                              fontSize: 8,
-                              fontWeight: "800",
-                              letterSpacing: 1.3,
-                              marginTop: 2,
-                            }}
-                          >
-                            ALL TEMPLATES
                           </Text>
                         </View>
                       ) : null}

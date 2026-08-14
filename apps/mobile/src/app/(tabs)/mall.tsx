@@ -16,6 +16,9 @@ import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -154,7 +157,7 @@ function HCard({
         marginTop: lead ? 0 : 32,
         overflow: "hidden",
         backgroundColor: t.surfaceMuted,
-        ...softCardEdge(21),
+        ...imageCardEdge(21),
       }}
     >
       <Image
@@ -176,7 +179,14 @@ function HCard({
       />
       <WhiteEdgeWash radius={21} />
       {sectionLabel ? (
-        <View style={{ position: "absolute", top: 13, left: 13 }}>
+        <View
+          style={{
+            position: "absolute",
+            top: 13,
+            left: 13,
+            ...imageTextBubbleCompact,
+          }}
+        >
           <Text
             numberOfLines={1}
             style={{
@@ -240,40 +250,48 @@ function HCard({
           left: 13,
           right: 13,
           bottom: 13,
-          gap: 6,
         }}
       >
-        <Text
-          style={{
-            fontWeight: "800",
-            fontSize: 15,
-            color: imageTitleInk,
-          }}
-          numberOfLines={2}
-        >
-          {pool.title}
-        </Text>
         <View
           style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
+            ...imageTextBubbleCompact,
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            gap: 3,
           }}
         >
           <Text
             style={{
-              fontSize: 10,
-              color: imageTitleMuted,
-              fontWeight: "600",
+              fontWeight: "800",
+              fontSize: 15,
+              color: imageTitleInk,
+            }}
+            numberOfLines={1}
+          >
+            {pool.title}
+          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
             }}
           >
-            已售 {fmtCount(pool.soldCount)}
-          </Text>
-          <Text
-            style={{ fontSize: 13, color: imageTitleInk, fontWeight: "800" }}
-          >
-            {pool.unitPrice.amount}💎
-          </Text>
+            <Text
+              style={{
+                fontSize: 10,
+                color: imageTitleMuted,
+                fontWeight: "600",
+              }}
+            >
+              已售 {fmtCount(pool.soldCount)}
+            </Text>
+            <Text
+              style={{ fontSize: 13, color: imageTitleInk, fontWeight: "800" }}
+            >
+              {pool.unitPrice.amount}💎
+            </Text>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -304,7 +322,7 @@ function PoolGridCard({
         height: h,
         overflow: "hidden",
         backgroundColor: t.surfaceMuted,
-        ...softCardEdge(20),
+        ...imageCardEdge(20),
       }}
     >
       <Image
@@ -320,7 +338,14 @@ function PoolGridCard({
       />
       <WhiteEdgeWash radius={20} />
       {sectionLabel ? (
-        <View style={{ position: "absolute", top: 12, left: 12 }}>
+        <View
+          style={{
+            position: "absolute",
+            top: 12,
+            left: 12,
+            ...imageTextBubbleCompact,
+          }}
+        >
           <Text
             style={{
               color: imageTitleInk,
@@ -370,33 +395,41 @@ function PoolGridCard({
           left: 13,
           right: 13,
           bottom: 13,
-          gap: 6,
         }}
       >
-        <Text
-          style={{ fontWeight: "800", fontSize: 15, color: imageTitleInk }}
-          numberOfLines={2}
-        >
-          {pool.title}
-        </Text>
-        <ShopChip name={pool.shopName} self={self} />
         <View
           style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
+            ...imageTextBubbleCompact,
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            gap: 3,
           }}
         >
           <Text
+            style={{ fontWeight: "800", fontSize: 15, color: imageTitleInk }}
+            numberOfLines={1}
+          >
+            {pool.title}
+          </Text>
+          <ShopChip name={pool.shopName} self={self} />
+          <View
             style={{
-              fontSize: 10,
-              color: imageTitleMuted,
-              fontWeight: "600",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 10,
             }}
           >
-            已售 {fmtCount(pool.soldCount)}
-          </Text>
-          <PriceText amount={pool.unitPrice.amount} />
+            <Text
+              style={{
+                fontSize: 10,
+                color: imageTitleMuted,
+                fontWeight: "600",
+              }}
+            >
+              已售 {fmtCount(pool.soldCount)}
+            </Text>
+            <PriceText amount={pool.unitPrice.amount} />
+          </View>
         </View>
       </View>
     </Pressable>
@@ -616,7 +649,7 @@ export default function MallScreen() {
                 height: 228,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
-                ...softCardEdge(18),
+                ...imageCardEdge(18),
               }}
             >
               {heroPool ? (
@@ -657,53 +690,34 @@ export default function MallScreen() {
                   bottom: 17,
                 }}
               >
-                <Text
-                  style={{
-                    color: imageTitleMuted,
-                    fontSize: 10,
-                    fontWeight: "800",
-                    letterSpacing: 1.8,
-                    marginBottom: 5,
-                  }}
-                >
-                  DAILY CAPSULE
-                </Text>
-                <Text
-                  style={{
-                    color: imageTitleInk,
-                    fontWeight: "800",
-                    fontSize: 21,
-                    fontFamily: displayFont,
-                  }}
-                  numberOfLines={1}
-                >
-                  {heroPool?.title ?? "潮光之盒"}
-                </Text>
                 <View
                   style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginTop: 7,
+                    ...imageTextBubble,
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
                   }}
                 >
                   <Text
                     style={{
                       color: imageTitleMuted,
-                      fontSize: 11,
-                      fontWeight: "600",
+                      fontSize: 10,
+                      fontWeight: "800",
+                      letterSpacing: 1.8,
+                      marginBottom: 5,
                     }}
                   >
-                    {isMember ? "会员每日免费 · 概率公开" : "开通会员即可解锁"}
+                    DAILY CAPSULE
                   </Text>
                   <Text
                     style={{
                       color: imageTitleInk,
-                      fontSize: 11,
                       fontWeight: "800",
+                      fontSize: 21,
+                      fontFamily: displayFont,
                     }}
+                    numberOfLines={1}
                   >
-                    {isMember ? "进入奖池 →" : "查看权益 →"}
+                    {heroPool?.title ?? "潮光之盒"}
                   </Text>
                 </View>
               </View>
@@ -810,7 +824,7 @@ export default function MallScreen() {
                     height: "100%",
                     overflow: "hidden",
                     backgroundColor: t.surfaceMuted,
-                    ...softCardEdge(22),
+                    ...imageCardEdge(22),
                   }}
                 >
                   <Image
@@ -826,7 +840,14 @@ export default function MallScreen() {
                   />
                   <WhiteEdgeWash radius={22} />
                   {index === 0 ? (
-                    <View style={{ position: "absolute", top: 13, left: 14 }}>
+                    <View
+                      style={{
+                        position: "absolute",
+                        top: 13,
+                        left: 14,
+                        ...imageTextBubbleCompact,
+                      }}
+                    >
                       <Text
                         style={{
                           color: imageTitleInk,
@@ -863,6 +884,7 @@ export default function MallScreen() {
                       fontSize: 10,
                       fontWeight: "800",
                       letterSpacing: 0.6,
+                      ...imageTextBubbleCompact,
                     }}
                   >
                     {index === 0 ? "03:12:45" : "03:12"}
@@ -873,35 +895,43 @@ export default function MallScreen() {
                       left: 16,
                       right: 16,
                       bottom: 15,
-                      flexDirection: "row",
-                      alignItems: "flex-end",
-                      justifyContent: "space-between",
                     }}
                   >
-                    <View style={{ flex: 1, paddingRight: 12 }}>
-                      <Text
-                        style={{
-                          color: imageTitleMuted,
-                          fontSize: 9,
-                          fontWeight: "800",
-                          letterSpacing: 1.4,
-                          marginBottom: 4,
-                        }}
-                      >
-                        LIMITED DROP
-                      </Text>
-                      <Text
-                        style={{
-                          fontWeight: "800",
-                          fontSize: 18,
-                          color: imageTitleInk,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {p.title}
-                      </Text>
+                    <View
+                      style={{
+                        ...imageTextBubbleCompact,
+                        alignSelf: "flex-start",
+                        maxWidth: "100%",
+                        flexDirection: "row",
+                        alignItems: "flex-end",
+                        gap: 10,
+                      }}
+                    >
+                      <View style={{ maxWidth: "72%" }}>
+                        <Text
+                          style={{
+                            color: imageTitleMuted,
+                            fontSize: 9,
+                            fontWeight: "800",
+                            letterSpacing: 1.4,
+                            marginBottom: 4,
+                          }}
+                        >
+                          LIMITED DROP
+                        </Text>
+                        <Text
+                          style={{
+                            fontWeight: "800",
+                            fontSize: 18,
+                            color: imageTitleInk,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {p.title}
+                        </Text>
+                      </View>
+                      <PriceText amount={p.unitPrice.amount} />
                     </View>
-                    <PriceText amount={p.unitPrice.amount} />
                   </View>
                 </Pressable>
               ))}

@@ -18,6 +18,8 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { useBond, type BondType } from "@/store/bond";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -115,7 +117,7 @@ export default function BondScreen() {
                 overflow: "hidden",
                 backgroundColor: "rgba(255,255,255,0.16)",
               },
-              softCardEdge(24),
+              imageCardEdge(24),
             ]}
           >
             <Image
@@ -181,30 +183,26 @@ export default function BondScreen() {
                       contentFit="cover"
                     />
                   </View>
-                ) : (
-                  <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 9.5,
-                      fontWeight: "800",
-                      letterSpacing: 2,
-                    }}
-                  >
-                    LUMIO TOGETHER
-                  </Text>
-                )}
+                ) : null}
               </View>
 
-              <View>
+              <View
+                style={[
+                  imageTextBubble,
+                  { alignSelf: "flex-start", maxWidth: "100%" },
+                ]}
+              >
                 <View
                   style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
                 >
                   <Text
+                    numberOfLines={1}
                     style={{
                       color: imageTitleInk,
                       fontSize: 24,
                       fontWeight: "900",
                       fontFamily: displayFont,
+                      flexShrink: 1,
                     }}
                   >
                     {bond.status === "bonded"
@@ -216,6 +214,7 @@ export default function BondScreen() {
                   ) : null}
                 </View>
                 <Text
+                  numberOfLines={1}
                   style={{
                     color: imageTitleMuted,
                     fontSize: 11.5,

@@ -10,10 +10,10 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
-  imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -60,7 +60,7 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
           backgroundColor: "transparent",
           opacity: pressed ? 0.88 : 1,
         },
-        softCardEdge(21),
+        imageCardEdge(21),
       ]}
     >
       <View style={{ height: s.h, flexDirection: "row" }}>
@@ -71,26 +71,13 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
             contentFit="cover"
             transition={160}
           />
-          <Text
-            style={{
-              position: "absolute",
-              bottom: 6,
-              left: 6,
-              fontSize: 8,
-              fontWeight: "800",
-              color: imageTitleMuted,
-              letterSpacing: 1,
-            }}
-          >
-            LUMIO ✦
-          </Text>
         </View>
         <View
           style={{
             flex: 1,
             height: s.h,
             borderLeftWidth: 1,
-            borderLeftColor: "rgba(255,255,255,0.38)",
+            borderLeftColor: "rgba(0,0,0,0.72)",
           }}
         >
           <Image
@@ -99,19 +86,6 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
             contentFit="cover"
             transition={160}
           />
-          <Text
-            style={{
-              position: "absolute",
-              bottom: 6,
-              right: 6,
-              fontSize: 8,
-              fontWeight: "800",
-              color: imageTitleMuted,
-              letterSpacing: 1,
-            }}
-          >
-            LUMIO ✦
-          </Text>
         </View>
         <LinearGradient
           colors={imageTitleWashColors}
@@ -131,31 +105,27 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
             left: 14,
             right: 14,
             bottom: 13,
-            gap: 3,
           }}
         >
-          <Text
-            numberOfLines={2}
-            style={{
-              fontWeight: "900",
-              fontSize: 14.5,
-              fontFamily: displayFont,
-              color: imageTitleInk,
-              lineHeight: 19,
-            }}
+          <View
+            style={[
+              imageTextBubbleCompact,
+              { alignSelf: "flex-start", maxWidth: "100%" },
+            ]}
           >
-            {s.name}
-          </Text>
-          <Text
-            style={{
-              fontSize: 10.5,
-              color: imageTitleMuted,
-              fontWeight: "800",
-              letterSpacing: 0.8,
-            }}
-          >
-            套组 · {s.price} 钻
-          </Text>
+            <Text
+              numberOfLines={1}
+              style={{
+                fontWeight: "900",
+                fontSize: 14.5,
+                fontFamily: displayFont,
+                color: imageTitleInk,
+                lineHeight: 19,
+              }}
+            >
+              {s.name}
+            </Text>
+          </View>
         </View>
       </View>
     </Pressable>

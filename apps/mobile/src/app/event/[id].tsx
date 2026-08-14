@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronLeft, Info } from "lucide-react-native";
+import { ChevronLeft, Info } from "lucide-react-native";
 
 import { PoolCard } from "@/components/pool-card";
 import { SceneBackground } from "@/components/scene-bg";
@@ -13,6 +13,8 @@ import { api } from "@/lib/api";
 import { eventById } from "@/lib/events";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -97,7 +99,7 @@ export default function EventScreen() {
                 height: 286,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
-                ...softCardEdge(24),
+                ...imageCardEdge(24),
               }}
             >
               {hero ? (
@@ -120,56 +122,36 @@ export default function EventScreen() {
               >
                 <WhiteEdgeWash radius={24} />
                 <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                  style={{
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
+                    ...imageTextBubble,
+                  }}
                 >
                   <Text
                     style={{
-                      color: imageTitleInk,
-                      fontSize: 10.5,
                       fontWeight: "900",
-                      letterSpacing: 1.2,
+                      fontSize: 27,
+                      fontFamily: displayFont,
+                      color: imageTitleInk,
                     }}
+                    numberOfLines={1}
                   >
-                    {event?.tag ?? "活动"}
+                    {event?.title ?? "活动会场"}
                   </Text>
-                  <Text style={{ color: imageTitleMuted }}>·</Text>
-                  <CalendarDays
-                    size={12}
-                    color={imageTitleMuted}
-                    strokeWidth={2.2}
-                  />
                   <Text
                     style={{
-                      fontSize: 10.5,
-                      fontWeight: "800",
+                      fontSize: 13,
                       color: imageTitleMuted,
+                      fontWeight: "700",
+                      marginTop: 5,
+                      lineHeight: 19,
                     }}
+                    numberOfLines={1}
                   >
-                    {event?.period}
+                    {event?.subtitle}
                   </Text>
                 </View>
-                <Text
-                  style={{
-                    fontWeight: "900",
-                    fontSize: 27,
-                    fontFamily: displayFont,
-                    color: imageTitleInk,
-                    marginTop: 10,
-                  }}
-                >
-                  {event?.title ?? "活动会场"}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    color: imageTitleMuted,
-                    fontWeight: "700",
-                    marginTop: 5,
-                    lineHeight: 19,
-                  }}
-                >
-                  {event?.subtitle}
-                </Text>
               </LinearGradient>
             </View>
 
@@ -226,7 +208,7 @@ export default function EventScreen() {
                       key={pool.id}
                       style={{
                         overflow: "hidden",
-                        ...softCardEdge(20),
+                        ...imageCardEdge(20),
                       }}
                     >
                       {index === 0 ? (

@@ -13,6 +13,8 @@ import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -99,7 +101,7 @@ export default function TopicScreen() {
                 height: 250,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
-                ...softCardEdge(24),
+                ...imageCardEdge(24),
               }}
             >
               {topic?.cover ? (
@@ -121,65 +123,44 @@ export default function TopicScreen() {
                 }}
               >
                 <WhiteEdgeWash radius={24} />
-                <Text
+                <View
                   style={{
-                    fontSize: 10,
-                    fontWeight: "900",
-                    color: imageTitleMuted,
-                    letterSpacing: 1.7,
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
+                    ...imageTextBubble,
                   }}
                 >
-                  COMMUNITY THEME
-                </Text>
-                <Text
-                  style={{
-                    fontWeight: "900",
-                    fontSize: 27,
-                    fontFamily: displayFont,
-                    color: imageTitleInk,
-                    marginTop: 7,
-                  }}
-                >
-                  #{topic?.name ?? ""}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 12.5,
-                    color: imageTitleMuted,
-                    fontWeight: "600",
-                    marginTop: 5,
-                    lineHeight: 19,
-                  }}
-                  numberOfLines={2}
-                >
-                  {topic?.desc}
-                </Text>
+                  <Text
+                    style={{
+                      fontWeight: "900",
+                      fontSize: 24,
+                      fontFamily: displayFont,
+                      color: imageTitleInk,
+                    }}
+                    numberOfLines={1}
+                  >
+                    #{topic?.name ?? ""}
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      color: imageTitleMuted,
+                      fontWeight: "600",
+                      marginTop: 3,
+                      lineHeight: 18,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {topic?.desc}
+                  </Text>
+                </View>
                 <View
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
                     marginTop: 13,
-                    gap: 14,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      color: imageTitleMuted,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {topic?.join ?? "0"} 参与
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 11,
-                      color: imageTitleMuted,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {topic?.posts ?? "0"} 动态
-                  </Text>
                   <Pressable
                     onPress={() => guard({ to: "/community/compose" as Href })}
                     style={{

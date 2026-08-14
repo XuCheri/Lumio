@@ -12,6 +12,8 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { useGacha, type LedgerEntry } from "@/store/gacha";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -97,7 +99,7 @@ export default function WalletScreen() {
                 overflow: "hidden",
                 backgroundColor: "rgba(255,255,255,0.16)",
               },
-              softCardEdge(24),
+              imageCardEdge(24),
             ]}
           >
             <Image
@@ -124,19 +126,9 @@ export default function WalletScreen() {
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  justifyContent: "space-between",
+                  justifyContent: "flex-end",
                 }}
               >
-                <Text
-                  style={{
-                    color: imageTitleMuted,
-                    fontSize: 9.5,
-                    fontWeight: "800",
-                    letterSpacing: 2,
-                  }}
-                >
-                  AVAILABLE BALANCE
-                </Text>
                 <Pressable
                   onPress={() => setRecharge(true)}
                   style={({ pressed }) => ({
@@ -157,62 +149,34 @@ export default function WalletScreen() {
                 </Pressable>
               </View>
 
-              <View>
+              <View
+                style={[
+                  imageTextBubble,
+                  { alignSelf: "flex-start", maxWidth: "100%" },
+                ]}
+              >
                 <Text
+                  numberOfLines={1}
                   style={{
                     color: imageTitleInk,
                     fontSize: 24,
                     fontWeight: "900",
                     fontFamily: displayFont,
-                    marginBottom: 13,
                   }}
                 >
                   可用余额
                 </Text>
-                <View style={{ flexDirection: "row", gap: 34 }}>
-                  <View>
-                    <Text
-                      style={{
-                        color: imageTitleInk,
-                        fontSize: 27,
-                        fontWeight: "900",
-                      }}
-                    >
-                      {wallet.diamonds}
-                    </Text>
-                    <Text
-                      style={{
-                        color: imageTitleMuted,
-                        fontSize: 10.5,
-                        fontWeight: "700",
-                        marginTop: 2,
-                      }}
-                    >
-                      钻石 DIAMONDS
-                    </Text>
-                  </View>
-                  <View>
-                    <Text
-                      style={{
-                        color: imageTitleInk,
-                        fontSize: 27,
-                        fontWeight: "900",
-                      }}
-                    >
-                      {wallet.gachaTickets}
-                    </Text>
-                    <Text
-                      style={{
-                        color: imageTitleMuted,
-                        fontSize: 10.5,
-                        fontWeight: "700",
-                        marginTop: 2,
-                      }}
-                    >
-                      扭蛋券 TICKETS
-                    </Text>
-                  </View>
-                </View>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: imageTitleMuted,
+                    fontSize: 12,
+                    fontWeight: "800",
+                    marginTop: 4,
+                  }}
+                >
+                  钻石 {wallet.diamonds} · 扭蛋券 {wallet.gachaTickets}
+                </Text>
               </View>
             </LinearGradient>
           </View>

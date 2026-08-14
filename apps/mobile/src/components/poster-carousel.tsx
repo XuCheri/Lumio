@@ -13,10 +13,11 @@ import {
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -104,7 +105,7 @@ export function PosterCarousel({
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
               },
-              softCardEdge(23),
+              imageCardEdge(23),
             ]}
           >
             <ScrollView
@@ -172,30 +173,38 @@ export function PosterCarousel({
                       bottom: 13,
                     }}
                   >
-                    <Text
+                    <View
                       style={{
-                        fontSize: 15.5,
-                        fontWeight: "800",
-                        fontFamily: displayFont,
-                        color: imageTitleInk,
+                        ...imageTextBubbleCompact,
+                        alignSelf: "flex-start",
+                        maxWidth: "100%",
                       }}
-                      numberOfLines={1}
                     >
-                      {p.title}
-                    </Text>
-                    {p.subtitle ? (
                       <Text
                         style={{
-                          fontSize: 11,
-                          fontWeight: "700",
-                          color: imageTitleMuted,
-                          marginTop: 1,
+                          fontSize: 15.5,
+                          fontWeight: "800",
+                          fontFamily: displayFont,
+                          color: imageTitleInk,
                         }}
                         numberOfLines={1}
                       >
-                        {p.subtitle}
+                        {p.title}
                       </Text>
-                    ) : null}
+                      {p.subtitle ? (
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: "700",
+                            color: imageTitleMuted,
+                            marginTop: 1,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {p.subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
                 </Pressable>
               ))}
@@ -225,7 +234,7 @@ export function PosterCarousel({
                       padding: 3,
                       backgroundColor: t.glassBg,
                       borderWidth: 1,
-                      borderColor: "rgba(255,255,255,0.82)",
+                      borderColor: "rgba(0,0,0,0.72)",
                     },
                   ]}
                 >

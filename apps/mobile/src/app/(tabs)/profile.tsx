@@ -29,10 +29,12 @@ import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
@@ -92,7 +94,7 @@ export default function ProfileScreen() {
             height: 244,
             overflow: "hidden",
             backgroundColor: "#74AFC5",
-            ...softCardEdge(24),
+            ...imageCardEdge(24),
           }}
         >
           {profileBackdrop ? (
@@ -126,6 +128,7 @@ export default function ProfileScreen() {
                 fontSize: 9,
                 fontWeight: "800",
                 letterSpacing: 1.8,
+                ...imageTextBubbleCompact,
               }}
             >
               MY GALLERY
@@ -173,7 +176,7 @@ export default function ProfileScreen() {
                 justifyContent: "center",
                 backgroundColor: "rgba(255,255,255,0.22)",
                 borderWidth: 1.5,
-                borderColor: "rgba(255,255,255,0.82)",
+                borderColor: "rgba(0,0,0,0.72)",
               }}
             >
               {isAuthed && user?.avatarUrl ? (
@@ -188,44 +191,58 @@ export default function ProfileScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                style={{
+                  ...imageTextBubble,
+                  alignSelf: "flex-start",
+                  maxWidth: "100%",
+                }}
               >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: imageTitleInk,
+                      fontSize: 19,
+                      fontWeight: "800",
+                    }}
+                    numberOfLines={1}
+                  >
+                    {isAuthed
+                      ? (user?.nickname ?? "Lumio 用户")
+                      : "登录 / 注册"}
+                  </Text>
+                  {isAuthed ? (
+                    <Text
+                      style={{
+                        color: imageTitleMuted,
+                        fontSize: 10,
+                        fontWeight: "800",
+                        letterSpacing: 0.5,
+                      }}
+                    >
+                      LV.{user?.level ?? 1}
+                    </Text>
+                  ) : null}
+                </View>
                 <Text
                   style={{
-                    color: imageTitleInk,
-                    fontSize: 19,
-                    fontWeight: "800",
+                    color: imageTitleMuted,
+                    fontSize: 11,
+                    fontWeight: "600",
+                    marginTop: 3,
                   }}
                   numberOfLines={1}
                 >
-                  {isAuthed ? (user?.nickname ?? "Lumio 用户") : "登录 / 注册"}
+                  {isAuthed
+                    ? "已购 32 件 · 关注 18 位 · 收藏 48"
+                    : "登录后收藏作品、管理资产与溯源授权"}
                 </Text>
-                {isAuthed ? (
-                  <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 10,
-                      fontWeight: "800",
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    LV.{user?.level ?? 1}
-                  </Text>
-                ) : null}
               </View>
-              <Text
-                style={{
-                  color: imageTitleMuted,
-                  fontSize: 11,
-                  fontWeight: "600",
-                  marginTop: 3,
-                }}
-                numberOfLines={1}
-              >
-                {isAuthed
-                  ? "已购 32 件 · 关注 18 位 · 收藏 48"
-                  : "登录后收藏作品、管理资产与溯源授权"}
-              </Text>
             </View>
             <ChevronRight color={imageTitleMuted} size={18} strokeWidth={2} />
           </Pressable>
@@ -237,7 +254,7 @@ export default function ProfileScreen() {
             height: 202,
             overflow: "hidden",
             backgroundColor: "#294A59",
-            ...softCardEdge(24),
+            ...imageCardEdge(24),
           }}
         >
           {assetBackdrop ? (
@@ -263,7 +280,14 @@ export default function ProfileScreen() {
             }}
           >
             <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              style={{
+                ...imageTextBubbleCompact,
+                alignSelf: "flex-start",
+                maxWidth: "100%",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+              }}
             >
               <Crown size={17} color="#F2D287" strokeWidth={2} />
               <Text
@@ -277,7 +301,6 @@ export default function ProfileScreen() {
               </Text>
               <Text
                 style={{
-                  marginLeft: "auto",
                   color: imageTitleMuted,
                   fontSize: 10,
                   fontWeight: "700",
@@ -290,10 +313,13 @@ export default function ProfileScreen() {
             </View>
             <View
               style={{
+                ...imageTextBubble,
+                alignSelf: "flex-start",
+                maxWidth: "100%",
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 22,
-                marginTop: 26,
+                marginTop: 8,
               }}
             >
               <View
@@ -350,47 +376,51 @@ export default function ProfileScreen() {
               left: 17,
               right: 17,
               bottom: 14,
-              paddingTop: 11,
-              borderTopWidth: 1,
-              borderTopColor: "rgba(46,82,96,0.22)",
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 19,
             }}
           >
-            <Pressable onPress={() => router.push("/membership" as Href)}>
-              <Text
-                style={{
-                  color: imageTitleInk,
-                  fontSize: 11,
-                  fontWeight: "800",
-                }}
-              >
-                会员权益 →
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => setRecharge(true)}>
-              <Text
-                style={{
-                  color: imageTitleInk,
-                  fontSize: 11,
-                  fontWeight: "800",
-                }}
-              >
-                充值
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => guard({ to: "/wallet" as Href })}>
-              <Text
-                style={{
-                  color: imageTitleInk,
-                  fontSize: 11,
-                  fontWeight: "800",
-                }}
-              >
-                资产明细
-              </Text>
-            </Pressable>
+            <View
+              style={{
+                ...imageTextBubbleCompact,
+                alignSelf: "flex-start",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 19,
+              }}
+            >
+              <Pressable onPress={() => router.push("/membership" as Href)}>
+                <Text
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 11,
+                    fontWeight: "800",
+                  }}
+                >
+                  会员权益 →
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => setRecharge(true)}>
+                <Text
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 11,
+                    fontWeight: "800",
+                  }}
+                >
+                  充值
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => guard({ to: "/wallet" as Href })}>
+                <Text
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 11,
+                    fontWeight: "800",
+                  }}
+                >
+                  资产明细
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
 
@@ -410,7 +440,7 @@ export default function ProfileScreen() {
               style={{
                 width: 72,
                 height: 72,
-                ...softCardEdge(18),
+                ...imageCardEdge(18),
               }}
               contentFit="cover"
             />
@@ -545,7 +575,7 @@ export default function ProfileScreen() {
                             ],
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
-                          ...softCardEdge(21),
+                          ...imageCardEdge(21),
                         }}
                       >
                         <Image
@@ -570,6 +600,7 @@ export default function ProfileScreen() {
                               position: "absolute",
                               top: 13,
                               left: 13,
+                              ...imageTextBubbleCompact,
                             }}
                           >
                             <Text
@@ -629,38 +660,35 @@ export default function ProfileScreen() {
                             bottom: 13,
                           }}
                         >
-                          <Text
+                          <View
                             style={{
-                              color: imageTitleInk,
-                              fontSize: 15,
-                              fontWeight: "800",
+                              ...imageTextBubbleCompact,
+                              alignSelf: "flex-start",
+                              maxWidth: "100%",
                             }}
-                            numberOfLines={2}
                           >
-                            {e.title}
-                          </Text>
-                          <Text
-                            style={{
-                              color: imageTitleMuted,
-                              fontSize: 9,
-                              fontWeight: "600",
-                              marginTop: 4,
-                            }}
-                            numberOfLines={1}
-                          >
-                            {e.license}
-                          </Text>
-                          <Text
-                            style={{
-                              color: imageTitleInk,
-                              fontSize: 9,
-                              fontWeight: "800",
-                              marginTop: 7,
-                            }}
-                            numberOfLines={1}
-                          >
-                            溯源 {e.traceId}
-                          </Text>
+                            <Text
+                              style={{
+                                color: imageTitleInk,
+                                fontSize: 15,
+                                fontWeight: "800",
+                              }}
+                              numberOfLines={1}
+                            >
+                              {e.title}
+                            </Text>
+                            <Text
+                              style={{
+                                color: imageTitleMuted,
+                                fontSize: 9,
+                                fontWeight: "600",
+                                marginTop: 3,
+                              }}
+                              numberOfLines={1}
+                            >
+                              {e.license} · 溯源 {e.traceId}
+                            </Text>
+                          </View>
                         </View>
                       </View>
                     );

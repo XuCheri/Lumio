@@ -87,12 +87,28 @@ export const displayFont =
 
 /** 图片标题统一使用乳白内衬与深青文字，不再叠黑色遮罩。 */
 export const imageTitleWashColors = [
-  "rgba(255,255,255,0.02)",
-  "rgba(255,255,255,0.48)",
-  "rgba(255,255,255,0.9)",
+  "rgba(255,255,255,0)",
+  "rgba(255,255,255,0.12)",
+  "rgba(255,255,255,0.34)",
 ] as const;
-export const imageTitleInk = "#2E5260";
-export const imageTitleMuted = "rgba(46,82,96,0.72)";
+export const imageTitleInk = "#0C0C0C";
+export const imageTitleMuted = "rgba(0,0,0,0.62)";
+export const imageTextBubble = {
+  backgroundColor: "rgba(255,255,255,0.76)",
+  borderRadius: 7,
+  borderWidth: 1,
+  borderColor: "rgba(0,0,0,0.12)",
+  paddingHorizontal: 6,
+  paddingVertical: 4,
+} as const;
+export const imageTextBubbleCompact = {
+  backgroundColor: "rgba(255,255,255,0.72)",
+  borderRadius: 6,
+  borderWidth: 1,
+  borderColor: "rgba(0,0,0,0.1)",
+  paddingHorizontal: 5,
+  paddingVertical: 3,
+} as const;
 
 /** 卡片只保留白色细边与内描边；所有光感都由图片内部的 WhiteEdgeWash 承担。 */
 type SoftCardEdgeStyle = {
@@ -121,6 +137,23 @@ export function softCardEdge(radius = 20): SoftCardEdgeStyle {
       ? ({
           boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.55)",
         } as const)
+      : null),
+  };
+}
+
+/** 图片专用细黑框；无外投影，内泛光由 WhiteEdgeWash 单独绘制。 */
+export function imageCardEdge(radius = 20): SoftCardEdgeStyle {
+  return {
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.72)",
+    shadowColor: "transparent",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+    ...(Platform.OS === "web"
+      ? ({ boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.18)" } as const)
       : null),
   };
 }

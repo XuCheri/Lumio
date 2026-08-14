@@ -14,6 +14,9 @@ import { api } from "@/lib/api";
 import { useCommunity } from "@/store/community";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -195,7 +198,7 @@ export default function SearchScreen() {
                 height: 310,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
-                ...softCardEdge(24),
+                ...imageCardEdge(24),
               }}
             >
               {pools[0]?.coverUrl ? (
@@ -217,27 +220,37 @@ export default function SearchScreen() {
                 }}
               >
                 <WhiteEdgeWash radius={24} />
-                <Text
+                <View
                   style={{
-                    fontSize: 10,
-                    fontWeight: "900",
-                    letterSpacing: 2,
-                    color: imageTitleMuted,
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
+                    ...imageTextBubble,
                   }}
                 >
-                  DISCOVER LUMIO
-                </Text>
-                <Text
-                  style={{
-                    fontWeight: "900",
-                    fontSize: 24,
-                    fontFamily: displayFont,
-                    color: imageTitleInk,
-                    marginTop: 8,
-                  }}
-                >
-                  从一张喜欢的图开始
-                </Text>
+                  <Text
+                    style={{
+                      fontSize: 10,
+                      fontWeight: "900",
+                      letterSpacing: 2,
+                      color: imageTitleMuted,
+                    }}
+                    numberOfLines={1}
+                  >
+                    DISCOVER LUMIO
+                  </Text>
+                  <Text
+                    style={{
+                      fontWeight: "900",
+                      fontSize: 24,
+                      fontFamily: displayFont,
+                      color: imageTitleInk,
+                      marginTop: 8,
+                    }}
+                    numberOfLines={1}
+                  >
+                    从一张喜欢的图开始
+                  </Text>
+                </View>
                 <View
                   style={{
                     flexDirection: "row",
@@ -301,7 +314,7 @@ export default function SearchScreen() {
                           height: 220,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
-                          ...softCardEdge(20),
+                          ...imageCardEdge(20),
                         }}
                       >
                         <Image
@@ -320,28 +333,25 @@ export default function SearchScreen() {
                           }}
                         >
                           <WhiteEdgeWash radius={20} />
-                          <Text
+                          <View
                             style={{
-                              fontWeight: "900",
-                              fontSize: 14,
-                              fontFamily: displayFont,
-                              color: imageTitleInk,
+                              alignSelf: "flex-start",
+                              maxWidth: "100%",
+                              ...imageTextBubbleCompact,
                             }}
-                            numberOfLines={2}
                           >
-                            {pool.title}
-                          </Text>
-                          <Text
-                            style={{
-                              fontSize: 10,
-                              fontWeight: "700",
-                              color: imageTitleMuted,
-                              marginTop: 4,
-                            }}
-                            numberOfLines={1}
-                          >
-                            {pool.shopName} · {pool.unitPrice.amount}💎/抽
-                          </Text>
+                            <Text
+                              style={{
+                                fontWeight: "900",
+                                fontSize: 14,
+                                fontFamily: displayFont,
+                                color: imageTitleInk,
+                              }}
+                              numberOfLines={1}
+                            >
+                              {pool.title}
+                            </Text>
+                          </View>
                         </LinearGradient>
                       </Pressable>
                     ))}
@@ -364,7 +374,7 @@ export default function SearchScreen() {
                           height: 188,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
-                          ...softCardEdge(20),
+                          ...imageCardEdge(20),
                         }}
                       >
                         <Image
@@ -383,27 +393,24 @@ export default function SearchScreen() {
                           }}
                         >
                           <WhiteEdgeWash radius={20} />
-                          <Text
+                          <View
                             style={{
-                              fontWeight: "900",
-                              fontSize: 14,
-                              color: imageTitleInk,
+                              alignSelf: "flex-start",
+                              maxWidth: "100%",
+                              ...imageTextBubbleCompact,
                             }}
-                            numberOfLines={1}
                           >
-                            {user.name}
-                          </Text>
-                          <Text
-                            style={{
-                              fontSize: 10,
-                              fontWeight: "700",
-                              color: imageTitleMuted,
-                              marginTop: 3,
-                            }}
-                            numberOfLines={1}
-                          >
-                            LUMIO {user.lumioNo}
-                          </Text>
+                            <Text
+                              style={{
+                                fontWeight: "900",
+                                fontSize: 14,
+                                color: imageTitleInk,
+                              }}
+                              numberOfLines={1}
+                            >
+                              {user.name}
+                            </Text>
+                          </View>
                         </LinearGradient>
                       </Pressable>
                     ))}
@@ -426,7 +433,7 @@ export default function SearchScreen() {
                           height: 220,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
-                          ...softCardEdge(20),
+                          ...imageCardEdge(20),
                         }}
                       >
                         <Image
@@ -445,29 +452,25 @@ export default function SearchScreen() {
                           }}
                         >
                           <WhiteEdgeWash radius={20} />
-                          <Text
+                          <View
                             style={{
-                              fontWeight: "700",
-                              fontSize: 12.5,
-                              color: imageTitleInk,
-                              lineHeight: 18,
+                              alignSelf: "flex-start",
+                              maxWidth: "100%",
+                              ...imageTextBubbleCompact,
                             }}
-                            numberOfLines={3}
                           >
-                            {post.text}
-                          </Text>
-                          <Text
-                            style={{
-                              fontSize: 10,
-                              fontWeight: "700",
-                              color: imageTitleMuted,
-                              marginTop: 5,
-                            }}
-                            numberOfLines={1}
-                          >
-                            {users[post.userId]?.name ?? "用户"} · 赞{" "}
-                            {post.likes}
-                          </Text>
+                            <Text
+                              style={{
+                                fontWeight: "700",
+                                fontSize: 12.5,
+                                color: imageTitleInk,
+                                lineHeight: 18,
+                              }}
+                              numberOfLines={1}
+                            >
+                              {post.text}
+                            </Text>
+                          </View>
                         </LinearGradient>
                       </Pressable>
                     ))}

@@ -18,6 +18,8 @@ import {
 } from "@/store/showcase";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleWashColors,
   softCardEdge,
@@ -284,7 +286,7 @@ export default function ShowcaseSubmitScreen() {
                         alignItems: "center",
                         justifyContent: "center",
                       },
-                      softCardEdge(16),
+                      imageCardEdge(16),
                     ]}
                   >
                     <Image
@@ -322,18 +324,26 @@ export default function ShowcaseSubmitScreen() {
                     >
                       <X size={12} color="#fff" strokeWidth={2.6} />
                     </Pressable>
-                    <Text
+                    <View
                       style={{
                         position: "absolute",
                         left: 10,
                         bottom: 8,
-                        fontSize: 11,
-                        color: imageTitleInk,
-                        fontWeight: "800",
                       }}
                     >
-                      截图 {String(i + 1).padStart(2, "0")}
-                    </Text>
+                      <View style={imageTextBubbleCompact}>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontSize: 11,
+                            color: imageTitleInk,
+                            fontWeight: "800",
+                          }}
+                        >
+                          截图 {String(i + 1).padStart(2, "0")}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
                 ))}
                 {shots < MAX_SHOTS ? (

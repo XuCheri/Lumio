@@ -13,10 +13,12 @@ import {
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
-  softCardEdge,
   useTokens,
 } from "@/theme/tokens";
 
@@ -57,7 +59,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
             overflow: "hidden",
             backgroundColor: t.surfaceMuted,
           },
-          softCardEdge(23),
+          imageCardEdge(23),
         ]}
       >
         <ScrollView
@@ -103,29 +105,37 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
             bottom: 16,
           }}
         >
-          <Text
+          <View
             style={{
-              color: imageTitleInk,
-              fontSize: 20,
-              fontWeight: "900",
-              fontFamily: displayFont,
+              ...imageTextBubble,
+              alignSelf: "flex-start",
+              maxWidth: "100%",
             }}
-            numberOfLines={1}
           >
-            {cur?.name}
-          </Text>
-          {cur?.tag ? (
             <Text
               style={{
-                color: imageTitleMuted,
-                fontSize: 11,
-                fontWeight: "700",
-                marginTop: 2,
+                color: imageTitleInk,
+                fontSize: 20,
+                fontWeight: "900",
+                fontFamily: displayFont,
               }}
+              numberOfLines={1}
             >
-              {cur.tag}
+              {cur?.name}
             </Text>
-          ) : null}
+            {cur?.tag ? (
+              <Text
+                style={{
+                  color: imageTitleMuted,
+                  fontSize: 11,
+                  fontWeight: "700",
+                  marginTop: 2,
+                }}
+              >
+                {cur.tag}
+              </Text>
+            ) : null}
+          </View>
         </View>
         <Text
           style={{
@@ -135,6 +145,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
             color: imageTitleMuted,
             fontSize: 11,
             fontWeight: "800",
+            ...imageTextBubbleCompact,
           }}
         >
           {idx + 1}/{items.length}
@@ -167,10 +178,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
                 borderRadius: 29,
                 overflow: "hidden",
                 borderWidth: i === idx ? 2 : 1,
-                borderColor:
-                  i === idx
-                    ? "rgba(255,255,255,0.98)"
-                    : "rgba(255,255,255,0.64)",
+                borderColor: "rgba(0,0,0,0.72)",
                 backgroundColor: t.glassBg,
                 opacity: i === idx ? 1 : 0.78,
               }}

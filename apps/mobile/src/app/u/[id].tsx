@@ -13,6 +13,8 @@ import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -119,7 +121,7 @@ export default function UserProfileScreen() {
                 height: 300,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
-                ...softCardEdge(24),
+                ...imageCardEdge(24),
               }}
             >
               {hero ? (
@@ -158,28 +160,42 @@ export default function UserProfileScreen() {
                     }}
                     contentFit="cover"
                   />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
+                  <View
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
+                    <View
                       style={{
-                        fontWeight: "900",
-                        fontSize: 22,
-                        fontFamily: displayFont,
-                        color: imageTitleInk,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {user?.name ?? "用户"}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 10.5,
-                        color: imageTitleMuted,
-                        fontWeight: "700",
-                        marginTop: 3,
+                        alignSelf: "flex-start",
+                        maxWidth: "100%",
+                        ...imageTextBubble,
                       }}
                     >
-                      LUMIO 号：{user?.lumioNo}
-                    </Text>
+                      <Text
+                        style={{
+                          fontWeight: "900",
+                          fontSize: 22,
+                          fontFamily: displayFont,
+                          color: imageTitleInk,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {user?.name ?? "用户"}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          color: imageTitleMuted,
+                          fontWeight: "600",
+                          marginTop: 3,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {user?.bio}
+                      </Text>
+                    </View>
                   </View>
                   <Pressable
                     onPress={() =>
@@ -208,54 +224,6 @@ export default function UserProfileScreen() {
                           : "+ 关注"}
                     </Text>
                   </Pressable>
-                </View>
-                <Text
-                  style={{
-                    paddingTop: 12,
-                    color: imageTitleMuted,
-                    fontSize: 12.5,
-                    fontWeight: "600",
-                    lineHeight: 19,
-                  }}
-                  numberOfLines={2}
-                >
-                  {user?.bio}
-                </Text>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 18,
-                    marginTop: 12,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 11,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {user?.postCount ?? 0} 动态
-                  </Text>
-                  <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 11,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {user?.following ?? 0} 关注
-                  </Text>
-                  <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 11,
-                      fontWeight: "800",
-                    }}
-                  >
-                    {user?.followers ?? 0} 粉丝
-                  </Text>
                 </View>
               </LinearGradient>
             </View>

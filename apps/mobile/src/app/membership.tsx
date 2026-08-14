@@ -14,6 +14,8 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { useMembership } from "@/store/membership";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -111,7 +113,7 @@ export default function MembershipScreen() {
                   overflow: "hidden",
                   backgroundColor: "rgba(255,255,255,0.16)",
                 },
-                softCardEdge(24),
+                imageCardEdge(24),
               ]}
             >
               <Image
@@ -138,19 +140,9 @@ export default function MembershipScreen() {
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
-                    justifyContent: "space-between",
+                    justifyContent: "flex-end",
                   }}
                 >
-                  <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 9.5,
-                      fontWeight: "800",
-                      letterSpacing: 2.1,
-                    }}
-                  >
-                    LUMIO PRIVILEGE
-                  </Text>
                   <Crown
                     size={21}
                     color="#F7D878"
@@ -158,17 +150,14 @@ export default function MembershipScreen() {
                     strokeWidth={1.8}
                   />
                 </View>
-                <View>
+                <View
+                  style={[
+                    imageTextBubble,
+                    { alignSelf: "flex-start", maxWidth: "100%" },
+                  ]}
+                >
                   <Text
-                    style={{
-                      color: imageTitleMuted,
-                      fontSize: 10.5,
-                      fontWeight: "700",
-                    }}
-                  >
-                    当前身份
-                  </Text>
-                  <Text
+                    numberOfLines={1}
                     style={{
                       color: imageTitleInk,
                       fontSize: 25,
@@ -180,6 +169,7 @@ export default function MembershipScreen() {
                     {membershipTierLabel[tier]}
                   </Text>
                   <Text
+                    numberOfLines={1}
                     style={{
                       color: imageTitleMuted,
                       fontSize: 11.5,

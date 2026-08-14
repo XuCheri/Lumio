@@ -13,6 +13,9 @@ import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import {
   displayFont,
+  imageCardEdge,
+  imageTextBubble,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -46,7 +49,7 @@ function ShopPoolCard({
         height: 236,
         overflow: "hidden",
         backgroundColor: t.surfaceMuted,
-        ...softCardEdge(20),
+        ...imageCardEdge(20),
       }}
     >
       <Image
@@ -66,27 +69,25 @@ function ShopPoolCard({
         }}
       >
         <WhiteEdgeWash radius={20} />
-        <Text
+        <View
           style={{
-            fontWeight: "900",
-            fontSize: 15,
-            fontFamily: displayFont,
-            color: imageTitleInk,
-          }}
-          numberOfLines={2}
-        >
-          {pool.title}
-        </Text>
-        <Text
-          style={{
-            fontSize: 10.5,
-            color: imageTitleMuted,
-            fontWeight: "700",
-            marginTop: 5,
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            ...imageTextBubbleCompact,
           }}
         >
-          已售 {fmtCount(pool.soldCount)} · {pool.unitPrice.amount}💎/抽
-        </Text>
+          <Text
+            style={{
+              fontWeight: "900",
+              fontSize: 15,
+              fontFamily: displayFont,
+              color: imageTitleInk,
+            }}
+            numberOfLines={1}
+          >
+            {pool.title}
+          </Text>
+        </View>
       </LinearGradient>
       <Text
         style={{
@@ -191,7 +192,7 @@ export default function ShopScreen() {
                 height: 300,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
-                ...softCardEdge(24),
+                ...imageCardEdge(24),
               }}
             >
               {hero ? (
@@ -244,47 +245,62 @@ export default function ShopScreen() {
                       </Text>
                     </View>
                   )}
-                  <View style={{ flex: 1, minWidth: 0 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
                     <View
                       style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 7,
+                        alignSelf: "flex-start",
+                        maxWidth: "100%",
+                        ...imageTextBubble,
                       }}
                     >
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 7,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontWeight: "900",
+                            fontSize: 23,
+                            fontFamily: displayFont,
+                            color: imageTitleInk,
+                            flexShrink: 1,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {creator?.shopName ?? "店铺"}
+                        </Text>
+                        <Text
+                          style={{
+                            fontSize: 9.5,
+                            color: imageTitleMuted,
+                            fontWeight: "900",
+                          }}
+                        >
+                          {self ? "自营" : "入驻"}
+                        </Text>
+                      </View>
                       <Text
                         style={{
-                          fontWeight: "900",
-                          fontSize: 23,
-                          fontFamily: displayFont,
-                          color: imageTitleInk,
+                          fontSize: 10.5,
+                          color: imageTitleMuted,
+                          fontWeight: "700",
+                          marginTop: 4,
                         }}
                         numberOfLines={1}
                       >
-                        {creator?.shopName ?? "店铺"}
-                      </Text>
-                      <Text
-                        style={{
-                          fontSize: 9.5,
-                          color: imageTitleMuted,
-                          fontWeight: "900",
-                        }}
-                      >
-                        {self ? "自营" : "入驻"}
+                        #{rank || "—"} 人气 ·{" "}
+                        {fmtCount(creator?.followerCount ?? 0)} 粉丝 ·{" "}
+                        {fmtCount(sales)} 销量
                       </Text>
                     </View>
-                    <Text
-                      style={{
-                        fontSize: 10.5,
-                        color: imageTitleMuted,
-                        fontWeight: "700",
-                        marginTop: 4,
-                      }}
-                    >
-                      #{rank || "—"} 人气 ·{" "}
-                      {fmtCount(creator?.followerCount ?? 0)} 粉丝 ·{" "}
-                      {fmtCount(sales)} 销量
-                    </Text>
                   </View>
                   <Pressable
                     onPress={() =>

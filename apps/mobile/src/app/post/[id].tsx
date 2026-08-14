@@ -33,6 +33,8 @@ import { fmtK } from "@/components/post-waterfall";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
 import {
+  imageCardEdge,
+  imageTextBubble,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -51,7 +53,6 @@ export default function PostDetailScreen() {
 
   const post = useCommunity((s) => s.posts.find((p) => p.id === id));
   const users = useCommunity((s) => s.users);
-  const topics = useCommunity((s) => s.topics);
   const commentsMap = useCommunity((s) => s.comments);
   const toggleLike = useCommunity((s) => s.toggleLike);
   const toggleCollect = useCommunity((s) => s.toggleCollect);
@@ -90,8 +91,6 @@ export default function PostDetailScreen() {
   }
   const author = users[post.userId];
   const comments = (id ? commentsMap[id] : undefined) ?? [];
-  const topicName = (tid: string) =>
-    topics.find((x) => x.id === tid)?.name ?? tid;
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (w > 0) setIdx(Math.round(e.nativeEvent.contentOffset.x / w));
@@ -164,7 +163,7 @@ export default function PostDetailScreen() {
                   height: 36,
                   borderRadius: 18,
                   borderWidth: 2,
-                  borderColor: "#fff",
+                  borderColor: "rgba(0,0,0,0.72)",
                 }}
                 contentFit="cover"
               />
@@ -247,7 +246,7 @@ export default function PostDetailScreen() {
             alignSelf: "center",
             overflow: "hidden",
             backgroundColor: t.surfaceMuted,
-            ...softCardEdge(23),
+            ...imageCardEdge(23),
           }}
         >
           <ScrollView
@@ -289,45 +288,25 @@ export default function PostDetailScreen() {
             }}
           >
             <WhiteEdgeWash radius={23} />
-            <Text
+            <View
               style={{
-                fontSize: 14,
-                color: imageTitleInk,
-                fontWeight: "700",
-                lineHeight: 22,
+                alignSelf: "flex-start",
+                maxWidth: "100%",
+                ...imageTextBubble,
               }}
-              numberOfLines={4}
             >
-              {post.text}
-            </Text>
-            {post.topics.length > 0 ? (
-              <View
+              <Text
                 style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  gap: 10,
-                  marginTop: 10,
+                  fontSize: 14,
+                  color: imageTitleInk,
+                  fontWeight: "700",
+                  lineHeight: 22,
                 }}
+                numberOfLines={1}
               >
-                {post.topics.map((tid) => (
-                  <Pressable
-                    key={tid}
-                    onPress={() => router.push(`/topic/${tid}` as Href)}
-                    hitSlop={4}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 11.5,
-                        fontWeight: "800",
-                        color: imageTitleMuted,
-                      }}
-                    >
-                      #{topicName(tid)}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
+                {post.text}
+              </Text>
+            </View>
           </LinearGradient>
           {post.images.length > 1 ? (
             <Text
@@ -364,7 +343,7 @@ export default function PostDetailScreen() {
                 width: 52,
                 height: 52,
                 overflow: "hidden",
-                ...softCardEdge(13),
+                ...imageCardEdge(13),
               }}
             >
               <Image

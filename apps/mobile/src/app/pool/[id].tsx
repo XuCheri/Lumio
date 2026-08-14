@@ -33,6 +33,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import {
   displayFont,
   gradients,
+  imageCardEdge,
+  imageTextBubbleCompact,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -99,7 +101,7 @@ function RelatedRow() {
               borderRadius: 31,
               overflow: "hidden",
               borderWidth: 1,
-              borderColor: "rgba(255,255,255,0.82)",
+              borderColor: "rgba(0,0,0,0.72)",
             }}
           >
             <Image
@@ -119,17 +121,27 @@ function RelatedRow() {
               }}
             >
               <WhiteEdgeWash radius={31} />
-              <Text
+              <View
                 style={{
-                  fontSize: 8.5,
-                  color: imageTitleMuted,
-                  fontWeight: "800",
-                  textAlign: "center",
+                  alignSelf: "flex-start",
+                  maxWidth: "100%",
+                  ...imageTextBubbleCompact,
+                  paddingHorizontal: 2,
+                  paddingVertical: 1,
                 }}
-                numberOfLines={1}
               >
-                {r.label}
-              </Text>
+                <Text
+                  style={{
+                    fontSize: 8.5,
+                    color: imageTitleMuted,
+                    fontWeight: "800",
+                    textAlign: "center",
+                  }}
+                  numberOfLines={1}
+                >
+                  {r.label}
+                </Text>
+              </View>
             </LinearGradient>
           </View>
         ))}
@@ -216,7 +228,7 @@ function PrizeCard({
         {
           overflow: "hidden",
           backgroundColor: "transparent",
-          ...softCardEdge(radius),
+          ...imageCardEdge(radius),
         },
       ]}
     >
@@ -232,45 +244,53 @@ function PrizeCard({
       <View
         style={{
           position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingHorizontal: tier === "normal" ? 7 : 12,
-          paddingVertical: tier === "normal" ? 5 : 9,
-          backgroundColor: "rgba(255,255,255,0.78)",
+          left: 6,
+          right: 6,
+          bottom: 6,
         }}
       >
-        <Text
-          style={{
-            fontWeight: "800",
-            fontFamily: displayFont,
-            fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10,
-            color: imageTitleInk,
-          }}
-          numberOfLines={1}
-        >
-          {item.name}
-        </Text>
         <View
           style={{
-            backgroundColor: badgeBg,
-            paddingHorizontal: tier === "normal" ? 5 : 9,
-            paddingVertical: tier === "normal" ? 1.5 : 3,
-            borderRadius: 8,
+            alignSelf: "flex-start",
+            maxWidth: "100%",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 5,
+            ...imageTextBubbleCompact,
+            paddingHorizontal: tier === "normal" ? 7 : 12,
+            paddingVertical: tier === "normal" ? 5 : 9,
           }}
         >
           <Text
             style={{
-              fontSize: tier === "normal" ? 8 : tier === "hidden" ? 11 : 9.5,
               fontWeight: "800",
-              color: "#fff",
+              fontFamily: displayFont,
+              fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10,
+              color: imageTitleInk,
+              flexShrink: 1,
+            }}
+            numberOfLines={1}
+          >
+            {item.name}
+          </Text>
+          <View
+            style={{
+              backgroundColor: badgeBg,
+              paddingHorizontal: tier === "normal" ? 5 : 9,
+              paddingVertical: tier === "normal" ? 1.5 : 3,
+              borderRadius: 8,
             }}
           >
-            {badge}
-          </Text>
+            <Text
+              style={{
+                fontSize: tier === "normal" ? 8 : tier === "hidden" ? 11 : 9.5,
+                fontWeight: "800",
+                color: "#fff",
+              }}
+            >
+              {badge}
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -957,7 +977,7 @@ export default function PoolDetailScreen() {
                         width: 78,
                         height: 98,
                         overflow: "hidden",
-                        ...softCardEdge(12),
+                        ...imageCardEdge(12),
                       }}
                     >
                       <Image
@@ -977,17 +997,27 @@ export default function PoolDetailScreen() {
                         }}
                       >
                         <WhiteEdgeWash radius={12} />
-                        <Text
+                        <View
                           style={{
-                            fontSize: 9.5,
-                            color: imageTitleInk,
-                            fontWeight: "800",
-                            textAlign: "center",
+                            alignSelf: "flex-start",
+                            maxWidth: "100%",
+                            ...imageTextBubbleCompact,
+                            paddingHorizontal: 3,
+                            paddingVertical: 2,
                           }}
-                          numberOfLines={1}
                         >
-                          {g.label}
-                        </Text>
+                          <Text
+                            style={{
+                              fontSize: 9.5,
+                              color: imageTitleInk,
+                              fontWeight: "800",
+                              textAlign: "center",
+                            }}
+                            numberOfLines={1}
+                          >
+                            {g.label}
+                          </Text>
+                        </View>
                       </LinearGradient>
                     </View>
                   ))}
@@ -1032,7 +1062,7 @@ export default function PoolDetailScreen() {
                         width: 78,
                         height: 78,
                         overflow: "hidden",
-                        ...softCardEdge(12),
+                        ...imageCardEdge(12),
                       }}
                     >
                       <Image
@@ -1052,17 +1082,27 @@ export default function PoolDetailScreen() {
                         }}
                       >
                         <WhiteEdgeWash radius={12} />
-                        <Text
+                        <View
                           style={{
-                            fontSize: 9.5,
-                            color: imageTitleInk,
-                            fontWeight: "800",
-                            textAlign: "center",
+                            alignSelf: "flex-start",
+                            maxWidth: "100%",
+                            ...imageTextBubbleCompact,
+                            paddingHorizontal: 3,
+                            paddingVertical: 2,
                           }}
-                          numberOfLines={1}
                         >
-                          {s.label}
-                        </Text>
+                          <Text
+                            style={{
+                              fontSize: 9.5,
+                              color: imageTitleInk,
+                              fontWeight: "800",
+                              textAlign: "center",
+                            }}
+                            numberOfLines={1}
+                          >
+                            {s.label}
+                          </Text>
+                        </View>
                       </LinearGradient>
                     </View>
                   ))}
