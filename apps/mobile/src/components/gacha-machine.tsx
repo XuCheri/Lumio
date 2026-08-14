@@ -1,6 +1,24 @@
-import { forwardRef, useEffect, useId, useState, type ComponentProps, type ElementRef } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useState,
+  type ComponentProps,
+  type ElementRef,
+} from "react";
 import { Animated, Easing, Platform, Text, View } from "react-native";
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  Ellipse,
+  G,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from "react-native-svg";
 
 import { shadow, useTokens } from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
@@ -17,11 +35,12 @@ import type { GachaPool } from "@lumio/shared";
 
 const NATIVE = Platform.OS !== "web";
 // react-native 的 Animated 会给被包装组件注入 collapsable，react-native-svg web 端会原样透传到 DOM <g> 而报警；这里在中间层剥掉。
-const GBase = forwardRef<ElementRef<typeof G>, ComponentProps<typeof G> & { collapsable?: boolean }>(
-  function GBase({ collapsable: _collapsable, ...rest }, ref) {
-    return <G ref={ref} {...rest} />;
-  },
-);
+const GBase = forwardRef<
+  ElementRef<typeof G>,
+  ComponentProps<typeof G> & { collapsable?: boolean }
+>(function GBase({ collapsable: _collapsable, ...rest }, ref) {
+  return <G ref={ref} {...rest} />;
+});
 const AG = Animated.createAnimatedComponent(GBase);
 const VB_W = 300;
 const VB_H = 460;
@@ -29,7 +48,13 @@ const VB_H = 460;
 type Anim = Animated.Value | Animated.AnimatedInterpolation<number>;
 
 // 15 颗胶囊：idle 静止坐标 / shake 散布坐标 + 自转角 / 颜色（gold 带光晕）
-type Cap = { idle: [number, number]; shake: [number, number]; rot: number; fill: string; gold?: boolean };
+type Cap = {
+  idle: [number, number];
+  shake: [number, number];
+  rot: number;
+  fill: string;
+  gold?: boolean;
+};
 const CAPS: Cap[] = [
   { idle: [95, 210], shake: [84, 208], rot: -23, fill: "#B79CF5" },
   { idle: [135, 210], shake: [138, 187], rot: -16, fill: "#8B7CE0" },
@@ -48,21 +73,49 @@ const CAPS: Cap[] = [
   { idle: [142, 72], shake: [143, 62], rot: -17, fill: "#FF9EC1" },
 ];
 
-function Capsule({ cap, jostle, goldId }: { cap: Cap; jostle: Anim; goldId: string }) {
+function Capsule({
+  cap,
+  jostle,
+  goldId,
+}: {
+  cap: Cap;
+  jostle: Anim;
+  goldId: string;
+}) {
   const [cx, cy] = cap.idle;
   const dx = cap.shake[0] - cx;
   const dy = cap.shake[1] - cy;
   const transform = jostle.interpolate({
     inputRange: [0, 1],
-    outputRange: [`translate(0 0) rotate(0 ${cx} ${cy})`, `translate(${dx} ${dy}) rotate(${cap.rot} ${cx} ${cy})`],
+    outputRange: [
+      `translate(0 0) rotate(0 ${cx} ${cy})`,
+      `translate(${dx} ${dy}) rotate(${cap.rot} ${cx} ${cy})`,
+    ],
   });
   return (
     <AG transform={transform}>
-      {cap.gold ? <Circle cx={cx} cy={cy} r={34} fill={`url(#${goldId})`} /> : null}
+      {cap.gold ? (
+        <Circle cx={cx} cy={cy} r={34} fill={`url(#${goldId})`} />
+      ) : null}
       <Circle cx={cx} cy={cy} r={23} fill={cap.fill} />
-      <Path d={`M ${cx - 23} ${cy} A 23 23 0 0 1 ${cx + 23} ${cy} Z`} fill="#ffffff" opacity={0.28} />
-      <Path d={`M ${cx - 23} ${cy} L ${cx + 23} ${cy}`} stroke="rgba(0,0,0,0.10)" strokeWidth={1.4} />
-      <Ellipse cx={cx - 8.28} cy={cy - 9.66} rx={7.82} ry={4.6} fill="#fff" opacity={0.8} />
+      <Path
+        d={`M ${cx - 23} ${cy} A 23 23 0 0 1 ${cx + 23} ${cy} Z`}
+        fill="#ffffff"
+        opacity={0.28}
+      />
+      <Path
+        d={`M ${cx - 23} ${cy} L ${cx + 23} ${cy}`}
+        stroke="rgba(0,0,0,0.10)"
+        strokeWidth={1.4}
+      />
+      <Ellipse
+        cx={cx - 8.28}
+        cy={cy - 9.66}
+        rx={7.82}
+        ry={4.6}
+        fill="#fff"
+        opacity={0.8}
+      />
     </AG>
   );
 }
@@ -101,29 +154,72 @@ export function GachaMachine({
   const cp = crack ?? zero;
 
   // 整机倾斜 / 旋钮转：度数值 → transform 字符串（避免 originX/originY 在 web 泄漏 transform-origin）
-  const machineTransform = mRot.interpolate({ inputRange: [-90, 90], outputRange: ["rotate(-90 150 410)", "rotate(90 150 410)"] });
-  const knobTransform = kRot.interpolate({ inputRange: [0, 360], outputRange: ["rotate(0 150 312)", "rotate(360 150 312)"] });
+  const machineTransform = mRot.interpolate({
+    inputRange: [-90, 90],
+    outputRange: ["rotate(-90 150 410)", "rotate(90 150 410)"],
+  });
+  const knobTransform = kRot.interpolate({
+    inputRange: [0, 360],
+    outputRange: ["rotate(0 150 312)", "rotate(360 150 312)"],
+  });
 
   // 金胶囊掉落：从出蛋口 → 落地 overshoot 回弹 + squash（transform 字符串，web/原生通用）
   const dropTransform = dp.interpolate({
     inputRange: [0, 0.6, 0.8, 1],
-    outputRange: ["translate(150 356)", "translate(150 392)", "translate(150 384)", "translate(150 388)"],
+    outputRange: [
+      "translate(150 356)",
+      "translate(150 392)",
+      "translate(150 384)",
+      "translate(150 388)",
+    ],
   });
-  const dropVis = dp.interpolate({ inputRange: [0, 0.03, 1], outputRange: [0, 1, 1] });
+  const dropVis = dp.interpolate({
+    inputRange: [0, 0.03, 1],
+    outputRange: [0, 1, 1],
+  });
   const squashTransform = dp.interpolate({
     inputRange: [0, 0.55, 0.62, 0.72, 1],
-    outputRange: ["scale(1 1)", "scale(1 1)", "scale(1 0.78)", "scale(1 1.06)", "scale(1 1)"],
+    outputRange: [
+      "scale(1 1)",
+      "scale(1 1)",
+      "scale(1 0.78)",
+      "scale(1 1.06)",
+      "scale(1 1)",
+    ],
   });
   // 开壳：整胶囊淡出 → 上下两半分离 + 星芒
-  const wholeOp = cp.interpolate({ inputRange: [0, 0.06, 1], outputRange: [1, 0, 0] });
-  const shellOp = cp.interpolate({ inputRange: [0, 0.06, 1], outputRange: [0, 1, 1] });
-  const topTransform = cp.interpolate({ inputRange: [0, 1], outputRange: ["translate(0 0) rotate(0)", "translate(0 -26) rotate(-12)"] });
-  const botTransform = cp.interpolate({ inputRange: [0, 1], outputRange: ["translate(0 0) rotate(0)", "translate(0 26) rotate(10)"] });
-  const burstTransform = cp.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["scale(0.2)", "scale(1.15)", "scale(1)"] });
-  const burstOp = cp.interpolate({ inputRange: [0, 0.2, 0.85, 1], outputRange: [0, 1, 0.9, 0.8] });
+  const wholeOp = cp.interpolate({
+    inputRange: [0, 0.06, 1],
+    outputRange: [1, 0, 0],
+  });
+  const shellOp = cp.interpolate({
+    inputRange: [0, 0.06, 1],
+    outputRange: [0, 1, 1],
+  });
+  const topTransform = cp.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["translate(0 0) rotate(0)", "translate(0 -26) rotate(-12)"],
+  });
+  const botTransform = cp.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["translate(0 0) rotate(0)", "translate(0 26) rotate(10)"],
+  });
+  const burstTransform = cp.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ["scale(0.2)", "scale(1.15)", "scale(1)"],
+  });
+  const burstOp = cp.interpolate({
+    inputRange: [0, 0.2, 0.85, 1],
+    outputRange: [0, 1, 0.9, 0.8],
+  });
 
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`} fill="none">
+    <Svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${VB_W} ${VB_H}`}
+      fill="none"
+    >
       <Defs>
         <RadialGradient id={gGlass} cx="38%" cy="30%" r="75%">
           <Stop offset="0%" stopColor="#ffffff" stopOpacity={0.85} />
@@ -165,29 +261,107 @@ export function GachaMachine({
         </ClipPath>
       </Defs>
 
-      <Ellipse cx={150} cy={414} rx={104} ry={16} fill="#3D2B57" opacity={0.12} />
+      <Ellipse
+        cx={150}
+        cy={414}
+        rx={104}
+        ry={16}
+        fill="#3D2B57"
+        opacity={0.12}
+      />
 
       <AG transform={machineTransform}>
         {/* BODY */}
         <G>
-          <Rect x={54} y={236} width={192} height={172} rx={48} fill={`url(#${gBody})`} />
-          <Ellipse cx={92} cy={320} rx={16} ry={44} fill="#ffffff" opacity={0.28} />
-          <Rect x={54} y={236} width={192} height={172} rx={48} fill="none" stroke="#9C7BF0" strokeWidth={2} opacity={0.35} />
+          <Rect
+            x={54}
+            y={236}
+            width={192}
+            height={172}
+            rx={48}
+            fill={`url(#${gBody})`}
+          />
+          <Ellipse
+            cx={92}
+            cy={320}
+            rx={16}
+            ry={44}
+            fill="#ffffff"
+            opacity={0.28}
+          />
+          <Rect
+            x={54}
+            y={236}
+            width={192}
+            height={172}
+            rx={48}
+            fill="none"
+            stroke="#9C7BF0"
+            strokeWidth={2}
+            opacity={0.35}
+          />
         </G>
         {/* BAND */}
         <G>
-          <Rect x={48} y={228} width={204} height={26} rx={13} fill={`url(#${gBand})`} />
-          <Rect x={48} y={228} width={204} height={9} rx={5} fill="#ffffff" opacity={0.25} />
+          <Rect
+            x={48}
+            y={228}
+            width={204}
+            height={26}
+            rx={13}
+            fill={`url(#${gBand})`}
+          />
+          <Rect
+            x={48}
+            y={228}
+            width={204}
+            height={9}
+            rx={5}
+            fill="#ffffff"
+            opacity={0.25}
+          />
         </G>
         {/* SLOT */}
-        <Rect x={118} y={352} width={64} height={24} rx={12} fill="#3D2B57" opacity={0.78} />
-        <Rect x={116} y={350} width={68} height={28} rx={14} fill="none" stroke="#9C7BF0" strokeWidth={3} opacity={0.5} />
+        <Rect
+          x={118}
+          y={352}
+          width={64}
+          height={24}
+          rx={12}
+          fill="#3D2B57"
+          opacity={0.78}
+        />
+        <Rect
+          x={116}
+          y={350}
+          width={68}
+          height={28}
+          rx={14}
+          fill="none"
+          stroke="#9C7BF0"
+          strokeWidth={3}
+          opacity={0.5}
+        />
         {/* KNOB */}
         <AG transform={knobTransform}>
-          <Circle cx={150} cy={312} r={27} fill={`url(#${gKnob})`} stroke="#9C7BF0" strokeWidth={4} />
+          <Circle
+            cx={150}
+            cy={312}
+            r={27}
+            fill={`url(#${gKnob})`}
+            stroke="#9C7BF0"
+            strokeWidth={4}
+          />
           <Rect x={145} y={290} width={10} height={44} rx={5} fill="#9C7BF0" />
           <Rect x={128} y={307} width={44} height={10} rx={5} fill="#9C7BF0" />
-          <Circle cx={150} cy={312} r={7} fill="#FFF0F7" stroke="#9C7BF0" strokeWidth={2.5} />
+          <Circle
+            cx={150}
+            cy={312}
+            r={7}
+            fill="#FFF0F7"
+            stroke="#9C7BF0"
+            strokeWidth={2.5}
+          />
         </AG>
 
         {/* DOME */}
@@ -200,10 +374,33 @@ export function GachaMachine({
           </G>
           <G>
             <Circle cx={150} cy={150} r={104} fill={`url(#${gGlassHi})`} />
-            <Ellipse cx={112} cy={92} rx={36} ry={22} fill="#ffffff" opacity={0.55} transform="rotate(-28 112 92)" />
+            <Ellipse
+              cx={112}
+              cy={92}
+              rx={36}
+              ry={22}
+              fill="#ffffff"
+              opacity={0.55}
+              transform="rotate(-28 112 92)"
+            />
           </G>
-          <Circle cx={150} cy={150} r={106} fill="none" stroke="#ffffff" strokeWidth={5} />
-          <Circle cx={150} cy={150} r={106} fill="none" stroke="#FFD5E9" strokeWidth={1.5} opacity={0.8} />
+          <Circle
+            cx={150}
+            cy={150}
+            r={106}
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth={5}
+          />
+          <Circle
+            cx={150}
+            cy={150}
+            r={106}
+            fill="none"
+            stroke="#FFD5E9"
+            strokeWidth={1.5}
+            opacity={0.8}
+          />
         </G>
       </AG>
 
@@ -212,8 +409,17 @@ export function GachaMachine({
         {/* 星芒迸发 */}
         <AG transform={burstTransform} opacity={burstOp}>
           <Circle r={62} fill={`url(#${gBurstGlow})`} />
-          <Path d="M 0 -58 L 12 -12 L 58 0 L 12 12 L 0 58 L -12 12 L -58 0 L -12 -12 Z" fill={`url(#${gBurst})`} opacity={0.9} />
-          <Path d="M 0 -42 L 9 -9 L 42 0 L 9 9 L 0 42 L -9 9 L -42 0 L -9 -9 Z" transform="rotate(45)" fill={`url(#${gBurst})`} opacity={0.9} />
+          <Path
+            d="M 0 -58 L 12 -12 L 58 0 L 12 12 L 0 58 L -12 12 L -58 0 L -12 -12 Z"
+            fill={`url(#${gBurst})`}
+            opacity={0.9}
+          />
+          <Path
+            d="M 0 -42 L 9 -9 L 42 0 L 9 9 L 0 42 L -9 9 L -42 0 L -9 -9 Z"
+            transform="rotate(45)"
+            fill={`url(#${gBurst})`}
+            opacity={0.9}
+          />
           <Circle cx={-34} cy={-30} r={3.5} fill="#FFF3D0" />
           <Circle cx={38} cy={-22} r={2.6} fill="#FFE3A8" />
           <Circle cx={28} cy={34} r={3} fill="#FFF3D0" />
@@ -225,13 +431,27 @@ export function GachaMachine({
           <Path d="M -26 0 A 26 26 0 0 1 26 0 Z" fill="#F6CE7A" />
           <Path d="M -26 0 A 26 26 0 0 0 26 0 Z" fill="#E8A93C" />
           <Rect x={-26} y={-3} width={52} height={6} rx={3} fill="#D99A2E" />
-          <Ellipse cx={-10.4} cy={-11.7} rx={8.84} ry={5.72} fill="#fff" opacity={0.85} />
+          <Ellipse
+            cx={-10.4}
+            cy={-11.7}
+            rx={8.84}
+            ry={5.72}
+            fill="#fff"
+            opacity={0.85}
+          />
         </AG>
         {/* 裂开的上下两半 */}
         <AG transform={topTransform} opacity={shellOp}>
           <Path d="M -26 0 A 26 26 0 0 1 26 0 Z" fill="#F6CE7A" />
           <Rect x={-26} y={-3} width={52} height={6} rx={3} fill="#D99A2E" />
-          <Ellipse cx={-10.4} cy={-13} rx={8.84} ry={5.72} fill="#fff" opacity={0.85} />
+          <Ellipse
+            cx={-10.4}
+            cy={-13}
+            rx={8.84}
+            ry={5.72}
+            fill="#fff"
+            opacity={0.85}
+          />
         </AG>
         <AG transform={botTransform} opacity={shellOp}>
           <Path d="M -26 0 A 26 26 0 0 0 26 0 Z" fill="#E8A93C" />
@@ -246,7 +466,13 @@ function useLoop(duration: number, delay = 0) {
   const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const a = Animated.loop(
-      Animated.timing(v, { toValue: 1, duration, delay, easing: Easing.inOut(Easing.ease), useNativeDriver: NATIVE }),
+      Animated.timing(v, {
+        toValue: 1,
+        duration,
+        delay,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: NATIVE,
+      }),
     );
     a.start();
     return () => a.stop();
@@ -254,7 +480,21 @@ function useLoop(duration: number, delay = 0) {
   return v;
 }
 
-function Sparkle({ top, left, right, size, color, dur }: { top: number; left?: number; right?: number; size: number; color: string; dur: number }) {
+function Sparkle({
+  top,
+  left,
+  right,
+  size,
+  color,
+  dur,
+}: {
+  top: number;
+  left?: number;
+  right?: number;
+  size: number;
+  color: string;
+  dur: number;
+}) {
   const v = useLoop(dur);
   return (
     <Animated.Text
@@ -265,8 +505,18 @@ function Sparkle({ top, left, right, size, color, dur }: { top: number; left?: n
         right,
         color,
         fontSize: size,
-        opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.25, 1, 0.25] }),
-        transform: [{ scale: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.6, 1, 0.6] }) }],
+        opacity: v.interpolate({
+          inputRange: [0, 0.5, 1],
+          outputRange: [0.25, 1, 0.25],
+        }),
+        transform: [
+          {
+            scale: v.interpolate({
+              inputRange: [0, 0.5, 1],
+              outputRange: [0.6, 1, 0.6],
+            }),
+          },
+        ],
       }}
     >
       ✦
@@ -274,7 +524,13 @@ function Sparkle({ top, left, right, size, color, dur }: { top: number; left?: n
   );
 }
 
-function CollectionRing({ collected, total }: { collected: number; total: number }) {
+function CollectionRing({
+  collected,
+  total,
+}: {
+  collected: number;
+  total: number;
+}) {
   const t = useTokens();
   const pct = total > 0 ? Math.min(1, collected / total) : 0;
   const r = 31;
@@ -282,7 +538,14 @@ function CollectionRing({ collected, total }: { collected: number; total: number
   return (
     <View style={{ width: 74, height: 74 }}>
       <Svg width={74} height={74} style={{ position: "absolute" }}>
-        <Circle cx={37} cy={37} r={r} fill="#fff" stroke="rgba(160,184,240,0.4)" strokeWidth={5} />
+        <Circle
+          cx={37}
+          cy={37}
+          r={r}
+          fill="#fff"
+          stroke="rgba(160,184,240,0.4)"
+          strokeWidth={5}
+        />
         <Circle
           cx={37}
           cy={37}
@@ -296,8 +559,24 @@ function CollectionRing({ collected, total }: { collected: number; total: number
           transform="rotate(-90 37 37)"
         />
       </Svg>
-      <View style={{ width: 74, height: 74, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 9, color: t.fgMuted, fontWeight: "700", lineHeight: 11 }}>收集</Text>
+      <View
+        style={{
+          width: 74,
+          height: 74,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 9,
+            color: t.fgMuted,
+            fontWeight: "700",
+            lineHeight: 11,
+          }}
+        >
+          收集
+        </Text>
         <Text style={{ fontSize: 15, color: t.aqua, fontWeight: "800" }}>
           {collected}
           <Text style={{ fontSize: 10, color: t.fgMuted }}>/{total}</Text>
@@ -316,22 +595,79 @@ export function WinnerBroadcast() {
     "156****4063 抽中了 荧光隐藏款 ✨      138****8821 抽中了 水镜壁纸      199****0034 抽中了 浪花镜 ✨";
   useEffect(() => {
     if (w <= 0) return;
-    const a = Animated.loop(Animated.timing(x, { toValue: 1, duration: (w + 48) * 22, easing: Easing.linear, useNativeDriver: NATIVE }));
+    const a = Animated.loop(
+      Animated.timing(x, {
+        toValue: 1,
+        duration: (w + 48) * 22,
+        easing: Easing.linear,
+        useNativeDriver: NATIVE,
+      }),
+    );
     a.start();
     return () => a.stop();
   }, [x, w]);
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: 18, height: 34, borderRadius: 17, backgroundColor: t.gold + "1A", overflow: "hidden" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12 }}>
-        <Text style={{ fontSize: 13 }}>📣</Text>
-        <Text style={{ fontSize: 12, fontWeight: "800", color: t.gold }}>中奖播报</Text>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        marginHorizontal: 18,
+        height: 34,
+        borderBottomWidth: 0.7,
+        borderStyle: "dashed",
+        borderColor: t.glassBorder,
+        overflow: "hidden",
+      }}
+    >
+      <View style={{ paddingRight: 14 }}>
+        <Text
+          style={{
+            fontSize: 10,
+            fontWeight: "900",
+            letterSpacing: 1.5,
+            color: t.aqua,
+          }}
+        >
+          LIVE
+        </Text>
       </View>
-      <View style={{ flex: 1, height: "100%", overflow: "hidden", justifyContent: "center" }}>
-        <Animated.View style={{ flexDirection: "row", transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, -(w + 48)] }) }] }}>
-          <Text onLayout={(e) => setW(e.nativeEvent.layout.width)} numberOfLines={1} style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
+      <View
+        style={{
+          flex: 1,
+          height: "100%",
+          overflow: "hidden",
+          justifyContent: "center",
+        }}
+      >
+        <Animated.View
+          style={{
+            flexDirection: "row",
+            transform: [
+              {
+                translateX: x.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, -(w + 48)],
+                }),
+              },
+            ],
+          }}
+        >
+          <Text
+            onLayout={(e) => setW(e.nativeEvent.layout.width)}
+            numberOfLines={1}
+            style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}
+          >
             {text}
           </Text>
-          <Text numberOfLines={1} style={{ paddingLeft: 48, fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              paddingLeft: 48,
+              fontSize: 12,
+              color: t.fgMuted,
+              fontWeight: "700",
+            }}
+          >
             {text}
           </Text>
         </Animated.View>
@@ -344,16 +680,49 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
   const t = useTokens();
   const bob = useLoop(3400);
   const sway = useLoop(4200); // 待机：舱内胶囊轻微晃
-  const idleJostle = sway.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.16, 0] });
+  const idleJostle = sway.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, 0.16, 0],
+  });
   const machineW = 214;
   const machineH = (machineW * VB_H) / VB_W;
 
   return (
     <View style={{ height: 360, overflow: "hidden" }}>
       {/* 池名气泡 */}
-      <View style={{ position: "absolute", top: 8, left: 0, right: 0, alignItems: "center", zIndex: 6 }}>
-        <View style={[{ backgroundColor: t.surface, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 22, borderWidth: 2, borderColor: "#F3E9FF" }, shadow(t, "sm")]}>
-          <Text style={{ fontWeight: "800", fontSize: 16, color: t.aqua, letterSpacing: 0.5 }}>✦ {pool.title} ✦</Text>
+      <View
+        style={{
+          position: "absolute",
+          top: 8,
+          left: 0,
+          right: 0,
+          alignItems: "center",
+          zIndex: 6,
+        }}
+      >
+        <View
+          style={[
+            {
+              backgroundColor: t.surface,
+              paddingHorizontal: 20,
+              paddingVertical: 8,
+              borderRadius: 22,
+              borderWidth: 2,
+              borderColor: "#F3E9FF",
+            },
+            shadow(t, "sm"),
+          ]}
+        >
+          <Text
+            style={{
+              fontWeight: "800",
+              fontSize: 16,
+              color: t.aqua,
+              letterSpacing: 0.5,
+            }}
+          >
+            ✦ {pool.title} ✦
+          </Text>
         </View>
       </View>
 
@@ -375,8 +744,18 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
           marginLeft: -150,
           marginTop: -150,
           zIndex: 1,
-          opacity: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.55, 0.9, 0.55] }),
-          transform: [{ scale: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.06, 1] }) }],
+          opacity: bob.interpolate({
+            inputRange: [0, 0.5, 1],
+            outputRange: [0.55, 0.9, 0.55],
+          }),
+          transform: [
+            {
+              scale: bob.interpolate({
+                inputRange: [0, 0.5, 1],
+                outputRange: [1, 1.06, 1],
+              }),
+            },
+          ],
         }}
       >
         <Svg width={300} height={300}>
@@ -392,7 +771,10 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
 
       {/* 收集进度环 */}
       <View style={{ position: "absolute", top: 110, left: 26, zIndex: 5 }}>
-        <CollectionRing collected={pool.collectedCount} total={pool.collectionTotal} />
+        <CollectionRing
+          collected={pool.collectedCount}
+          total={pool.collectionTotal}
+        />
       </View>
 
       {/* 扭蛋机（待机漂浮 + 舱内轻晃） */}
@@ -405,8 +787,18 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
           marginTop: -machineH / 2 - 6,
           zIndex: 3,
           transform: [
-            { translateY: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -8, 0] }) },
-            { rotate: bob.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-1deg", "1deg", "-1deg"] }) },
+            {
+              translateY: bob.interpolate({
+                inputRange: [0, 0.5, 1],
+                outputRange: [0, -8, 0],
+              }),
+            },
+            {
+              rotate: bob.interpolate({
+                inputRange: [0, 0.5, 1],
+                outputRange: ["-1deg", "1deg", "-1deg"],
+              }),
+            },
           ],
         }}
       >

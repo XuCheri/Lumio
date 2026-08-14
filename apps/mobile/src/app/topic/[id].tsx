@@ -1,90 +1,282 @@
 import { useState } from "react";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, PenLine } from "lucide-react-native";
 
 import { PostWaterfall } from "@/components/post-waterfall";
+import { SceneBackground } from "@/components/scene-bg";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { shadow, useTokens } from "@/theme/tokens";
+import { useTokens } from "@/theme/tokens";
+
+const INK = "#091116";
 
 export default function TopicScreen() {
   const t = useTokens();
   const router = useRouter();
   const guard = useAuthGuard();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const topic = useCommunity((s) => s.topics.find((x) => x.id === id));
+  const topic = useCommunity((s) => s.topics.find((item) => item.id === id));
   const allPosts = useCommunity((s) => s.posts);
   const [sort, setSort] = useState<"new" | "hot">("new");
-  const filtered = allPosts.filter((p) => (id ? p.topics.includes(id) : false));
-  const posts = sort === "hot" ? [...filtered].sort((a, b) => b.likes - a.likes) : filtered;
+  const filtered = allPosts.filter((post) =>
+    id ? post.topics.includes(id) : false,
+  );
+  const posts =
+    sort === "hot" ? [...filtered].sort((a, b) => b.likes - a.likes) : filtered;
+  const uniformPosts = posts.map((post) => ({ ...post, h: 176 }));
 
   return (
-    <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        {/* banner */}
-        <View style={{ backgroundColor: "#B79CF5", paddingBottom: 26, overflow: "hidden" }}>
-          <View style={{ position: "absolute", width: 160, height: 160, borderRadius: 80, backgroundColor: "rgba(255,255,255,0.22)", top: -40, right: -20 }} />
-          <SafeAreaView edges={["top"]}>
-            <View style={{ height: 44, justifyContent: "center", paddingHorizontal: 14 }}>
-              <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/community"))} hitSlop={8}>
-                <ChevronLeft size={24} color="#fff" strokeWidth={2.4} />
-              </Pressable>
-            </View>
-            <View style={{ paddingHorizontal: 18, paddingTop: 8 }}>
-              <Text style={{ fontWeight: "900", fontSize: 26, color: "#fff" }}>#{topic?.name ?? ""}</Text>
-              <Text style={{ fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: "600", marginTop: 6, lineHeight: 18 }}>{topic?.desc}</Text>
-            </View>
-          </SafeAreaView>
-        </View>
-
-        {/* stat bar */}
-        <View style={[{ flexDirection: "row", alignItems: "center", marginHorizontal: 16, marginTop: -18, backgroundColor: t.surface, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14 }, shadow(t, "md")]}>
-          <View>
-            <Text style={{ fontWeight: "800", fontSize: 17, color: t.fg }}>{topic?.join ?? "0"}</Text>
-            <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600" }}>参与</Text>
-          </View>
-          <View style={{ width: 1, height: 26, backgroundColor: t.border, marginHorizontal: 18 }} />
-          <View>
-            <Text style={{ fontWeight: "800", fontSize: 17, color: t.fg }}>{topic?.posts ?? "0"}</Text>
-            <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600" }}>动态</Text>
-          </View>
-          <Pressable
-            onPress={() => guard({ to: "/community/compose" as Href })}
-            style={[{ marginLeft: "auto", height: 36, paddingHorizontal: 22, borderRadius: 18, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 44 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <SafeAreaView edges={["top"]}>
+          <View
+            style={{
+              width: "100%",
+              maxWidth: 820,
+              alignSelf: "center",
+              paddingHorizontal: 16,
+            }}
           >
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>+ 参与</Text>
-          </Pressable>
-        </View>
-
-        {/* 排序：最新 / 最热 */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16 }}>
-          {([["new", "最新"], ["hot", "最热"]] as const).map(([k, l]) => {
-            const on = sort === k;
-            return (
+            <View
+              style={{
+                height: 54,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               <Pressable
-                key={k}
-                onPress={() => setSort(k)}
-                style={{ height: 30, paddingHorizontal: 16, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: on ? t.aqua : t.surfaceMuted }}
+                onPress={() =>
+                  router.canGoBack()
+                    ? router.back()
+                    : router.replace("/(tabs)/community")
+                }
+                hitSlop={10}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  width: 38,
+                  height: 38,
+                  borderRadius: 19,
+                  backgroundColor: "rgba(247,251,253,0.84)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
-                <Text style={{ fontSize: 12.5, fontWeight: "800", color: on ? "#fff" : t.fgMuted }}>{l}</Text>
+                <ChevronLeft size={21} color={t.fg} strokeWidth={2.4} />
               </Pressable>
-            );
-          })}
-          {sort === "hot" ? <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginLeft: 2 }}>按点赞量排序</Text> : null}
-        </View>
-
-        {/* waterfall */}
-        <View style={{ paddingTop: 14 }}>
-          {posts.length === 0 ? (
-            <View style={{ padding: 48, alignItems: "center" }}>
-              <Text style={{ fontSize: 13, fontWeight: "700", color: t.fgMuted }}>该话题还没有动态，来发第一条吧～</Text>
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: "900",
+                  letterSpacing: 2.2,
+                  color: t.aqua,
+                }}
+              >
+                LUMIO TOPIC
+              </Text>
             </View>
-          ) : (
-            <PostWaterfall posts={posts} />
-          )}
-        </View>
+
+            <View
+              style={{
+                height: 250,
+                borderRadius: 32,
+                overflow: "hidden",
+                backgroundColor: t.surfaceMuted,
+              }}
+            >
+              {topic?.cover ? (
+                <Image
+                  source={{ uri: topic.cover }}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                  transition={180}
+                />
+              ) : null}
+              <LinearGradient
+                colors={["rgba(13,29,37,0.02)", "rgba(13,29,37,0.82)"]}
+                locations={[0.24, 1]}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  justifyContent: "flex-end",
+                  padding: 20,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: "900",
+                    color: "rgba(255,255,255,0.7)",
+                    letterSpacing: 1.7,
+                  }}
+                >
+                  COMMUNITY THEME
+                </Text>
+                <Text
+                  style={{
+                    fontWeight: "900",
+                    fontSize: 27,
+                    color: "#fff",
+                    marginTop: 7,
+                  }}
+                >
+                  #{topic?.name ?? ""}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    color: "rgba(255,255,255,0.78)",
+                    fontWeight: "600",
+                    marginTop: 5,
+                    lineHeight: 19,
+                  }}
+                  numberOfLines={2}
+                >
+                  {topic?.desc}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    marginTop: 13,
+                    gap: 14,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      color: "rgba(255,255,255,0.82)",
+                      fontWeight: "800",
+                    }}
+                  >
+                    {topic?.join ?? "0"} 参与
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      color: "rgba(255,255,255,0.82)",
+                      fontWeight: "800",
+                    }}
+                  >
+                    {topic?.posts ?? "0"} 动态
+                  </Text>
+                  <Pressable
+                    onPress={() => guard({ to: "/community/compose" as Href })}
+                    style={{
+                      marginLeft: "auto",
+                      height: 34,
+                      paddingHorizontal: 14,
+                      borderRadius: 17,
+                      backgroundColor: "rgba(5,15,20,0.68)",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexDirection: "row",
+                      gap: 6,
+                    }}
+                  >
+                    <PenLine size={13} color="#fff" strokeWidth={2.3} />
+                    <Text
+                      style={{ color: "#fff", fontWeight: "900", fontSize: 12 }}
+                    >
+                      参与
+                    </Text>
+                  </Pressable>
+                </View>
+              </LinearGradient>
+            </View>
+
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 24,
+                marginTop: 18,
+                paddingHorizontal: 4,
+              }}
+            >
+              {(
+                [
+                  ["new", "最新"],
+                  ["hot", "最热"],
+                ] as const
+              ).map(([key, label]) => {
+                const active = sort === key;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => setSort(key)}
+                    style={{ paddingVertical: 7 }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: "900",
+                        color: active ? INK : t.fgMuted,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                    {active ? (
+                      <View
+                        style={{
+                          height: 3,
+                          width: 18,
+                          borderRadius: 2,
+                          backgroundColor: t.aqua,
+                          marginTop: 5,
+                        }}
+                      />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+              <Text
+                style={{
+                  marginLeft: "auto",
+                  fontSize: 10.5,
+                  color: t.fgMuted,
+                  fontWeight: "700",
+                }}
+              >
+                {posts.length} 篇
+              </Text>
+            </View>
+
+            <View style={{ paddingTop: 10 }}>
+              {posts.length === 0 ? (
+                <View
+                  style={{
+                    padding: 46,
+                    alignItems: "center",
+                    borderRadius: 28,
+                    backgroundColor: "rgba(247,251,253,0.42)",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "800",
+                      color: t.fgMuted,
+                    }}
+                  >
+                    该话题还没有动态，来发第一条吧～
+                  </Text>
+                </View>
+              ) : (
+                <PostWaterfall posts={uniformPosts} />
+              )}
+            </View>
+          </View>
+        </SafeAreaView>
       </ScrollView>
     </View>
   );

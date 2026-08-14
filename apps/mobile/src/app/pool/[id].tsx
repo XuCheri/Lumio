@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Clock, Gift, Heart, Stamp } from "lucide-react-native";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Gift,
+  Heart,
+  Stamp,
+} from "lucide-react-native";
 
-import { FloatingBag } from "@/components/floating-bag";
 import { WinnerBroadcast } from "@/components/gacha-machine";
 import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { SceneBackground } from "@/components/scene-bg";
@@ -20,16 +29,20 @@ import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { LinearGradient } from "expo-linear-gradient";
 
-import { gradients, shadow, useTokens } from "@/theme/tokens";
+import { gradients, useTokens } from "@/theme/tokens";
 import type { CurrencyKind, GachaItem } from "@lumio/shared";
+
+const INK = "#091116";
 
 function fmtCount(n: number): string {
   if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "w";
   if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
   return String(n);
 }
-const ratePct = (rate: number) => (rate * 100).toFixed(1).replace(/\.0$/, "") + "%";
-const cur = (c: CurrencyKind) => (c === "diamond" ? "💎" : c === "gacha_ticket" ? "🎫" : "¥");
+const ratePct = (rate: number) =>
+  (rate * 100).toFixed(1).replace(/\.0$/, "") + "%";
+const cur = (c: CurrencyKind) =>
+  c === "diamond" ? "💎" : c === "gacha_ticket" ? "🎫" : "¥";
 function priceLabel(amount: number, qty: number, c: CurrencyKind) {
   return amount === 0 ? "免费" : `${amount * qty}${cur(c)}`;
 }
@@ -46,15 +59,58 @@ function RelatedRow() {
   const t = useTokens();
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>相关推荐</Text>
-        <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>全部 ›</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>
+          相关推荐
+        </Text>
+        <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
+          全部 ›
+        </Text>
       </View>
       <View style={{ flexDirection: "row", gap: 14 }}>
         {RELATED.map((r) => (
-          <View key={r.label} style={{ alignItems: "center", gap: 5 }}>
-            <Image source={r.img} style={{ width: 50, height: 50, borderRadius: 25, borderWidth: 1, borderColor: t.border }} contentFit="cover" transition={140} />
-            <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700" }} numberOfLines={1}>{r.label}</Text>
+          <View
+            key={r.label}
+            style={{
+              width: 62,
+              height: 62,
+              borderRadius: 31,
+              overflow: "hidden",
+            }}
+          >
+            <Image
+              source={r.img}
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+              transition={140}
+            />
+            <LinearGradient
+              colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.68)"]}
+              style={{
+                position: "absolute",
+                inset: 0,
+                justifyContent: "flex-end",
+                padding: 6,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 8.5,
+                  color: "#fff",
+                  fontWeight: "800",
+                  textAlign: "center",
+                }}
+                numberOfLines={1}
+              >
+                {r.label}
+              </Text>
+            </LinearGradient>
           </View>
         ))}
       </View>
@@ -84,13 +140,25 @@ const SET_STICKERS = [
   { label: "情侣贴纸", img: gachaDetailImages.stickers[3] },
 ];
 
-function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
-  const t = useTokens();
+function RoundBtn({
+  children,
+  onPress,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}
       hitSlop={6}
-      style={[{ width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+      style={{
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        backgroundColor: "rgba(255,255,255,0.18)",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
     >
       {children}
     </Pressable>
@@ -98,21 +166,29 @@ function RoundBtn({ children, onPress }: { children: ReactNode; onPress?: () => 
 }
 
 /** 概率画廊里的一张奖品卡 */
-function PrizeCard({ item, h, tier, stock }: { item: GachaItem; h: number; tier: "hidden" | "rare" | "normal"; stock?: number }) {
-  const t = useTokens();
-  const border =
-    tier === "hidden"
-      ? { borderWidth: 3, borderColor: "#F4C95D" }
-      : tier === "rare"
-        ? { borderWidth: 2.5, borderColor: "#B79CF5" }
-        : { borderWidth: 1.5, borderColor: t.border };
+function PrizeCard({
+  item,
+  h,
+  tier,
+  stock,
+}: {
+  item: GachaItem;
+  h: number;
+  tier: "hidden" | "rare" | "normal";
+  stock?: number;
+}) {
   const glow =
     tier === "hidden"
-      ? { boxShadow: "0 0 22px rgba(244,201,93,0.65)" }
+      ? { boxShadow: "0 0 18px rgba(244,201,93,0.18)" }
       : tier === "rare"
-        ? { boxShadow: "0 0 14px rgba(183,156,245,0.55)" }
+        ? { boxShadow: "0 0 12px rgba(91,182,211,0.08)" }
         : {};
-  const badgeBg = tier === "hidden" ? "rgba(244,201,93,0.95)" : tier === "rare" ? "#9C7BF0" : "rgba(138,122,166,0.9)";
+  const badgeBg =
+    tier === "hidden"
+      ? "rgba(244,201,93,0.95)"
+      : tier === "rare"
+        ? "#80C7DE"
+        : "rgba(138,122,166,0.9)";
   const badge =
     tier === "hidden"
       ? `隐藏 ${ratePct(item.rate)} · 剩余${stock ?? item.remainingStock}`
@@ -120,44 +196,170 @@ function PrizeCard({ item, h, tier, stock }: { item: GachaItem; h: number; tier:
         ? `稀有 ${ratePct(item.rate)}`
         : ratePct(item.rate);
   return (
-    <View style={[{ borderRadius: tier === "hidden" ? 24 : tier === "rare" ? 20 : 16, overflow: "hidden" }, border, glow as object]}>
+    <View
+      style={[
+        {
+          borderRadius: tier === "hidden" ? 28 : tier === "rare" ? 24 : 20,
+          overflow: "hidden",
+          backgroundColor: "transparent",
+        },
+        glow as object,
+      ]}
+    >
       <View style={{ height: h }}>
-        <Image source={item.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+        <Image
+          source={item.thumbUrl}
+          style={{ width: "100%", height: "100%" }}
+          contentFit="cover"
+          transition={160}
+        />
       </View>
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: tier === "normal" ? 7 : 12, paddingVertical: tier === "normal" ? 5 : 9, backgroundColor: "rgba(20,24,40,0.4)" }}>
-        <Text style={{ fontWeight: "800", fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10, color: "#fff" }} numberOfLines={1}>
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: tier === "normal" ? 7 : 12,
+          paddingVertical: tier === "normal" ? 5 : 9,
+          backgroundColor: "rgba(20,24,40,0.4)",
+        }}
+      >
+        <Text
+          style={{
+            fontWeight: "800",
+            fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10,
+            color: "#fff",
+          }}
+          numberOfLines={1}
+        >
           {item.name}
         </Text>
-        <View style={{ backgroundColor: badgeBg, paddingHorizontal: tier === "normal" ? 5 : 9, paddingVertical: tier === "normal" ? 1.5 : 3, borderRadius: 8 }}>
-          <Text style={{ fontSize: tier === "normal" ? 8 : tier === "hidden" ? 11 : 9.5, fontWeight: "800", color: "#fff" }}>{badge}</Text>
+        <View
+          style={{
+            backgroundColor: badgeBg,
+            paddingHorizontal: tier === "normal" ? 5 : 9,
+            paddingVertical: tier === "normal" ? 1.5 : 3,
+            borderRadius: 8,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: tier === "normal" ? 8 : tier === "hidden" ? 11 : 9.5,
+              fontWeight: "800",
+              color: "#fff",
+            }}
+          >
+            {badge}
+          </Text>
         </View>
       </View>
     </View>
   );
 }
 
-function DrawBtn({ label, sub, kind, onPress }: { label: string; sub: string; kind: "minor" | "main" | "box"; onPress: () => void }) {
+function DrawBtn({
+  label,
+  sub,
+  kind,
+  onPress,
+}: {
+  label: string;
+  sub: string;
+  kind: "minor" | "main" | "box";
+  onPress: () => void;
+}) {
   const t = useTokens();
-  // 扭一次=珊瑚粉描边;五连=珊瑚粉渐变(主);抱盒=金渐变
+  // 交易动作仍需明确，但不再套独立实体卡：次操作轻透，主操作近黑。
   if (kind === "minor") {
     return (
       <Pressable
         onPress={onPress}
-        style={[{ flex: 1, borderRadius: 20, alignItems: "center", justifyContent: "center", paddingVertical: 11, backgroundColor: t.coral + "16", borderWidth: 1.5, borderColor: t.coral + "66" }, shadow(t, "sm")]}
+        style={{
+          flex: 1,
+          borderRadius: 22,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingVertical: 11,
+          backgroundColor: "rgba(255,255,255,0.34)",
+        }}
       >
-        <Text style={{ fontWeight: "900", fontSize: 15, color: t.coralD }}>{label}</Text>
-        <Text style={{ fontSize: 11, fontWeight: "700", color: t.fgMuted, marginTop: 1 }}>{sub}</Text>
+        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>
+          {label}
+        </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: "700",
+            color: t.fgMuted,
+            marginTop: 1,
+          }}
+        >
+          {sub}
+        </Text>
       </Pressable>
     );
   }
-  const colors = kind === "box" ? gradients.gold : gradients.sweet;
-  const fg = kind === "box" ? "#6b4a10" : "#fff";
-  const subColor = kind === "box" ? "rgba(107,74,16,0.78)" : "rgba(255,255,255,0.92)";
+  if (kind === "main") {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={{
+          flex: 1,
+          borderRadius: 22,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingVertical: 11,
+          backgroundColor: INK,
+        }}
+      >
+        <Text style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}>
+          {label}
+        </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: "700",
+            color: "rgba(255,255,255,0.78)",
+            marginTop: 1,
+          }}
+        >
+          {sub}
+        </Text>
+      </Pressable>
+    );
+  }
   return (
-    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ flex: 1, borderRadius: 20 }, shadow(t, "md")]}>
-      <Pressable onPress={onPress} style={{ alignItems: "center", justifyContent: "center", paddingVertical: 11 }}>
-        <Text style={{ fontWeight: "900", fontSize: 15, color: fg }}>{label}</Text>
-        <Text style={{ fontSize: 11, fontWeight: "700", color: subColor, marginTop: 1 }}>{sub}</Text>
+    <LinearGradient
+      colors={gradients.gold}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{ flex: 1, borderRadius: 22, opacity: 0.88 }}
+    >
+      <Pressable
+        onPress={onPress}
+        style={{
+          alignItems: "center",
+          justifyContent: "center",
+          paddingVertical: 11,
+        }}
+      >
+        <Text style={{ fontWeight: "800", fontSize: 15, color: "#6b4a10" }}>
+          {label}
+        </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: "700",
+            color: "rgba(107,74,16,0.78)",
+            marginTop: 1,
+          }}
+        >
+          {sub}
+        </Text>
       </Pressable>
     </LinearGradient>
   );
@@ -170,8 +372,14 @@ export default function PoolDetailScreen() {
   const guard = useAuthGuard();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const { data: pool } = useQuery({ queryKey: ["pool", id], queryFn: () => api.getPool(String(id)) });
-  const { data: creators = [] } = useQuery({ queryKey: ["creators"], queryFn: api.getCreators });
+  const { data: pool } = useQuery({
+    queryKey: ["pool", id],
+    queryFn: () => api.getPool(String(id)),
+  });
+  const { data: creators = [] } = useQuery({
+    queryKey: ["creators"],
+    queryFn: api.getCreators,
+  });
   const wallet = useGacha((s) => s.wallet);
   const rt = useGacha((s) => (pool ? s.pools[pool.id] : undefined));
   const [toast, setToast] = useState("");
@@ -197,8 +405,12 @@ export default function PoolDetailScreen() {
   const isFreePool = !!pool && amount === 0 && !pool.boundOnly;
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
   // 抱盒报价：按在库款数 + 扭蛋券自动抵扣拆分（与 store 实际扣费一致）
-  const inStockCount = rt ? items.filter((it) => (rt.stock[it.id] ?? 0) > 0).length : items.length;
-  const boxCost = pool ? splitCostQty(pool, inStockCount, wallet) : { diamonds: 0, tickets: 0 };
+  const inStockCount = rt
+    ? items.filter((it) => (rt.stock[it.id] ?? 0) > 0).length
+    : items.length;
+  const boxCost = pool
+    ? splitCostQty(pool, inStockCount, wallet)
+    : { diamonds: 0, tickets: 0 };
   const boxCostLine =
     boxCost.diamonds > 0 && boxCost.tickets > 0
       ? `${boxCost.diamonds} 钻 + ${boxCost.tickets} 张扭蛋券（自动抵扣）`
@@ -209,13 +421,20 @@ export default function PoolDetailScreen() {
   const galleryItems: GalleryItem[] = items.map((it) => ({
     thumbUrl: it.thumbUrl,
     name: it.name,
-    tag: it.rarity === "hidden" ? "隐藏款" : it.rarity === "rare" ? "稀有" : undefined,
+    tag:
+      it.rarity === "hidden"
+        ? "隐藏款"
+        : it.rarity === "rare"
+          ? "稀有"
+          : undefined,
     tagBg: it.rarity === "hidden" ? t.gold : t.violet,
   }));
 
   const recordView = useCollections((s) => s.recordView);
   const toggleFavorite = useCollections((s) => s.toggleFavorite);
-  const fav = useCollections((s) => (pool ? s.favorites.includes(pool.id) : false));
+  const fav = useCollections((s) =>
+    pool ? s.favorites.includes(pool.id) : false,
+  );
   useEffect(() => {
     if (pool) recordView(pool.id);
   }, [pool, recordView]);
@@ -254,43 +473,134 @@ export default function PoolDetailScreen() {
   return (
     <View className="flex-1">
       <SceneBackground variant="tide" />
-      <ScrollView stickyHeaderIndices={[0]} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        stickyHeaderIndices={[0]}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 72 }}
+        showsVerticalScrollIndicator={false}
+      >
         {/* 常驻店铺头条（滚动时固定在顶部）：返回 + 店铺（点进店）+ 关注 */}
-        <View style={[{ backgroundColor: t.bg }, shadow(t, "sm")]}>
+        <View
+          style={{
+            backgroundColor: "rgba(255,255,255,0.4)",
+          }}
+        >
           <SafeAreaView edges={["top"]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, height: 54 }}>
-              <RoundBtn onPress={() => (router.canGoBack() ? router.back() : router.replace("/mall"))}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                paddingHorizontal: 14,
+                height: 54,
+              }}
+            >
+              <RoundBtn
+                onPress={() =>
+                  router.canGoBack() ? router.back() : router.replace("/mall")
+                }
+              >
                 <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
               </RoundBtn>
               <Pressable
-                onPress={() => pool && router.push(`/shop/${pool.creatorId}` as Href)}
-                style={{ flexDirection: "row", alignItems: "center", gap: 9, flex: 1, minWidth: 0 }}
+                onPress={() =>
+                  pool && router.push(`/shop/${pool.creatorId}` as Href)
+                }
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 9,
+                  flex: 1,
+                  minWidth: 0,
+                }}
               >
-                <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: t.warm, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>{pool?.shopName.charAt(0) ?? "光"}</Text>
+                <View
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: "rgba(255,255,255,0.38)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text
+                    style={{ color: t.aqua, fontWeight: "900", fontSize: 14 }}
+                  >
+                    {pool?.shopName.charAt(0) ?? "光"}
+                  </Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                    <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }} numberOfLines={1}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
+                  >
+                    <Text
+                      style={{ fontWeight: "800", fontSize: 14, color: t.fg }}
+                      numberOfLines={1}
+                    >
                       {pool?.shopName ?? "光与水官方"}
                     </Text>
                     {pool ? (
-                      <View style={{ backgroundColor: self ? t.gold : t.warm, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 7 }}>
-                        <Text style={{ fontSize: 9, fontWeight: "800", color: "#fff" }}>{self ? "自营" : "入驻"}</Text>
+                      <View
+                        style={{
+                          paddingLeft: 3,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 9,
+                            fontWeight: "800",
+                            color: t.fgMuted,
+                          }}
+                        >
+                          {self ? "自营" : "入驻"}
+                        </Text>
                       </View>
                     ) : null}
                   </View>
-                  <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>查看作品 · 粉丝 {fmtCount(creator?.followerCount ?? 0)}</Text>
+                  <Text
+                    style={{
+                      fontSize: 10.5,
+                      color: t.fgMuted,
+                      fontWeight: "600",
+                      marginTop: 1,
+                    }}
+                  >
+                    查看作品 · 粉丝 {fmtCount(creator?.followerCount ?? 0)}
+                  </Text>
                 </View>
               </Pressable>
               <RoundBtn onPress={() => pool && toggleFavorite(pool.id)}>
-                <Heart size={19} color={fav ? t.danger : t.fg} fill={fav ? t.danger : "transparent"} strokeWidth={2.2} />
+                <Heart
+                  size={19}
+                  color={fav ? t.danger : t.fg}
+                  fill={fav ? t.danger : "transparent"}
+                  strokeWidth={2.2}
+                />
               </RoundBtn>
               <Pressable
-                onPress={() => guard({ run: () => { /* TODO: 关注 */ } })}
-                style={[{ height: 32, paddingHorizontal: 16, borderRadius: 16, backgroundColor: t.aqua, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+                onPress={() =>
+                  guard({
+                    run: () => {
+                      /* TODO: 关注 */
+                    },
+                  })
+                }
+                style={{
+                  height: 34,
+                  paddingHorizontal: 8,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
-                <Text style={{ color: "#fff", fontWeight: "800", fontSize: 12.5 }}>+ 关注</Text>
+                <Text
+                  style={{ color: t.aqua, fontWeight: "900", fontSize: 12.5 }}
+                >
+                  + 关注
+                </Text>
               </Pressable>
             </View>
           </SafeAreaView>
@@ -299,212 +609,610 @@ export default function PoolDetailScreen() {
         {pool ? (
           <>
             <WinnerBroadcast />
-              <View style={{ paddingTop: 6 }}>
-                <PoolGallery items={galleryItems} />
+            <View style={{ paddingTop: 6 }}>
+              <PoolGallery items={galleryItems} />
+            </View>
+
+            {/* 抽法：免费池只有单抽（1 次配额 = 1 抽）；其余 抱盒 / 扭一次 / 五连 */}
+            {isFreePool ? (
+              <View style={{ marginHorizontal: 18, marginTop: 14 }}>
+                <DrawBtn
+                  label="免费扭一次"
+                  sub={`会员今日剩余 ${freeLeft} 次`}
+                  kind="main"
+                  onPress={() => onDraw("single")}
+                />
+              </View>
+            ) : (
+              <View
+                style={{
+                  flexDirection: "row",
+                  gap: 8,
+                  marginHorizontal: 18,
+                  marginTop: 14,
+                }}
+              >
+                <DrawBtn
+                  label="抱盒"
+                  sub="整盒收齐"
+                  kind="box"
+                  onPress={() => onDraw("box")}
+                />
+                <DrawBtn
+                  label="扭一次"
+                  sub={priceLabel(amount, 1, c)}
+                  kind="minor"
+                  onPress={() => onDraw("single")}
+                />
+                <DrawBtn
+                  label="五连"
+                  sub={priceLabel(amount, 5, c)}
+                  kind="main"
+                  onPress={() => onDraw("five")}
+                />
+              </View>
+            )}
+            {c === "diamond" && amount > 0 && wallet.gachaTickets > 0 ? (
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: "700",
+                  color: t.fgMuted,
+                  paddingHorizontal: 18,
+                  paddingTop: 8,
+                }}
+              >
+                🎫 持有 {wallet.gachaTickets} 张扭蛋券，抽卡自动抵扣（1 券 = 1
+                抽）
+              </Text>
+            ) : null}
+
+            <View
+              style={{
+                marginHorizontal: 18,
+                marginTop: 22,
+                padding: 18,
+                gap: 18,
+                borderRadius: 30,
+                borderWidth: 0,
+                backgroundColor: "rgba(255,255,255,0.26)",
+              }}
+            >
+              {/* 标题 + 信息行（信息项内容后续接入，暂不可点） */}
+              <View style={{ gap: 8 }}>
+                <Text style={{ fontWeight: "800", fontSize: 22, color: t.fg }}>
+                  {pool.title}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                  }}
+                >
+                  {INFO_ITEMS.map((it, i) => (
+                    <View
+                      key={it.label}
+                      style={{ flexDirection: "row", alignItems: "center" }}
+                    >
+                      {i > 0 ? (
+                        <View
+                          style={{
+                            width: 1,
+                            height: 11,
+                            backgroundColor: t.border,
+                            marginHorizontal: 9,
+                          }}
+                        />
+                      ) : null}
+                      {it.doc ? (
+                        <Pressable
+                          onPress={() =>
+                            router.push(`/legal/${it.doc}` as Href)
+                          }
+                        >
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              color: t.aqua,
+                              fontWeight: "700",
+                            }}
+                          >
+                            {it.label}
+                          </Text>
+                        </Pressable>
+                      ) : (
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            color: t.fgMuted,
+                            fontWeight: "700",
+                          }}
+                        >
+                          {it.label}
+                        </Text>
+                      )}
+                    </View>
+                  ))}
+                </View>
               </View>
 
-              {/* 抽法：免费池只有单抽（1 次配额 = 1 抽）；其余 抱盒 / 扭一次 / 五连 */}
-              {isFreePool ? (
-                <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-                  <DrawBtn label="免费扭一次" sub={`会员今日剩余 ${freeLeft} 次`} kind="main" onPress={() => onDraw("single")} />
-                </View>
-              ) : (
-                <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
-                  <DrawBtn label="抱盒" sub="整盒收齐" kind="box" onPress={() => onDraw("box")} />
-                  <DrawBtn label="扭一次" sub={priceLabel(amount, 1, c)} kind="minor" onPress={() => onDraw("single")} />
-                  <DrawBtn label="五连" sub={priceLabel(amount, 5, c)} kind="main" onPress={() => onDraw("five")} />
-                </View>
-              )}
-              {c === "diamond" && amount > 0 && wallet.gachaTickets > 0 ? (
-                <Text style={{ fontSize: 11, fontWeight: "700", color: t.fgMuted, paddingHorizontal: 18, paddingTop: 8 }}>
-                  🎫 持有 {wallet.gachaTickets} 张扭蛋券，抽卡自动抵扣（1 券 = 1 抽）
-                </Text>
-              ) : null}
-
-              <View style={{ paddingHorizontal: 18, paddingTop: 14, gap: 12 }}>
-                {/* 标题 + 信息行（信息项内容后续接入，暂不可点） */}
-                <View style={{ gap: 8 }}>
-                  <Text style={{ fontWeight: "800", fontSize: 20, color: t.fg }}>{pool.title}</Text>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }}>
-                    {INFO_ITEMS.map((it, i) => (
-                      <View key={it.label} style={{ flexDirection: "row", alignItems: "center" }}>
-                        {i > 0 ? <View style={{ width: 1, height: 11, backgroundColor: t.border, marginHorizontal: 9 }} /> : null}
-                        {it.doc ? (
-                          <Pressable onPress={() => router.push(`/legal/${it.doc}` as Href)}>
-                            <Text style={{ fontSize: 12, color: t.aqua, fontWeight: "700" }}>{it.label}</Text>
-                          </Pressable>
-                        ) : (
-                          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>{it.label}</Text>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                </View>
-
-                {/* 池信息 chips */}
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  {pool.tier === "limited" ? (
-                    <View style={{ backgroundColor: t.warm, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
-                      <Text style={{ fontSize: 11, fontWeight: "800", color: "#fff" }}>限定</Text>
-                    </View>
-                  ) : null}
-                  {pool.endsAt ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: t.gold + "22", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
-                      <Clock size={13} color={t.gold} strokeWidth={2.4} />
-                      <Text style={{ fontSize: 11.5, fontWeight: "700", color: "#A8741A" }}>距结束 1天12小时</Text>
-                    </View>
-                  ) : null}
-                  <View style={{ backgroundColor: t.fgMuted + "1A", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: "700", color: t.fgMuted }}>已售 {fmtCount(pool.soldCount)}</Text>
-                  </View>
-                  <View style={{ backgroundColor: t.aqua + "14", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: "700", color: t.aqua }}>收集 {collected}/{pool.collectionTotal}</Text>
-                  </View>
-                </View>
-
-                {/* 保底 + 官配水印（同一排：左保底，右官配水印） */}
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  {pool.currentVersion.pityEvery ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, minWidth: 0, flexShrink: 1, backgroundColor: t.gold + "22", borderWidth: 1.5, borderColor: t.gold + "66", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18 }}>
-                      <Text style={{ fontSize: 13 }}>🌟</Text>
-                      <Text style={{ fontSize: 12.5, color: "#A8741A", fontWeight: "800" }} numberOfLines={1}>每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏</Text>
-                    </View>
-                  ) : (
-                    <View />
-                  )}
-                  <Pressable
-                    onPress={() => router.push("/watermark-series" as Href)}
-                    style={{ flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0, backgroundColor: t.aqua + "14", borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 }}
+              {/* 池信息 chips */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                {pool.tier === "limited" ? (
+                  <View
+                    style={{
+                      paddingRight: 2,
+                    }}
                   >
-                    <Stamp size={14} color={t.aqua} strokeWidth={2.3} />
-                    <Text style={{ fontWeight: "800", fontSize: 12.5, color: t.aqua }}>官配水印</Text>
-                    <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
-                  </Pressable>
-                </View>
-
-                {/* 秀图福利入口 */}
-                <Pressable
-                  onPress={() => router.push("/showcase" as Href)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#F4A6C41F", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}
-                >
-                  <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: "#F4A6C4", alignItems: "center", justifyContent: "center" }}>
-                    <Gift size={15} color="#fff" strokeWidth={2.2} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }}>秀图福利 · 领福利图与赠钻</Text>
-                    <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginTop: 1 }}>秀出已购头像即可领取</Text>
-                  </View>
-                  <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
-                </Pressable>
-
-                {/* 相关推荐 */}
-                <RelatedRow />
-
-                {/* 该套头像赠品 */}
-                <View style={{ gap: 10 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Text style={{ fontSize: 16 }}>🎁</Text>
-                    <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg }}>该套头像赠品（{SET_GIFTS.length}）</Text>
-                  </View>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                    {SET_GIFTS.map((g, i) => (
-                      <View key={i} style={{ width: 78, gap: 5 }}>
-                        <Image source={g.img} style={{ width: 78, height: 98, borderRadius: 12 }} contentFit="cover" transition={140} />
-                        <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700", textAlign: "center" }} numberOfLines={1}>{g.label}</Text>
-                      </View>
-                    ))}
-                  </ScrollView>
-                  <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600" }}>购买全套 / 抱盒赠送以上奖励，秀图另赠「秀图赠」福利图。</Text>
-                </View>
-
-                {/* 该套头像贴纸 */}
-                <View style={{ gap: 10 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Text style={{ fontSize: 16 }}>🧷</Text>
-                    <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg }}>该套头像贴纸</Text>
-                  </View>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                    {SET_STICKERS.map((s, i) => (
-                      <View key={i} style={{ width: 78, gap: 5 }}>
-                        <Image source={s.img} style={{ width: 78, height: 78, borderRadius: 12, backgroundColor: t.surfaceMuted }} contentFit="cover" transition={140} />
-                        <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "700", textAlign: "center" }} numberOfLines={1}>{s.label}</Text>
-                      </View>
-                    ))}
-                  </ScrollView>
-                </View>
-
-                {/* 奖品一览 */}
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 }}>
-                  <Text style={{ fontWeight: "800", fontSize: 17, color: t.fg }}>奖品一览 · 概率公开</Text>
-                  <View style={{ backgroundColor: t.gold + "22", paddingHorizontal: 11, paddingVertical: 4, borderRadius: 12 }}>
-                    <Text style={{ fontSize: 11, fontWeight: "800", color: t.gold }}>全公开</Text>
-                  </View>
-                </View>
-
-                {hidden.length > 0 ? (
-                  <View style={{ gap: 8 }}>
-                    <Text style={{ fontSize: 12, fontWeight: "800", color: t.gold }}>✨ 隐藏款</Text>
-                    {hidden.map((i) => (
-                      <PrizeCard key={i.id} item={i} h={200} tier="hidden" stock={rt?.stock[i.id]} />
-                    ))}
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: "800",
+                        color: t.fgMuted,
+                      }}
+                    >
+                      限定
+                    </Text>
                   </View>
                 ) : null}
-
-                {rare.length > 0 ? (
-                  <View style={{ gap: 8 }}>
-                    <Text style={{ fontSize: 12, fontWeight: "800", color: t.violet }}>稀有</Text>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-                      {rare.map((i) => (
-                        <View key={i.id} style={{ width: "47.5%" }}>
-                          <PrizeCard item={i} h={150} tier="rare" />
-                        </View>
-                      ))}
-                    </View>
+                {pool.endsAt ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
+                  >
+                    <Clock size={13} color={t.gold} strokeWidth={2.4} />
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: "700",
+                        color: "#A8741A",
+                      }}
+                    >
+                      距结束 1天12小时
+                    </Text>
                   </View>
                 ) : null}
-
-                {normal.length > 0 ? (
-                  <View style={{ gap: 8 }}>
-                    <Text style={{ fontSize: 12, fontWeight: "800", color: t.fgMuted }}>常规</Text>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
-                      {normal.map((i) => (
-                        <View key={i.id} style={{ width: "31.5%" }}>
-                          <PrizeCard item={i} h={104} tier="normal" />
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-
-                <Text style={{ fontSize: 11.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>
-                  重复款可兑换 <Text style={{ color: t.violet, fontWeight: "800" }}>6 枚光屑</Text>
-                </Text>
-
-                {/* 钱包 */}
-                <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 11, marginTop: 2 }}>
-                  <Text style={{ fontSize: 15, marginRight: 6 }}>💎</Text>
-                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.diamonds}</Text>
-                  <View style={{ width: 1, height: 16, backgroundColor: t.border, marginHorizontal: 14 }} />
-                  <Text style={{ fontSize: 15, marginRight: 6 }}>🎫</Text>
-                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{wallet.gachaTickets}</Text>
-                  <Text onPress={() => guard({ run: () => { /* TODO: 充值 */ } })} style={{ marginLeft: "auto", color: t.aqua, fontWeight: "800", fontSize: 13 }}>
-                    充值
+                <View style={{ paddingRight: 2 }}>
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: "700",
+                      color: t.fgMuted,
+                    }}
+                  >
+                    已售 {fmtCount(pool.soldCount)}
+                  </Text>
+                </View>
+                <View style={{ paddingRight: 2 }}>
+                  <Text
+                    style={{ fontSize: 11.5, fontWeight: "700", color: t.aqua }}
+                  >
+                    收集 {collected}/{pool.collectionTotal}
                   </Text>
                 </View>
               </View>
-            </>
-          ) : null}
+
+              {/* 保底 + 官配水印（同一排：左保底，右官配水印） */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                {pool.currentVersion.pityEvery ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                      minWidth: 0,
+                      flexShrink: 1,
+                    }}
+                  >
+                    <Text style={{ fontSize: 13 }}>🌟</Text>
+                    <Text
+                      style={{
+                        fontSize: 12.5,
+                        color: "#A8741A",
+                        fontWeight: "800",
+                      }}
+                      numberOfLines={1}
+                    >
+                      每 {pool.currentVersion.pityEvery} 抽必出稀有或隐藏
+                    </Text>
+                  </View>
+                ) : (
+                  <View />
+                )}
+                <Pressable
+                  onPress={() => router.push("/watermark-series" as Href)}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 5,
+                    flexShrink: 0,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <Stamp size={14} color={t.aqua} strokeWidth={2.3} />
+                  <Text
+                    style={{ fontWeight: "800", fontSize: 12.5, color: t.aqua }}
+                  >
+                    官配水印
+                  </Text>
+                  <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
+                </Pressable>
+              </View>
+
+              {/* 秀图福利入口 */}
+              <Pressable
+                onPress={() => router.push("/showcase" as Href)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                  borderTopWidth: 0.7,
+                  borderStyle: "dashed",
+                  borderColor: t.glassBorder,
+                  paddingHorizontal: 0,
+                  paddingVertical: 12,
+                }}
+              >
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 10,
+                    backgroundColor: "transparent",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Gift size={17} color={t.aqua} strokeWidth={2.2} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{ fontWeight: "800", fontSize: 14, color: t.fg }}
+                  >
+                    秀图福利 · 领福利图与赠钻
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      color: t.fgMuted,
+                      fontWeight: "600",
+                      marginTop: 1,
+                    }}
+                  >
+                    秀出已购头像即可领取
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
+              </Pressable>
+
+              {/* 相关推荐 */}
+              <RelatedRow />
+
+              {/* 该套头像赠品 */}
+              <View style={{ gap: 10 }}>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Text style={{ fontSize: 16 }}>🎁</Text>
+                  <Text
+                    style={{ fontWeight: "800", fontSize: 16, color: t.fg }}
+                  >
+                    该套头像赠品（{SET_GIFTS.length}）
+                  </Text>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 10 }}
+                >
+                  {SET_GIFTS.map((g, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        width: 78,
+                        height: 98,
+                        borderRadius: 16,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Image
+                        source={g.img}
+                        style={{ width: "100%", height: "100%" }}
+                        contentFit="cover"
+                        transition={140}
+                      />
+                      <LinearGradient
+                        colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.66)"]}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          justifyContent: "flex-end",
+                          padding: 7,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 9.5,
+                            color: "#fff",
+                            fontWeight: "800",
+                            textAlign: "center",
+                          }}
+                          numberOfLines={1}
+                        >
+                          {g.label}
+                        </Text>
+                      </LinearGradient>
+                    </View>
+                  ))}
+                </ScrollView>
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    color: t.fgMuted,
+                    fontWeight: "600",
+                  }}
+                >
+                  购买全套 / 抱盒赠送以上奖励，秀图另赠「秀图赠」福利图。
+                </Text>
+              </View>
+
+              {/* 该套头像贴纸 */}
+              <View style={{ gap: 10 }}>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Text style={{ fontSize: 16 }}>🧷</Text>
+                  <Text
+                    style={{ fontWeight: "800", fontSize: 16, color: t.fg }}
+                  >
+                    该套头像贴纸
+                  </Text>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 10 }}
+                >
+                  {SET_STICKERS.map((s, i) => (
+                    <View
+                      key={i}
+                      style={{
+                        width: 78,
+                        height: 78,
+                        borderRadius: 16,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Image
+                        source={s.img}
+                        style={{ width: "100%", height: "100%" }}
+                        contentFit="cover"
+                        transition={140}
+                      />
+                      <LinearGradient
+                        colors={["rgba(12,28,36,0)", "rgba(12,28,36,0.62)"]}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          justifyContent: "flex-end",
+                          padding: 7,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 9.5,
+                            color: "#fff",
+                            fontWeight: "800",
+                            textAlign: "center",
+                          }}
+                          numberOfLines={1}
+                        >
+                          {s.label}
+                        </Text>
+                      </LinearGradient>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+
+              {/* 奖品一览 */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginTop: 8,
+                }}
+              >
+                <Text style={{ fontWeight: "800", fontSize: 17, color: t.fg }}>
+                  奖品一览 · 概率公开
+                </Text>
+                <View
+                  style={{
+                    backgroundColor: t.gold + "22",
+                    paddingHorizontal: 11,
+                    paddingVertical: 4,
+                    borderRadius: 12,
+                  }}
+                >
+                  <Text
+                    style={{ fontSize: 11, fontWeight: "800", color: t.gold }}
+                  >
+                    全公开
+                  </Text>
+                </View>
+              </View>
+
+              {hidden.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <Text
+                    style={{ fontSize: 12, fontWeight: "800", color: t.gold }}
+                  >
+                    ✨ 隐藏款
+                  </Text>
+                  {hidden.map((i) => (
+                    <PrizeCard
+                      key={i.id}
+                      item={i}
+                      h={200}
+                      tier="hidden"
+                      stock={rt?.stock[i.id]}
+                    />
+                  ))}
+                </View>
+              ) : null}
+
+              {rare.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <Text
+                    style={{ fontSize: 12, fontWeight: "800", color: t.violet }}
+                  >
+                    稀有
+                  </Text>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
+                  >
+                    {rare.map((i) => (
+                      <View key={i.id} style={{ width: "47.5%" }}>
+                        <PrizeCard item={i} h={150} tier="rare" />
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              {normal.length > 0 ? (
+                <View style={{ gap: 8 }}>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "800",
+                      color: t.fgMuted,
+                    }}
+                  >
+                    常规
+                  </Text>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}
+                  >
+                    {normal.map((i) => (
+                      <View key={i.id} style={{ width: "31.5%" }}>
+                        <PrizeCard item={i} h={104} tier="normal" />
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  color: t.fgMuted,
+                  fontWeight: "600",
+                  marginTop: 2,
+                }}
+              >
+                重复款可兑换{" "}
+                <Text style={{ color: t.violet, fontWeight: "800" }}>
+                  6 枚光屑
+                </Text>
+              </Text>
+
+              {/* 钱包 */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  borderTopWidth: 0.7,
+                  borderStyle: "dashed",
+                  borderColor: t.glassBorder,
+                  paddingHorizontal: 0,
+                  paddingVertical: 12,
+                  marginTop: 2,
+                }}
+              >
+                <Text style={{ fontSize: 15, marginRight: 6 }}>💎</Text>
+                <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>
+                  {wallet.diamonds}
+                </Text>
+                <View
+                  style={{
+                    width: 1,
+                    height: 16,
+                    backgroundColor: t.border,
+                    marginHorizontal: 14,
+                  }}
+                />
+                <Text style={{ fontSize: 15, marginRight: 6 }}>🎫</Text>
+                <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>
+                  {wallet.gachaTickets}
+                </Text>
+                <Text
+                  onPress={() =>
+                    guard({
+                      run: () => {
+                        /* TODO: 充值 */
+                      },
+                    })
+                  }
+                  style={{
+                    marginLeft: "auto",
+                    color: t.aqua,
+                    fontWeight: "800",
+                    fontSize: 13,
+                  }}
+                >
+                  充值
+                </Text>
+              </View>
+            </View>
+          </>
+        ) : null}
       </ScrollView>
 
       {toast ? (
-        <View style={{ position: "absolute", bottom: insets.bottom + 40, left: 0, right: 0, alignItems: "center" }}>
-          <View style={{ backgroundColor: "rgba(22,36,63,0.92)", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16 }}>
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>{toast}</Text>
+        <View
+          style={{
+            position: "absolute",
+            bottom: insets.bottom + 40,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: INK,
+              paddingHorizontal: 18,
+              paddingVertical: 10,
+              borderRadius: 20,
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>
+              {toast}
+            </Text>
           </View>
         </View>
       ) : null}
 
-      <FloatingBag bottom={insets.bottom + 20} />
       {/* 抱盒确认 */}
       <ConfirmModal
         visible={boxConfirm}

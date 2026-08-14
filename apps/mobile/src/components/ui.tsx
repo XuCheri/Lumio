@@ -1,31 +1,37 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChevronRight } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
-import { shadow, useTokens } from "@/theme/tokens";
+import { useTokens } from "@/theme/tokens";
 
-/** 画廊式滚动屏：Web 居中限宽。scene 传入时铺插画背景(内容浮其上),否则用纯底色 bg。 */
-export function Screen({ children, scene }: { children: ReactNode; scene?: "tide" | "abyss" }) {
-  const body = (
-    <ScrollView
-      className={scene ? "flex-1" : "flex-1 bg-bg"}
-      contentContainerClassName="items-center pb-32"
-      showsVerticalScrollIndicator={false}
-    >
-      <SafeAreaView edges={["top"]} className="w-full items-center">
-        <View className="w-full max-w-[760px] px-[18px] pt-3" style={{ gap: 16 }}>
-          {children}
-        </View>
-      </SafeAreaView>
-    </ScrollView>
-  );
-  if (!scene) return body;
+/** 画廊式滚动屏：统一铺冰雾背景，内容在 Web 居中限宽。 */
+export function Screen({
+  children,
+  scene,
+  horizontalPadding = 20,
+}: {
+  children: ReactNode;
+  scene?: "tide" | "abyss";
+  horizontalPadding?: number;
+}) {
   return (
     <View className="flex-1">
-      <SceneBackground variant={scene} />
-      {body}
+      <SceneBackground variant={scene ?? "tide"} />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="items-center pb-32"
+        showsVerticalScrollIndicator={false}
+      >
+        <SafeAreaView edges={["top"]} className="w-full items-center">
+          <View
+            className="w-full max-w-[760px] pt-5"
+            style={{ gap: 22, paddingHorizontal: horizontalPadding }}
+          >
+            {children}
+          </View>
+        </SafeAreaView>
+      </ScrollView>
     </View>
   );
 }
@@ -34,45 +40,75 @@ export function ScreenHeader({
   kicker,
   title,
   right,
+  titleTone = "fg",
 }: {
   kicker?: string;
   title: string;
   right?: ReactNode;
+  titleTone?: "fg" | "aqua";
 }) {
   return (
-    <View className="flex-row items-end justify-between" style={{ gap: 16 }}>
+    <View className="flex-row items-center justify-between" style={{ gap: 16 }}>
       <View>
         {kicker ? (
-          <Text className="text-[11px] font-extrabold tracking-widest text-aqua">{kicker}</Text>
+          <Text className="text-[11px] font-extrabold tracking-widest text-aqua">
+            {kicker}
+          </Text>
         ) : null}
-        <Text className="text-[28px] font-black leading-9 text-fg">{title}</Text>
+        <Text
+          className={`text-[27px] font-black leading-9 ${titleTone === "aqua" ? "text-aqua" : "text-fg"}`}
+        >
+          {title}
+        </Text>
       </View>
       {right}
     </View>
   );
 }
 
-export function SectionHeader({ title, action }: { title: string; action?: string }) {
+export function SectionHeader({
+  title,
+  action,
+}: {
+  title: string;
+  action?: string;
+}) {
   const t = useTokens();
   return (
-    <View className="flex-row items-center justify-between" style={{ gap: 8 }}>
-      <Text className="text-[19px] font-black text-fg">{title}</Text>
+    <View
+      className="flex-row items-center justify-between"
+      style={{
+        gap: 8,
+        paddingBottom: 9,
+        borderBottomWidth: 1,
+        borderStyle: "dashed",
+        borderColor: t.glassBorder,
+      }}
+    >
+      <Text className="text-[17px] font-black text-fg">{title}</Text>
       {action ? (
-        <Pressable className="flex-row items-center" style={{ gap: 2 }}>
-          <Text className="text-[13px] font-bold text-aqua">{action}</Text>
-          <ChevronRight color={t.aqua} size={14} strokeWidth={2.4} />
+        <Pressable className="flex-row items-center">
+          <Text className="text-[12px] font-bold text-fg-muted">{action}</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const t = useTokens();
+export function Card({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <View
-      className={`rounded-2xl border border-border bg-surface ${className}`}
-      style={shadow(t)}
+      className={`bg-white/40 ${className}`}
+      style={{
+        borderRadius: 28,
+        borderWidth: 0,
+      }}
     >
       {children}
     </View>
@@ -81,19 +117,25 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 type PillTone = "neutral" | "aqua" | "warm" | "violet" | "gold" | "positive";
 
-export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: PillTone }) {
+export function Pill({
+  children,
+  tone = "neutral",
+}: {
+  children: ReactNode;
+  tone?: PillTone;
+}) {
   const map: Record<PillTone, string> = {
-    neutral: "bg-surface-muted text-fg-muted",
-    aqua: "bg-aqua/15 text-aqua",
-    warm: "bg-warm/15 text-warm",
-    violet: "bg-violet/15 text-violet",
-    gold: "bg-gold/20 text-gold",
-    positive: "bg-positive/15 text-positive",
+    neutral: "bg-white/20 text-fg-muted",
+    aqua: "bg-white/20 text-aqua",
+    warm: "bg-white/20 text-fg",
+    violet: "bg-white/20 text-violet",
+    gold: "bg-white/20 text-gold",
+    positive: "bg-white/20 text-positive",
   };
   const [bg, fg] = map[tone].split(" ");
   return (
-    <View className={`self-start rounded-lg px-2.5 py-1 ${bg}`}>
-      <Text className={`text-[12px] font-extrabold ${fg}`}>{children}</Text>
+    <View className={`self-start rounded-full px-2.5 py-1 ${bg}`}>
+      <Text className={`text-[11px] font-extrabold ${fg}`}>{children}</Text>
     </View>
   );
 }
@@ -111,12 +153,13 @@ export function PrimaryButton({
   tone?: "fg" | "warm" | "aqua";
   className?: string;
 }) {
-  const bg = tone === "warm" ? "bg-warm" : tone === "aqua" ? "bg-aqua" : "bg-fg";
-  const fg = tone === "fg" ? "text-bg" : "text-white";
+  const bg =
+    tone === "warm" ? "bg-warm" : tone === "aqua" ? "bg-aqua" : "bg-ink";
+  const fg = "text-white";
   return (
     <Pressable
       onPress={onPress}
-      className={`min-h-[46px] flex-row items-center justify-center rounded-2xl px-4 active:opacity-75 ${bg} ${className}`}
+      className={`min-h-[46px] flex-row items-center justify-center rounded-full px-5 active:opacity-75 ${bg} ${className}`}
       style={{ gap: 8 }}
     >
       {icon}
@@ -139,7 +182,7 @@ export function QuietButton({
   return (
     <Pressable
       onPress={onPress}
-      className={`min-h-[46px] flex-row items-center justify-center rounded-2xl border border-border bg-surface px-4 active:opacity-75 ${className}`}
+      className={`min-h-[44px] flex-row items-center justify-center rounded-full bg-white/20 px-4 active:opacity-75 ${className}`}
       style={{ gap: 8 }}
     >
       {icon}
@@ -148,13 +191,17 @@ export function QuietButton({
   );
 }
 
-export function IconButton({ children, onPress }: { children: ReactNode; onPress?: () => void }) {
-  const t = useTokens();
+export function IconButton({
+  children,
+  onPress,
+}: {
+  children: ReactNode;
+  onPress?: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}
-      style={shadow(t, "sm")}
-      className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:opacity-75"
+      className="h-10 w-10 items-center justify-center rounded-full bg-white/15 active:opacity-75"
     >
       {children}
     </Pressable>

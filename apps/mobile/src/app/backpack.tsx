@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -7,11 +8,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react-native";
 
 import { EmptyState } from "@/components/kit";
+import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
-import { rarityBorder, rarityGlow } from "@/lib/rarity";
 import { useGacha } from "@/store/gacha";
-import { shadow, useTokens } from "@/theme/tokens";
+import { useTokens } from "@/theme/tokens";
 import type { GachaItem, GachaPool, Rarity } from "@lumio/shared";
 
 const FILTERS: { key: "all" | Rarity; label: string }[] = [
@@ -23,8 +24,6 @@ const FILTERS: { key: "all" | Rarity; label: string }[] = [
 
 function ItemCard({ item, n }: { item: GachaItem; n: number }) {
   const t = useTokens();
-  const border = rarityBorder(item.rarity);
-  const glow = rarityGlow(item.rarity);
   const tag =
     item.rarity === "hidden"
       ? { label: "隐藏", bg: t.gold }
@@ -32,23 +31,96 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
         ? { label: "稀有", bg: t.violet }
         : { label: "常规", bg: "rgba(90,107,134,0.92)" };
   return (
-    <View style={[{ width: "48.5%", borderRadius: 18, overflow: "hidden", backgroundColor: t.surface }, border, glow, shadow(t, "sm")]}>
-      <View style={{ aspectRatio: 1 }}>
-        <Image source={item.thumbUrl} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={140} />
-        <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: tag.bg, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 9 }}>
-          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 10 }}>{tag.label}</Text>
-        </View>
-        {n > 1 ? (
-          <View style={{ position: "absolute", top: 8, right: 8, minWidth: 26, height: 22, paddingHorizontal: 7, borderRadius: 11, backgroundColor: "rgba(22,36,63,0.72)", alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 12 }}>×{n}</Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={{ paddingVertical: 10, paddingHorizontal: 12, backgroundColor: t.surface }}>
-        <Text style={{ fontSize: 13.5, fontWeight: "800", color: t.fg }} numberOfLines={1}>
+    <View
+      style={{
+        width: "48.5%",
+        aspectRatio: 0.82,
+        borderRadius: 26,
+        overflow: "hidden",
+        backgroundColor: "rgba(255,255,255,0.16)",
+      }}
+    >
+      <Image
+        source={item.thumbUrl}
+        style={{ width: "100%", height: "100%" }}
+        contentFit="cover"
+        transition={140}
+      />
+      <LinearGradient
+        colors={["transparent", "rgba(7,17,22,0.10)", "rgba(7,17,22,0.88)"]}
+        locations={[0.42, 0.62, 1]}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          justifyContent: "flex-end",
+          padding: 14,
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 15,
+            fontWeight: "900",
+            color: "#fff",
+            textShadowColor: "rgba(0,0,0,0.28)",
+            textShadowOffset: { width: 0, height: 1 },
+            textShadowRadius: 6,
+          }}
+          numberOfLines={1}
+        >
           {item.name}
         </Text>
-      </View>
+        <Text
+          style={{
+            color: "rgba(255,255,255,0.72)",
+            fontSize: 9.5,
+            fontWeight: "800",
+            letterSpacing: 1.2,
+            marginTop: 4,
+          }}
+        >
+          {tag.label.toUpperCase()} COLLECTION
+        </Text>
+      </LinearGradient>
+      {item.rarity !== "normal" ? (
+        <View
+          style={{
+            position: "absolute",
+            top: 8,
+            left: 8,
+            backgroundColor: tag.bg,
+            paddingHorizontal: 8,
+            paddingVertical: 2.5,
+            borderRadius: 9,
+          }}
+        >
+          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 10 }}>
+            {tag.label}
+          </Text>
+        </View>
+      ) : null}
+      {n > 1 ? (
+        <View
+          style={{
+            position: "absolute",
+            top: 8,
+            right: 8,
+            minWidth: 28,
+            height: 24,
+            paddingHorizontal: 8,
+            borderRadius: 12,
+            backgroundColor: "rgba(7,17,22,0.66)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 11.5 }}>
+            ×{n}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -63,8 +135,14 @@ export default function BackpackScreen() {
   const [mode, setMode] = useState<"rarity" | "theme" | "hall">("rarity");
   const [sortByTime, setSortByTime] = useState(false);
 
-  const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
-  const { data: daily } = useQuery({ queryKey: ["dailyFree"], queryFn: api.getDailyFreePool });
+  const { data: pools = [] } = useQuery({
+    queryKey: ["pools"],
+    queryFn: api.getPools,
+  });
+  const { data: daily } = useQuery({
+    queryKey: ["dailyFree"],
+    queryFn: api.getDailyFreePool,
+  });
 
   const { itemMap, itemPool } = useMemo(() => {
     const m = new Map<string, GachaItem>();
@@ -79,7 +157,12 @@ export default function BackpackScreen() {
 
   type Owned = { item: GachaItem; n: number; at: number; pool?: GachaPool };
   const ownedList = Object.entries(owned)
-    .map(([id, n]) => ({ item: itemMap.get(id), n, at: acquiredAt[id] ?? 0, pool: itemPool.get(id) }))
+    .map(([id, n]) => ({
+      item: itemMap.get(id),
+      n,
+      at: acquiredAt[id] ?? 0,
+      pool: itemPool.get(id),
+    }))
     .filter((x) => Boolean(x.item)) as Owned[];
 
   const collected = ownedList.length;
@@ -109,124 +192,337 @@ export default function BackpackScreen() {
   );
 
   return (
-    <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
-      <SafeAreaView edges={["top"]}>
-        {/* nav */}
-        <View style={{ height: 48, alignItems: "center", justifyContent: "center" }}>
-          <Pressable
-            onPress={() => (router.canGoBack() ? router.back() : router.replace("/mall"))}
-            hitSlop={8}
-            style={[{ position: "absolute", left: 18, width: 38, height: 38, borderRadius: 19, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <SafeAreaView edges={["top"]}>
+          {/* nav */}
+          <View
+            style={{
+              height: 48,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
-            <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
-          </Pressable>
-          <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>我的背包</Text>
-        </View>
-
-        {/* 统计 */}
-        <View style={{ flexDirection: "row", marginHorizontal: 18, marginTop: 8, backgroundColor: t.surfaceMuted, borderWidth: 1, borderColor: t.border, borderRadius: 18, paddingVertical: 14 }}>
-          {([
-            [String(collected), "已收集", t.fg],
-            [String(dups), "重复", t.fg],
-            [String(guangxie), "可兑光屑", t.gold],
-          ] as const).map(([v, label, color], i) => (
-            <View key={label} style={{ flex: 1, alignItems: "center", borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: t.border }}>
-              <Text style={{ fontWeight: "800", fontSize: 19, color }}>{v}</Text>
-              <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>{label}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* 排序 */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 14 }}>
-          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>共 {collected} 件</Text>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {([[false, "按收集"], [true, "按购买时间"]] as const).map(([k, l]) => (
-              <Pressable key={l} onPress={() => setSortByTime(k)} style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: sortByTime === k ? t.aqua + "14" : "transparent", borderWidth: 1, borderColor: sortByTime === k ? t.aqua : t.border }}>
-                <Text style={{ fontSize: 11.5, fontWeight: "800", color: sortByTime === k ? t.aqua : t.fgMuted }}>{l}</Text>
-              </Pressable>
-            ))}
+            <Pressable
+              onPress={() =>
+                router.canGoBack() ? router.back() : router.replace("/mall")
+              }
+              hitSlop={8}
+              style={{
+                position: "absolute",
+                left: 18,
+                width: 38,
+                height: 38,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
+            </Pressable>
+            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+              我的背包
+            </Text>
           </View>
-        </View>
 
-        {/* 分类方式 */}
-        <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 18, paddingTop: 12 }}>
-          {([["rarity", "按稀有度"], ["theme", "按题材"], ["hall", "按扭蛋馆"]] as const).map(([k, l]) => {
-            const on = mode === k;
-            return (
-              <Pressable
-                key={k}
-                onPress={() => setMode(k)}
-                style={{ flex: 1, height: 32, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: on ? t.fg : t.surface, borderWidth: on ? 0 : 1, borderColor: t.border }}
+          {/* 统计 */}
+          <View
+            style={{
+              flexDirection: "row",
+              marginHorizontal: 18,
+              marginTop: 10,
+              backgroundColor: "rgba(255,255,255,0.30)",
+              borderRadius: 28,
+              paddingVertical: 16,
+            }}
+          >
+            {(
+              [
+                [String(collected), "已收集", t.fg],
+                [String(dups), "重复", t.fg],
+                [String(guangxie), "可兑光屑", t.gold],
+              ] as const
+            ).map(([v, label, color], i) => (
+              <View
+                key={label}
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  borderLeftWidth: i === 0 ? 0 : 1,
+                  borderLeftColor: "rgba(255,255,255,0.54)",
+                }}
               >
-                <Text style={{ fontWeight: "800", fontSize: 12.5, color: on ? t.bg : t.fgMuted }}>{l}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* 子筛选：稀有度 / 题材 */}
-        {mode === "rarity" ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingHorizontal: 18, paddingTop: 12 }}>
-            {FILTERS.map((f) => {
-              const on = f.key === filter;
-              const tone = f.key === "hidden" ? t.gold : f.key === "rare" ? t.violet : t.fgMuted;
-              return (
-                <Pressable
-                  key={f.key}
-                  onPress={() => setFilter(f.key)}
-                  style={{ height: 32, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: on ? t.aqua : t.surface, borderWidth: on ? 0 : 1, borderColor: f.key === "hidden" ? t.gold + "66" : t.border }}
+                <Text style={{ fontWeight: "800", fontSize: 19, color }}>
+                  {v}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 11,
+                    color: t.fgMuted,
+                    fontWeight: "600",
+                    marginTop: 2,
+                  }}
                 >
-                  <Text style={{ fontWeight: "800", fontSize: 12.5, color: on ? "#fff" : tone }}>{f.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : mode === "theme" ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9, paddingHorizontal: 18, paddingTop: 12 }}>
-            {THEMES.map((c) => {
-              const on = c === theme;
-              return (
-                <Pressable
-                  key={c}
-                  onPress={() => setTheme(c)}
-                  style={{ height: 32, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderRadius: 16, backgroundColor: on ? t.aqua : t.surface, borderWidth: on ? 0 : 1, borderColor: t.border }}
-                >
-                  <Text style={{ fontWeight: on ? "800" : "700", fontSize: 12.5, color: on ? "#fff" : t.fgMuted }}>{c}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : null}
-
-        {/* 藏品 */}
-        {shown.length === 0 ? (
-          <EmptyState title={collected === 0 ? "还没有藏品" : "该分类下还没有藏品"} sub={collected === 0 ? "去扭蛋抽几只吧～" : undefined} />
-        ) : mode === "hall" ? (
-          <View style={{ gap: 16, paddingTop: 16 }}>
-            {hallGroups.map(([shop, list]) => (
-              <View key={shop} style={{ gap: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18 }}>
-                  <Text style={{ fontSize: 15 }}>🏬</Text>
-                  <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>{shop}</Text>
-                  <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "700" }}>{list.length} 件</Text>
-                </View>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14, paddingHorizontal: 18 }}>
-                  {list.map((x) => (
-                    <ItemCard key={x.item.id} item={x.item} n={x.n} />
-                  ))}
-                </View>
+                  {label}
+                </Text>
               </View>
             ))}
           </View>
-        ) : (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14, paddingHorizontal: 18, paddingTop: 18 }}>
-            {shown.map((x) => (
-              <ItemCard key={x.item.id} item={x.item} n={x.n} />
-            ))}
+
+          {/* 排序 */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingHorizontal: 18,
+              paddingTop: 14,
+            }}
+          >
+            <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
+              共 {collected} 件
+            </Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {(
+                [
+                  [false, "按收集"],
+                  [true, "按购买时间"],
+                ] as const
+              ).map(([k, l]) => (
+                <Pressable
+                  key={l}
+                  onPress={() => setSortByTime(k)}
+                  style={{
+                    height: 28,
+                    paddingHorizontal: 12,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor:
+                      sortByTime === k ? t.aqua + "14" : "transparent",
+                    borderBottomWidth: sortByTime === k ? 1.5 : 0,
+                    borderBottomColor: t.aqua,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: "800",
+                      color: sortByTime === k ? t.aqua : t.fgMuted,
+                    }}
+                  >
+                    {l}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
-        )}
-      </SafeAreaView>
-    </ScrollView>
+
+          {/* 分类方式 */}
+          <View
+            style={{
+              flexDirection: "row",
+              gap: 8,
+              paddingHorizontal: 18,
+              paddingTop: 12,
+            }}
+          >
+            {(
+              [
+                ["rarity", "按稀有度"],
+                ["theme", "按题材"],
+                ["hall", "按扭蛋馆"],
+              ] as const
+            ).map(([k, l]) => {
+              const on = mode === k;
+              return (
+                <Pressable
+                  key={k}
+                  onPress={() => setMode(k)}
+                  style={{
+                    flex: 1,
+                    height: 38,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderBottomWidth: on ? 2 : 0,
+                    borderBottomColor: t.fg,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontWeight: "800",
+                      fontSize: 12.5,
+                      color: on ? t.fg : t.fgMuted,
+                    }}
+                  >
+                    {l}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* 子筛选：稀有度 / 题材 */}
+          {mode === "rarity" ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                gap: 9,
+                paddingHorizontal: 18,
+                paddingTop: 12,
+              }}
+            >
+              {FILTERS.map((f) => {
+                const on = f.key === filter;
+                const tone =
+                  f.key === "hidden"
+                    ? t.gold
+                    : f.key === "rare"
+                      ? t.violet
+                      : t.fgMuted;
+                return (
+                  <Pressable
+                    key={f.key}
+                    onPress={() => setFilter(f.key)}
+                    style={{
+                      height: 36,
+                      paddingHorizontal: 17,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 999,
+                      backgroundColor: on
+                        ? "rgba(9,17,22,0.90)"
+                        : "rgba(255,255,255,0.26)",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontWeight: "800",
+                        fontSize: 12.5,
+                        color: on ? "#fff" : tone,
+                      }}
+                    >
+                      {f.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : mode === "theme" ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                gap: 9,
+                paddingHorizontal: 18,
+                paddingTop: 12,
+              }}
+            >
+              {THEMES.map((c) => {
+                const on = c === theme;
+                return (
+                  <Pressable
+                    key={c}
+                    onPress={() => setTheme(c)}
+                    style={{
+                      height: 36,
+                      paddingHorizontal: 17,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 999,
+                      backgroundColor: on
+                        ? "rgba(9,17,22,0.90)"
+                        : "rgba(255,255,255,0.26)",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontWeight: on ? "800" : "700",
+                        fontSize: 12.5,
+                        color: on ? "#fff" : t.fgMuted,
+                      }}
+                    >
+                      {c}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+
+          {/* 藏品 */}
+          {shown.length === 0 ? (
+            <EmptyState
+              title={collected === 0 ? "还没有藏品" : "该分类下还没有藏品"}
+              sub={collected === 0 ? "去扭蛋抽几只吧～" : undefined}
+            />
+          ) : mode === "hall" ? (
+            <View style={{ gap: 16, paddingTop: 16 }}>
+              {hallGroups.map(([shop, list]) => (
+                <View key={shop} style={{ gap: 10 }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 8,
+                      paddingHorizontal: 18,
+                    }}
+                  >
+                    <Text style={{ fontSize: 15 }}>🏬</Text>
+                    <Text
+                      style={{ fontWeight: "800", fontSize: 15, color: t.fg }}
+                      numberOfLines={1}
+                    >
+                      {shop}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        color: t.fgMuted,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {list.length} 件
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      rowGap: 14,
+                      paddingHorizontal: 18,
+                    }}
+                  >
+                    {list.map((x) => (
+                      <ItemCard key={x.item.id} item={x.item} n={x.n} />
+                    ))}
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                rowGap: 14,
+                paddingHorizontal: 18,
+                paddingTop: 18,
+              }}
+            >
+              {shown.map((x) => (
+                <ItemCard key={x.item.id} item={x.item} n={x.n} />
+              ))}
+            </View>
+          )}
+        </SafeAreaView>
+      </ScrollView>
+    </View>
   );
 }

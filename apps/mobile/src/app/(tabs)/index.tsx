@@ -1,136 +1,666 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, ChevronRight, Search, Sparkles } from "lucide-react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, Text, View } from "react-native";
+import { Bell, Lightbulb, Search } from "lucide-react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
-import { IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
-import { PoolCard } from "@/components/pool-card";
-import { PosterCarousel, type Poster } from "@/components/poster-carousel";
+import { Screen } from "@/components/ui";
 import { api } from "@/lib/api";
 import { currentEvent } from "@/lib/events";
-import { shadow, useTokens } from "@/theme/tokens";
-import { categoryLabel } from "@lumio/shared";
+import { gachaDetailImages } from "@/lib/gacha-assets";
+import { useCommunity } from "@/store/community";
+import { useTokens } from "@/theme/tokens";
 
-// 分类气泡糖果渐变
-const CATG: readonly (readonly [string, string])[] = [
-  ["#FFC2DA", "#FF9EC1"],
-  ["#C3ECF2", "#7DE3E8"],
-  ["#DDCBFA", "#B79CF5"],
-  ["#FFE1A8", "#F4C95D"],
-  ["#C3EEDD", "#7FD9B8"],
-  ["#FFCFE2", "#FF9EC1"],
-];
+const GRID_GAP = 10;
+
+const overlayText = {
+  textShadowColor: "rgba(8,23,31,0.42)",
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 7,
+} as const;
+
+function ArtworkTile({
+  image,
+  kicker,
+  title,
+  meta,
+  onPress,
+  style,
+  compact = false,
+}: {
+  image: string;
+  kicker: string;
+  title: string;
+  meta?: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  compact?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          borderRadius: compact ? 22 : 26,
+          overflow: "hidden",
+          backgroundColor: "rgba(255,255,255,0.2)",
+          opacity: pressed ? 0.84 : 1,
+        },
+        style,
+      ]}
+    >
+      <Image
+        source={image}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        transition={160}
+      />
+      <LinearGradient
+        colors={["rgba(8,23,31,0.02)", "rgba(8,23,31,0.78)"]}
+        locations={[0.32, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        style={{
+          position: "absolute",
+          left: compact ? 10 : 13,
+          right: compact ? 9 : 13,
+          bottom: compact ? 9 : 12,
+        }}
+      >
+        <Text
+          numberOfLines={1}
+          style={[
+            {
+              color: "rgba(255,255,255,0.7)",
+              fontSize: compact ? 7.5 : 8.5,
+              fontWeight: "800",
+              letterSpacing: compact ? 0.8 : 1.2,
+            },
+            overlayText,
+          ]}
+        >
+          {kicker}
+        </Text>
+        <Text
+          numberOfLines={compact ? 1 : 2}
+          style={[
+            {
+              color: "#fff",
+              fontSize: compact ? 10.5 : 14,
+              lineHeight: compact ? 13 : 18,
+              fontWeight: "900",
+              marginTop: 2,
+            },
+            overlayText,
+          ]}
+        >
+          {title}
+        </Text>
+        {meta ? (
+          <Text
+            numberOfLines={1}
+            style={[
+              {
+                color: "rgba(255,255,255,0.7)",
+                fontSize: 8.5,
+                fontWeight: "700",
+                marginTop: 3,
+              },
+              overlayText,
+            ]}
+          >
+            {meta}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+type DiscoverCard = {
+  id: string;
+  image: string;
+  kicker: string;
+  title: string;
+  meta?: string;
+  onPress: () => void;
+};
+
+function DiscoverMosaic({
+  indexLabel,
+  actionLabel,
+  onAction,
+  cards,
+}: {
+  indexLabel: string;
+  actionLabel: string;
+  onAction: () => void;
+  cards: DiscoverCard[];
+}) {
+  const lead = cards[0];
+  if (!lead) return null;
+  const side = cards[1] ?? lead;
+  const smallCards = [cards[2] ?? lead, cards[3] ?? side];
+
+  return (
+    <View style={{ height: 248 }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          borderTopWidth: 1,
+          borderStyle: "dashed",
+          borderColor: "rgba(255,255,255,0.72)",
+        }}
+      />
+      <Text
+        style={{
+          position: "absolute",
+          left: 8,
+          top: 9,
+          color: "rgba(61,104,120,0.52)",
+          fontSize: 8,
+          fontWeight: "800",
+          letterSpacing: 1.5,
+        }}
+      >
+        DISCOVER / {indexLabel}
+      </Text>
+      <Pressable
+        onPress={onAction}
+        hitSlop={8}
+        style={{ position: "absolute", right: 8, top: 7 }}
+      >
+        <Text
+          style={{
+            color: "rgba(61,104,120,0.56)",
+            fontSize: 9,
+            fontWeight: "800",
+          }}
+        >
+          {actionLabel}
+        </Text>
+      </Pressable>
+
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 36,
+          bottom: 0,
+          flexDirection: "row",
+          gap: GRID_GAP,
+        }}
+      >
+        <ArtworkTile
+          image={lead.image}
+          kicker={lead.kicker}
+          title={lead.title}
+          meta={lead.meta}
+          onPress={lead.onPress}
+          style={{ flex: 1.06, height: "100%", minWidth: 0 }}
+        />
+        <View style={{ flex: 0.94, gap: GRID_GAP, minWidth: 0 }}>
+          <ArtworkTile
+            image={side.image}
+            kicker={side.kicker}
+            title={side.title}
+            meta={side.meta}
+            onPress={side.onPress}
+            compact
+            style={{ flex: 1, minHeight: 0 }}
+          />
+          <View
+            style={{
+              flex: 1,
+              minHeight: 0,
+              flexDirection: "row",
+              gap: GRID_GAP,
+            }}
+          >
+            {smallCards.map((card) => (
+              <ArtworkTile
+                key={card.id}
+                image={card.image}
+                kicker={card.kicker}
+                title={card.title}
+                onPress={card.onPress}
+                compact
+                style={{ flex: 1, minWidth: 0 }}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const t = useTokens();
   const router = useRouter();
-  const { data: home } = useQuery({ queryKey: ["home"], queryFn: api.getHomeFeed });
+  const communityPosts = useCommunity((state) => state.posts);
+  const communityUsers = useCommunity((state) => state.users);
+  const { data: home } = useQuery({
+    queryKey: ["home"],
+    queryFn: api.getHomeFeed,
+  });
+  const { data: watermarkTemplates = [] } = useQuery({
+    queryKey: ["wmTemplates"],
+    queryFn: api.getWatermarkTemplates,
+  });
 
-  // 扭蛋海报轮播：取热门奖池做海报
-  const posters: Poster[] = (home?.featuredPools ?? []).slice(0, 4).map((p, i) => ({
-    id: p.id,
-    title: p.title,
-    subtitle: `${p.shopName} · 概率公开`,
-    tag: i === 0 ? "🔥 热卖" : i === 1 ? "✨ 上新" : undefined,
-    cover: p.coverUrl,
-    onPress: () => router.push(`/pool/${p.id}` as Href),
-  }));
+  const featured = home?.featuredPools ?? [];
+  const creators = home?.freshCreators ?? [];
+  const categories = home?.categories ?? [];
+  const hero = featured[0];
+  const stripPools = [
+    featured[1] ?? hero,
+    featured[2] ?? featured[1] ?? hero,
+    featured[3] ?? featured[2] ?? hero,
+  ];
+  const lowerPool = featured[4] ?? featured[1] ?? hero;
+  const freshCreator = creators[0];
+  const eventCover =
+    featured[5]?.coverUrl ??
+    featured[1]?.coverUrl ??
+    hero?.coverUrl ??
+    gachaDetailImages.related[0];
+
+  const communityPicks = communityPosts
+    .filter((post) => !post.repostOf && post.images[0])
+    .slice(0, 4);
+  const communityCards: DiscoverCard[] = Array.from(
+    { length: 4 },
+    (_, index) => {
+      const post = communityPicks[index];
+      const author = post ? communityUsers[post.userId] : undefined;
+      return {
+        id: post?.id ?? `community-${index}`,
+        image:
+          post?.images[0] ??
+          gachaDetailImages.related[index % gachaDetailImages.related.length],
+        kicker: author?.name ?? "社区动态",
+        title: post?.text ?? "看看大家正在分享什么",
+        meta: post
+          ? `${post.likes.toLocaleString()} 喜欢 · ${post.commentN} 评论`
+          : undefined,
+        onPress: () =>
+          post
+            ? router.push(`/post/${post.id}` as Href)
+            : router.push("/community" as Href),
+      };
+    },
+  );
+  const watermarkCards: DiscoverCard[] = Array.from(
+    { length: 4 },
+    (_, index) => {
+      const template = watermarkTemplates[index];
+      return {
+        id: template?.id ?? `watermark-${index}`,
+        image:
+          template?.previewUrl ??
+          gachaDetailImages.stickers[index % gachaDetailImages.stickers.length],
+        kicker:
+          template?.kind === "logo"
+            ? "LOGO 水印"
+            : template
+              ? "文字水印"
+              : "水印模板",
+        title: template?.name ?? "水印坊精选",
+        meta: template
+          ? template.free
+            ? "免费使用"
+            : `¥${template.priceCny}`
+          : undefined,
+        onPress: () =>
+          template
+            ? router.push({
+                pathname: "/watermark/editor",
+                params: template.flowId ? { flowId: template.flowId } : {},
+              } as unknown as Href)
+            : router.push("/watermark" as Href),
+      };
+    },
+  );
+
+  const goPool = (id?: string) =>
+    id ? router.push(`/pool/${id}` as Href) : router.push("/mall" as Href);
 
   return (
-    <Screen scene="tide">
-      <ScreenHeader
-        kicker="L U M I O"
-        title="光与水"
-        right={
-          <View className="flex-row" style={{ gap: 8 }}>
-            <IconButton onPress={() => router.push("/search" as Href)}>
-              <Search color={t.fg} size={19} strokeWidth={2.1} />
-            </IconButton>
-            <IconButton onPress={() => router.push("/notifications" as Href)}>
-              <Bell color={t.fg} size={19} strokeWidth={2.1} />
-            </IconButton>
-          </View>
-        }
-      />
-
-      <Pressable onPress={() => router.push("/search" as Href)} className="rounded-2xl border border-border bg-surface px-4 py-2.5 flex-row items-center active:opacity-80" style={[{ gap: 8 }, shadow(t, "sm")]}>
-        <Search color={t.fgMuted} size={18} strokeWidth={2.2} />
-        <Text className="text-[14px] font-semibold text-fg-muted">搜索作品、画师、系列</Text>
-      </Pressable>
-
-      {/* 扭蛋海报轮播 */}
-      <PosterCarousel posters={posters} />
-
-      {/* 分类圆形 —— 糖果渐变气泡 */}
-      <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>
-        {(home?.categories ?? []).map((c, i) => (
-          <Pressable key={c.category} className="items-center" style={{ width: "16%", gap: 5 }}>
-            <LinearGradient
-              colors={CATG[i % CATG.length]!}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[{ height: 50, width: 50, borderRadius: 18, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+    <Screen scene="tide" horizontalPadding={18}>
+      <View style={{ width: "100%", gap: GRID_GAP }}>
+        {/* 参考图顶部：工具图标悬在右上，品牌和长搜索框同排。 */}
+        <View style={{ height: 56 }}>
+          <View
+            style={{
+              position: "absolute",
+              top: -3,
+              right: 4,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 18,
+            }}
+          >
+            <Pressable
+              hitSlop={10}
+              onPress={() => router.push("/notifications" as Href)}
+              style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
             >
-              <Sparkles color="#fff" size={20} strokeWidth={2.2} />
-            </LinearGradient>
-            <Text className="text-[12px] font-extrabold text-fg" numberOfLines={1}>
-              {categoryLabel[c.category]}
+              <Bell color="rgba(77,145,168,0.52)" size={20} strokeWidth={2.2} />
+            </Pressable>
+            <Pressable
+              hitSlop={10}
+              onPress={() => router.push("/membership" as Href)}
+              style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+            >
+              <Lightbulb
+                color="rgba(77,145,168,0.52)"
+                size={22}
+                strokeWidth={2.2}
+              />
+            </Pressable>
+          </View>
+
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: GRID_GAP,
+            }}
+          >
+            <Text
+              style={{
+                width: 76,
+                color: "#86C8DC",
+                fontSize: 24,
+                fontWeight: "900",
+                letterSpacing: 0.4,
+              }}
+            >
+              光与水
+            </Text>
+            <Pressable
+              onPress={() => router.push("/search" as Href)}
+              style={({ pressed }) => ({
+                flex: 1,
+                height: 44,
+                borderRadius: 24,
+                backgroundColor: "rgba(255,255,255,0.62)",
+                flexDirection: "row",
+                alignItems: "center",
+                paddingHorizontal: 16,
+                opacity: pressed ? 0.72 : 1,
+              })}
+            >
+              <Search color={t.fgMuted} size={18} strokeWidth={1.9} />
+              <Text
+                numberOfLines={1}
+                style={{
+                  flexShrink: 1,
+                  color: "rgba(65,103,118,0.48)",
+                  fontSize: 11,
+                  fontWeight: "700",
+                  marginLeft: 9,
+                }}
+              >
+                搜索作品、画师、系列
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 主视觉：分隔信息在上，两个圆形缩略图压住横幅上沿。 */}
+        <View style={{ height: 174 }}>
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 0,
+              borderTopWidth: 1,
+              borderStyle: "dashed",
+              borderColor: "rgba(255,255,255,0.72)",
+            }}
+          />
+          <Text
+            style={{
+              position: "absolute",
+              left: 8,
+              top: 9,
+              color: "rgba(61,104,120,0.52)",
+              fontSize: 8,
+              fontWeight: "800",
+              letterSpacing: 1.5,
+            }}
+          >
+            CURATED / 01
+          </Text>
+          <Pressable
+            onPress={() => router.push("/mall" as Href)}
+            hitSlop={8}
+            style={{ position: "absolute", right: 8, top: 7 }}
+          >
+            <Text
+              style={{
+                color: "rgba(61,104,120,0.56)",
+                fontSize: 9,
+                fontWeight: "800",
+              }}
+            >
+              全部作品
             </Text>
           </Pressable>
-        ))}
-      </View>
 
-      {/* 活动主会场入口 —— 办活动时把奖池放进会场 */}
-      <Pressable
-        onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
-        style={[{ borderRadius: 20, overflow: "hidden", backgroundColor: t.violet, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, gap: 12 }, shadow(t, "md")]}
-        className="active:opacity-90"
-      >
-        <View style={{ position: "absolute", width: 110, height: 110, borderRadius: 55, backgroundColor: "rgba(255,255,255,0.16)", top: -34, right: -20 }} />
-        <Text style={{ fontSize: 30 }}>🎪</Text>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <View style={{ backgroundColor: t.gold, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1.5 }}>
-              <Text style={{ fontSize: 9.5, fontWeight: "800", color: "#fff" }}>{currentEvent.tag}</Text>
+          <Pressable
+            onPress={() => goPool(hero?.id)}
+            style={({ pressed }) => ({
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 40,
+              height: 134,
+              borderRadius: 27,
+              overflow: "hidden",
+              backgroundColor: "rgba(255,255,255,0.2)",
+              opacity: pressed ? 0.86 : 1,
+            })}
+          >
+            <Image
+              source={hero?.coverUrl ?? gachaDetailImages.related[1]}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={200}
+            />
+            <LinearGradient
+              colors={[
+                "rgba(8,23,31,0.01)",
+                "rgba(8,23,31,0.12)",
+                "rgba(8,23,31,0.72)",
+              ]}
+              locations={[0, 0.5, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+            <View
+              style={{
+                position: "absolute",
+                left: 14,
+                right: 14,
+                bottom: 12,
+              }}
+            >
+              <Text
+                style={[
+                  {
+                    color: "rgba(255,255,255,0.68)",
+                    fontSize: 8,
+                    fontWeight: "800",
+                    letterSpacing: 1.6,
+                  },
+                  overlayText,
+                ]}
+              >
+                FEATURED COLLECTION
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  {
+                    color: "#fff",
+                    fontSize: 19,
+                    fontWeight: "900",
+                    marginTop: 2,
+                  },
+                  overlayText,
+                ]}
+              >
+                {hero?.title ?? "潮光之盒"}
+              </Text>
             </View>
-            <Text style={{ fontSize: 10.5, fontWeight: "700", color: "rgba(255,255,255,0.85)" }}>{currentEvent.period}</Text>
-          </View>
-          <Text style={{ fontWeight: "900", fontSize: 15.5, color: "#fff", marginTop: 4 }} numberOfLines={1}>{currentEvent.title}开启！</Text>
-          <Text style={{ fontSize: 11.5, fontWeight: "700", color: "rgba(255,255,255,0.9)", marginTop: 2 }} numberOfLines={1}>{currentEvent.subtitle} · 点击前往</Text>
-        </View>
-        <ChevronRight size={18} color="rgba(255,255,255,0.9)" strokeWidth={2.4} />
-      </Pressable>
+          </Pressable>
 
-      {/* 热门扭蛋池 —— 入口到扭蛋商城 */}
-      <Pressable className="flex-row items-center justify-between" style={{ gap: 8 }} onPress={() => router.push("/mall")}>
-        <Text className="text-[19px] font-black text-fg">热门扭蛋池</Text>
-        <View className="flex-row items-center" style={{ gap: 2 }}>
-          <Text className="text-[13px] font-bold text-aqua">去商城</Text>
-          <ChevronRight color={t.aqua} size={14} strokeWidth={2.4} />
-        </View>
-      </Pressable>
-      <View style={{ gap: 12 }}>
-        {(home?.featuredPools ?? []).slice(0, 2).map((pool) => (
-          <PoolCard key={pool.id} pool={pool} />
-        ))}
-      </View>
-
-      {/* 直购精选区块随直购一期隐藏 */}
-
-      <SectionHeader title="画师上新" action="换一组" />
-      <View style={{ gap: 8 }}>
-        {(home?.freshCreators ?? []).map((c) => (
-          <View key={c.id} className="flex-row items-center rounded-2xl border border-border bg-surface p-2.5" style={{ gap: 10 }}>
-            <Image source={{ uri: c.avatarUrl }} style={{ width: 44, height: 44, borderRadius: 14 }} contentFit="cover" />
-            <View style={{ flex: 1 }}>
-              <Text className="text-[15px] font-black text-fg" numberOfLines={1}>{c.shopName} · {c.displayName}</Text>
-              <Text className="text-[12px] font-bold text-fg-muted" numberOfLines={1}>关注 {c.followerCount} · 评分 {c.rating ?? "—"}</Text>
+          {featured.length > 1 ? (
+            <View
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: 17,
+                zIndex: 4,
+                alignItems: "center",
+              }}
+            >
+              <View style={{ flexDirection: "row", gap: 30 }}>
+                {featured.slice(1, 3).map((pool) => (
+                  <Pressable
+                    key={pool.id}
+                    onPress={() => goPool(pool.id)}
+                    style={({ pressed }) => ({
+                      width: 52,
+                      height: 52,
+                      borderRadius: 26,
+                      padding: 3,
+                      backgroundColor: "rgba(255,255,255,0.72)",
+                      opacity: pressed ? 0.72 : 1,
+                    })}
+                  >
+                    <Image
+                      source={pool.coverUrl}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        borderRadius: 23,
+                      }}
+                      contentFit="cover"
+                    />
+                  </Pressable>
+                ))}
+              </View>
             </View>
-            <Pill tone="aqua">关注</Pill>
+          ) : null}
+        </View>
+
+        {/* 第二层：一张横向主卡加两张窄卡。 */}
+        <View style={{ height: 58, flexDirection: "row", gap: GRID_GAP }}>
+          {stripPools.map((pool, index) => (
+            <ArtworkTile
+              key={`${pool?.id ?? "strip"}-${index}`}
+              image={
+                pool?.coverUrl ??
+                gachaDetailImages.related[
+                  index % gachaDetailImages.related.length
+                ]
+              }
+              kicker={
+                categories[index]?.label ?? (index === 0 ? "精选" : "NEW")
+              }
+              title={pool?.title ?? "光与水精选"}
+              onPress={() => goPool(pool?.id)}
+              compact
+              style={{
+                flex: index === 0 ? 2.8 : index === 1 ? 0.82 : 0.66,
+                height: "100%",
+              }}
+            />
+          ))}
+        </View>
+
+        {/* 第三层：左侧竖向大图，右侧两张等高横图。 */}
+        <View
+          style={{
+            height: 174,
+            flexDirection: "row",
+            gap: GRID_GAP,
+          }}
+        >
+          <ArtworkTile
+            image={eventCover}
+            kicker="本期企划"
+            title={currentEvent.title}
+            meta={currentEvent.period}
+            onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
+            style={{ flex: 38, height: "100%", minWidth: 0 }}
+          />
+          <View style={{ flex: 62, gap: GRID_GAP, minWidth: 0 }}>
+            <ArtworkTile
+              image={lowerPool?.coverUrl ?? gachaDetailImages.related[2]}
+              kicker="热门扭蛋池"
+              title={lowerPool?.title ?? "编辑精选"}
+              meta={
+                lowerPool ? `${lowerPool.unitPrice.amount} 钻 / 抽` : undefined
+              }
+              onPress={() => goPool(lowerPool?.id)}
+              compact
+              style={{ flex: 1 }}
+            />
+            <ArtworkTile
+              image={
+                gachaDetailImages.related[3] ??
+                freshCreator?.avatarUrl ??
+                eventCover
+              }
+              kicker="画师上新"
+              title={freshCreator?.displayName ?? "新锐画师"}
+              meta={freshCreator?.shopName}
+              onPress={() =>
+                freshCreator
+                  ? router.push(`/shop/${freshCreator.id}` as Href)
+                  : router.push("/mall" as Href)
+              }
+              compact
+              style={{ flex: 1 }}
+            />
           </View>
-        ))}
+        </View>
+
+        <DiscoverMosaic
+          indexLabel="02"
+          actionLabel="更多动态"
+          onAction={() => router.push("/community" as Href)}
+          cards={communityCards}
+        />
+        <DiscoverMosaic
+          indexLabel="03"
+          actionLabel="更多水印"
+          onAction={() => router.push("/watermark" as Href)}
+          cards={watermarkCards}
+        />
       </View>
     </Screen>
   );

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { shadow, useTokens } from "@/theme/tokens";
 
 /** 跨平台确认弹窗（退出登录 / 注销账号等）。RN Modal，Web/原生通用。 */
 export function ConfirmModal({
@@ -27,12 +27,17 @@ export function ConfirmModal({
 }) {
   const t = useTokens();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+    >
       <Pressable
         onPress={onCancel}
         style={{
           flex: 1,
-          backgroundColor: "rgba(0,0,0,0.45)",
+          backgroundColor: "rgba(18,46,60,0.34)",
           alignItems: "center",
           justifyContent: "center",
           padding: 32,
@@ -42,13 +47,39 @@ export function ConfirmModal({
           onPress={() => {
             /* 吞掉卡片内点击，避免误关 */
           }}
-          style={{ width: "100%", maxWidth: 360, backgroundColor: t.surface, borderRadius: 20, padding: 22 }}
+          style={[
+            {
+              width: "100%",
+              maxWidth: 380,
+              backgroundColor: t.glassBg,
+              borderRadius: 32,
+              borderWidth: 1.5,
+              borderColor: t.glassBorder,
+              padding: 24,
+            },
+            shadow(t, "lg"),
+          ]}
         >
-          <Text style={{ fontWeight: "900", fontSize: 18, color: t.fg, marginBottom: message ? 10 : 18 }}>
+          <Text
+            style={{
+              fontWeight: "800",
+              fontSize: 18,
+              color: t.fg,
+              marginBottom: message ? 10 : 18,
+            }}
+          >
             {title}
           </Text>
           {message ? (
-            <Text style={{ fontSize: 13, fontWeight: "600", color: t.fgMuted, lineHeight: 20, marginBottom: 18 }}>
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: "600",
+                color: t.fgMuted,
+                lineHeight: 20,
+                marginBottom: 18,
+              }}
+            >
               {message}
             </Text>
           ) : null}
@@ -58,25 +89,31 @@ export function ConfirmModal({
               style={{
                 flex: 1,
                 height: 46,
-                borderRadius: 14,
+                borderRadius: 23,
                 borderWidth: 1,
-                borderColor: t.border,
+                borderColor: t.glassBorder,
+                backgroundColor: t.surfaceMuted,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>{cancelLabel}</Text>
+              <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>
+                {cancelLabel}
+              </Text>
             </Pressable>
             <Pressable
               onPress={loading ? undefined : onConfirm}
-              style={{
-                flex: 1,
-                height: 46,
-                borderRadius: 14,
-                backgroundColor: danger ? t.danger : t.aqua,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              style={[
+                {
+                  flex: 1,
+                  height: 46,
+                  borderRadius: 23,
+                  backgroundColor: danger ? t.danger : t.aqua,
+                  alignItems: "center",
+                  justifyContent: "center",
+                },
+                shadow(t, "sm"),
+              ]}
             >
               <Text style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}>
                 {loading ? "请稍候…" : confirmLabel}

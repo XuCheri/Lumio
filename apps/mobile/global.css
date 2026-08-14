@@ -4,10 +4,7 @@
 
 @source "./src/**/*.{ts,tsx}";
 
-/* 语义色 token —— 类名(bg-bg / text-fg / bg-aqua/15 …)不变，
-   暗色通过 prefers-color-scheme 切换底层 CSS 变量。
-   「潮汐少女」二次元配色：奶油底 + 珊瑚粉(主) + 薰衣草 + 水色青 + 闪金。
-   注：历史命名 aqua 现承担「主色」= 珊瑚粉；新代码请用 coral/lav/water 语义名。 */
+/* 语义色 token —— 类名保持兼容，底层统一换成冰雾蓝画廊视觉。 */
 @theme {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -35,58 +32,97 @@
   --color-warn: var(--warn);
 }
 
-/* 亮色：奶油粉底 + 珊瑚粉主色 */
+/* 亮色：冷雾蓝画布 + 几乎无边界的半透明表面 */
 :root {
-  --bg: rgb(255 245 251);
-  --surface: rgb(255 255 255);
-  --surface-muted: rgb(251 234 245);
-  --border: rgb(242 218 236);
-  --fg: rgb(61 43 87);
-  --fg-muted: rgb(138 122 166);
-  --aqua: rgb(255 92 144);        /* 历史名=主色 → 珊瑚粉深 */
-  --warm: rgb(183 156 245);       /* → 薰衣草 */
-  --violet: rgb(156 123 240);     /* → 薰衣草深 */
-  --gold: rgb(244 201 93);
-  --positive: rgb(63 199 154);
-  --danger: rgb(255 107 107);
+  --bg: rgb(221 239 246);
+  --surface: rgb(255 255 255 / 58%);
+  --surface-muted: rgb(255 255 255 / 32%);
+  --border: rgb(255 255 255 / 34%);
+  --fg: rgb(41 67 78);
+  --fg-muted: rgb(120 145 156);
+  --aqua: rgb(118 189 213);
+  --warm: rgb(168 213 228);
+  --violet: rgb(128 199 222);
+  --gold: rgb(233 198 107);
+  --positive: rgb(93 186 155);
+  --danger: rgb(233 126 146);
   /* 新语义名 */
-  --coral: rgb(255 127 168);
-  --coral-d: rgb(255 92 144);
-  --lav: rgb(183 156 245);
-  --lav-d: rgb(156 123 240);
-  --water: rgb(87 211 222);
-  --water-d: rgb(49 191 206);
-  --gold-lt: rgb(255 233 168);
-  --ink: rgb(61 43 87);
-  --soft: rgb(138 122 166);
-  --cream: rgb(255 245 251);
-  --warn: rgb(246 179 61);
+  --coral: rgb(242 167 186);
+  --coral-d: rgb(233 140 167);
+  --lav: rgb(182 217 231);
+  --lav-d: rgb(143 203 221);
+  --water: rgb(108 201 223);
+  --water-d: rgb(72 180 209);
+  --gold-lt: rgb(249 231 172);
+  --ink: rgb(9 17 22);
+  --soft: rgb(120 150 165);
+  --cream: rgb(238 249 252);
+  --warn: rgb(222 169 78);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  color: var(--fg);
+  background-image:
+    radial-gradient(
+      circle at 12% 4%,
+      rgb(255 255 255 / 60%) 0 8rem,
+      transparent 18rem
+    ),
+    radial-gradient(
+      circle at 88% 18%,
+      rgb(115 203 226 / 10%) 0 9rem,
+      transparent 22rem
+    ),
+    linear-gradient(165deg, #f8fdff 0%, #e2f4f9 42%, #d8eff6 68%, #edf9fb 100%);
+  background-attachment: fixed;
+}
+
+::selection {
+  color: #fff;
+  background: rgb(106 182 209 / 75%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: rgb(29 22 43);
-    --surface: rgb(43 33 61);
-    --surface-muted: rgb(54 42 74);
-    --border: rgb(74 60 100);
-    --fg: rgb(245 238 255);
-    --fg-muted: rgb(184 170 205);
-    --aqua: rgb(255 133 173);      /* 主色(暗色更亮的粉) */
-    --warm: rgb(199 180 248);
-    --violet: rgb(199 180 248);
-    --gold: rgb(255 217 133);
-    --positive: rgb(105 224 190);
-    --danger: rgb(255 122 122);
-    --coral: rgb(255 158 193);
-    --coral-d: rgb(255 133 173);
-    --lav: rgb(199 180 248);
-    --lav-d: rgb(183 156 245);
-    --water: rgb(126 227 232);
-    --water-d: rgb(87 211 222);
-    --gold-lt: rgb(255 233 168);
-    --ink: rgb(245 238 255);
-    --soft: rgb(184 170 205);
-    --cream: rgb(29 22 43);
-    --warn: rgb(246 179 61);
+    --bg: rgb(15 32 43);
+    --surface: rgb(23 46 59);
+    --surface-muted: rgb(30 57 71);
+    --border: rgb(49 82 97);
+    --fg: rgb(238 249 252);
+    --fg-muted: rgb(158 185 197);
+    --aqua: rgb(120 206 229);
+    --warm: rgb(134 191 209);
+    --violet: rgb(117 196 220);
+    --gold: rgb(240 210 124);
+    --positive: rgb(115 205 176);
+    --danger: rgb(242 154 175);
+    --coral: rgb(244 180 196);
+    --coral-d: rgb(239 160 182);
+    --lav: rgb(155 205 221);
+    --lav-d: rgb(127 187 208);
+    --water: rgb(134 217 234);
+    --water-d: rgb(100 196 221);
+    --gold-lt: rgb(248 230 174);
+    --ink: rgb(238 249 252);
+    --soft: rgb(158 185 197);
+    --cream: rgb(15 32 43);
+    --warn: rgb(231 185 94);
+  }
+
+  body {
+    background-image:
+      radial-gradient(
+        circle at 12% 4%,
+        rgb(120 206 229 / 12%) 0 8rem,
+        transparent 18rem
+      ),
+      linear-gradient(165deg, #122b39 0%, #0f202b 55%, #102632 100%);
   }
 }

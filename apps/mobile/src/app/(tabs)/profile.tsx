@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import {
@@ -15,13 +16,13 @@ import {
   Ticket,
   UserRound,
 } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { FloatingService } from "@/components/floating-bag";
 import { RechargeSheet } from "@/components/recharge-sheet";
-import { Card, IconButton, Pill, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
+import { Screen } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useBond } from "@/store/bond";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
@@ -29,6 +30,7 @@ import { useSession } from "@/store/session";
 import { useTokens } from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
+const COLLECTION_HEIGHTS = [230, 196, 190, 224, 210, 198];
 
 export default function ProfileScreen() {
   const t = useTokens();
@@ -42,172 +44,609 @@ export default function ProfileScreen() {
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
   const dailyTotal = useMembership((s) => s.dailyFreeTotal());
   const bond = useBond();
-  const { data: ents } = useQuery({ queryKey: ["entitlements"], queryFn: api.getEntitlements });
+  const { data: ents } = useQuery({
+    queryKey: ["entitlements"],
+    queryFn: api.getEntitlements,
+  });
+  const profileBackdrop = gachaDetailImages.related[0];
+  const assetBackdrop = gachaDetailImages.gifts[0];
+  const collection = ents ?? [];
 
   return (
     <View className="flex-1">
       <Screen scene="tide">
-      <ScreenHeader
-        kicker="LUMIO"
-        title="个人中心"
-        right={
-          <IconButton onPress={() => guard({ to: "/settings" })}>
-            <Settings color={t.fg} size={19} strokeWidth={2.2} />
-          </IconButton>
-        }
-      />
+        <View>
+          <Text
+            style={{
+              color: t.aqua,
+              fontSize: 10,
+              fontWeight: "800",
+              letterSpacing: 2.2,
+              marginBottom: 3,
+            }}
+          >
+            LUMIO PROFILE
+          </Text>
+          <Text style={{ color: t.fg, fontSize: 28, fontWeight: "800" }}>
+            个人中心
+          </Text>
+        </View>
 
-      {/* 资料卡 / 登录入口 */}
-      {isAuthed ? (
-        <Card className="flex-row items-center p-4">
-          <Pressable onPress={() => router.push("/u/u-me" as Href)} className="flex-row items-center active:opacity-80" style={{ flex: 1 }}>
-            <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-warm">
-              {user?.avatarUrl ? (
-                <Image source={{ uri: user.avatarUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+        {/* 资料信息直接落在主图上，工具图标也不再套白色按钮 */}
+        <View
+          style={{
+            height: 244,
+            borderRadius: 32,
+            overflow: "hidden",
+            backgroundColor: "#74AFC5",
+          }}
+        >
+          {profileBackdrop ? (
+            <Image
+              source={profileBackdrop}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={180}
+            />
+          ) : null}
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: "rgba(36,84,101,0.16)" },
+            ]}
+          />
+          <LinearGradient
+            colors={[
+              "rgba(7,17,22,0.08)",
+              "rgba(7,17,22,0.05)",
+              "rgba(7,17,22,0.9)",
+            ]}
+            locations={[0, 0.42, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <View
+            style={{
+              position: "absolute",
+              top: 15,
+              left: 16,
+              right: 14,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            <Text
+              style={{
+                color: "rgba(255,255,255,0.82)",
+                fontSize: 9,
+                fontWeight: "800",
+                letterSpacing: 1.8,
+              }}
+            >
+              MY GALLERY
+            </Text>
+            <View
+              style={{
+                marginLeft: "auto",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 15,
+              }}
+            >
+              <Pressable onPress={() => guard({ to: "/settings" })} hitSlop={9}>
+                <Settings color="#FFFFFF" size={19} strokeWidth={2} />
+              </Pressable>
+              {isAuthed ? (
+                <Pressable onPress={logout} hitSlop={9}>
+                  <LogOut color="#FFFFFF" size={18} strokeWidth={2} />
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+
+          <Pressable
+            onPress={() =>
+              isAuthed ? router.push("/u/u-me" as Href) : router.push("/login")
+            }
+            style={{
+              position: "absolute",
+              left: 17,
+              right: 17,
+              bottom: 17,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <View
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 29,
+                overflow: "hidden",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "rgba(255,255,255,0.22)",
+                borderWidth: 1.5,
+                borderColor: "rgba(255,255,255,0.82)",
+              }}
+            >
+              {isAuthed && user?.avatarUrl ? (
+                <Image
+                  source={{ uri: user.avatarUrl }}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                />
               ) : (
-                <UserRound color="#FFFFFF" size={28} strokeWidth={2.3} />
+                <UserRound color="#FFFFFF" size={27} strokeWidth={2} />
               )}
             </View>
-            <View className="ml-3" style={{ flex: 1 }}>
-              <View className="flex-row items-center" style={{ gap: 8 }}>
-                <Text className="text-[17px] font-black text-fg">{user?.nickname ?? "Lumio 用户"}</Text>
-                <Pill tone="aqua">Lv.{user?.level ?? 1}</Pill>
+            <View style={{ flex: 1 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              >
+                <Text
+                  style={{ color: "#FFFFFF", fontSize: 19, fontWeight: "800" }}
+                  numberOfLines={1}
+                >
+                  {isAuthed ? (user?.nickname ?? "Lumio 用户") : "登录 / 注册"}
+                </Text>
+                {isAuthed ? (
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.72)",
+                      fontSize: 10,
+                      fontWeight: "800",
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    LV.{user?.level ?? 1}
+                  </Text>
+                ) : null}
               </View>
-              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">已购 32 件 · 关注 18 位 · 收藏 48</Text>
+              <Text
+                style={{
+                  color: "rgba(255,255,255,0.75)",
+                  fontSize: 11,
+                  fontWeight: "600",
+                  marginTop: 3,
+                }}
+                numberOfLines={1}
+              >
+                {isAuthed
+                  ? "已购 32 件 · 关注 18 位 · 收藏 48"
+                  : "登录后收藏作品、管理资产与溯源授权"}
+              </Text>
             </View>
+            <ChevronRight
+              color="rgba(255,255,255,0.74)"
+              size={18}
+              strokeWidth={2}
+            />
           </Pressable>
-          <Pressable onPress={logout} hitSlop={8} className="p-1 active:opacity-70">
-            <LogOut color={t.fgMuted} size={20} strokeWidth={2.2} />
-          </Pressable>
-        </Card>
-      ) : (
-        <Pressable onPress={() => router.push("/login")} className="active:opacity-90">
-          <Card className="flex-row items-center p-4">
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-aqua/15">
-              <UserRound color={t.aqua} size={28} strokeWidth={2.3} />
-            </View>
-            <View className="ml-3" style={{ flex: 1 }}>
-              <Text className="text-[17px] font-black text-fg">登录 / 注册</Text>
-              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">登录后可抽卡、下单、解锁绑定与溯源</Text>
-            </View>
-            <ChevronRight color={t.fgMuted} size={20} strokeWidth={2.4} />
-          </Card>
-        </Pressable>
-      )}
+        </View>
 
-      {/* 会员卡 */}
-      <Pressable onPress={() => router.push("/membership" as Href)} className="active:opacity-90">
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#3A3357", borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14 }}>
-          <Crown size={22} color={t.gold} strokeWidth={2.3} fill={t.gold} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}>{isMember ? membershipTierLabel[memberTier] : "开通会员"}</Text>
-            <Text style={{ fontSize: 11.5, color: "rgba(255,255,255,0.85)", fontWeight: "600", marginTop: 2 }}>
-              {isMember ? `今日免费扭蛋剩余 ${freeLeft}/${dailyTotal} 次` : "每日免费扭蛋 · 每月水印/流量券 · 抽卡折扣"}
+        {/* 会员与钱包合并为第二张主图，操作收进底部文字栏 */}
+        <View
+          style={{
+            height: 202,
+            borderRadius: 32,
+            overflow: "hidden",
+            backgroundColor: "#294A59",
+          }}
+        >
+          {assetBackdrop ? (
+            <Image
+              source={assetBackdrop}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={180}
+            />
+          ) : null}
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: "rgba(20,50,62,0.44)" },
+            ]}
+          />
+          <LinearGradient
+            colors={["rgba(8,22,29,0.12)", "rgba(8,22,29,0.92)"]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            style={{
+              position: "absolute",
+              top: 17,
+              left: 17,
+              right: 17,
+            }}
+          >
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <Crown size={17} color="#F2D287" strokeWidth={2} />
+              <Text
+                style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "800" }}
+              >
+                {isMember ? membershipTierLabel[memberTier] : "会员与资产"}
+              </Text>
+              <Text
+                style={{
+                  marginLeft: "auto",
+                  color: "rgba(255,255,255,0.72)",
+                  fontSize: 10,
+                  fontWeight: "700",
+                }}
+              >
+                {isMember
+                  ? `今日免费 ${freeLeft}/${dailyTotal}`
+                  : "每日免费扭蛋"}
+              </Text>
+            </View>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 22,
+                marginTop: 26,
+              }}
+            >
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
+              >
+                <Gem color="#FFFFFF" size={17} strokeWidth={2} />
+                <Text
+                  style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "800" }}
+                >
+                  {wallet.diamonds}
+                </Text>
+                <Text
+                  style={{
+                    color: "rgba(255,255,255,0.66)",
+                    fontSize: 10,
+                    fontWeight: "700",
+                  }}
+                >
+                  钻石
+                </Text>
+              </View>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 7 }}
+              >
+                <Ticket color="#FFFFFF" size={17} strokeWidth={2} />
+                <Text
+                  style={{ color: "#FFFFFF", fontSize: 24, fontWeight: "800" }}
+                >
+                  {wallet.gachaTickets}
+                </Text>
+                <Text
+                  style={{
+                    color: "rgba(255,255,255,0.66)",
+                    fontSize: 10,
+                    fontWeight: "700",
+                  }}
+                >
+                  扭蛋券
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View
+            style={{
+              position: "absolute",
+              left: 17,
+              right: 17,
+              bottom: 14,
+              paddingTop: 11,
+              borderTopWidth: 1,
+              borderTopColor: "rgba(255,255,255,0.26)",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 19,
+            }}
+          >
+            <Pressable onPress={() => router.push("/membership" as Href)}>
+              <Text
+                style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+              >
+                会员权益 →
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => setRecharge(true)}>
+              <Text
+                style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+              >
+                充值
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => guard({ to: "/wallet" as Href })}>
+              <Text
+                style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+              >
+                资产明细
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 关系入口以图片/文字行呈现，不再包一层白卡 */}
+        {bond.status === "bonded" ? (
+          <Pressable
+            onPress={() => router.push("/pool/pool-couple-bound" as Href)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 13,
+              paddingVertical: 2,
+            }}
+          >
+            <Image
+              source={{ uri: bond.partnerAvatar }}
+              style={{ width: 72, height: 72, borderRadius: 24 }}
+              contentFit="cover"
+            />
+            <View style={{ flex: 1 }}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+              >
+                <Text style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}>
+                  {bond.type ? relationshipLabel[bond.type] : ""} ·{" "}
+                  {bond.partnerName}
+                </Text>
+                <BadgeCheck color={t.warm} size={15} strokeWidth={2.2} />
+              </View>
+              <Text
+                style={{
+                  color: t.fgMuted,
+                  fontSize: 11,
+                  fontWeight: "600",
+                  marginTop: 4,
+                }}
+              >
+                纪念日 {bond.anniversary} · 双人专属池已解锁
+              </Text>
+              <Text
+                style={{
+                  color: t.fg,
+                  fontSize: 10,
+                  fontWeight: "800",
+                  marginTop: 7,
+                }}
+              >
+                进入专属池 →
+              </Text>
+            </View>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => guard({ to: "/bond" as Href })}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              paddingVertical: 13,
+              borderBottomWidth: 1,
+              borderBottomColor: "rgba(255,255,255,0.74)",
+              borderStyle: "dashed",
+            }}
+          >
+            <Text style={{ color: t.fg, fontSize: 14, fontWeight: "800" }}>
+              情侣 / 闺蜜绑定
             </Text>
-          </View>
-          <View style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, backgroundColor: t.gold, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 12.5 }}>{isMember ? "续费" : "去开通"}</Text>
-          </View>
-        </View>
-      </Pressable>
-
-      {/* 情侣/闺蜜绑定 —— 差异化核心 */}
-      {bond.status === "bonded" ? (
-        <Card className="overflow-hidden">
-          <View className="flex-row items-center bg-warm/12 p-4" style={{ gap: 12 }}>
-            <Image source={{ uri: bond.partnerAvatar }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
-            <View style={{ flex: 1 }}>
-              <View className="flex-row items-center" style={{ gap: 6 }}>
-                <Text className="text-[15px] font-black text-fg">{bond.type ? relationshipLabel[bond.type] : ""}绑定 · {bond.partnerName}</Text>
-                <BadgeCheck color={t.warm} size={16} strokeWidth={2.4} />
-              </View>
-              <Text className="text-[12px] font-bold text-fg-muted">纪念日 {bond.anniversary} · 已解锁绑定专属池</Text>
-            </View>
-            <Pressable onPress={() => router.push("/pool/pool-couple-bound" as Href)} className="rounded-2xl bg-warm px-3 py-2 active:opacity-80">
-              <Text className="text-[12px] font-black text-white">专属池</Text>
-            </Pressable>
-          </View>
-        </Card>
-      ) : (
-        <Pressable onPress={() => guard({ to: "/bond" as Href })} className="active:opacity-90">
-          <Card className="flex-row items-center gap-3 p-4">
-            <Text style={{ fontSize: 26 }}>💞</Text>
-            <View style={{ flex: 1 }}>
-              <Text className="text-[15px] font-black text-fg">情侣 / 闺蜜绑定</Text>
-              <Text className="mt-0.5 text-[12px] font-bold text-fg-muted">互填邀请码，解锁双人专属扭蛋池</Text>
-            </View>
-            <ChevronRight color={t.fgMuted} size={20} strokeWidth={2.4} />
-          </Card>
-        </Pressable>
-      )}
-
-      {/* 资产中心 钻石/扭蛋券 */}
-      <View className="rounded-2xl bg-fg p-4" style={{ gap: 12 }}>
-        <Text className="text-[13px] font-extrabold text-bg/70">资产中心</Text>
-        <View className="flex-row" style={{ gap: 12 }}>
-          <View className="flex-row items-center" style={{ gap: 6 }}>
-            <Gem color={t.bg} size={18} strokeWidth={2.3} />
-            <Text className="text-[22px] font-black text-bg">{wallet.diamonds}</Text>
-            <Text className="text-[12px] font-bold text-bg/70">钻石</Text>
-          </View>
-          <View className="flex-row items-center" style={{ gap: 6 }}>
-            <Ticket color={t.bg} size={18} strokeWidth={2.3} />
-            <Text className="text-[22px] font-black text-bg">{wallet.gachaTickets}</Text>
-            <Text className="text-[12px] font-bold text-bg/70">扭蛋券</Text>
-          </View>
-        </View>
-        <View className="flex-row" style={{ gap: 8 }}>
-          <Pressable
-            onPress={() => setRecharge(true)}
-            className="flex-1 min-h-[42px] items-center justify-center rounded-2xl bg-bg active:opacity-80"
-          >
-            <Text className="text-[14px] font-black text-fg">充值</Text>
+            <Text
+              style={{
+                marginLeft: "auto",
+                color: t.fgMuted,
+                fontSize: 10,
+                fontWeight: "700",
+              }}
+            >
+              解锁双人专属扭蛋池
+            </Text>
+            <ChevronRight color={t.fgMuted} size={15} strokeWidth={2} />
           </Pressable>
+        )}
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            paddingVertical: 5,
+          }}
+        >
           <Pressable
-            onPress={() => guard({ to: "/wallet" as Href })}
-            className="flex-1 min-h-[42px] items-center justify-center rounded-2xl border border-bg/25 active:opacity-80"
+            onPress={() => router.push("/history" as Href)}
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              paddingVertical: 10,
+            }}
           >
-            <Text className="text-[14px] font-black text-bg">明细</Text>
+            <History color={t.fgMuted} size={17} strokeWidth={2} />
+            <Text style={{ color: t.fg, fontSize: 12, fontWeight: "800" }}>
+              浏览记录
+            </Text>
+          </Pressable>
+          <View
+            style={{
+              width: 1,
+              height: 18,
+              backgroundColor: "rgba(37,60,71,0.14)",
+            }}
+          />
+          <Pressable
+            onPress={() => router.push("/favorites" as Href)}
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: 8,
+              paddingVertical: 10,
+            }}
+          >
+            <Star color={t.fgMuted} size={17} strokeWidth={2} />
+            <Text style={{ color: t.fg, fontSize: 12, fontWeight: "800" }}>
+              收藏袋
+            </Text>
           </Pressable>
         </View>
-      </View>
 
-      {/* 快捷入口 */}
-      <View className="flex-row" style={{ gap: 8 }}>
-        {[
-          // 「订单」入口随直购一期隐藏
-          { label: "浏览记录", icon: History, onPress: () => router.push("/history" as Href) },
-          { label: "收藏袋", icon: Star, onPress: () => router.push("/favorites" as Href) },
-        ].map((m) => {
-          const Icon = m.icon;
-          return (
-            <Pressable key={m.label} onPress={m.onPress} className="flex-1 items-center rounded-2xl border border-border bg-surface py-3.5 active:opacity-80" style={{ gap: 6 }}>
-              <Icon color={t.aqua} size={20} strokeWidth={2.2} />
-              <Text className="text-[12px] font-black text-fg">{m.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* 藏品图鉴 + 溯源 ID */}
-      <SectionHeader title="藏品图鉴" action="全部" />
-      <View style={{ gap: 10 }}>
-        {(ents ?? []).map((e) => (
-          <Card key={e.id} className="flex-row items-center p-2.5" >
-            <Image source={{ uri: e.thumbUrl }} style={{ width: 64, height: 64, borderRadius: 14 }} contentFit="cover" />
-            <View className="ml-3" style={{ flex: 1, gap: 3 }}>
-              <Text className="text-[15px] font-black text-fg" numberOfLines={1}>{e.title}</Text>
-              <Text className="text-[12px] font-bold text-fg-muted" numberOfLines={1}>{e.license}</Text>
-              <View className="flex-row items-center" style={{ gap: 4 }}>
-                <ShieldCheck color={t.positive} size={13} strokeWidth={2.4} />
-                <Text className="text-[11px] font-extrabold text-positive">溯源 {e.traceId}</Text>
+        {collection.length > 0 ? (
+          <View
+            style={{
+              flexDirection: "row",
+              gap: 10,
+            }}
+          >
+            {[0, 1].map((column) => (
+              <View key={column} style={{ flex: 1, gap: 10 }}>
+                {collection
+                  .filter((_, itemIndex) => itemIndex % 2 === column)
+                  .map((e, itemIndex) => {
+                    const index = itemIndex * 2 + column;
+                    return (
+                      <View
+                        key={e.id}
+                        style={{
+                          height:
+                            COLLECTION_HEIGHTS[
+                              index % COLLECTION_HEIGHTS.length
+                            ],
+                          borderRadius: 28,
+                          overflow: "hidden",
+                          backgroundColor: t.surfaceMuted,
+                        }}
+                      >
+                        <Image
+                          source={
+                            gachaDetailImages.related[
+                              index % gachaDetailImages.related.length
+                            ] ?? e.thumbUrl
+                          }
+                          style={StyleSheet.absoluteFill}
+                          contentFit="cover"
+                          transition={160}
+                        />
+                        <LinearGradient
+                          colors={[
+                            "rgba(5,15,20,0.02)",
+                            "rgba(5,15,20,0.12)",
+                            "rgba(5,15,20,0.92)",
+                          ]}
+                          locations={[0.3, 0.56, 1]}
+                          style={StyleSheet.absoluteFill}
+                        />
+                        {index === 0 ? (
+                          <View
+                            style={{
+                              position: "absolute",
+                              top: 13,
+                              left: 13,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                color: "#fff",
+                                fontSize: 15,
+                                fontWeight: "800",
+                              }}
+                            >
+                              藏品图鉴
+                            </Text>
+                            <Text
+                              style={{
+                                color: "rgba(255,255,255,0.68)",
+                                fontSize: 8,
+                                fontWeight: "800",
+                                letterSpacing: 1.5,
+                                marginTop: 2,
+                              }}
+                            >
+                              {collection.length} PIECES
+                            </Text>
+                          </View>
+                        ) : null}
+                        <View
+                          style={{
+                            position: "absolute",
+                            top: index === 0 ? 48 : 12,
+                            right: 12,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 4,
+                          }}
+                        >
+                          <ShieldCheck
+                            color="#FFFFFF"
+                            size={13}
+                            strokeWidth={2.2}
+                          />
+                          <Text
+                            style={{
+                              color: "rgba(255,255,255,0.86)",
+                              fontSize: 8,
+                              fontWeight: "800",
+                              letterSpacing: 0.5,
+                            }}
+                          >
+                            VERIFIED
+                          </Text>
+                        </View>
+                        <View
+                          style={{
+                            position: "absolute",
+                            left: 13,
+                            right: 13,
+                            bottom: 13,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              color: "#FFFFFF",
+                              fontSize: 15,
+                              fontWeight: "800",
+                            }}
+                            numberOfLines={2}
+                          >
+                            {e.title}
+                          </Text>
+                          <Text
+                            style={{
+                              color: "rgba(255,255,255,0.68)",
+                              fontSize: 9,
+                              fontWeight: "600",
+                              marginTop: 4,
+                            }}
+                            numberOfLines={1}
+                          >
+                            {e.license}
+                          </Text>
+                          <Text
+                            style={{
+                              color: "rgba(255,255,255,0.88)",
+                              fontSize: 9,
+                              fontWeight: "800",
+                              marginTop: 7,
+                            }}
+                            numberOfLines={1}
+                          >
+                            溯源 {e.traceId}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
               </View>
-            </View>
-          </Card>
-        ))}
-      </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={{ color: t.fgMuted, fontSize: 12, fontWeight: "600" }}>
+            正在整理你的藏品…
+          </Text>
+        )}
       </Screen>
-      <FloatingService bottom={100} />
       <RechargeSheet visible={recharge} onClose={() => setRecharge(false)} />
     </View>
   );

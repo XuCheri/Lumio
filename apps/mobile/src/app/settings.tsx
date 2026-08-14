@@ -3,12 +3,21 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 
-import { AuthBackHeader, AuthButton, AuthScreen, PageTitle } from "@/components/auth";
+import {
+  AuthBackHeader,
+  AuthButton,
+  AuthScreen,
+  PageTitle,
+} from "@/components/auth";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { useSession } from "@/store/session";
-import { useTokens } from "@/theme/tokens";
+import { shadow, useTokens } from "@/theme/tokens";
 
-const PROVIDERS: { key: "wechat" | "qq" | "apple"; label: string; color: string }[] = [
+const PROVIDERS: {
+  key: "wechat" | "qq" | "apple";
+  label: string;
+  color: string;
+}[] = [
   { key: "wechat", label: "微信", color: "#07C160" },
   { key: "qq", label: "QQ", color: "#12B7F5" },
   { key: "apple", label: "Apple", color: "#16243F" },
@@ -18,15 +27,28 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const t = useTokens();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontSize: 13, fontWeight: "800", color: t.fgMuted, marginLeft: 4 }}>{title}</Text>
-      <View
+      <Text
         style={{
-          backgroundColor: t.surface,
-          borderWidth: 1,
-          borderColor: t.border,
-          borderRadius: 16,
-          overflow: "hidden",
+          fontSize: 12,
+          fontWeight: "800",
+          color: t.fgMuted,
+          marginLeft: 8,
+          letterSpacing: 0.8,
         }}
+      >
+        {title}
+      </Text>
+      <View
+        style={[
+          {
+            backgroundColor: t.glassBg,
+            borderWidth: 1.5,
+            borderColor: t.glassBorder,
+            borderRadius: 26,
+            overflow: "hidden",
+          },
+          shadow(t, "sm"),
+        ]}
       >
         {children}
       </View>
@@ -57,17 +79,32 @@ function Row({
       style={{
         flexDirection: "row",
         alignItems: "center",
-        minHeight: 54,
-        paddingHorizontal: 16,
+        minHeight: 58,
+        paddingHorizontal: 18,
         gap: 10,
         borderTopWidth: first ? 0 : 1,
         borderTopColor: t.border,
       }}
     >
-      <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: danger ? t.danger : t.fg }}>{label}</Text>
-      {value ? <Text style={{ fontSize: 14, fontWeight: "600", color: t.fgMuted }}>{value}</Text> : null}
+      <Text
+        style={{
+          flex: 1,
+          fontSize: 15,
+          fontWeight: "700",
+          color: danger ? t.danger : t.fg,
+        }}
+      >
+        {label}
+      </Text>
+      {value ? (
+        <Text style={{ fontSize: 14, fontWeight: "600", color: t.fgMuted }}>
+          {value}
+        </Text>
+      ) : null}
       {right}
-      {onPress && !right ? <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} /> : null}
+      {onPress && !right ? (
+        <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
+      ) : null}
     </Pressable>
   );
 }
@@ -75,7 +112,14 @@ function Row({
 export default function SettingsScreen() {
   const t = useTokens();
   const router = useRouter();
-  const { user, isAuthed, logout, bindProvider, unbindProvider, deleteAccount } = useSession();
+  const {
+    user,
+    isAuthed,
+    logout,
+    bindProvider,
+    unbindProvider,
+    deleteAccount,
+  } = useSession();
   const [confirm, setConfirm] = useState<null | "logout" | "delete">(null);
   const [busy, setBusy] = useState(false);
   const [pBusy, setPBusy] = useState<string | null>(null);
@@ -127,8 +171,14 @@ export default function SettingsScreen() {
       <View style={{ gap: 20 }}>
         <Section title="账号">
           <Row first label="手机号" value="138****0000" />
-          <Row label="修改密码" onPress={() => router.push("/change-password")} />
-          <Row label="换绑手机号" onPress={() => router.push("/change-phone")} />
+          <Row
+            label="修改密码"
+            onPress={() => router.push("/change-password")}
+          />
+          <Row
+            label="换绑手机号"
+            onPress={() => router.push("/change-phone")}
+          />
         </Section>
 
         <Section title="第三方账号">
@@ -146,16 +196,27 @@ export default function SettingsScreen() {
                       minWidth: 64,
                       height: 32,
                       paddingHorizontal: 12,
-                      borderRadius: 10,
+                      borderRadius: 16,
                       alignItems: "center",
                       justifyContent: "center",
                       backgroundColor: bound ? t.surfaceMuted : p.color,
+                      borderWidth: bound ? 1 : 0,
+                      borderColor: t.glassBorder,
                     }}
                   >
                     {pBusy === p.key ? (
-                      <ActivityIndicator size="small" color={bound ? t.fgMuted : "#fff"} />
+                      <ActivityIndicator
+                        size="small"
+                        color={bound ? t.fgMuted : "#fff"}
+                      />
                     ) : (
-                      <Text style={{ fontSize: 13, fontWeight: "800", color: bound ? t.fgMuted : "#fff" }}>
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: "800",
+                          color: bound ? t.fgMuted : "#fff",
+                        }}
+                      >
                         {bound ? "解绑" : "绑定"}
                       </Text>
                     )}

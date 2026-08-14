@@ -6,15 +6,21 @@ import {
   ScrollView,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { AlertCircle, Check, ChevronLeft, Eye, EyeOff } from "lucide-react-native";
+import {
+  AlertCircle,
+  Check,
+  ChevronLeft,
+  Eye,
+  EyeOff,
+} from "lucide-react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
-import { useTokens } from "@/theme/tokens";
+import { SceneBackground } from "@/components/scene-bg";
+import { shadow, useTokens } from "@/theme/tokens";
 
 /**
  * 登录流程共享 UI —— 严格还原 Claude Design 的 `LUMIO 登录流程.dc.html`：
@@ -29,19 +35,42 @@ const shadowWeb = (value: string): any => (web ? { boxShadow: value } : null);
 // --- 外壳 -------------------------------------------------------------------
 
 export function AuthScreen({ children }: { children: ReactNode }) {
+  const t = useTokens();
   return (
-    <ScrollView
-      className="flex-1 bg-bg"
-      contentContainerClassName="items-center"
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      <SafeAreaView edges={["top", "bottom"]} className="w-full items-center">
-        <View className="w-full px-[26px]" style={{ maxWidth: 430, paddingBottom: 40 }}>
-          {children}
-        </View>
-      </SafeAreaView>
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <SceneBackground variant="tide" />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="items-center"
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <SafeAreaView edges={["top", "bottom"]} className="w-full items-center">
+          <View
+            className="w-full px-[18px]"
+            style={{ maxWidth: 470, paddingVertical: 18 }}
+          >
+            <View
+              style={[
+                {
+                  paddingHorizontal: 22,
+                  paddingTop: 18,
+                  paddingBottom: 26,
+                  borderRadius: 32,
+                  borderWidth: 1.5,
+                  borderColor: t.glassBorder,
+                  backgroundColor: t.glassBg,
+                },
+                shadow(t, "md"),
+              ]}
+            >
+              {children}
+            </View>
+          </View>
+        </SafeAreaView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -49,13 +78,36 @@ export function BrandHeader() {
   const t = useTokens();
   return (
     <View style={{ alignItems: "center", marginTop: 18, marginBottom: 26 }}>
-      <Text style={{ fontWeight: "900", fontSize: 42, letterSpacing: 6, color: t.fg, lineHeight: 46 }}>
+      <Text
+        style={{
+          fontWeight: "800",
+          fontSize: 42,
+          letterSpacing: 6,
+          color: t.aqua,
+          lineHeight: 46,
+        }}
+      >
         LUMIO
       </Text>
-      <Text style={{ fontWeight: "900", fontSize: 17, letterSpacing: 5, color: t.aqua, marginTop: 10 }}>
+      <Text
+        style={{
+          fontWeight: "800",
+          fontSize: 17,
+          letterSpacing: 5,
+          color: t.fg,
+          marginTop: 10,
+        }}
+      >
         光 与 水
       </Text>
-      <Text style={{ fontSize: 13, fontWeight: "600", color: t.fgMuted, marginTop: 12 }}>
+      <Text
+        style={{
+          fontSize: 13,
+          fontWeight: "600",
+          color: t.fgMuted,
+          marginTop: 12,
+        }}
+      >
         抽一只只属于你的原创头像
       </Text>
     </View>
@@ -67,22 +119,61 @@ export function AuthBackHeader() {
   const router = useRouter();
   return (
     <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+      onPress={() =>
+        router.canGoBack() ? router.back() : router.replace("/(tabs)")
+      }
       hitSlop={8}
-      style={{ height: 44, justifyContent: "center", marginBottom: 18 }}
+      style={[
+        {
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          borderWidth: 1,
+          borderColor: t.glassBorder,
+          backgroundColor: t.glassBg,
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: 18,
+        },
+        shadow(t, "sm"),
+      ]}
     >
       <ChevronLeft size={26} color={t.fg} strokeWidth={2.2} />
     </Pressable>
   );
 }
 
-export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageTitle({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
   const t = useTokens();
   return (
     <View style={{ marginBottom: 26 }}>
-      <Text style={{ fontWeight: "900", fontSize: 28, color: t.fg, marginBottom: 6 }}>{title}</Text>
+      <Text
+        style={{
+          fontWeight: "800",
+          fontSize: 28,
+          color: t.fg,
+          marginBottom: 6,
+        }}
+      >
+        {title}
+      </Text>
       {subtitle ? (
-        <Text style={{ fontSize: 13, fontWeight: "600", color: t.fgMuted, lineHeight: 20 }}>{subtitle}</Text>
+        <Text
+          style={{
+            fontSize: 13,
+            fontWeight: "600",
+            color: t.fgMuted,
+            lineHeight: 20,
+          }}
+        >
+          {subtitle}
+        </Text>
       ) : null}
     </View>
   );
@@ -130,21 +221,28 @@ function AuthInput({
           backgroundColor: t.surface,
           borderColor,
           borderWidth: active ? 1.5 : 1,
-          borderRadius: 16,
+          borderRadius: 28,
           height: 56,
           paddingLeft: 16,
           paddingRight: right ? 6 : 16,
         },
         error
-          ? shadowWeb("0 0 0 4px rgba(229,72,77,0.12)")
+          ? shadowWeb("0 0 0 4px rgba(233,126,146,0.14)")
           : focused
-            ? shadowWeb("0 0 0 4px rgba(255,92,144,0.15)")
+            ? shadowWeb("0 0 0 4px rgba(106,182,209,0.18)")
             : null,
+        shadow(t, "sm"),
       ]}
     >
       {left}
       <TextInput
-        style={{ flex: 1, color: t.fg, fontSize: 16, fontWeight: "600", paddingVertical: 0 }}
+        style={{
+          flex: 1,
+          color: t.fg,
+          fontSize: 16,
+          fontWeight: "600",
+          paddingVertical: 0,
+        }}
         placeholder={placeholder}
         placeholderTextColor={t.fgMuted}
         value={value}
@@ -166,14 +264,28 @@ function AuthInput({
 function PhonePrefix() {
   const t = useTokens();
   return (
-    <View style={{ paddingRight: 12, marginRight: 12, borderRightWidth: 1, borderRightColor: t.border }}>
+    <View
+      style={{
+        paddingRight: 12,
+        marginRight: 12,
+        borderRightWidth: 1,
+        borderRightColor: t.border,
+      }}
+    >
       <Text style={{ color: t.fg, fontWeight: "700", fontSize: 16 }}>+86</Text>
     </View>
   );
 }
 
 export function PhoneField(props: Omit<FieldProps, "left" | "keyboardType">) {
-  return <AuthInput {...props} keyboardType="phone-pad" maxLength={13} left={<PhonePrefix />} />;
+  return (
+    <AuthInput
+      {...props}
+      keyboardType="phone-pad"
+      maxLength={13}
+      left={<PhonePrefix />}
+    />
+  );
 }
 
 export function PasswordField({
@@ -206,7 +318,11 @@ export function PasswordField({
       onSubmitEditing={onSubmitEditing}
       right={
         eye ? (
-          <Pressable onPress={() => setHidden((h) => !h)} hitSlop={8} style={{ paddingHorizontal: 10 }}>
+          <Pressable
+            onPress={() => setHidden((h) => !h)}
+            hitSlop={8}
+            style={{ paddingHorizontal: 10 }}
+          >
             {hidden ? (
               <Eye size={22} color={t.fgMuted} strokeWidth={1.8} />
             ) : (
@@ -237,9 +353,8 @@ export function CodeField({
   onSubmitEditing?: () => void;
 }) {
   const t = useTokens();
-  const scheme = useColorScheme();
   const counting = countdownLeft > 0;
-  const counterBg = scheme === "dark" ? t.surfaceMuted : "#F0F1F4"; // 设计稿倒计时态为中性灰
+  const counterBg = t.surfaceMuted;
   return (
     <AuthInput
       value={value}
@@ -256,13 +371,15 @@ export function CodeField({
             style={{
               height: 42,
               paddingHorizontal: 16,
-              borderRadius: 11,
+              borderRadius: 21,
               backgroundColor: counterBg,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: t.fgMuted, fontWeight: "700", fontSize: 13 }}>{countdownLeft}s 后重发</Text>
+            <Text style={{ color: t.fgMuted, fontWeight: "700", fontSize: 13 }}>
+              {countdownLeft}s 后重发
+            </Text>
           </View>
         ) : (
           <Pressable
@@ -270,13 +387,15 @@ export function CodeField({
             style={{
               height: 42,
               paddingHorizontal: 16,
-              borderRadius: 11,
+              borderRadius: 21,
               backgroundColor: t.aqua + "1A",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: t.aqua, fontWeight: "800", fontSize: 13 }}>获取验证码</Text>
+            <Text style={{ color: t.aqua, fontWeight: "800", fontSize: 13 }}>
+              获取验证码
+            </Text>
           </Pressable>
         )
       }
@@ -303,7 +422,7 @@ export function Segmented<T extends string>({
         backgroundColor: t.surfaceMuted,
         borderWidth: 1,
         borderColor: t.border,
-        borderRadius: 14,
+        borderRadius: 27,
         padding: 4,
       }}
     >
@@ -318,13 +437,19 @@ export function Segmented<T extends string>({
                 flex: 1,
                 alignItems: "center",
                 paddingVertical: 10,
-                borderRadius: 11,
+                borderRadius: 22,
                 backgroundColor: on ? t.surface : "transparent",
               },
-              on ? shadowWeb("0 2px 8px rgba(104,151,237,0.18)") : null,
+              on ? shadowWeb("0 4px 14px rgba(91,182,211,0.16)") : null,
             ]}
           >
-            <Text style={{ color: on ? t.fg : t.fgMuted, fontWeight: on ? "800" : "700", fontSize: 14 }}>
+            <Text
+              style={{
+                color: on ? t.fg : t.fgMuted,
+                fontWeight: on ? "800" : "700",
+                fontSize: 14,
+              }}
+            >
               {o.label}
             </Text>
           </Pressable>
@@ -334,7 +459,13 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Agreement({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+export function Agreement({
+  checked,
+  onToggle,
+}: {
+  checked: boolean;
+  onToggle: () => void;
+}) {
   const t = useTokens();
   const router = useRouter();
   return (
@@ -355,13 +486,27 @@ export function Agreement({ checked, onToggle }: { checked: boolean; onToggle: (
           {checked ? <Check size={12} color="#fff" strokeWidth={3} /> : null}
         </View>
       </Pressable>
-      <Text style={{ flex: 1, fontSize: 12, color: t.fgMuted, fontWeight: "600", lineHeight: 18 }}>
+      <Text
+        style={{
+          flex: 1,
+          fontSize: 12,
+          color: t.fgMuted,
+          fontWeight: "600",
+          lineHeight: 18,
+        }}
+      >
         <Text onPress={onToggle}>我已阅读并同意</Text>
-        <Text onPress={() => router.push("/legal/user")} style={{ color: t.aqua }}>
+        <Text
+          onPress={() => router.push("/legal/user")}
+          style={{ color: t.aqua }}
+        >
           《用户协议》
         </Text>
         <Text onPress={onToggle}>和</Text>
-        <Text onPress={() => router.push("/legal/privacy")} style={{ color: t.aqua }}>
+        <Text
+          onPress={() => router.push("/legal/privacy")}
+          style={{ color: t.aqua }}
+        >
           《隐私政策》
         </Text>
       </Text>
@@ -388,7 +533,7 @@ export function AuthButton({
       style={[
         {
           height: 54,
-          borderRadius: 14,
+          borderRadius: 27,
           backgroundColor: off ? t.aqua + "80" : t.aqua,
           flexDirection: "row",
           alignItems: "center",
@@ -398,18 +543,20 @@ export function AuthButton({
         off
           ? null
           : web
-            ? shadowWeb("0 6px 16px rgba(255,92,144,0.32)")
+            ? shadowWeb("0 8px 22px rgba(91,182,211,0.26)")
             : {
                 shadowColor: t.aqua,
-                shadowOpacity: 0.32,
-                shadowRadius: 16,
-                shadowOffset: { width: 0, height: 6 },
-                elevation: 6,
+                shadowOpacity: 0.22,
+                shadowRadius: 20,
+                shadowOffset: { width: 0, height: 8 },
+                elevation: 4,
               },
       ]}
     >
       {loading ? <ActivityIndicator color="#fff" /> : null}
-      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 17 }}>{label}</Text>
+      <Text style={{ color: "#fff", fontWeight: "800", fontSize: 17 }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -421,7 +568,9 @@ export function Divider({ label }: { label: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
       <View style={{ flex: 1, height: 1, backgroundColor: t.border }} />
-      <Text style={{ color: t.fgMuted, fontSize: 12, fontWeight: "600" }}>{label}</Text>
+      <Text style={{ color: t.fgMuted, fontSize: 12, fontWeight: "600" }}>
+        {label}
+      </Text>
       <View style={{ flex: 1, height: 1, backgroundColor: t.border }} />
     </View>
   );
@@ -430,7 +579,15 @@ export function Divider({ label }: { label: string }) {
 export function Hint({ children }: { children: ReactNode }) {
   const t = useTokens();
   return (
-    <Text style={{ fontSize: 11.5, fontWeight: "600", color: t.fgMuted, marginHorizontal: 4, lineHeight: 17 }}>
+    <Text
+      style={{
+        fontSize: 11.5,
+        fontWeight: "600",
+        color: t.fgMuted,
+        marginHorizontal: 4,
+        lineHeight: 17,
+      }}
+    >
       {children}
     </Text>
   );
@@ -448,9 +605,18 @@ export function FormMessage({
   const t = useTokens();
   const color = tone === "error" ? t.danger : t.positive;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginHorizontal: 4 }}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+        marginHorizontal: 4,
+      }}
+    >
       {icon ? <AlertCircle size={14} color={color} strokeWidth={2} /> : null}
-      <Text style={{ fontSize: 11.5, fontWeight: "700", color }}>{children}</Text>
+      <Text style={{ fontSize: 11.5, fontWeight: "700", color }}>
+        {children}
+      </Text>
     </View>
   );
 }
@@ -484,9 +650,19 @@ export function LinkText({
 }
 
 /** 静态次要文字（如「还没有账号? 」「已有账号? 」前缀） */
-export function MutedText({ children, size = 13 }: { children: ReactNode; size?: number }) {
+export function MutedText({
+  children,
+  size = 13,
+}: {
+  children: ReactNode;
+  size?: number;
+}) {
   const t = useTokens();
-  return <Text style={{ fontSize: size, fontWeight: "600", color: t.fgMuted }}>{children}</Text>;
+  return (
+    <Text style={{ fontSize: size, fontWeight: "600", color: t.fgMuted }}>
+      {children}
+    </Text>
+  );
 }
 
 // --- 第三方授权账号卡（绑定手机号页）----------------------------------------
@@ -500,9 +676,15 @@ export function ProviderAccountCard({
 }) {
   const t = useTokens();
   const label =
-    provider === "wechat" ? "微信已授权" : provider === "qq" ? "QQ 已授权" : "Apple 已授权";
-  const badge = provider === "wechat" ? "#07C160" : provider === "qq" ? "#12B7F5" : t.fg;
-  const badgeText = provider === "wechat" ? "#07965A" : provider === "qq" ? "#0E8FC4" : t.fg;
+    provider === "wechat"
+      ? "微信已授权"
+      : provider === "qq"
+        ? "QQ 已授权"
+        : "Apple 已授权";
+  const badge =
+    provider === "wechat" ? "#07C160" : provider === "qq" ? "#12B7F5" : t.fg;
+  const badgeText =
+    provider === "wechat" ? "#07965A" : provider === "qq" ? "#0E8FC4" : t.fg;
   // 头像字取个人名首字：昵称形如「微信用户 · 潮汐旅人」，应取「潮」而非前缀「微」
   const display = nickname.split("·").pop()?.trim() || nickname;
   const initial = display.charAt(0) || "潮";
@@ -512,11 +694,12 @@ export function ProviderAccountCard({
         flexDirection: "row",
         alignItems: "center",
         gap: 14,
-        backgroundColor: t.surfaceMuted,
+        backgroundColor: t.glassBg,
         borderWidth: 1,
-        borderColor: t.border,
-        borderRadius: 16,
+        borderColor: t.glassBorder,
+        borderRadius: 26,
         padding: 14,
+        ...shadow(t, "sm"),
       }}
     >
       <View
@@ -538,10 +721,15 @@ export function ProviderAccountCard({
           </Defs>
           <Rect width={48} height={48} fill="url(#lumioAvatarGrad)" />
         </Svg>
-        <Text style={{ color: "#fff", fontWeight: "800", fontSize: 18 }}>{initial}</Text>
+        <Text style={{ color: "#fff", fontWeight: "800", fontSize: 18 }}>
+          {initial}
+        </Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }} numberOfLines={1}>
+        <Text
+          style={{ fontWeight: "800", fontSize: 15, color: t.fg }}
+          numberOfLines={1}
+        >
           {nickname}
         </Text>
         <View
@@ -569,7 +757,9 @@ export function ProviderAccountCard({
           >
             <Check size={9} color="#fff" strokeWidth={3} />
           </View>
-          <Text style={{ fontSize: 11, fontWeight: "700", color: badgeText }}>{label}</Text>
+          <Text style={{ fontSize: 11, fontWeight: "700", color: badgeText }}>
+            {label}
+          </Text>
         </View>
       </View>
     </View>
@@ -612,28 +802,69 @@ function AppleIcon() {
 }
 
 const SOCIALS = [
-  { key: "wechat", label: "微信", bg: "#07C160", shadow: "0 4px 12px rgba(7,193,96,0.28)", Icon: WechatIcon },
-  { key: "qq", label: "QQ", bg: "#12B7F5", shadow: "0 4px 12px rgba(18,183,245,0.28)", Icon: QQIcon },
-  { key: "apple", label: "Apple", bg: "#000000", shadow: "0 4px 12px rgba(0,0,0,0.24)", Icon: AppleIcon },
+  {
+    key: "wechat",
+    label: "微信",
+    bg: "#07C160",
+    shadow: "0 4px 12px rgba(7,193,96,0.28)",
+    Icon: WechatIcon,
+  },
+  {
+    key: "qq",
+    label: "QQ",
+    bg: "#12B7F5",
+    shadow: "0 4px 12px rgba(18,183,245,0.28)",
+    Icon: QQIcon,
+  },
+  {
+    key: "apple",
+    label: "Apple",
+    bg: "#000000",
+    shadow: "0 4px 12px rgba(0,0,0,0.24)",
+    Icon: AppleIcon,
+  },
 ] as const;
 
-export function SocialRow({ onProvider }: { onProvider: (p: "wechat" | "qq" | "apple") => void }) {
+export function SocialRow({
+  onProvider,
+}: {
+  onProvider: (p: "wechat" | "qq" | "apple") => void;
+}) {
   const t = useTokens();
   return (
     <View style={{ flexDirection: "row", justifyContent: "center", gap: 34 }}>
       {SOCIALS.map(({ key, label, bg, shadow, Icon }) => (
-        <Pressable key={key} onPress={() => onProvider(key)} style={{ alignItems: "center", gap: 8 }}>
+        <Pressable
+          key={key}
+          onPress={() => onProvider(key)}
+          style={{ alignItems: "center", gap: 8 }}
+        >
           <View
             style={[
-              { width: 54, height: 54, borderRadius: 27, backgroundColor: bg, alignItems: "center", justifyContent: "center" },
+              {
+                width: 54,
+                height: 54,
+                borderRadius: 27,
+                backgroundColor: bg,
+                alignItems: "center",
+                justifyContent: "center",
+              },
               web
                 ? shadowWeb(shadow)
-                : { shadowColor: bg, shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+                : {
+                    shadowColor: bg,
+                    shadowOpacity: 0.28,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 4 },
+                    elevation: 4,
+                  },
             ]}
           >
             <Icon />
           </View>
-          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "600" }}>{label}</Text>
+          <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "600" }}>
+            {label}
+          </Text>
         </Pressable>
       ))}
     </View>

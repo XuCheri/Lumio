@@ -1,67 +1,137 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { View } from "react-native";
-import Svg, { G, Path } from "react-native-svg";
+import { Text, View } from "react-native";
 
 import { gradients } from "@/theme/tokens";
 
 /**
- * 插画风场景背景(占位)。真实上线用美术生成的插画图替换,结构/层次不变。
- * 「潮汐少女」核心手法:插画背景 + 前景毛玻璃/半透明卡片,取代纯色底。
- * - abyss:深海荧光(抽卡出货页,深色让糖果卡跳出来)
- * - tide :黄昏潮汐(首页等亮色场景)
+ * 雾感画册背景：冷雾渐变、极淡水纹和大字号品牌暗纹。
+ * 背景负责形成层次，内容表面尽量不再依赖实体卡片边界。
  */
 
-function Jelly({ x, y, size, fill, stroke }: { x: number; y: number; size: number; fill: string; stroke: string }) {
+function Bubble({
+  x,
+  y,
+  size,
+  abyss = false,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  abyss?: boolean;
+}) {
   return (
-    <View style={{ position: "absolute", left: x, top: y, opacity: 0.6 }}>
-      <Svg width={size} height={size * 1.5} viewBox="0 0 60 90">
-        <Path d="M8 30a22 22 0 0 1 44 0q0 8 -6 10l-32 0q-6 -2 -6 -10Z" fill={fill} />
-        <G stroke={stroke} strokeWidth={3} fill="none" strokeLinecap="round">
-          <Path d="M16 40q-2 20 3 40" />
-          <Path d="M30 42q0 22 0 42" />
-          <Path d="M44 40q2 20 -3 40" />
-        </G>
-      </Svg>
-    </View>
+    <View
+      style={{
+        position: "absolute",
+        left: `${x}%`,
+        top: `${y}%`,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 1,
+        borderColor: abyss
+          ? "rgba(164,224,240,0.12)"
+          : "rgba(112,190,214,0.075)",
+        backgroundColor: abyss
+          ? "rgba(124,207,229,0.05)"
+          : "rgba(255,255,255,0.1)",
+      }}
+    />
   );
 }
 
-function Star({ x, y, s = 6, c = "#fff" }: { x: number; y: number; s?: number; c?: string }) {
-  return <View style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: s, height: s, borderRadius: s, backgroundColor: c, opacity: 0.85 }} />;
+function Glint({ x, y, s = 5 }: { x: number; y: number; s?: number }) {
+  return (
+    <View
+      style={{
+        position: "absolute",
+        left: `${x}%`,
+        top: `${y}%`,
+        width: s,
+        height: s,
+        borderRadius: s,
+        backgroundColor: "#fff",
+        opacity: 0.52,
+      }}
+    />
+  );
 }
 
-export function SceneBackground({ variant = "tide" }: { variant?: "abyss" | "tide" }) {
+export function SceneBackground({
+  variant = "tide",
+}: {
+  variant?: "abyss" | "tide";
+}) {
   const abyss = variant === "abyss";
   return (
-    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }} pointerEvents="none">
+    <View
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        overflow: "hidden",
+      }}
+      pointerEvents="none"
+    >
       <LinearGradient
         colors={abyss ? gradients.abyss : gradients.tideSky}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
       />
-      {/* 星 */}
-      <Star x={10} y={9} c={abyss ? "#CFFBF6" : "#fff"} />
-      <Star x={38} y={5} s={5} c="#fff" />
-      <Star x={64} y={11} s={5} c={abyss ? "#FFE6F2" : "#fff"} />
-      <Star x={86} y={7} c="#fff" />
-      <Star x={22} y={20} s={5} c={abyss ? "#CFFBF6" : "#fff"} />
-      <Star x={80} y={24} s={5} c="#fff" />
-      {/* 光晕 */}
       <View
         style={{
           position: "absolute",
-          top: abyss ? -40 : -30,
-          alignSelf: "center",
-          width: abyss ? 260 : 150,
-          height: abyss ? 300 : 150,
+          top: abyss ? -80 : -110,
+          left: -60,
+          width: abyss ? 300 : 330,
+          height: abyss ? 300 : 330,
           borderRadius: 999,
-          backgroundColor: abyss ? "rgba(255,231,168,0.28)" : "rgba(255,231,168,0.55)",
+          backgroundColor: abyss
+            ? "rgba(109,199,224,0.11)"
+            : "rgba(255,255,255,0.34)",
         }}
       />
-      {/* 水母 */}
-      <Jelly x={26} y={abyss ? 150 : 190} size={44} fill={abyss ? "rgba(200,250,245,0.85)" : "rgba(200,250,245,0.8)"} stroke="rgba(160,240,235,0.9)" />
-      <Jelly x={280} y={abyss ? 110 : 150} size={32} fill="rgba(255,215,238,0.82)" stroke="rgba(255,180,220,0.9)" />
+      <View
+        style={{
+          position: "absolute",
+          right: -100,
+          top: 170,
+          width: 260,
+          height: 260,
+          borderRadius: 130,
+          backgroundColor: abyss
+            ? "rgba(242,178,195,0.06)"
+            : "rgba(124,207,229,0.085)",
+        }}
+      />
+      {!abyss ? (
+        <Text
+          style={{
+            position: "absolute",
+            top: "42%",
+            left: -34,
+            fontSize: 112,
+            lineHeight: 118,
+            fontWeight: "900",
+            letterSpacing: 12,
+            color: "rgba(83,162,190,0.035)",
+            transform: [{ rotate: "-18deg" }],
+          }}
+        >
+          LUMIO
+        </Text>
+      ) : null}
+      <Bubble x={-16} y={34} size={330} abyss={abyss} />
+      <Bubble x={50} y={62} size={230} abyss={abyss} />
+      <Bubble x={72} y={11} size={76} abyss={abyss} />
+      <Bubble x={12} y={18} size={34} abyss={abyss} />
+      <Glint x={12} y={8} />
+      <Glint x={44} y={5} s={4} />
+      <Glint x={84} y={12} s={6} />
+      <Glint x={68} y={27} s={4} />
     </View>
   );
 }

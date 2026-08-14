@@ -6,12 +6,13 @@ import {
   AppstoreOutlined,
   CrownOutlined,
   DashboardOutlined,
+  MenuOutlined,
   PictureOutlined,
   SafetyOutlined,
   ShopOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Layout, Menu, theme } from "antd";
+import { Button, Drawer, Layout, Menu } from "antd";
 
 const { Header, Sider, Content } = Layout;
 
@@ -25,25 +26,112 @@ const MENU = [
   { key: "ops", icon: <PictureOutlined />, label: "运营配置" },
 ];
 
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`admin-brand${compact ? " admin-brand--compact" : ""}`}>
+      <div className="admin-brand-mark" aria-hidden="true">
+        光
+      </div>
+      {!compact && (
+        <div className="admin-brand-copy">
+          <strong>LUMIO</strong>
+          <span>光与水</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** 后台整体布局壳:左侧菜单 + 顶栏 + 内容区。 */
-export function AdminShell({ selected = "dashboard", children }: { selected?: string; children: ReactNode }) {
+export function AdminShell({
+  selected = "dashboard",
+  children,
+}: {
+  selected?: string;
+  children: ReactNode;
+}) {
   const [collapsed, setCollapsed] = useState(false);
-  const { token } = theme.useToken();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navigation = (mobile = false) => (
+    <Menu
+      className="admin-navigation"
+      mode="inline"
+      selectedKeys={[selected]}
+      items={MENU}
+      onClick={mobile ? () => setMobileMenuOpen(false) : undefined}
+    />
+  );
 
   return (
-    <Layout style={{ minHeight: "100vh" }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} theme="light" style={{ borderRight: `1px solid ${token.colorBorderSecondary}` }}>
-        <div style={{ height: 56, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: collapsed ? 16 : 18, color: token.colorPrimary }}>
-          {collapsed ? "🫧" : "🫧 LUMIO"}
-        </div>
-        <Menu mode="inline" selectedKeys={[selected]} items={MENU} />
+    <Layout className="admin-shell">
+      <Sider
+        className="admin-sider"
+        width={244}
+        collapsible
+        collapsed={collapsed}
+        collapsedWidth={82}
+        onCollapse={setCollapsed}
+        theme="light"
+      >
+        <Brand compact={collapsed} />
+        {!collapsed && <div className="admin-nav-caption">运营工作台</div>}
+        {navigation()}
+        {!collapsed && (
+          <div className="admin-sider-note">
+            <span className="admin-sider-note-dot" />
+            <div>
+              <strong>服务状态正常</strong>
+              <span>Lumio Operations</span>
+            </div>
+          </div>
+        )}
       </Sider>
-      <Layout>
-        <Header style={{ background: token.colorBgContainer, paddingInline: 20, display: "flex", alignItems: "center", borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-          <span style={{ fontWeight: 700 }}>光与水 · 运营管理后台</span>
+
+      <Layout className="admin-main">
+        <Header className="admin-header">
+          <div className="admin-header-leading">
+            <Button
+              className="admin-mobile-menu-button"
+              type="text"
+              icon={<MenuOutlined />}
+              aria-label="打开导航菜单"
+              onClick={() => setMobileMenuOpen(true)}
+            />
+            <div className="admin-header-copy">
+              <span>LUMIO STUDIO</span>
+              <strong>光与水 · 运营管理后台</strong>
+            </div>
+          </div>
+          <div className="admin-header-actions">
+            <div className="admin-status-pill">
+              <span />
+              在线
+            </div>
+            <div className="admin-user-mark" aria-label="运营账号">
+              <UserOutlined />
+            </div>
+          </div>
         </Header>
-        <Content style={{ margin: 20 }}>{children}</Content>
+
+        <Content className="admin-content">
+          <div className="admin-content-glow admin-content-glow--one" />
+          <div className="admin-content-glow admin-content-glow--two" />
+          <div className="admin-content-inner">{children}</div>
+        </Content>
       </Layout>
+
+      <Drawer
+        className="admin-mobile-drawer"
+        placement="left"
+        width={292}
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={<Brand />}
+      >
+        <div className="admin-nav-caption">运营工作台</div>
+        {navigation(true)}
+      </Drawer>
     </Layout>
   );
 }

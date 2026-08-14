@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, Download, ImagePlus } from "lucide-react-native";
 
+import { SceneBackground } from "@/components/scene-bg";
 import { SaveImageSheet } from "@/components/watermark/save-sheet";
 import { E } from "@/components/watermark/theme";
 import { isWeChat, notify } from "@/lib/watermark/notify";
@@ -12,6 +21,7 @@ import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
 import { api } from "@/lib/api";
 import { pickImage, type PickedImage } from "@/lib/watermark/pick-image";
 import { useWatermarkFlows } from "@/store/watermark-flows";
+import { shadow, useTokens } from "@/theme/tokens";
 import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
 
 /**
@@ -20,11 +30,15 @@ import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
  */
 
 export default function ApplyFlowScreen() {
+  const t = useTokens();
   const router = useRouter();
   const { flowId } = useLocalSearchParams<{ flowId: string }>();
   const { myFlows } = useWatermarkFlows();
   const flow = useMemo(
-    () => myFlows.find((f) => f.id === flowId) ?? mockWatermarkFlows.find((f) => f.id === flowId) ?? null,
+    () =>
+      myFlows.find((f) => f.id === flowId) ??
+      mockWatermarkFlows.find((f) => f.id === flowId) ??
+      null,
     [flowId, myFlows],
   );
 
@@ -37,11 +51,20 @@ export default function ApplyFlowScreen() {
   const [saveUrl, setSaveUrl] = useState<string | null>(null);
   const kbInset = useKeyboardInset();
 
-  const textSlots = useMemo(() => flow?.slots.filter((s) => s.kind === "text") ?? [], [flow]);
-  const logoSlots = useMemo(() => flow?.slots.filter((s) => s.kind === "logoImage") ?? [], [flow]);
+  const textSlots = useMemo(
+    () => flow?.slots.filter((s) => s.kind === "text") ?? [],
+    [flow],
+  );
+  const logoSlots = useMemo(
+    () => flow?.slots.filter((s) => s.kind === "logoImage") ?? [],
+    [flow],
+  );
   // 必填校验（审查 bug：logo 槽位没入口、缺 required 也不拦截 → 付费流程套出"无水印成品"）
   const missingRequired = useMemo(
-    () => logoSlots.filter((s) => s.required && !logos[s.id] && !s.default).map((s) => s.label),
+    () =>
+      logoSlots
+        .filter((s) => s.required && !logos[s.id] && !s.default)
+        .map((s) => s.label),
     [logoSlots, logos],
   );
 
@@ -75,13 +98,15 @@ export default function ApplyFlowScreen() {
   async function onPick() {
     const picked = await pickImage();
     if (picked) setImg(picked);
-    else if (Platform.OS !== "web") notify("选图", "一键套用目前仅 H5 支持，原生端稍后接入。");
+    else if (Platform.OS !== "web")
+      notify("选图", "一键套用目前仅 H5 支持，原生端稍后接入。");
   }
 
   async function onPickLogo(slotId: string) {
     const picked = await pickImage({ maxLong: 1024 });
     if (picked) setLogos((m) => ({ ...m, [slotId]: picked.uri }));
-    else if (Platform.OS !== "web") notify("上传 Logo", "目前仅 H5 支持，原生端稍后接入。");
+    else if (Platform.OS !== "web")
+      notify("上传 Logo", "目前仅 H5 支持，原生端稍后接入。");
   }
 
   async function onExport() {
@@ -96,7 +121,11 @@ export default function ApplyFlowScreen() {
     }
     setExporting(true);
     try {
-      const r = await api.applyWatermarkFlow(flow, { base: img.uri, ...texts, ...logos }, { width: img.width, height: img.height });
+      const r = await api.applyWatermarkFlow(
+        flow,
+        { base: img.uri, ...texts, ...logos },
+        { width: img.width, height: img.height },
+      );
       if (isWeChat()) {
         setSaveUrl(r.url); // 微信屏蔽 a[download]：改为长按图片保存
       } else {
@@ -114,11 +143,49 @@ export default function ApplyFlowScreen() {
 
   if (!flow) {
     return (
-      <View style={{ flex: 1, backgroundColor: E.screen, alignItems: "center", justifyContent: "center", gap: 12 }}>
-        <Text style={{ color: E.text, fontSize: 15, fontWeight: "800" }}>流程不存在或已删除</Text>
-        <Pressable onPress={() => router.back()}>
-          <Text style={{ color: E.accent, fontSize: 14, fontWeight: "800" }}>返回</Text>
-        </Pressable>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: t.bg,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+        }}
+      >
+        <SceneBackground variant="tide" />
+        <View
+          style={[
+            {
+              width: "100%",
+              maxWidth: 360,
+              alignItems: "center",
+              gap: 14,
+              padding: 28,
+              borderRadius: 30,
+              backgroundColor: "rgba(255,255,255,0.28)",
+            },
+            shadow(t, "md"),
+          ]}
+        >
+          <Text style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}>
+            流程不存在或已删除
+          </Text>
+          <Pressable
+            onPress={() => router.back()}
+            style={{
+              height: 42,
+              paddingHorizontal: 24,
+              borderRadius: 21,
+              backgroundColor: t.fg,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text style={{ color: t.bg, fontSize: 14, fontWeight: "800" }}>
+              返回
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -126,61 +193,205 @@ export default function ApplyFlowScreen() {
   const previewAspect = img ? img.width / img.height : 1;
 
   return (
-    <View style={{ flex: 1, backgroundColor: E.screen }}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <SceneBackground variant="tide" />
       <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
         {/* 顶栏 */}
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12, backgroundColor: E.chrome }}>
-          <Pressable onPress={() => router.back()} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-            <ChevronLeft color={E.text} size={24} strokeWidth={2.4} />
-            <Text style={{ color: E.text, fontSize: 15, fontWeight: "900" }} numberOfLines={1}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            backgroundColor: t.bg,
+          }}
+        >
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={10}
+            style={{ flexDirection: "row", alignItems: "center", gap: 2 }}
+          >
+            <ChevronLeft color={t.fg} size={24} strokeWidth={2.4} />
+            <Text
+              style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}
+              numberOfLines={1}
+            >
               {flow.meta.title}
             </Text>
           </Pressable>
-          <Text style={{ color: E.muted, fontSize: 12, fontWeight: "700" }}>by {flow.meta.sellerName}</Text>
+          <Text style={{ color: t.fgMuted, fontSize: 12, fontWeight: "700" }}>
+            by {flow.meta.sellerName}
+          </Text>
         </View>
 
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 16 + kbInset }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{
+            padding: 16,
+            gap: 16,
+            paddingBottom: 24 + kbInset,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {/* 预览 */}
-          <View style={{ borderRadius: 12, overflow: "hidden", backgroundColor: E.canvas, aspectRatio: previewAspect, alignItems: "center", justifyContent: "center" }}>
+          <Pressable
+            onPress={onPick}
+            style={({ pressed }) => [
+              {
+                borderRadius: 28,
+                overflow: "hidden",
+                backgroundColor: E.canvas,
+                aspectRatio: previewAspect,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.9 : 1,
+              },
+            ]}
+          >
             {previewUrl ? (
-              <Image source={{ uri: previewUrl }} style={{ width: "100%", height: "100%" }} contentFit="contain" />
+              <Image
+                source={{ uri: previewUrl }}
+                style={{ width: "100%", height: "100%" }}
+                contentFit="contain"
+              />
             ) : img ? (
-              <ActivityIndicator color={E.accent} />
+              <ActivityIndicator color={t.aqua} />
             ) : (
               <View style={{ alignItems: "center", gap: 10, padding: 26 }}>
-                <ImagePlus color={E.muted} size={40} strokeWidth={1.6} />
-                <Text style={{ color: E.muted, fontSize: 13, fontWeight: "700" }}>选择你的图片，一键套用这套水印流程</Text>
+                <ImagePlus color={t.fgMuted} size={40} strokeWidth={1.6} />
+                <Text
+                  style={{
+                    color: t.fgMuted,
+                    fontSize: 13,
+                    fontWeight: "700",
+                    textAlign: "center",
+                  }}
+                >
+                  选择你的图片，一键套用这套水印流程
+                </Text>
               </View>
             )}
             {rendering && previewUrl ? (
               <View style={{ position: "absolute", right: 10, top: 10 }}>
-                <ActivityIndicator color={E.accent} size="small" />
+                <ActivityIndicator color={t.aqua} size="small" />
               </View>
             ) : null}
-          </View>
-
-          {/* 选图 */}
-          <Pressable onPress={onPick} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 13, borderRadius: 14, backgroundColor: img ? E.chip : E.accent, borderWidth: img ? 1 : 0, borderColor: E.border }}>
-            <ImagePlus color={img ? E.text : "#fff"} size={18} />
-            <Text style={{ color: img ? E.text : "#fff", fontSize: 14, fontWeight: "900" }}>{img ? "换一张图" : "选择我的图片"}</Text>
+            {img ? (
+              <View
+                style={{
+                  position: "absolute",
+                  right: 14,
+                  bottom: 14,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 18,
+                  backgroundColor: "rgba(9,17,22,0.62)",
+                }}
+              >
+                <ImagePlus color="#fff" size={15} />
+                <Text
+                  style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}
+                >
+                  更换图片
+                </Text>
+              </View>
+            ) : null}
           </Pressable>
+
+          {!img ? (
+            <Text
+              style={{
+                marginTop: -8,
+                color: t.fgMuted,
+                fontSize: 11,
+                fontWeight: "700",
+                textAlign: "center",
+              }}
+            >
+              轻触上方画布选择图片
+            </Text>
+          ) : null}
 
           {/* Logo 槽位（审查 bug：付费 Logo 流程之前没有上传入口，套用出"无水印成品"） */}
           {logoSlots.length ? (
-            <View style={{ gap: 10 }}>
-              <Text style={{ fontSize: 11, fontWeight: "900", color: E.muted, letterSpacing: 1 }}>上传素材{missingRequired.length ? "（必填）" : ""}</Text>
+            <View
+              style={{
+                gap: 10,
+                paddingVertical: 16,
+                borderTopWidth: 1,
+                borderBottomWidth: 1,
+                borderColor: "rgba(255,255,255,0.62)",
+                borderStyle: "dashed",
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: "800",
+                  color: t.fgMuted,
+                  letterSpacing: 1,
+                }}
+              >
+                上传素材{missingRequired.length ? "（必填）" : ""}
+              </Text>
               {logoSlots.map((s) => (
-                <Pressable key={s.id} onPress={() => onPickLogo(s.id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, borderRadius: 12, backgroundColor: E.chip, borderWidth: 1.5, borderColor: logos[s.id] ? E.border : s.required ? E.accent : E.border }}>
+                <Pressable
+                  key={s.id}
+                  onPress={() => onPickLogo(s.id)}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: 11,
+                    borderRadius: 22,
+                    backgroundColor: logos[s.id]
+                      ? "rgba(255,255,255,0.34)"
+                      : "rgba(255,255,255,0.16)",
+                  }}
+                >
                   {logos[s.id] ? (
-                    <Image source={{ uri: logos[s.id] }} style={{ width: 40, height: 40, borderRadius: 8 }} contentFit="cover" />
+                    <Image
+                      source={{ uri: logos[s.id] }}
+                      style={{ width: 42, height: 42, borderRadius: 14 }}
+                      contentFit="cover"
+                    />
                   ) : (
-                    <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: E.track, alignItems: "center", justifyContent: "center" }}>
-                      <ImagePlus color={E.muted} size={18} />
+                    <View
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 14,
+                        backgroundColor: t.aqua + "14",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <ImagePlus color={t.aqua} size={18} />
                     </View>
                   )}
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: E.text, fontSize: 13.5, fontWeight: "800" }}>{s.label}</Text>
-                    <Text style={{ color: E.muted, fontSize: 11.5, fontWeight: "600" }}>{logos[s.id] ? "点击更换" : s.required ? "必填 · 点击上传" : "选填 · 点击上传"}</Text>
+                    <Text
+                      style={{ color: t.fg, fontSize: 13.5, fontWeight: "800" }}
+                    >
+                      {s.label}
+                    </Text>
+                    <Text
+                      style={{
+                        color: t.fgMuted,
+                        fontSize: 11.5,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {logos[s.id]
+                        ? "点击更换"
+                        : s.required
+                          ? "必填 · 点击上传"
+                          : "选填 · 点击上传"}
+                    </Text>
                   </View>
                 </Pressable>
               ))}
@@ -189,17 +400,42 @@ export default function ApplyFlowScreen() {
 
           {/* 文字槽位 */}
           {textSlots.length ? (
-            <View style={{ gap: 10 }}>
-              <Text style={{ fontSize: 11, fontWeight: "900", color: E.muted, letterSpacing: 1 }}>替换文字（不填用原文）</Text>
+            <View style={{ gap: 12, paddingVertical: 4 }}>
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: "800",
+                  color: t.fgMuted,
+                  letterSpacing: 1,
+                }}
+              >
+                替换文字（不填用原文）
+              </Text>
               {textSlots.map((s) => (
                 <View key={s.id} style={{ gap: 4 }}>
-                  <Text style={{ color: E.muted, fontSize: 12, fontWeight: "700" }}>{s.label}</Text>
+                  <Text
+                    style={{
+                      color: t.fgMuted,
+                      fontSize: 12,
+                      fontWeight: "700",
+                    }}
+                  >
+                    {s.label}
+                  </Text>
                   <TextInput
                     value={texts[s.id] ?? ""}
                     onChangeText={(v) => setTexts((t) => ({ ...t, [s.id]: v }))}
                     placeholder={s.default ?? ""}
-                    placeholderTextColor={E.muted}
-                    style={{ color: E.text, backgroundColor: E.chip, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontWeight: "700", borderWidth: 1, borderColor: E.border }}
+                    placeholderTextColor={t.fgMuted}
+                    style={{
+                      color: t.fg,
+                      backgroundColor: "rgba(255,255,255,0.24)",
+                      borderRadius: 22,
+                      paddingHorizontal: 15,
+                      paddingVertical: 12,
+                      fontSize: 14,
+                      fontWeight: "700",
+                    }}
                   />
                 </View>
               ))}
@@ -208,18 +444,59 @@ export default function ApplyFlowScreen() {
 
           {/* 导出 */}
           {missingRequired.length && img ? (
-            <Text style={{ color: E.accent, fontSize: 12, fontWeight: "700", textAlign: "center" }}>还需上传：{missingRequired.join("、")}，成品才会带水印</Text>
+            <Text
+              style={{
+                color: t.danger,
+                fontSize: 12,
+                fontWeight: "700",
+                textAlign: "center",
+              }}
+            >
+              还需上传：{missingRequired.join("、")}，成品才会带水印
+            </Text>
           ) : null}
-          <Pressable onPress={onExport} disabled={!img || exporting || missingRequired.length > 0} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 14, backgroundColor: E.accent, opacity: !img || exporting || missingRequired.length > 0 ? 0.45 : 1 }}>
-            {exporting ? <ActivityIndicator color="#fff" size="small" /> : <Download color="#fff" size={18} />}
-            <Text style={{ color: "#fff", fontSize: 15, fontWeight: "900" }}>{exporting ? "生成中…" : "导出高清成品"}</Text>
+          <Pressable
+            onPress={onExport}
+            disabled={!img || exporting || missingRequired.length > 0}
+            style={[
+              {
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                paddingVertical: 15,
+                borderRadius: 26,
+                backgroundColor: t.fg,
+                opacity:
+                  !img || exporting || missingRequired.length > 0 ? 0.45 : 1,
+              },
+              shadow(t, "md"),
+            ]}
+          >
+            {exporting ? (
+              <ActivityIndicator color={t.bg} size="small" />
+            ) : (
+              <Download color={t.bg} size={18} />
+            )}
+            <Text style={{ color: t.bg, fontSize: 15, fontWeight: "800" }}>
+              {exporting ? "生成中…" : "导出高清成品"}
+            </Text>
           </Pressable>
-          <Text style={{ color: E.muted, fontSize: 11, fontWeight: "600", textAlign: "center" }}>
+          <Text
+            style={{
+              color: t.fgMuted,
+              fontSize: 11,
+              fontWeight: "600",
+              textAlign: "center",
+            }}
+          >
             成品按你的原图分辨率生成 · 正式版由服务端渲染并嵌入隐形溯源水印
           </Text>
         </ScrollView>
       </SafeAreaView>
-      {saveUrl ? <SaveImageSheet url={saveUrl} onClose={() => setSaveUrl(null)} /> : null}
+      {saveUrl ? (
+        <SaveImageSheet url={saveUrl} onClose={() => setSaveUrl(null)} />
+      ) : null}
     </View>
   );
 }

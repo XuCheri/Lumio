@@ -1,14 +1,26 @@
 import { useRef, useState } from "react";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Check, ChevronLeft, Crown } from "lucide-react-native";
 
+import { SceneBackground } from "@/components/scene-bg";
 import { useMembership } from "@/store/membership";
-import { LinearGradient } from "expo-linear-gradient";
+import { useTokens } from "@/theme/tokens";
+import {
+  membershipPerks,
+  membershipPlans,
+  membershipTierLabel,
+  paidTiers,
+  type PaidTier,
+} from "@lumio/shared";
 
-import { gradients, shadow, useTokens } from "@/theme/tokens";
-import { membershipPerks, membershipPlans, membershipTierLabel, paidTiers, type PaidTier } from "@lumio/shared";
+const INK = "#091116";
 
 export default function MembershipScreen() {
   const t = useTokens();
@@ -31,108 +43,408 @@ export default function MembershipScreen() {
   }
 
   return (
-    <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 126 }}
+        showsVerticalScrollIndicator={false}
+      >
         <SafeAreaView edges={["top"]}>
-          {/* 导航 */}
-          <View style={{ height: 48, alignItems: "center", justifyContent: "center" }}>
-            <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/profile"))}
-              hitSlop={8}
-              style={[{ position: "absolute", left: 18, width: 38, height: 38, borderRadius: 19, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+          <View
+            style={{
+              width: "100%",
+              maxWidth: 820,
+              alignSelf: "center",
+              paddingHorizontal: 16,
+            }}
+          >
+            <View
+              style={{
+                height: 54,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
-            </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>会员中心</Text>
-          </View>
-
-          {/* 状态 hero */}
-          <View style={[{ marginHorizontal: 18, marginTop: 6, borderRadius: 24, overflow: "hidden", backgroundColor: t.violet, padding: 20 }, shadow(t, "md")]}>
-            <View style={{ position: "absolute", width: 130, height: 130, borderRadius: 65, backgroundColor: "rgba(255,255,255,0.16)", top: -34, right: 20 }} />
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Crown size={22} color={t.gold} strokeWidth={2.3} fill={t.gold} />
-              <Text style={{ fontWeight: "800", fontSize: 19, color: "#fff" }}>{membershipTierLabel[tier]}</Text>
+              <Pressable
+                onPress={() =>
+                  router.canGoBack()
+                    ? router.back()
+                    : router.replace("/(tabs)/profile")
+                }
+                hitSlop={10}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  width: 38,
+                  height: 38,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <ChevronLeft size={22} color={t.fg} strokeWidth={2.2} />
+              </Pressable>
+              <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+                会员中心
+              </Text>
             </View>
-            <Text style={{ fontSize: 12.5, color: "rgba(255,255,255,0.92)", fontWeight: "600", marginTop: 8 }}>
-              {tier === "none" ? "开通会员，解锁每日免费扭蛋 + 每月水印/流量券 + 抽卡折扣" : `有效期至 ${expiresAt} · 续费可叠加时长`}
-            </Text>
-          </View>
 
-          {/* 档位卡 */}
-          <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 18, marginTop: 16 }}>
-            {paidTiers.map((tk) => {
-              const p = membershipPlans[tk];
-              const on = tk === selected;
-              const best = tk === "annual";
-              return (
-                <Pressable
-                  key={tk}
-                  onPress={() => setSelected(tk)}
-                  style={[
-                    { flex: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, alignItems: "center", backgroundColor: on ? t.aqua + "12" : t.surface, borderWidth: on ? 2 : 1, borderColor: on ? t.aqua : t.border },
-                    on ? null : shadow(t, "sm"),
-                  ]}
+            <View
+              style={{
+                marginTop: 8,
+                height: 220,
+                borderRadius: 32,
+                overflow: "hidden",
+                backgroundColor: "rgba(255,255,255,0.16)",
+              }}
+            >
+              <Image
+                source={require("../../assets/gacha/pool-daily-free.jpg")}
+                style={{ width: "100%", height: "100%" }}
+                contentFit="cover"
+                transition={180}
+              />
+              <LinearGradient
+                colors={[
+                  "rgba(7,17,22,0.04)",
+                  "rgba(7,17,22,0.12)",
+                  "rgba(7,17,22,0.88)",
+                ]}
+                locations={[0, 0.42, 1]}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  padding: 20,
+                  justifyContent: "space-between",
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
                 >
-                  {best ? (
-                    <View style={{ position: "absolute", top: -9, backgroundColor: t.gold, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                      <Text style={{ fontSize: 9, fontWeight: "800", color: "#fff" }}>超值</Text>
-                    </View>
-                  ) : null}
-                  <Text style={{ fontSize: 13, fontWeight: "800", color: on ? t.aqua : t.fg }}>{p.label}</Text>
-                  <Text style={{ fontSize: 22, fontWeight: "800", color: on ? t.aqua : t.fg, marginTop: 6 }}>
-                    ¥{p.priceCny}
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.76)",
+                      fontSize: 9.5,
+                      fontWeight: "800",
+                      letterSpacing: 2.1,
+                    }}
+                  >
+                    LUMIO PRIVILEGE
                   </Text>
-                  <Text style={{ fontSize: 10.5, color: t.fgMuted, fontWeight: "600", marginTop: 2 }}>每日免费 {p.dailyFreeDraws} 次</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* 福利对比表 */}
-          <View style={[{ marginHorizontal: 18, marginTop: 16, borderRadius: 18, overflow: "hidden", backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }, shadow(t, "sm")]}>
-            {/* 表头 */}
-            <View style={{ flexDirection: "row", backgroundColor: t.surfaceMuted, paddingVertical: 10, paddingHorizontal: 12 }}>
-              <Text style={{ flex: 1.4, fontSize: 12, fontWeight: "800", color: t.fgMuted }}>会员权益</Text>
-              {paidTiers.map((tk) => (
-                <Text key={tk} style={{ flex: 1, fontSize: 11.5, fontWeight: "800", color: tk === selected ? t.aqua : t.fgMuted, textAlign: "center" }}>
-                  {membershipPlans[tk].label.replace("会员", "")}
-                </Text>
-              ))}
+                  <Crown
+                    size={21}
+                    color="#F7D878"
+                    fill="#F7D878"
+                    strokeWidth={1.8}
+                  />
+                </View>
+                <View>
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.72)",
+                      fontSize: 10.5,
+                      fontWeight: "700",
+                    }}
+                  >
+                    当前身份
+                  </Text>
+                  <Text
+                    style={{
+                      color: "#fff",
+                      fontSize: 25,
+                      fontWeight: "900",
+                      marginTop: 3,
+                      textShadowColor: "rgba(0,0,0,0.28)",
+                      textShadowOffset: { width: 0, height: 1 },
+                      textShadowRadius: 7,
+                    }}
+                  >
+                    {membershipTierLabel[tier]}
+                  </Text>
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.76)",
+                      fontSize: 11.5,
+                      fontWeight: "600",
+                      marginTop: 6,
+                      lineHeight: 17,
+                      maxWidth: 560,
+                    }}
+                  >
+                    {tier === "none"
+                      ? "每日免费扭蛋、每月水印与流量券，以及专属抽卡折扣"
+                      : `有效期至 ${expiresAt} · 续费可叠加时长`}
+                  </Text>
+                </View>
+              </LinearGradient>
             </View>
-            {membershipPerks.map((perk, i) => (
-              <View key={perk.key} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 11, paddingHorizontal: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: t.border + "66" }}>
-                <Text style={{ flex: 1.4, fontSize: 12.5, fontWeight: "700", color: t.fg }}>{perk.label}</Text>
+
+            <View
+              style={{
+                marginTop: 22,
+                marginBottom: 10,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingHorizontal: 2,
+              }}
+            >
+              <Text
+                style={{
+                  fontWeight: "900",
+                  fontSize: 13,
+                  color: t.fg,
+                  letterSpacing: 0.4,
+                }}
+              >
+                选择方案
+              </Text>
+              <Text
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: "800",
+                  color: t.fgMuted,
+                  letterSpacing: 1.2,
+                }}
+              >
+                MEMBERSHIP PLAN
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: "row", gap: 9 }}>
+              {paidTiers.map((tk) => {
+                const current = membershipPlans[tk];
+                const active = tk === selected;
+                return (
+                  <Pressable
+                    key={tk}
+                    onPress={() => setSelected(tk)}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      height: 126,
+                      borderRadius: 24,
+                      paddingHorizontal: 8,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: active
+                        ? "rgba(9,17,22,0.92)"
+                        : "rgba(255,255,255,0.30)",
+                      opacity: pressed ? 0.72 : 1,
+                    })}
+                  >
+                    {tk === "annual" ? (
+                      <Text
+                        style={{
+                          position: "absolute",
+                          top: 10,
+                          fontSize: 8.5,
+                          fontWeight: "900",
+                          color: active ? "#F7D878" : t.gold,
+                          letterSpacing: 1,
+                        }}
+                      >
+                        BEST VALUE
+                      </Text>
+                    ) : null}
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: "800",
+                        color: active ? "rgba(255,255,255,0.7)" : t.fgMuted,
+                      }}
+                    >
+                      {current.label}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 22,
+                        fontWeight: "900",
+                        color: active ? "#fff" : t.fg,
+                        marginTop: 5,
+                      }}
+                    >
+                      ¥{current.priceCny}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 9.5,
+                        color: active ? "rgba(255,255,255,0.58)" : t.fgMuted,
+                        fontWeight: "700",
+                        marginTop: 5,
+                        textAlign: "center",
+                      }}
+                    >
+                      每日免费 {current.dailyFreeDraws} 次
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View
+              style={{
+                marginTop: 18,
+                borderRadius: 28,
+                overflow: "hidden",
+                backgroundColor: "rgba(255,255,255,0.28)",
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  backgroundColor: "rgba(255,255,255,0.20)",
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                }}
+              >
+                <Text
+                  style={{
+                    flex: 1.4,
+                    fontSize: 12,
+                    fontWeight: "900",
+                    color: t.fg,
+                  }}
+                >
+                  会员权益
+                </Text>
                 {paidTiers.map((tk) => (
-                  <Text key={tk} style={{ flex: 1, fontSize: 12, fontWeight: tk === selected ? "800" : "600", color: tk === selected ? t.aqua : t.fgMuted, textAlign: "center" }}>
-                    {perk.value(membershipPlans[tk])}
+                  <Text
+                    key={tk}
+                    style={{
+                      flex: 1,
+                      fontSize: 11,
+                      fontWeight: "800",
+                      color: tk === selected ? t.aqua : t.fgMuted,
+                      textAlign: "center",
+                    }}
+                  >
+                    {membershipPlans[tk].label.replace("会员", "")}
                   </Text>
                 ))}
               </View>
-            ))}
-          </View>
+              {membershipPerks.map((perk, index) => (
+                <View
+                  key={perk.key}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    borderTopWidth: index === 0 ? 0 : 0.6,
+                    borderTopColor: "rgba(255,255,255,0.48)",
+                  }}
+                >
+                  <Text
+                    style={{
+                      flex: 1.4,
+                      fontSize: 12,
+                      fontWeight: "700",
+                      color: t.fg,
+                    }}
+                  >
+                    {perk.label}
+                  </Text>
+                  {paidTiers.map((tk) => (
+                    <Text
+                      key={tk}
+                      style={{
+                        flex: 1,
+                        fontSize: 11.5,
+                        fontWeight: tk === selected ? "900" : "600",
+                        color: tk === selected ? t.aqua : t.fgMuted,
+                        textAlign: "center",
+                      }}
+                    >
+                      {perk.value(membershipPlans[tk])}
+                    </Text>
+                  ))}
+                </View>
+              ))}
+            </View>
 
-          <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginHorizontal: 18, marginTop: 12, lineHeight: 18 }}>
-            · 免费扭蛋为会员专属权益，每日按档位发放、次日重置。{"\n"}· 每月水印/流量券、抽卡与水印折扣随会员有效期生效。{"\n"}· 当前为占位价格与权益，最终以正式发布为准。
-          </Text>
+            <Text
+              style={{
+                marginTop: 14,
+                paddingHorizontal: 5,
+                fontSize: 10.5,
+                color: t.fgMuted,
+                fontWeight: "600",
+                lineHeight: 18,
+              }}
+            >
+              免费扭蛋每日按档位发放、次日重置。每月水印/流量券及折扣随会员有效期生效；当前为预览权益。
+            </Text>
+          </View>
         </SafeAreaView>
       </ScrollView>
 
-      {/* 底部开通栏 */}
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: t.border, paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 12 }}>
-        <LinearGradient colors={gradients.gold} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 22 }, shadow(t, "md")]}>
-          <Pressable onPress={onSubscribe} style={{ height: 52, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
-            <Check size={18} color="#6b4a10" strokeWidth={2.6} />
-            <Text style={{ color: "#6b4a10", fontWeight: "900", fontSize: 16 }}>
-              {tier === selected ? "续费" : tier === "none" ? "立即开通" : "升级 / 切换"} {plan.label} · ¥{plan.priceCny}
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: "#F7FBFD",
+          paddingHorizontal: 16,
+          paddingTop: 12,
+          paddingBottom: insets.bottom + 12,
+        }}
+      >
+        <View style={{ width: "100%", maxWidth: 788, alignSelf: "center" }}>
+          <Pressable
+            onPress={onSubscribe}
+            style={({ pressed }) => ({
+              height: 52,
+              borderRadius: 26,
+              backgroundColor: INK,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              opacity: pressed ? 0.76 : 1,
+            })}
+          >
+            <Check size={18} color="#fff" strokeWidth={2.6} />
+            <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>
+              {tier === selected
+                ? "续费"
+                : tier === "none"
+                  ? "立即开通"
+                  : "升级 / 切换"}{" "}
+              {plan.label} · ¥{plan.priceCny}
             </Text>
           </Pressable>
-        </LinearGradient>
+        </View>
       </View>
 
       {toast ? (
-        <View style={{ position: "absolute", bottom: insets.bottom + 90, left: 0, right: 0, alignItems: "center" }}>
-          <View style={{ backgroundColor: "rgba(22,36,63,0.92)", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16 }}>
-            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>{toast}</Text>
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            bottom: insets.bottom + 88,
+            left: 0,
+            right: 0,
+            alignItems: "center",
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: "rgba(9,17,22,0.92)",
+              paddingHorizontal: 18,
+              paddingVertical: 10,
+              borderRadius: 18,
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>
+              {toast}
+            </Text>
           </View>
         </View>
       ) : null}

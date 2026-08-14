@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as RPointerEvent,
+} from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { Brush, Droplets, Eraser, Lock, Undo2 } from "lucide-react-native";
@@ -35,26 +41,81 @@ interface Stroke {
 
 const SMIN = 0.006;
 const SMAX = 0.14;
-const PALETTE = ["#FF6FA0", "#ffffff", "#000000", "#B79CF5", "#57D3DE", "#F4C95D", "#3FC79A", "#FF6B6B"];
+const PALETTE = [
+  "#6AB6D1",
+  "#ffffff",
+  "#000000",
+  "#8FCBDD",
+  "#86D9EA",
+  "#F4C95D",
+  "#3FC79A",
+  "#FF6B6B",
+];
 const UNDO_MAX = 40;
 
-function ToolChip({ on, label, icon, onPress }: { on: boolean; label: string; icon: React.ReactNode; onPress: () => void }) {
+function ToolChip({
+  on,
+  label,
+  icon,
+  onPress,
+}: {
+  on: boolean;
+  label: string;
+  icon: React.ReactNode;
+  onPress: () => void;
+}) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, backgroundColor: on ? E.accent : E.chip }}>
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: 13,
+        paddingVertical: 9,
+        borderRadius: 12,
+        backgroundColor: on ? E.accent : E.chip,
+      }}
+    >
       {icon}
-      <Text style={{ color: on ? "#fff" : E.text, fontWeight: "800", fontSize: 13 }}>{label}</Text>
+      <Text
+        style={{ color: on ? "#fff" : E.text, fontWeight: "800", fontSize: 13 }}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
 function OpBtn({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: E.chip, borderWidth: 1, borderColor: E.border }}>
-      <Text style={{ color: E.text, fontWeight: "800", fontSize: 13 }}>{label}</Text>
+    <Pressable
+      onPress={onPress}
+      style={{
+        paddingHorizontal: 14,
+        paddingVertical: 9,
+        borderRadius: 12,
+        backgroundColor: E.chip,
+        borderWidth: 1,
+        borderColor: E.border,
+      }}
+    >
+      <Text style={{ color: E.text, fontWeight: "800", fontSize: 13 }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
-export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDone, onCancel }: PaintSurfaceProps) {
+export function PaintSurface({
+  seedUrl,
+  baseUrl,
+  width,
+  height,
+  boxW,
+  boxH,
+  onDone,
+  onCancel,
+}: PaintSurfaceProps) {
   const displayRef = useRef<HTMLCanvasElement | null>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null); // 离屏：已提交像素
   const blurRef = useRef<HTMLCanvasElement | null>(null); // 离屏：模糊后的底图（模糊画笔用）
@@ -77,7 +138,12 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
     }
     return baseRef.current;
   };
-  const gcoFor = (s: Stroke): GlobalCompositeOperation => (s.tool === "eraser" ? "destination-out" : s.alphaLock ? "source-atop" : "source-over");
+  const gcoFor = (s: Stroke): GlobalCompositeOperation =>
+    s.tool === "eraser"
+      ? "destination-out"
+      : s.alphaLock
+        ? "source-atop"
+        : "source-over";
   const strokePath = (ctx: CanvasRenderingContext2D, s: Stroke) => {
     ctx.lineWidth = s.size;
     ctx.lineCap = "round";
@@ -89,7 +155,9 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
       ctx.fill();
     } else {
       ctx.beginPath();
-      s.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      s.points.forEach((p, i) =>
+        i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y),
+      );
       ctx.stroke();
     }
   };
@@ -152,8 +220,15 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
 
   useEffect(() => {
     ensureBase();
-    if (seedUrl) loadInto(seedUrl, () => { snapshot(); blit(); });
-    else { snapshot(); blit(); }
+    if (seedUrl)
+      loadInto(seedUrl, () => {
+        snapshot();
+        blit();
+      });
+    else {
+      snapshot();
+      blit();
+    }
     const stack = undoStack.current;
     return () => {
       for (const u of stack) if (u.startsWith("blob:")) URL.revokeObjectURL(u);
@@ -184,11 +259,20 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
 
   const toXY = (e: RPointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * width, y: ((e.clientY - r.top) / r.height) * height };
+    return {
+      x: ((e.clientX - r.left) / r.width) * width,
+      y: ((e.clientY - r.top) / r.height) * height,
+    };
   };
   const onDown = (e: RPointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    current.current = { tool, alphaLock, color, size: brushPx, points: [toXY(e)] };
+    current.current = {
+      tool,
+      alphaLock,
+      color,
+      size: brushPx,
+      points: [toXY(e)],
+    };
     blit();
   };
   const onMove = (e: RPointerEvent<HTMLCanvasElement>) => {
@@ -212,7 +296,9 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
   };
 
   /** 烘焙操作：对 baseCanvas 就地应用 fn（读自身内容→重绘），推快照 */
-  const bake = (fn: (ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement) => void) => {
+  const bake = (
+    fn: (ctx: CanvasRenderingContext2D, cv: HTMLCanvasElement) => void,
+  ) => {
     const cv = ensureBase();
     const ctx = cv.getContext("2d");
     if (!ctx) return;
@@ -266,20 +352,73 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
   const done = () => onDone(ensureBase().toDataURL("image/png"));
 
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 40, backgroundColor: E.screen }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 14, backgroundColor: E.chrome }}>
+    <View
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        zIndex: 40,
+        backgroundColor: E.screen,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: 18,
+          paddingVertical: 14,
+          backgroundColor: E.chrome,
+        }}
+      >
         <Pressable onPress={onCancel} hitSlop={8}>
-          <Text style={{ color: E.muted, fontSize: 15, fontWeight: "800" }}>取消</Text>
+          <Text style={{ color: E.muted, fontSize: 15, fontWeight: "800" }}>
+            取消
+          </Text>
         </Pressable>
-        <Text style={{ color: E.text, fontSize: 15, fontWeight: "900" }}>绘制层</Text>
+        <Text style={{ color: E.text, fontSize: 15, fontWeight: "900" }}>
+          绘制层
+        </Text>
         <Pressable onPress={done} hitSlop={8}>
-          <Text style={{ color: E.accent, fontSize: 15, fontWeight: "900" }}>完成</Text>
+          <Text style={{ color: E.accent, fontSize: 15, fontWeight: "900" }}>
+            完成
+          </Text>
         </Pressable>
       </View>
 
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 16, backgroundColor: E.canvas }}>
-        <View style={{ width: boxW, height: boxH, borderRadius: 8, overflow: "hidden", backgroundColor: "#000" }}>
-          {baseUrl ? <Image source={{ uri: baseUrl }} style={{ position: "absolute", left: 0, top: 0, width: boxW, height: boxH }} contentFit="fill" /> : null}
+      <View
+        style={{
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 16,
+          backgroundColor: E.canvas,
+        }}
+      >
+        <View
+          style={{
+            width: boxW,
+            height: boxH,
+            borderRadius: 8,
+            overflow: "hidden",
+            backgroundColor: "#000",
+          }}
+        >
+          {baseUrl ? (
+            <Image
+              source={{ uri: baseUrl }}
+              style={{
+                position: "absolute",
+                left: 0,
+                top: 0,
+                width: boxW,
+                height: boxH,
+              }}
+              contentFit="fill"
+            />
+          ) : null}
           <canvas
             ref={displayRef}
             width={width}
@@ -288,33 +427,149 @@ export function PaintSurface({ seedUrl, baseUrl, width, height, boxW, boxH, onDo
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
-            style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", touchAction: "none", cursor: "crosshair" } as CSSProperties}
+            style={
+              {
+                position: "absolute",
+                left: 0,
+                top: 0,
+                width: "100%",
+                height: "100%",
+                touchAction: "none",
+                cursor: "crosshair",
+              } as CSSProperties
+            }
           />
         </View>
       </View>
 
-      <View style={{ backgroundColor: E.chrome, paddingTop: 12, paddingBottom: 22, gap: 12 }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, alignItems: "center" }}>
-          <ToolChip on={tool === "brush"} label="画笔" icon={<Brush color={tool === "brush" ? "#fff" : E.text} size={17} />} onPress={() => setTool("brush")} />
-          <ToolChip on={tool === "eraser"} label="橡皮" icon={<Eraser color={tool === "eraser" ? "#fff" : E.text} size={17} />} onPress={() => setTool("eraser")} />
-          {baseUrl ? <ToolChip on={tool === "blur"} label="模糊" icon={<Droplets color={tool === "blur" ? "#fff" : E.text} size={17} />} onPress={() => setTool("blur")} /> : null}
-          <ToolChip on={alphaLock} label="锁透明" icon={<Lock color={alphaLock ? "#fff" : E.text} size={16} />} onPress={() => setAlphaLock((v) => !v)} />
+      <View
+        style={{
+          backgroundColor: E.chrome,
+          paddingTop: 12,
+          paddingBottom: 22,
+          gap: 12,
+        }}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            gap: 10,
+            paddingHorizontal: 16,
+            alignItems: "center",
+          }}
+        >
+          <ToolChip
+            on={tool === "brush"}
+            label="画笔"
+            icon={
+              <Brush color={tool === "brush" ? "#fff" : E.text} size={17} />
+            }
+            onPress={() => setTool("brush")}
+          />
+          <ToolChip
+            on={tool === "eraser"}
+            label="橡皮"
+            icon={
+              <Eraser color={tool === "eraser" ? "#fff" : E.text} size={17} />
+            }
+            onPress={() => setTool("eraser")}
+          />
+          {baseUrl ? (
+            <ToolChip
+              on={tool === "blur"}
+              label="模糊"
+              icon={
+                <Droplets color={tool === "blur" ? "#fff" : E.text} size={17} />
+              }
+              onPress={() => setTool("blur")}
+            />
+          ) : null}
+          <ToolChip
+            on={alphaLock}
+            label="锁透明"
+            icon={<Lock color={alphaLock ? "#fff" : E.text} size={16} />}
+            onPress={() => setAlphaLock((v) => !v)}
+          />
         </ScrollView>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 }}>
-          <Text style={{ color: E.muted, fontSize: 12, fontWeight: "700", width: 30 }}>粗细</Text>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingHorizontal: 16,
+          }}
+        >
+          <Text
+            style={{
+              color: E.muted,
+              fontSize: 12,
+              fontWeight: "700",
+              width: 30,
+            }}
+          >
+            粗细
+          </Text>
           <View style={{ flex: 1 }}>
-            <Slider value={(sizeRatio - SMIN) / (SMAX - SMIN)} onChange={(v) => setSizeRatio(SMIN + v * (SMAX - SMIN))} />
+            <Slider
+              value={(sizeRatio - SMIN) / (SMAX - SMIN)}
+              onChange={(v) => setSizeRatio(SMIN + v * (SMAX - SMIN))}
+            />
           </View>
         </View>
-        <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, flexWrap: "wrap" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 10,
+            paddingHorizontal: 16,
+            flexWrap: "wrap",
+          }}
+        >
           {PALETTE.map((c) => (
-            <Pressable key={c} onPress={() => setColor(c)} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c, borderWidth: color.toLowerCase() === c.toLowerCase() ? 3 : 1, borderColor: color.toLowerCase() === c.toLowerCase() ? E.accent : E.border }} />
+            <Pressable
+              key={c}
+              onPress={() => setColor(c)}
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                backgroundColor: c,
+                borderWidth: color.toLowerCase() === c.toLowerCase() ? 3 : 1,
+                borderColor:
+                  color.toLowerCase() === c.toLowerCase() ? E.accent : E.border,
+              }}
+            />
           ))}
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, alignItems: "center" }}>
-          <Pressable onPress={undo} disabled={count <= 1} style={{ opacity: count > 1 ? 1 : 0.35, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: E.chip, borderWidth: 1, borderColor: E.border }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            gap: 10,
+            paddingHorizontal: 16,
+            alignItems: "center",
+          }}
+        >
+          <Pressable
+            onPress={undo}
+            disabled={count <= 1}
+            style={{
+              opacity: count > 1 ? 1 : 0.35,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 5,
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              borderRadius: 12,
+              backgroundColor: E.chip,
+              borderWidth: 1,
+              borderColor: E.border,
+            }}
+          >
             <Undo2 color={E.text} size={16} />
-            <Text style={{ color: E.text, fontWeight: "800", fontSize: 13 }}>撤销</Text>
+            <Text style={{ color: E.text, fontWeight: "800", fontSize: 13 }}>
+              撤销
+            </Text>
           </Pressable>
           <OpBtn label="描边" onPress={doOutline} />
           <OpBtn label="填色" onPress={doFill} />

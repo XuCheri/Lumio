@@ -1,49 +1,150 @@
 import { useMemo, useState } from "react";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, Search } from "lucide-react-native";
+import { ChevronLeft, Search, X } from "lucide-react-native";
 
 import { EmptyState } from "@/components/kit";
+import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { useCommunity } from "@/store/community";
-import { shadow, useTokens } from "@/theme/tokens";
+import { useTokens } from "@/theme/tokens";
 
-const HOT_WORDS = ["潮光之盒", "隐藏款", "情侣头像", "古风", "闺蜜双子", "Live2D"];
+const HOT_WORDS = [
+  "潮光之盒",
+  "隐藏款",
+  "情侣头像",
+  "古风",
+  "闺蜜双子",
+  "Live2D",
+];
 
-/** 全局搜索：奖池 / 动态 / 用户 三组结果（mock 前端过滤）。 */
+function ResultLabel({ label, count }: { label: string; count: number }) {
+  const t = useTokens();
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 4,
+        marginBottom: 10,
+      }}
+    >
+      <Text
+        style={{
+          fontWeight: "900",
+          fontSize: 12,
+          color: t.fg,
+          letterSpacing: 1,
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        style={{
+          marginLeft: "auto",
+          fontSize: 10.5,
+          fontWeight: "800",
+          color: t.fgMuted,
+        }}
+      >
+        {count} 个结果
+      </Text>
+    </View>
+  );
+}
+
+/** 全局搜索：结果统一以图片承载文字，不再套多层硬边卡片。 */
 export default function SearchScreen() {
   const t = useTokens();
   const router = useRouter();
   const [q, setQ] = useState("");
-  const { data: pools = [] } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
+  const { data: pools = [] } = useQuery({
+    queryKey: ["pools"],
+    queryFn: api.getPools,
+  });
   const posts = useCommunity((s) => s.posts);
   const users = useCommunity((s) => s.users);
 
   const kw = q.trim().toLowerCase();
   const hitPools = useMemo(
-    () => (kw ? pools.filter((p) => `${p.title}${p.shopName}`.toLowerCase().includes(kw)) : []),
+    () =>
+      kw
+        ? pools.filter((pool) =>
+            `${pool.title}${pool.shopName}`.toLowerCase().includes(kw),
+          )
+        : [],
     [kw, pools],
   );
-  const hitPosts = useMemo(() => (kw ? posts.filter((p) => p.text.toLowerCase().includes(kw)) : []), [kw, posts]);
+  const hitPosts = useMemo(
+    () =>
+      kw ? posts.filter((post) => post.text.toLowerCase().includes(kw)) : [],
+    [kw, posts],
+  );
   const hitUsers = useMemo(
-    () => (kw ? Object.values(users).filter((u) => `${u.name}${u.lumioNo}`.toLowerCase().includes(kw)) : []),
+    () =>
+      kw
+        ? Object.values(users).filter((user) =>
+            `${user.name}${user.lumioNo}`.toLowerCase().includes(kw),
+          )
+        : [],
     [kw, users],
   );
-  const empty = kw && hitPools.length === 0 && hitPosts.length === 0 && hitUsers.length === 0;
+  const empty =
+    kw &&
+    hitPools.length === 0 &&
+    hitPosts.length === 0 &&
+    hitUsers.length === 0;
 
   return (
-    <View className="flex-1 bg-bg">
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-        {/* 搜索栏 */}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 6 }}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} hitSlop={8}>
-            <ChevronLeft size={24} color={t.fg} strokeWidth={2.4} />
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 820,
+            alignSelf: "center",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: 10,
+          }}
+        >
+          <Pressable
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/(tabs)")
+            }
+            hitSlop={10}
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 21,
+              backgroundColor: "rgba(247,251,253,0.9)",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <ChevronLeft size={21} color={t.fg} strokeWidth={2.4} />
           </Pressable>
-          <View style={[{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: t.border, backgroundColor: t.surface, paddingHorizontal: 12, height: 42 }, shadow(t, "sm")]}>
-            <Search color={t.fgMuted} size={17} strokeWidth={2.2} />
+          <View
+            style={{
+              flex: 1,
+              height: 46,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 9,
+              borderRadius: 23,
+              backgroundColor: "rgba(247,251,253,0.94)",
+              paddingHorizontal: 16,
+            }}
+          >
+            <Search color={t.aqua} size={18} strokeWidth={2.2} />
             <TextInput
               value={q}
               onChangeText={setQ}
@@ -51,74 +152,311 @@ export default function SearchScreen() {
               placeholderTextColor={t.fgMuted}
               autoFocus
               returnKeyType="search"
-              style={{ flex: 1, fontSize: 14, fontWeight: "600", color: t.fg, paddingVertical: 0 }}
+              style={{
+                flex: 1,
+                fontSize: 14,
+                fontWeight: "700",
+                color: t.fg,
+                paddingVertical: 0,
+              }}
             />
             {q ? (
-              <Pressable onPress={() => setQ("")} hitSlop={6}>
-                <Text style={{ fontSize: 13, color: t.fgMuted, fontWeight: "800" }}>✕</Text>
+              <Pressable onPress={() => setQ("")} hitSlop={8}>
+                <X size={15} color={t.fgMuted} strokeWidth={2.5} />
               </Pressable>
             ) : null}
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{
+            width: "100%",
+            maxWidth: 820,
+            alignSelf: "center",
+            paddingHorizontal: 16,
+            paddingTop: 8,
+            paddingBottom: 44,
+          }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           {!kw ? (
-            <>
-              <Text style={{ fontWeight: "900", fontSize: 15, color: t.fg, marginBottom: 10 }}>🔥 热门搜索</Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {HOT_WORDS.map((w) => (
-                  <Pressable key={w} onPress={() => setQ(w)} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: t.surfaceMuted, alignItems: "center", justifyContent: "center" }}>
-                    <Text style={{ fontSize: 12.5, fontWeight: "700", color: t.fg }}>{w}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          ) : empty ? (
-            <EmptyState title={`没有找到「${q.trim()}」相关内容`} sub="换个关键词试试吧～" />
-          ) : (
-            <View style={{ gap: 20 }}>
-              {hitPools.length > 0 ? (
-                <View style={{ gap: 10 }}>
-                  <Text style={{ fontWeight: "900", fontSize: 15, color: t.fg }}>扭蛋奖池</Text>
-                  {hitPools.map((p) => (
-                    <Pressable key={p.id} onPress={() => router.push(`/pool/${p.id}` as Href)} style={[{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.border, padding: 10 }, shadow(t, "sm")]}>
-                      <Image source={p.coverUrl} style={{ width: 56, height: 56, borderRadius: 12 }} contentFit="cover" />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontWeight: "800", fontSize: 14.5, color: t.fg }} numberOfLines={1}>{p.title}</Text>
-                        <Text style={{ fontSize: 11.5, fontWeight: "600", color: t.fgMuted, marginTop: 2 }} numberOfLines={1}>{p.shopName} · {p.unitPrice.amount}💎/抽</Text>
-                      </View>
+            <View
+              style={{
+                height: 310,
+                borderRadius: 32,
+                overflow: "hidden",
+                backgroundColor: t.surfaceMuted,
+              }}
+            >
+              {pools[0]?.coverUrl ? (
+                <Image
+                  source={pools[0].coverUrl}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                  transition={180}
+                />
+              ) : null}
+              <LinearGradient
+                colors={["rgba(10,24,31,0.03)", "rgba(10,24,31,0.86)"]}
+                locations={[0.26, 1]}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  justifyContent: "flex-end",
+                  padding: 21,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: "900",
+                    letterSpacing: 2,
+                    color: "rgba(255,255,255,0.7)",
+                  }}
+                >
+                  DISCOVER LUMIO
+                </Text>
+                <Text
+                  style={{
+                    fontWeight: "900",
+                    fontSize: 24,
+                    color: "#fff",
+                    marginTop: 8,
+                  }}
+                >
+                  从一张喜欢的图开始
+                </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    marginTop: 16,
+                  }}
+                >
+                  {HOT_WORDS.map((word) => (
+                    <Pressable
+                      key={word}
+                      onPress={() => setQ(word)}
+                      style={{
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: 15,
+                        backgroundColor: "rgba(255,255,255,0.16)",
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: "800",
+                          color: "rgba(255,255,255,0.9)",
+                        }}
+                      >
+                        {word}
+                      </Text>
                     </Pressable>
                   ))}
+                </View>
+              </LinearGradient>
+            </View>
+          ) : empty ? (
+            <View
+              style={{
+                borderRadius: 30,
+                backgroundColor: "rgba(247,251,253,0.42)",
+                overflow: "hidden",
+              }}
+            >
+              <EmptyState
+                title={`没有找到「${q.trim()}」相关内容`}
+                sub="换个关键词试试吧～"
+              />
+            </View>
+          ) : (
+            <View style={{ gap: 22 }}>
+              {hitPools.length > 0 ? (
+                <View>
+                  <ResultLabel label="扭蛋" count={hitPools.length} />
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
+                  >
+                    {hitPools.map((pool) => (
+                      <Pressable
+                        key={pool.id}
+                        onPress={() => router.push(`/pool/${pool.id}` as Href)}
+                        style={{
+                          width: "48.2%",
+                          height: 220,
+                          borderRadius: 26,
+                          overflow: "hidden",
+                          backgroundColor: t.surfaceMuted,
+                        }}
+                      >
+                        <Image
+                          source={pool.coverUrl}
+                          style={{ width: "100%", height: "100%" }}
+                          contentFit="cover"
+                        />
+                        <LinearGradient
+                          colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.8)"]}
+                          locations={[0.38, 1]}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            justifyContent: "flex-end",
+                            padding: 13,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontWeight: "900",
+                              fontSize: 14,
+                              color: "#fff",
+                            }}
+                            numberOfLines={2}
+                          >
+                            {pool.title}
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: "700",
+                              color: "rgba(255,255,255,0.7)",
+                              marginTop: 4,
+                            }}
+                            numberOfLines={1}
+                          >
+                            {pool.shopName} · {pool.unitPrice.amount}💎/抽
+                          </Text>
+                        </LinearGradient>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
               ) : null}
 
               {hitUsers.length > 0 ? (
-                <View style={{ gap: 10 }}>
-                  <Text style={{ fontWeight: "900", fontSize: 15, color: t.fg }}>用户</Text>
-                  {hitUsers.map((u) => (
-                    <Pressable key={u.id} onPress={() => router.push(`/u/${u.id}` as Href)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.border, padding: 10 }}>
-                      <Image source={{ uri: u.avatar }} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }} numberOfLines={1}>{u.name}</Text>
-                        <Text style={{ fontSize: 11, fontWeight: "600", color: t.fgMuted, marginTop: 2 }} numberOfLines={1}>LUMIO 号：{u.lumioNo}</Text>
-                      </View>
-                    </Pressable>
-                  ))}
+                <View>
+                  <ResultLabel label="用户" count={hitUsers.length} />
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
+                  >
+                    {hitUsers.map((user) => (
+                      <Pressable
+                        key={user.id}
+                        onPress={() => router.push(`/u/${user.id}` as Href)}
+                        style={{
+                          width: "48.2%",
+                          height: 188,
+                          borderRadius: 26,
+                          overflow: "hidden",
+                          backgroundColor: t.surfaceMuted,
+                        }}
+                      >
+                        <Image
+                          source={{ uri: user.avatar }}
+                          style={{ width: "100%", height: "100%" }}
+                          contentFit="cover"
+                        />
+                        <LinearGradient
+                          colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.76)"]}
+                          locations={[0.36, 1]}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            justifyContent: "flex-end",
+                            padding: 13,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontWeight: "900",
+                              fontSize: 14,
+                              color: "#fff",
+                            }}
+                            numberOfLines={1}
+                          >
+                            {user.name}
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: "700",
+                              color: "rgba(255,255,255,0.68)",
+                              marginTop: 3,
+                            }}
+                            numberOfLines={1}
+                          >
+                            LUMIO {user.lumioNo}
+                          </Text>
+                        </LinearGradient>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
               ) : null}
 
               {hitPosts.length > 0 ? (
-                <View style={{ gap: 10 }}>
-                  <Text style={{ fontWeight: "900", fontSize: 15, color: t.fg }}>社区动态</Text>
-                  {hitPosts.map((p) => (
-                    <Pressable key={p.id} onPress={() => router.push(`/post/${p.id}` as Href)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: t.surface, borderRadius: 16, borderWidth: 1, borderColor: t.border, padding: 10 }}>
-                      <Image source={{ uri: p.images[0] }} style={{ width: 56, height: 56, borderRadius: 12 }} contentFit="cover" />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontWeight: "700", fontSize: 13, color: t.fg, lineHeight: 18 }} numberOfLines={2}>{p.text}</Text>
-                        <Text style={{ fontSize: 11, fontWeight: "600", color: t.fgMuted, marginTop: 3 }}>{users[p.userId]?.name ?? "用户"} · 赞 {p.likes}</Text>
-                      </View>
-                    </Pressable>
-                  ))}
+                <View>
+                  <ResultLabel label="社区动态" count={hitPosts.length} />
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}
+                  >
+                    {hitPosts.map((post) => (
+                      <Pressable
+                        key={post.id}
+                        onPress={() => router.push(`/post/${post.id}` as Href)}
+                        style={{
+                          width: "48.2%",
+                          height: 220,
+                          borderRadius: 26,
+                          overflow: "hidden",
+                          backgroundColor: t.surfaceMuted,
+                        }}
+                      >
+                        <Image
+                          source={{ uri: post.images[0] }}
+                          style={{ width: "100%", height: "100%" }}
+                          contentFit="cover"
+                        />
+                        <LinearGradient
+                          colors={["rgba(10,24,31,0)", "rgba(10,24,31,0.8)"]}
+                          locations={[0.34, 1]}
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            justifyContent: "flex-end",
+                            padding: 13,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontWeight: "700",
+                              fontSize: 12.5,
+                              color: "#fff",
+                              lineHeight: 18,
+                            }}
+                            numberOfLines={3}
+                          >
+                            {post.text}
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: "700",
+                              color: "rgba(255,255,255,0.68)",
+                              marginTop: 5,
+                            }}
+                            numberOfLines={1}
+                          >
+                            {users[post.userId]?.name ?? "用户"} · 赞{" "}
+                            {post.likes}
+                          </Text>
+                        </LinearGradient>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
               ) : null}
             </View>

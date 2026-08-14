@@ -1,119 +1,326 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Eye, Lock, ShieldCheck, Sparkles, Type, Wand2 } from "lucide-react-native";
+import { ShieldCheck, Sparkles, Type, Wand2 } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { Card, Pill, PrimaryButton, Screen, ScreenHeader, SectionHeader } from "@/components/ui";
+import { Screen, ScreenHeader } from "@/components/ui";
 import { api } from "@/lib/api";
+import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import { useTokens } from "@/theme/tokens";
+
+const TEMPLATE_HEIGHTS = [214, 180, 188, 220, 204, 190];
 
 export default function WatermarkScreen() {
   const t = useTokens();
   const router = useRouter();
-  const { data: templates } = useQuery({ queryKey: ["wmTemplates"], queryFn: api.getWatermarkTemplates });
-  const { data: shopFlows } = useQuery({ queryKey: ["wmFlows"], queryFn: api.getWatermarkFlows });
+  const { data: templates } = useQuery({
+    queryKey: ["wmTemplates"],
+    queryFn: api.getWatermarkTemplates,
+  });
+  const { data: shopFlows } = useQuery({
+    queryKey: ["wmFlows"],
+    queryFn: api.getWatermarkFlows,
+  });
   const { myFlows } = useWatermarkFlows();
   // as Href：expo-router 类型化路由在 dev server 启动时才为新路由生成类型；运行时正常。
   const openEditor = (params?: Record<string, string>) =>
     router.push({ pathname: "/watermark/editor", params } as unknown as Href);
   const openApply = (flowId: string) =>
-    router.push({ pathname: "/watermark/apply", params: { flowId } } as unknown as Href);
+    router.push({
+      pathname: "/watermark/apply",
+      params: { flowId },
+    } as unknown as Href);
 
   const flowCards = [
     ...myFlows.map((f) => ({ f, mine: true })),
     ...(shopFlows ?? []).map((f) => ({ f, mine: false })),
   ];
+  const templateCards = templates ?? [];
 
   return (
     <Screen>
       <ScreenHeader kicker="WATERMARK STUDIO" title="水印坊" />
 
-      {/* 双层防盗说明 —— 护城河 */}
-      <Card className="p-4">
-        <View className="flex-row items-center" style={{ gap: 12 }}>
-          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-positive/15">
-            <ShieldCheck color={t.positive} size={24} strokeWidth={2.3} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text className="text-[16px] font-black text-fg">双层防盗 · 隐形溯源</Text>
-            <Text className="text-[12px] font-bold text-fg-muted">
-              显性水印保护展示，隐形盲水印绑定买家——图片外流可反查溯源 ID
-            </Text>
-          </View>
+      {/* 说明退到一条轻量分隔信息，不再单独占一张实体卡。 */}
+      <View
+        className="flex-row items-center"
+        style={{
+          gap: 10,
+          paddingBottom: 14,
+          borderBottomWidth: 0.7,
+          borderStyle: "dashed",
+          borderColor: t.glassBorder,
+        }}
+      >
+        <ShieldCheck color={t.aqua} size={19} strokeWidth={2.1} />
+        <View style={{ flex: 1 }}>
+          <Text className="text-[14px] font-black text-fg">
+            双层防盗 · 隐形溯源
+          </Text>
+          <Text className="text-[11px] font-bold text-fg-muted">
+            显性展示保护 + 买家盲水印，可反查溯源 ID
+          </Text>
         </View>
-      </Card>
+      </View>
 
-      {/* 自定义水印入口 */}
-      <View className="flex-row" style={{ gap: 8 }}>
-        <Pressable onPress={() => openEditor({ kind: "text" })} className="flex-1 items-center rounded-2xl border border-border bg-surface p-4 active:opacity-80" style={{ gap: 8 }}>
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-aqua/15">
-            <Type color={t.aqua} size={20} strokeWidth={2.3} />
+      {/* 两个编辑入口共用一张主视觉，操作直接压在画面内。 */}
+      <View style={{ height: 196, borderRadius: 30, overflow: "hidden" }}>
+        {templates?.[0]?.previewUrl ? (
+          <Image
+            source={gachaDetailImages.related[1]}
+            style={{ width: "100%", height: "100%" }}
+            contentFit="cover"
+            transition={160}
+          />
+        ) : (
+          <View style={{ flex: 1, backgroundColor: t.surfaceMuted }} />
+        )}
+        <LinearGradient
+          colors={["rgba(15,34,43,0.04)", "rgba(15,34,43,0.74)"]}
+          style={{
+            position: "absolute",
+            inset: 0,
+            padding: 17,
+            justifyContent: "flex-end",
+          }}
+        >
+          <Text style={{ color: "#fff", fontSize: 20, fontWeight: "900" }}>
+            给作品留下自己的光
+          </Text>
+          <Text
+            style={{
+              color: "rgba(255,255,255,0.74)",
+              fontSize: 11.5,
+              fontWeight: "700",
+              marginTop: 2,
+            }}
+          >
+            文字、LOGO 与暗水印都在同一个编辑器完成
+          </Text>
+          <View style={{ flexDirection: "row", gap: 18, marginTop: 14 }}>
+            <Pressable
+              onPress={() => openEditor({ kind: "text" })}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              <Type color="#fff" size={16} strokeWidth={2.3} />
+              <Text
+                style={{ color: "#fff", fontSize: 12.5, fontWeight: "800" }}
+              >
+                文字水印
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => openEditor({ kind: "logo" })}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+            >
+              <Sparkles color="#fff" size={16} strokeWidth={2.3} />
+              <Text
+                style={{ color: "#fff", fontSize: 12.5, fontWeight: "800" }}
+              >
+                LOGO 水印
+              </Text>
+            </Pressable>
           </View>
-          <Text className="text-[14px] font-black text-fg">文字水印</Text>
-          <Text className="text-[11px] font-bold text-fg-muted">自定义文案/字体</Text>
-        </Pressable>
-        <Pressable onPress={() => openEditor({ kind: "logo" })} className="flex-1 items-center rounded-2xl border border-border bg-surface p-4 active:opacity-80" style={{ gap: 8 }}>
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-violet/15">
-            <Sparkles color={t.violet} size={20} strokeWidth={2.3} />
-          </View>
-          <Text className="text-[14px] font-black text-fg">LOGO 水印</Text>
-          <Text className="text-[11px] font-bold text-fg-muted">上传图案/印章</Text>
-        </Pressable>
+        </LinearGradient>
       </View>
 
       {/* 水印流程：编辑器「存流程」的成果 + 官方示例；点开一键套用到自己的图 */}
-      <SectionHeader title="水印流程 · 一键套用" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
-        {flowCards.map(({ f, mine }) => (
-          <Pressable key={f.id} onPress={() => openApply(f.id)} className="overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90" style={{ width: 132 }}>
-            <View className="h-[92px] items-center justify-center bg-surface-muted">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 10, paddingRight: 4, height: 188 }}
+      >
+        {flowCards.map(({ f, mine }, index) => (
+          <Pressable
+            key={f.id}
+            onPress={() => openApply(f.id)}
+            className="overflow-hidden active:opacity-90"
+            style={{
+              width: index === 0 ? 170 : 138,
+              height: index === 0 ? 188 : 156,
+              marginTop: index === 0 ? 0 : 32,
+              borderRadius: 24,
+            }}
+          >
+            <View className="h-full items-center justify-center bg-surface-muted">
               {f.meta.coverUrl ? (
-                <Image source={{ uri: f.meta.coverUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
+                <Image
+                  source={
+                    gachaDetailImages.gifts[
+                      index % gachaDetailImages.gifts.length
+                    ] ?? f.meta.coverUrl
+                  }
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                  transition={160}
+                />
               ) : (
                 <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
               )}
-              <View style={{ position: "absolute", left: 6, top: 6 }}>
-                <Pill tone={mine ? "aqua" : "violet"}>{mine ? "我的" : "官方"}</Pill>
-              </View>
-            </View>
-            <View className="p-2" style={{ gap: 2 }}>
-              <Text className="text-[12.5px] font-black text-fg" numberOfLines={1}>{f.meta.title}</Text>
-              <Text className="text-[10.5px] font-bold text-fg-muted">点击一键套用</Text>
+              <LinearGradient
+                colors={["rgba(15,34,43,0)", "rgba(15,34,43,0.72)"]}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  justifyContent: "flex-end",
+                  padding: 11,
+                }}
+              >
+                <Text
+                  style={{
+                    color: "rgba(255,255,255,0.72)",
+                    fontSize: 9.5,
+                    fontWeight: "800",
+                  }}
+                >
+                  {mine ? "我的流程" : "官方流程"}
+                </Text>
+                <Text
+                  style={{
+                    color: "#fff",
+                    fontSize: 13,
+                    fontWeight: "900",
+                    marginTop: 2,
+                  }}
+                  numberOfLines={1}
+                >
+                  {f.meta.title}
+                </Text>
+              </LinearGradient>
+              {index === 0 ? (
+                <View
+                  pointerEvents="none"
+                  style={{ position: "absolute", top: 13, left: 13 }}
+                >
+                  <Text
+                    style={{ color: "#fff", fontSize: 15, fontWeight: "900" }}
+                  >
+                    水印流程
+                  </Text>
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.7)",
+                      fontSize: 8,
+                      fontWeight: "800",
+                      letterSpacing: 1.3,
+                      marginTop: 2,
+                    }}
+                  >
+                    一键套用
+                  </Text>
+                </View>
+              ) : null}
             </View>
           </Pressable>
         ))}
         {!flowCards.length ? (
-          <View className="rounded-2xl border border-border bg-surface px-4 py-6">
-            <Text className="text-[12px] font-bold text-fg-muted">在编辑器里点「存流程」，你的打水印流程会出现在这里</Text>
+          <View className="rounded-2xl bg-white/20 px-4 py-6">
+            <Text className="text-[12px] font-bold text-fg-muted">
+              在编辑器里点「存流程」，你的打水印流程会出现在这里
+            </Text>
           </View>
         ) : null}
       </ScrollView>
 
-      <SectionHeader title="水印模板" action="全部" />
-      <View className="flex-row flex-wrap justify-between" style={{ rowGap: 12 }}>
-        {(templates ?? []).map((tpl) => (
-          <Pressable key={tpl.id} onPress={() => openEditor(tpl.flowId ? { flowId: tpl.flowId } : undefined)} style={{ width: "48.5%" }} className="overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90">
-            <View className="h-[120px]">
-              <Image source={{ uri: tpl.previewUrl }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={160} />
-              <View style={{ position: "absolute", right: 8, top: 8 }}>
-                {tpl.free ? <Pill tone="positive">免费</Pill> : <Pill tone="gold">¥{tpl.priceCny}</Pill>}
-              </View>
-            </View>
-            <View className="p-2.5 flex-row items-center justify-between">
-              <Text className="text-[13px] font-black text-fg" numberOfLines={1}>{tpl.name}</Text>
-              {tpl.free ? (
-                <Eye color={t.fgMuted} size={16} strokeWidth={2.2} />
-              ) : (
-                <Lock color={t.gold} size={16} strokeWidth={2.2} />
-              )}
-            </View>
-          </Pressable>
+      <View className="flex-row" style={{ gap: 10 }}>
+        {[0, 1].map((column) => (
+          <View key={column} style={{ flex: 1, gap: 10 }}>
+            {templateCards
+              .filter((_, itemIndex) => itemIndex % 2 === column)
+              .map((tpl, itemIndex) => {
+                const index = itemIndex * 2 + column;
+                return (
+                  <Pressable
+                    key={tpl.id}
+                    onPress={() =>
+                      openEditor(
+                        tpl.flowId ? { flowId: tpl.flowId } : undefined,
+                      )
+                    }
+                    style={{
+                      height: TEMPLATE_HEIGHTS[index % TEMPLATE_HEIGHTS.length],
+                      borderRadius: 26,
+                    }}
+                    className="overflow-hidden bg-white/20 active:opacity-90"
+                  >
+                    <View className="h-full">
+                      <Image
+                        source={
+                          gachaDetailImages.stickers[
+                            index % gachaDetailImages.stickers.length
+                          ] ?? tpl.previewUrl
+                        }
+                        style={{ width: "100%", height: "100%" }}
+                        contentFit="cover"
+                        transition={160}
+                      />
+                      <LinearGradient
+                        colors={["rgba(15,34,43,0)", "rgba(15,34,43,0.7)"]}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          justifyContent: "flex-end",
+                          padding: 12,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: "#fff",
+                            fontSize: 13.5,
+                            fontWeight: "900",
+                          }}
+                          numberOfLines={1}
+                        >
+                          {tpl.name}
+                        </Text>
+                        <Text
+                          style={{
+                            color: "rgba(255,255,255,0.75)",
+                            fontSize: 10.5,
+                            fontWeight: "700",
+                            marginTop: 2,
+                          }}
+                        >
+                          {tpl.free ? "免费使用" : `¥${tpl.priceCny}`}
+                        </Text>
+                      </LinearGradient>
+                      {index === 0 ? (
+                        <View
+                          pointerEvents="none"
+                          style={{ position: "absolute", top: 13, left: 13 }}
+                        >
+                          <Text
+                            style={{
+                              color: "#fff",
+                              fontSize: 15,
+                              fontWeight: "900",
+                            }}
+                          >
+                            水印模板
+                          </Text>
+                          <Text
+                            style={{
+                              color: "rgba(255,255,255,0.7)",
+                              fontSize: 8,
+                              fontWeight: "800",
+                              letterSpacing: 1.3,
+                              marginTop: 2,
+                            }}
+                          >
+                            ALL TEMPLATES
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+          </View>
         ))}
       </View>
-
-      <PrimaryButton label="给已购作品加水印" tone="aqua" onPress={() => openEditor()} />
     </Screen>
   );
 }

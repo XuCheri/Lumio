@@ -1,16 +1,26 @@
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import { ChevronLeft, Gift } from "lucide-react-native";
 
+import { SceneBackground } from "@/components/scene-bg";
 import { shadow, useTokens } from "@/theme/tokens";
-
-const PINK = "#F4A6C4";
 
 const RULES: { cond: string; reward: string }[] = [
   { cond: "秀图满 1 小时 + 8 赞", reward: "赠该套头像福利款" },
-  { cond: "秀图满 72 小时 + 1000 浏览 + 100 赞", reward: "福利款 + 单抽等量赠钻" },
-  { cond: "秀图满 72 小时 + 5000 浏览 + 500 赞", reward: "福利款 + 五连等量赠钻" },
+  {
+    cond: "秀图满 72 小时 + 1000 浏览 + 100 赞",
+    reward: "福利款 + 单抽等量赠钻",
+  },
+  {
+    cond: "秀图满 72 小时 + 5000 浏览 + 500 赞",
+    reward: "福利款 + 五连等量赠钻",
+  },
 ];
 
 const STEPS = [
@@ -29,75 +39,308 @@ export default function ShowcaseRulesScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <SceneBackground variant="tide" />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 110 }}
+        showsVerticalScrollIndicator={false}
+      >
         <SafeAreaView edges={["top"]}>
-          <View style={{ height: 48, alignItems: "center", justifyContent: "center" }}>
+          <View
+            style={{
+              height: 48,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <Pressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/mall"))}
+              onPress={() =>
+                router.canGoBack()
+                  ? router.back()
+                  : router.replace("/(tabs)/mall")
+              }
               hitSlop={8}
-              style={[{ position: "absolute", left: 18, width: 38, height: 38, borderRadius: 19, backgroundColor: t.surface, alignItems: "center", justifyContent: "center" }, shadow(t, "sm")]}
+              style={{
+                position: "absolute",
+                left: 18,
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
               <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>秀图福利</Text>
+            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+              秀图福利
+            </Text>
           </View>
 
           {/* hero */}
-          <View style={[{ marginHorizontal: 18, marginTop: 6, borderRadius: 22, overflow: "hidden", backgroundColor: PINK, padding: 18, flexDirection: "row", alignItems: "center", gap: 12 }, shadow(t, "md")]}>
-            <Gift size={26} color="#fff" strokeWidth={2.3} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "800", fontSize: 17, color: "#fff" }}>秀图福利赠送规则</Text>
-              <Text style={{ fontSize: 12, color: "rgba(255,255,255,0.92)", fontWeight: "600", marginTop: 3 }}>秀出已购头像，领福利图与活动赠钻</Text>
+          <View
+            style={{
+              height: 216,
+              marginHorizontal: 18,
+              marginTop: 8,
+              borderRadius: 30,
+              overflow: "hidden",
+              backgroundColor: "transparent",
+            }}
+          >
+            <Image
+              source={require("../../../assets/gacha/pool-couple-bound.jpg")}
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+              transition={160}
+            />
+            <LinearGradient
+              colors={["rgba(9,17,22,0.02)", "rgba(9,17,22,0.76)"]}
+              locations={[0.2, 1]}
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0,
+              }}
+            />
+            <View
+              style={{
+                position: "absolute",
+                top: 16,
+                right: 16,
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: "rgba(255,255,255,0.76)",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Gift size={25} color={t.aqua} strokeWidth={2.3} />
+            </View>
+            <View
+              style={{
+                position: "absolute",
+                left: 20,
+                right: 20,
+                bottom: 19,
+              }}
+            >
+              <Text style={{ fontWeight: "900", fontSize: 23, color: "#fff" }}>
+                秀图福利赠送规则
+              </Text>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: "rgba(255,255,255,0.78)",
+                  fontWeight: "700",
+                  marginTop: 4,
+                }}
+              >
+                秀出已购头像，领福利图与活动赠钻
+              </Text>
             </View>
           </View>
 
           {/* 规则表 */}
-          <View style={[{ marginHorizontal: 18, marginTop: 16, borderRadius: 18, overflow: "hidden", backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }, shadow(t, "sm")]}>
-            <View style={{ flexDirection: "row", backgroundColor: t.surfaceMuted, paddingVertical: 10, paddingHorizontal: 14 }}>
-              <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "800", color: t.fgMuted }}>达标条件</Text>
-              <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "800", color: t.fgMuted }}>福利</Text>
+          <View
+            style={{
+              marginHorizontal: 18,
+              marginTop: 16,
+              borderRadius: 26,
+              overflow: "hidden",
+              backgroundColor: "rgba(255,255,255,0.18)",
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                backgroundColor: "rgba(255,255,255,0.22)",
+                paddingVertical: 10,
+                paddingHorizontal: 14,
+              }}
+            >
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: 12.5,
+                  fontWeight: "800",
+                  color: t.fgMuted,
+                }}
+              >
+                达标条件
+              </Text>
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: 12.5,
+                  fontWeight: "800",
+                  color: t.fgMuted,
+                }}
+              >
+                福利
+              </Text>
             </View>
             {RULES.map((r, i) => (
-              <View key={r.cond} style={{ flexDirection: "row", paddingVertical: 12, paddingHorizontal: 14, gap: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: t.border + "66" }}>
-                <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "700", color: t.fg, lineHeight: 19 }}>{r.cond}</Text>
-                <Text style={{ flex: 1, fontSize: 12.5, fontWeight: "700", color: t.aqua, lineHeight: 19 }}>{r.reward}</Text>
+              <View
+                key={r.cond}
+                style={{
+                  flexDirection: "row",
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                  gap: 10,
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: "rgba(255,255,255,0.54)",
+                }}
+              >
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: 12.5,
+                    fontWeight: "700",
+                    color: t.fg,
+                    lineHeight: 19,
+                  }}
+                >
+                  {r.cond}
+                </Text>
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: 12.5,
+                    fontWeight: "700",
+                    color: t.aqua,
+                    lineHeight: 19,
+                  }}
+                >
+                  {r.reward}
+                </Text>
               </View>
             ))}
           </View>
 
           {/* 参与方式 */}
-          <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg, marginHorizontal: 18, marginTop: 20, marginBottom: 8 }}>参与方式</Text>
-          <View style={{ marginHorizontal: 18, gap: 11 }}>
+          <View
+            style={{
+              marginHorizontal: 18,
+              marginTop: 20,
+              gap: 13,
+              paddingVertical: 18,
+              borderTopWidth: 1,
+              borderBottomWidth: 1,
+              borderColor: "rgba(255,255,255,0.62)",
+              borderStyle: "dashed",
+            }}
+          >
+            <Text
+              style={{
+                fontWeight: "900",
+                fontSize: 15,
+                color: t.fg,
+                letterSpacing: 1,
+                marginBottom: 2,
+              }}
+            >
+              参与方式 · HOW TO
+            </Text>
             {STEPS.map((s, i) => (
               <View key={i} style={{ flexDirection: "row", gap: 9 }}>
-                <View style={{ width: 19, height: 19, borderRadius: 10, backgroundColor: PINK, alignItems: "center", justifyContent: "center", marginTop: 1 }}>
-                  <Text style={{ fontSize: 11, fontWeight: "800", color: "#fff" }}>{i + 1}</Text>
+                <View
+                  style={{
+                    width: 21,
+                    height: 21,
+                    borderRadius: 11,
+                    backgroundColor: "rgba(255,255,255,0.66)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginTop: 1,
+                  }}
+                >
+                  <Text
+                    style={{ fontSize: 11, fontWeight: "900", color: t.aqua }}
+                  >
+                    {i + 1}
+                  </Text>
                 </View>
-                <Text style={{ flex: 1, fontSize: 13, fontWeight: "500", color: t.fgMuted, lineHeight: 21 }}>{s}</Text>
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: 13,
+                    fontWeight: "500",
+                    color: t.fgMuted,
+                    lineHeight: 21,
+                  }}
+                >
+                  {s}
+                </Text>
               </View>
             ))}
           </View>
 
-          <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600", marginHorizontal: 18, marginTop: 16, lineHeight: 18 }}>
+          <Text
+            style={{
+              fontSize: 11,
+              color: t.fgMuted,
+              fontWeight: "600",
+              marginHorizontal: 18,
+              marginTop: 16,
+              lineHeight: 18,
+            }}
+          >
             *需提供购买者本人秀图的浏览量、点赞量等截图，禁止代领、P图、刷数据、冒领等行为，必要时需提供录屏等证明核实。规则与文案为占位，最终以正式发布为准。
           </Text>
         </SafeAreaView>
       </ScrollView>
 
       {/* 底部操作 */}
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 11, backgroundColor: t.surface, borderTopWidth: 1, borderTopColor: t.border, paddingHorizontal: 18, paddingTop: 12, paddingBottom: insets.bottom + 12 }}>
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          flexDirection: "row",
+          gap: 11,
+          backgroundColor: t.bg,
+          paddingHorizontal: 18,
+          paddingTop: 12,
+          paddingBottom: insets.bottom + 12,
+        }}
+      >
         <Pressable
           onPress={() => router.push("/showcase/records" as Href)}
-          style={{ flex: 1, height: 50, borderRadius: 22, borderWidth: 1.5, borderColor: t.border, alignItems: "center", justifyContent: "center" }}
+          style={{
+            flex: 1,
+            height: 50,
+            borderRadius: 25,
+            backgroundColor: "transparent",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <Text style={{ color: t.fg, fontWeight: "800", fontSize: 14 }}>提交记录</Text>
+          <Text style={{ color: t.fg, fontWeight: "800", fontSize: 14 }}>
+            提交记录
+          </Text>
         </Pressable>
         <Pressable
           onPress={() => router.push("/showcase/submit" as Href)}
-          style={[{ flex: 1.4, height: 50, borderRadius: 22, backgroundColor: PINK, alignItems: "center", justifyContent: "center" }, shadow(t, "md")]}
+          style={[
+            {
+              flex: 1.4,
+              height: 50,
+              borderRadius: 25,
+              backgroundColor: t.fg,
+              alignItems: "center",
+              justifyContent: "center",
+            },
+            shadow(t, "md"),
+          ]}
         >
-          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 15 }}>去领福利 ✦</Text>
+          <Text style={{ color: t.bg, fontWeight: "800", fontSize: 15 }}>
+            去领福利 ✦
+          </Text>
         </Pressable>
       </View>
     </View>

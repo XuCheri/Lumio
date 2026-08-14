@@ -1,74 +1,241 @@
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronLeft } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, Info } from "lucide-react-native";
 
 import { PoolCard } from "@/components/pool-card";
+import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { eventById } from "@/lib/events";
-import { shadow, useTokens } from "@/theme/tokens";
+import { useTokens } from "@/theme/tokens";
+import type { GachaPool } from "@lumio/shared";
 
-/** 活动主会场：banner + 活动说明 + 会场奖池（办活动时把奖池放进来）。 */
+/** 活动主会场：以一张活动主图承载标题，奖池保持统一画幅。 */
 export default function EventScreen() {
   const t = useTokens();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const event = eventById(id);
-  const { data: pools } = useQuery({ queryKey: ["pools"], queryFn: api.getPools });
+  const { data: pools = [] } = useQuery({
+    queryKey: ["pools"],
+    queryFn: api.getPools,
+  });
 
   const eventPools = (event?.poolIds ?? [])
-    .map((pid) => (pools ?? []).find((p) => p.id === pid))
-    .filter((p) => Boolean(p));
+    .map((poolId) => pools.find((pool) => pool.id === poolId))
+    .filter((pool): pool is GachaPool => Boolean(pool));
+  const hero = eventPools[0]?.coverUrl;
 
   return (
-    <View className="flex-1 bg-bg">
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-        {/* banner */}
-        <View style={{ backgroundColor: t.violet, paddingBottom: 26, overflow: "hidden" }}>
-          <View style={{ position: "absolute", width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.2)", top: -50, right: -30 }} />
-          <View style={{ position: "absolute", width: 90, height: 90, borderRadius: 45, backgroundColor: "rgba(255,255,255,0.14)", bottom: -20, left: -16 }} />
-          <SafeAreaView edges={["top"]}>
-            <View style={{ height: 44, justifyContent: "center", paddingHorizontal: 14 }}>
-              <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} hitSlop={8}>
-                <ChevronLeft size={24} color="#fff" strokeWidth={2.4} />
+    <View className="flex-1">
+      <SceneBackground variant="tide" />
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 44 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <SafeAreaView edges={["top"]}>
+          <View
+            style={{
+              width: "100%",
+              maxWidth: 820,
+              alignSelf: "center",
+              paddingHorizontal: 16,
+            }}
+          >
+            <View
+              style={{
+                height: 54,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Pressable
+                onPress={() =>
+                  router.canGoBack() ? router.back() : router.replace("/(tabs)")
+                }
+                hitSlop={10}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  width: 38,
+                  height: 38,
+                  borderRadius: 19,
+                  backgroundColor: "rgba(247,251,253,0.84)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <ChevronLeft size={21} color={t.fg} strokeWidth={2.4} />
               </Pressable>
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: "900",
+                  letterSpacing: 2.2,
+                  color: t.aqua,
+                }}
+              >
+                LUMIO EVENT
+              </Text>
             </View>
-            <View style={{ paddingHorizontal: 18, paddingTop: 6 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <View style={{ backgroundColor: t.gold, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 2.5 }}>
-                  <Text style={{ fontSize: 10.5, fontWeight: "800", color: "#fff" }}>{event?.tag ?? "活动"}</Text>
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                  <CalendarDays size={13} color="rgba(255,255,255,0.9)" strokeWidth={2.2} />
-                  <Text style={{ fontSize: 11.5, fontWeight: "700", color: "rgba(255,255,255,0.9)" }}>{event?.period}</Text>
-                </View>
-              </View>
-              <Text style={{ fontWeight: "900", fontSize: 24, color: "#fff", marginTop: 10 }}>{event?.title ?? "活动会场"}</Text>
-              <Text style={{ fontSize: 13, color: "rgba(255,255,255,0.92)", fontWeight: "700", marginTop: 4 }}>{event?.subtitle}</Text>
-            </View>
-          </SafeAreaView>
-        </View>
 
-        {/* 活动说明 */}
-        <View style={[{ marginHorizontal: 16, marginTop: -14, backgroundColor: t.surface, borderRadius: 18, padding: 16 }, shadow(t, "md")]}>
-          <Text style={{ fontWeight: "800", fontSize: 14, color: t.fg }}>🎪 活动说明</Text>
-          <Text style={{ fontSize: 12.5, color: t.fgMuted, fontWeight: "600", lineHeight: 20, marginTop: 8 }}>{event?.desc ?? "活动不存在或已结束。"}</Text>
-        </View>
+            <View
+              style={{
+                height: 286,
+                borderRadius: 32,
+                overflow: "hidden",
+                backgroundColor: t.surfaceMuted,
+              }}
+            >
+              {hero ? (
+                <Image
+                  source={hero}
+                  style={{ width: "100%", height: "100%" }}
+                  contentFit="cover"
+                  transition={180}
+                />
+              ) : null}
+              <LinearGradient
+                colors={["rgba(15,31,39,0.02)", "rgba(15,31,39,0.82)"]}
+                locations={[0.26, 1]}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  justifyContent: "flex-end",
+                  padding: 22,
+                }}
+              >
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                >
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.92)",
+                      fontSize: 10.5,
+                      fontWeight: "900",
+                      letterSpacing: 1.2,
+                    }}
+                  >
+                    {event?.tag ?? "活动"}
+                  </Text>
+                  <Text style={{ color: "rgba(255,255,255,0.48)" }}>·</Text>
+                  <CalendarDays
+                    size={12}
+                    color="rgba(255,255,255,0.78)"
+                    strokeWidth={2.2}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: "800",
+                      color: "rgba(255,255,255,0.78)",
+                    }}
+                  >
+                    {event?.period}
+                  </Text>
+                </View>
+                <Text
+                  style={{
+                    fontWeight: "900",
+                    fontSize: 27,
+                    color: "#fff",
+                    marginTop: 10,
+                  }}
+                >
+                  {event?.title ?? "活动会场"}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    color: "rgba(255,255,255,0.8)",
+                    fontWeight: "700",
+                    marginTop: 5,
+                    lineHeight: 19,
+                  }}
+                >
+                  {event?.subtitle}
+                </Text>
+              </LinearGradient>
+            </View>
 
-        {/* 会场奖池 */}
-        <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
-          <Text style={{ fontWeight: "900", fontSize: 18, color: t.fg, marginBottom: 12 }}>会场奖池</Text>
-          {eventPools.length === 0 ? (
-            <View style={{ padding: 40, alignItems: "center" }}>
-              <Text style={{ fontSize: 13, fontWeight: "700", color: t.fgMuted }}>会场奖池准备中，敬请期待～</Text>
+            <View
+              style={{
+                marginTop: 14,
+                borderRadius: 24,
+                paddingHorizontal: 16,
+                paddingVertical: 15,
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: 11,
+                backgroundColor: "rgba(247,251,253,0.48)",
+              }}
+            >
+              <Info size={16} color={t.aqua} strokeWidth={2.2} />
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: 12.5,
+                  color: t.fgMuted,
+                  fontWeight: "600",
+                  lineHeight: 20,
+                }}
+              >
+                {event?.desc ?? "活动不存在或已结束。"}
+              </Text>
             </View>
-          ) : (
-            <View style={{ gap: 12 }}>
-              {eventPools.map((pool) => (pool ? <PoolCard key={pool.id} pool={pool} /> : null))}
+
+            <View style={{ paddingTop: 20 }}>
+              {eventPools.length === 0 ? (
+                <View
+                  style={{
+                    padding: 44,
+                    alignItems: "center",
+                    borderRadius: 28,
+                    backgroundColor: "rgba(247,251,253,0.42)",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "800",
+                      color: t.fgMuted,
+                    }}
+                  >
+                    会场内容准备中，敬请期待～
+                  </Text>
+                </View>
+              ) : (
+                <View style={{ gap: 14 }}>
+                  {eventPools.map((pool, index) => (
+                    <View key={pool.id}>
+                      {index === 0 ? (
+                        <Text
+                          style={{
+                            position: "absolute",
+                            zIndex: 2,
+                            top: 16,
+                            right: 16,
+                            color: "rgba(255,255,255,0.82)",
+                            fontSize: 10,
+                            fontWeight: "900",
+                            letterSpacing: 1.2,
+                          }}
+                        >
+                          会场限定 · {eventPools.length}
+                        </Text>
+                      ) : null}
+                      <PoolCard pool={pool} />
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
-          )}
-        </View>
+          </View>
+        </SafeAreaView>
       </ScrollView>
     </View>
   );
