@@ -9,6 +9,8 @@ import {
   imageCardEdge,
   imageTextBubble,
   imageTextBubbleCompact,
+  imageTextOnLightInk,
+  imageTextOnLightMuted,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -61,7 +63,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
       >
         <Text
           style={{
-            color: imageTitleInk,
+            color: imageTextOnLightInk,
             fontSize: 10.5,
             fontWeight: "800",
             backgroundColor: "rgba(255,255,255,0.62)",
@@ -75,7 +77,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
         {pool.endsAt ? (
           <Text
             style={{
-              color: imageTitleMuted,
+              color: imageTextOnLightMuted,
               fontSize: 10.5,
               fontWeight: "700",
               paddingTop: 4,
@@ -91,7 +93,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             position: "absolute",
             right: 15,
             top: 18,
-            color: imageTitleInk,
+            color: imageTextOnLightInk,
             fontSize: 10.5,
             fontWeight: "800",
           }}
@@ -178,7 +180,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
             style={{
               width: `${Math.round(progress * 100)}%`,
               height: "100%",
-              backgroundColor: imageTitleInk,
+              backgroundColor: imageTextOnLightInk,
             }}
           />
         </View>

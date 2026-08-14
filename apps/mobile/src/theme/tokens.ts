@@ -85,27 +85,30 @@ export const displayFont =
     default: "serif",
   }) ?? "serif";
 
-/** 图片标题统一使用乳白内衬与深青文字，不再叠黑色遮罩。 */
+/** 图片本身只保留乳白内泛光；标题使用紧凑黑气泡承载，避免大面积遮住画面。 */
 export const imageTitleWashColors = [
   "rgba(255,255,255,0)",
   "rgba(255,255,255,0.12)",
   "rgba(255,255,255,0.34)",
 ] as const;
-export const imageTitleInk = "#0C0C0C";
-export const imageTitleMuted = "rgba(0,0,0,0.62)";
+export const imageTitleInk = "#FFFFFF";
+export const imageTitleMuted = "rgba(255,255,255,0.72)";
+/** 乳白 wash 或浅色独立标签上的深色文字，不随黑气泡反转。 */
+export const imageTextOnLightInk = "#0C0C0C";
+export const imageTextOnLightMuted = "rgba(0,0,0,0.62)";
 export const imageTextBubble = {
-  backgroundColor: "rgba(255,255,255,0.76)",
+  backgroundColor: "rgba(5,8,10,0.82)",
   borderRadius: 7,
   borderWidth: 1,
-  borderColor: "rgba(0,0,0,0.12)",
+  borderColor: "rgba(255,255,255,0.16)",
   paddingHorizontal: 6,
   paddingVertical: 4,
 } as const;
 export const imageTextBubbleCompact = {
-  backgroundColor: "rgba(255,255,255,0.72)",
+  backgroundColor: "rgba(5,8,10,0.78)",
   borderRadius: 6,
   borderWidth: 1,
-  borderColor: "rgba(0,0,0,0.1)",
+  borderColor: "rgba(255,255,255,0.14)",
   paddingHorizontal: 5,
   paddingVertical: 3,
 } as const;

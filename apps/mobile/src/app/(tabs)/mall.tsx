@@ -19,6 +19,7 @@ import {
   imageCardEdge,
   imageTextBubble,
   imageTextBubbleCompact,
+  imageTextOnLightMuted,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -383,7 +384,7 @@ function PoolGridCard({
           right: 12,
           fontSize: 9,
           fontWeight: "800",
-          color: imageTitleMuted,
+          color: imageTextOnLightMuted,
           letterSpacing: 0.4,
         }}
       >
@@ -674,7 +675,7 @@ export default function MallScreen() {
                   position: "absolute",
                   top: 18,
                   right: 16,
-                  color: imageTitleMuted,
+                  color: imageTextOnLightMuted,
                   fontSize: 10,
                   fontWeight: "800",
                   letterSpacing: 1.2,

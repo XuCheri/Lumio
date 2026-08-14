@@ -35,8 +35,8 @@ import { useCommunity } from "@/store/community";
 import {
   imageCardEdge,
   imageTextBubble,
+  imageTextOnLightMuted,
   imageTitleInk,
-  imageTitleMuted,
   imageTitleWashColors,
   softCardEdge,
   useTokens,
@@ -314,7 +314,7 @@ export default function PostDetailScreen() {
                 position: "absolute",
                 top: 14,
                 right: 15,
-                color: imageTitleMuted,
+                color: imageTextOnLightMuted,
                 fontSize: 11,
                 fontWeight: "900",
               }}

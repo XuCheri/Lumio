@@ -32,6 +32,8 @@ import {
   imageCardEdge,
   imageTextBubble,
   imageTextBubbleCompact,
+  imageTextOnLightInk,
+  imageTextOnLightMuted,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -142,11 +144,19 @@ export default function ProfileScreen() {
               }}
             >
               <Pressable onPress={() => guard({ to: "/settings" })} hitSlop={9}>
-                <Settings color={imageTitleInk} size={19} strokeWidth={2} />
+                <Settings
+                  color={imageTextOnLightInk}
+                  size={19}
+                  strokeWidth={2}
+                />
               </Pressable>
               {isAuthed ? (
                 <Pressable onPress={logout} hitSlop={9}>
-                  <LogOut color={imageTitleInk} size={18} strokeWidth={2} />
+                  <LogOut
+                    color={imageTextOnLightInk}
+                    size={18}
+                    strokeWidth={2}
+                  />
                 </Pressable>
               ) : null}
             </View>
@@ -186,7 +196,11 @@ export default function ProfileScreen() {
                   contentFit="cover"
                 />
               ) : (
-                <UserRound color={imageTitleInk} size={27} strokeWidth={2} />
+                <UserRound
+                  color={imageTextOnLightInk}
+                  size={27}
+                  strokeWidth={2}
+                />
               )}
             </View>
             <View style={{ flex: 1 }}>
@@ -244,7 +258,11 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </View>
-            <ChevronRight color={imageTitleMuted} size={18} strokeWidth={2} />
+            <ChevronRight
+              color={imageTextOnLightMuted}
+              size={18}
+              strokeWidth={2}
+            />
           </Pressable>
         </View>
 
@@ -637,13 +655,13 @@ export default function ProfileScreen() {
                           }}
                         >
                           <ShieldCheck
-                            color={imageTitleInk}
+                            color={imageTextOnLightInk}
                             size={13}
                             strokeWidth={2.2}
                           />
                           <Text
                             style={{
-                              color: imageTitleMuted,
+                              color: imageTextOnLightMuted,
                               fontSize: 8,
                               fontWeight: "800",
                               letterSpacing: 0.5,

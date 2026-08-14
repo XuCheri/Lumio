@@ -17,6 +17,7 @@ import {
   imageCardEdge,
   imageTextBubble,
   imageTextBubbleCompact,
+  imageTextOnLightInk,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -274,7 +275,7 @@ export default function SearchScreen() {
                         style={{
                           fontSize: 11.5,
                           fontWeight: "800",
-                          color: imageTitleInk,
+                          color: imageTextOnLightInk,
                         }}
                       >
                         {word}

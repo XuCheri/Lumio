@@ -20,6 +20,7 @@ import {
   displayFont,
   imageCardEdge,
   imageTextBubble,
+  imageTextOnLightInk,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -159,7 +160,7 @@ export default function BondScreen() {
                 >
                   <HeartHandshake
                     size={19}
-                    color={imageTitleInk}
+                    color={imageTextOnLightInk}
                     strokeWidth={1.8}
                   />
                 </View>

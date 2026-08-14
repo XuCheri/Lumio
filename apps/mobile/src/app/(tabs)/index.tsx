@@ -316,6 +316,95 @@ function ArtworkTile({
   );
 }
 
+function CampaignBannerTile({
+  image,
+  title,
+  subtitle,
+  onPress,
+  style,
+}: {
+  image: string;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}，${subtitle}`}
+      testID="home-flower-promo-banner"
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          ...imageCardEdge(16),
+          overflow: "hidden",
+          backgroundColor: "rgba(255,255,255,0.86)",
+          opacity: pressed ? 0.84 : 1,
+        },
+        style,
+      ]}
+    >
+      <Image
+        source={image}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        contentPosition="right"
+        transition={160}
+      />
+      <LinearGradient
+        colors={[
+          "rgba(255,255,255,0.99)",
+          "rgba(255,255,255,0.95)",
+          "rgba(255,255,255,0.66)",
+          "rgba(255,255,255,0)",
+        ]}
+        locations={[0, 0.38, 0.66, 0.86]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <WhiteEdgeWash radius={16} />
+      <View
+        style={{
+          position: "absolute",
+          left: 10,
+          right: "35%",
+          top: 0,
+          bottom: 0,
+          justifyContent: "center",
+        }}
+      >
+        <Text
+          numberOfLines={1}
+          style={{
+            color: "#0C0C0C",
+            fontSize: 13,
+            lineHeight: 16,
+            fontWeight: "900",
+            fontFamily: displayFont,
+            letterSpacing: -0.15,
+          }}
+        >
+          {title}
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{
+            color: "rgba(0,0,0,0.66)",
+            fontSize: 8.5,
+            lineHeight: 11,
+            fontWeight: "700",
+            marginTop: 2,
+          }}
+        >
+          {subtitle}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 type DiscoverCard = {
   id: string;
   image: string;
@@ -465,8 +554,13 @@ export default function HomeScreen() {
   const creators = home?.freshCreators ?? [];
   const categories = home?.categories ?? [];
   const hero = featured[0];
+  const flowerPromo =
+    featured.find((pool) => pool.id === "pool-mint-candy") ??
+    featured.find((pool) => pool.title === "花影软糖机") ??
+    featured[1] ??
+    hero;
   const stripPools = [
-    featured[1] ?? hero,
+    flowerPromo,
     featured[2] ?? featured[1] ?? hero,
     featured[3] ?? featured[2] ?? hero,
   ];
@@ -795,28 +889,37 @@ export default function HomeScreen() {
         </View>
 
         {/* 第二层：一张横向主卡加两张窄卡。 */}
-        <View style={{ height: 58, flexDirection: "row", gap: GRID_GAP }}>
-          {stripPools.map((pool, index) => (
-            <ArtworkTile
-              key={`${pool?.id ?? "strip"}-${index}`}
-              image={
-                pool?.coverUrl ??
-                gachaDetailImages.related[
-                  index % gachaDetailImages.related.length
-                ]
-              }
-              kicker={
-                categories[index]?.label ?? (index === 0 ? "精选" : "NEW")
-              }
-              title={pool?.title ?? "光与水精选"}
-              onPress={() => goPool(pool?.id)}
-              compact
-              style={{
-                flex: index === 0 ? 2.8 : index === 1 ? 0.82 : 0.66,
-                height: "100%",
-              }}
-            />
-          ))}
+        <View style={{ height: 64, flexDirection: "row", gap: GRID_GAP }}>
+          {stripPools.map((pool, index) =>
+            index === 0 ? (
+              <CampaignBannerTile
+                key={`${pool?.id ?? "strip"}-${index}`}
+                image={pool?.coverUrl ?? gachaDetailImages.related[0]}
+                title={`${pool?.title ?? "花影软糖机"} 企划开启！`}
+                subtitle={`${pool?.shopName ?? "薄荷小径"}上新中 · 点击前往 ›`}
+                onPress={() => goPool(pool?.id)}
+                style={{ flex: 2.8, height: "100%" }}
+              />
+            ) : (
+              <ArtworkTile
+                key={`${pool?.id ?? "strip"}-${index}`}
+                image={
+                  pool?.coverUrl ??
+                  gachaDetailImages.related[
+                    index % gachaDetailImages.related.length
+                  ]
+                }
+                kicker={categories[index]?.label ?? "NEW"}
+                title={pool?.title ?? "光与水精选"}
+                onPress={() => goPool(pool?.id)}
+                compact
+                style={{
+                  flex: index === 1 ? 0.82 : 0.66,
+                  height: "100%",
+                }}
+              />
+            ),
+          )}
         </View>
 
         {/* 第三层：左侧竖向大图，右侧两张等高横图。 */}

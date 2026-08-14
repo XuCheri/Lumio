@@ -14,8 +14,8 @@ import {
   displayFont,
   imageCardEdge,
   imageTextBubbleCompact,
+  imageTextOnLightMuted,
   imageTitleInk,
-  imageTitleMuted,
   imageTitleWashColors,
   softCardEdge,
   useTokens,
@@ -111,7 +111,7 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
           ) : null}
           <Text
             style={{
-              color: imageTitleMuted,
+              color: imageTextOnLightMuted,
               fontWeight: "900",
               fontSize: 10,
               marginLeft: place === 1 ? 4 : 0,

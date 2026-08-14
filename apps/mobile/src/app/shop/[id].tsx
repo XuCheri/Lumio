@@ -16,6 +16,7 @@ import {
   imageCardEdge,
   imageTextBubble,
   imageTextBubbleCompact,
+  imageTextOnLightMuted,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -96,7 +97,7 @@ function ShopPoolCard({
           right: 12,
           fontSize: 9,
           fontWeight: "900",
-          color: imageTitleMuted,
+          color: imageTextOnLightMuted,
           letterSpacing: 0.8,
         }}
       >
