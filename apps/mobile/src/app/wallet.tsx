@@ -8,8 +8,9 @@ import { ChevronLeft, ReceiptText } from "lucide-react-native";
 
 import { RechargeSheet } from "@/components/recharge-sheet";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useGacha, type LedgerEntry } from "@/store/gacha";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const KIND_ICON: Record<LedgerEntry["kind"], string> = {
   topup: "💎",
@@ -38,7 +39,7 @@ export default function WalletScreen() {
             height: 54,
             alignItems: "center",
             justifyContent: "center",
-            paddingHorizontal: 16,
+            paddingHorizontal: 22,
           }}
         >
           <Pressable
@@ -50,7 +51,7 @@ export default function WalletScreen() {
             hitSlop={10}
             style={{
               position: "absolute",
-              left: 16,
+              left: 22,
               width: 38,
               height: 38,
               alignItems: "center",
@@ -59,7 +60,14 @@ export default function WalletScreen() {
           >
             <ChevronLeft size={22} color={t.fg} strokeWidth={2.2} />
           </Pressable>
-          <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+          <Text
+            style={{
+              fontWeight: "800",
+              fontSize: 18,
+              fontFamily: displayFont,
+              color: t.fg,
+            }}
+          >
             钱包
           </Text>
         </View>
@@ -69,19 +77,21 @@ export default function WalletScreen() {
             width: "100%",
             maxWidth: 760,
             alignSelf: "center",
-            paddingHorizontal: 16,
+            paddingHorizontal: 22,
             paddingTop: 8,
             paddingBottom: 44,
           }}
           showsVerticalScrollIndicator={false}
         >
           <View
-            style={{
-              height: 248,
-              borderRadius: 32,
-              overflow: "hidden",
-              backgroundColor: "rgba(255,255,255,0.16)",
-            }}
+            style={[
+              {
+                height: 248,
+                overflow: "hidden",
+                backgroundColor: "rgba(255,255,255,0.16)",
+              },
+              softCardEdge(24),
+            ]}
           >
             <Image
               source={require("../../assets/gacha/pool-tidelight.jpg")}
@@ -106,6 +116,7 @@ export default function WalletScreen() {
                 justifyContent: "space-between",
               }}
             >
+              <WhiteEdgeWash radius={24} />
               <View
                 style={{
                   flexDirection: "row",
@@ -128,7 +139,7 @@ export default function WalletScreen() {
                   style={({ pressed }) => ({
                     height: 38,
                     paddingHorizontal: 18,
-                    borderRadius: 19,
+                    borderRadius: 14,
                     backgroundColor: "rgba(7,17,22,0.82)",
                     alignItems: "center",
                     justifyContent: "center",
@@ -149,6 +160,7 @@ export default function WalletScreen() {
                     color: "#fff",
                     fontSize: 24,
                     fontWeight: "900",
+                    fontFamily: displayFont,
                     marginBottom: 13,
                     textShadowColor: "rgba(0,0,0,0.26)",
                     textShadowOffset: { width: 0, height: 1 },
@@ -211,13 +223,15 @@ export default function WalletScreen() {
           </Text>
 
           <View
-            style={{
-              marginTop: 22,
-              borderRadius: 28,
-              backgroundColor: "rgba(255,255,255,0.28)",
-              padding: ledger.length === 0 ? 0 : 12,
-              overflow: "hidden",
-            }}
+            style={[
+              {
+                marginTop: 22,
+                backgroundColor: "rgba(255,255,255,0.28)",
+                padding: ledger.length === 0 ? 0 : 12,
+                overflow: "hidden",
+              },
+              softCardEdge(22),
+            ]}
           >
             <View
               style={{
@@ -234,6 +248,7 @@ export default function WalletScreen() {
                   color: t.fg,
                   fontSize: 13,
                   fontWeight: "900",
+                  fontFamily: displayFont,
                   letterSpacing: 0.4,
                 }}
               >
@@ -284,15 +299,17 @@ export default function WalletScreen() {
                 {ledger.map((entry) => (
                   <View
                     key={entry.id}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 11,
-                      backgroundColor: "rgba(255,255,255,0.34)",
-                      borderRadius: 20,
-                      paddingHorizontal: 13,
-                      paddingVertical: 12,
-                    }}
+                    style={[
+                      {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 11,
+                        backgroundColor: "rgba(255,255,255,0.34)",
+                        paddingHorizontal: 13,
+                        paddingVertical: 12,
+                      },
+                      softCardEdge(15),
+                    ]}
                   >
                     <Text style={{ fontSize: 19 }}>
                       {KIND_ICON[entry.kind]}

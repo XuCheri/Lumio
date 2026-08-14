@@ -10,7 +10,8 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { WhiteEdgeWash } from "@/components/ui";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 export type GalleryItem = {
   thumbUrl: string;
@@ -42,13 +43,15 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
       {/* 主图轮播 */}
       <View
         onLayout={(e) => setW(e.nativeEvent.layout.width)}
-        style={{
-          marginHorizontal: 18,
-          borderRadius: 30,
-          overflow: "hidden",
-          backgroundColor: t.surfaceMuted,
-          borderWidth: 0,
-        }}
+        style={[
+          {
+            marginHorizontal: 22,
+            borderRadius: 23,
+            overflow: "hidden",
+            backgroundColor: t.surfaceMuted,
+          },
+          softCardEdge(23),
+        ]}
       >
         <ScrollView
           ref={ref}
@@ -79,14 +82,26 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
             right: 0,
             bottom: 0,
             height: "44%",
-            justifyContent: "flex-end",
-            paddingHorizontal: 18,
-            paddingBottom: 16,
           }}
           pointerEvents="none"
+        />
+        <WhiteEdgeWash radius={23} />
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 18,
+            right: 60,
+            bottom: 16,
+          }}
         >
           <Text
-            style={{ color: "#fff", fontSize: 20, fontWeight: "900" }}
+            style={{
+              color: "#fff",
+              fontSize: 20,
+              fontWeight: "900",
+              fontFamily: displayFont,
+            }}
             numberOfLines={1}
           >
             {cur?.name}
@@ -103,7 +118,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
               {cur.tag}
             </Text>
           ) : null}
-        </LinearGradient>
+        </View>
         <Text
           style={{
             position: "absolute",
@@ -125,7 +140,7 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
         style={{ height: 72, marginTop: 10, overflow: "visible" }}
         contentContainerStyle={{
           gap: 12,
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingTop: 4,
           paddingBottom: 10,
           alignItems: "center",
@@ -143,11 +158,18 @@ export function PoolGallery({ items }: { items: GalleryItem[] }) {
                 height: 58,
                 borderRadius: 29,
                 overflow: "hidden",
-                borderWidth: i === idx ? 2 : 0,
+                borderWidth: i === idx ? 2 : 1,
                 borderColor:
-                  i === idx ? "rgba(255,255,255,0.96)" : "transparent",
+                  i === idx
+                    ? "rgba(255,255,255,0.98)"
+                    : "rgba(255,255,255,0.64)",
                 backgroundColor: t.glassBg,
                 opacity: i === idx ? 1 : 0.78,
+                shadowColor: "#fff",
+                shadowOpacity: 0.58,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 0 },
+                elevation: 0,
               }}
             >
               <Image

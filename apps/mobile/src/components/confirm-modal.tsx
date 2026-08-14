@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 
-import { shadow, useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 /** 跨平台确认弹窗（退出登录 / 注销账号等）。RN Modal，Web/原生通用。 */
 export function ConfirmModal({
@@ -52,12 +52,12 @@ export function ConfirmModal({
               width: "100%",
               maxWidth: 380,
               backgroundColor: t.glassBg,
-              borderRadius: 32,
+              borderRadius: 24,
               borderWidth: 1.5,
-              borderColor: t.glassBorder,
+              borderColor: "rgba(255,255,255,0.82)",
               padding: 24,
             },
-            shadow(t, "lg"),
+            softCardEdge(24),
           ]}
         >
           <Text
@@ -89,7 +89,7 @@ export function ConfirmModal({
               style={{
                 flex: 1,
                 height: 46,
-                borderRadius: 23,
+                borderRadius: 16,
                 borderWidth: 1,
                 borderColor: t.glassBorder,
                 backgroundColor: t.surfaceMuted,
@@ -107,12 +107,12 @@ export function ConfirmModal({
                 {
                   flex: 1,
                   height: 46,
-                  borderRadius: 23,
+                  borderRadius: 16,
                   backgroundColor: danger ? t.danger : t.aqua,
                   alignItems: "center",
                   justifyContent: "center",
                 },
-                shadow(t, "sm"),
+                softCardEdge(16),
               ]}
             >
               <Text style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}>

@@ -10,7 +10,8 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { WhiteEdgeWash } from "@/components/ui";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 export type Poster = {
   id: string;
@@ -89,13 +90,15 @@ export function PosterCarousel({
       {w > 0 && posters.length > 0 ? (
         <>
           <View
-            style={{
-              flex: 1,
-              borderRadius: 30,
-              overflow: "hidden",
-              backgroundColor: t.surfaceMuted,
-              borderWidth: 0,
-            }}
+            style={[
+              {
+                flex: 1,
+                borderRadius: 23,
+                overflow: "hidden",
+                backgroundColor: t.surfaceMuted,
+              },
+              softCardEdge(23),
+            ]}
           >
             <ScrollView
               ref={scrollRef}
@@ -122,6 +125,18 @@ export function PosterCarousel({
                     contentFit="cover"
                     transition={200}
                   />
+                  {/* 底部信息条 */}
+                  <LinearGradient
+                    colors={["rgba(24,55,70,0)", "rgba(24,55,70,0.72)"]}
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      minHeight: 88,
+                    }}
+                  />
+                  <WhiteEdgeWash radius={23} />
                   {p.tag ? (
                     <View
                       style={{
@@ -129,8 +144,7 @@ export function PosterCarousel({
                         top: 14,
                         left: 14,
                         backgroundColor: "rgba(255,255,255,0.42)",
-                        borderWidth: 0,
-                        borderRadius: 16,
+                        borderRadius: 12,
                         paddingHorizontal: 11,
                         paddingVertical: 5,
                       }}
@@ -142,25 +156,19 @@ export function PosterCarousel({
                       </Text>
                     </View>
                   ) : null}
-                  {/* 底部信息条 */}
-                  <LinearGradient
-                    colors={["rgba(24,55,70,0)", "rgba(24,55,70,0.72)"]}
+                  <View
                     style={{
                       position: "absolute",
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      minHeight: 88,
-                      justifyContent: "flex-end",
-                      paddingHorizontal: 16,
-                      paddingBottom: 13,
-                      paddingRight: 78,
+                      left: 16,
+                      right: 78,
+                      bottom: 13,
                     }}
                   >
                     <Text
                       style={{
                         fontSize: 15.5,
                         fontWeight: "800",
+                        fontFamily: displayFont,
                         color: "#fff",
                       }}
                       numberOfLines={1}
@@ -180,7 +188,7 @@ export function PosterCarousel({
                         {p.subtitle}
                       </Text>
                     ) : null}
-                  </LinearGradient>
+                  </View>
                 </Pressable>
               ))}
             </ScrollView>
@@ -208,7 +216,13 @@ export function PosterCarousel({
                       borderRadius: 28,
                       padding: 3,
                       backgroundColor: t.glassBg,
-                      borderWidth: 0,
+                      borderWidth: 1,
+                      borderColor: "rgba(255,255,255,0.82)",
+                      shadowColor: "#fff",
+                      shadowOpacity: 0.64,
+                      shadowRadius: 8,
+                      shadowOffset: { width: 0, height: 0 },
+                      elevation: 0,
                     },
                   ]}
                 >

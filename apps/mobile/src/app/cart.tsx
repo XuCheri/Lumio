@@ -6,7 +6,8 @@ import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
-import { useTokens } from "@/theme/tokens";
+import { WhiteEdgeWash } from "@/components/ui";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 /** 购物车（占位 · 直购下单上线后接入）。 */
 export default function CartScreen() {
@@ -26,7 +27,7 @@ export default function CartScreen() {
             hitSlop={10}
             style={{
               position: "absolute",
-              left: 18,
+              left: 22,
               width: 38,
               height: 38,
               alignItems: "center",
@@ -35,7 +36,14 @@ export default function CartScreen() {
           >
             <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
           </Pressable>
-          <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+          <Text
+            style={{
+              fontWeight: "800",
+              fontSize: 18,
+              fontFamily: displayFont,
+              color: t.fg,
+            }}
+          >
             购物车
           </Text>
         </View>
@@ -47,10 +55,10 @@ export default function CartScreen() {
           onPress={() => router.replace("/mall")}
           style={({ pressed }) => ({
             height: 300,
-            borderRadius: 30,
             overflow: "hidden",
             backgroundColor: "rgba(255,255,255,0.18)",
             opacity: pressed ? 0.82 : 1,
+            ...softCardEdge(23),
           })}
         >
           <Image
@@ -71,11 +79,13 @@ export default function CartScreen() {
               padding: 22,
             }}
           >
+            <WhiteEdgeWash radius={23} />
             <Text
               style={{
                 color: "#fff",
                 fontSize: 24,
                 fontWeight: "900",
+                fontFamily: displayFont,
                 textShadowColor: "rgba(0,0,0,0.28)",
                 textShadowOffset: { width: 0, height: 1 },
                 textShadowRadius: 7,

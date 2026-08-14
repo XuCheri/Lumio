@@ -1,15 +1,128 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SceneBackground } from "@/components/scene-bg";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
+
+/** 图片卡四边向内泛白；放在图片/暗渐变之后、文字之前。 */
+export function WhiteEdgeWash({
+  radius = 20,
+  strength,
+}: {
+  radius?: number;
+  strength?: number;
+}) {
+  const compact = radius <= 18;
+  const resolvedStrength = strength ?? (compact ? 0.66 : 0.7);
+  const white = `rgba(255,255,255,${resolvedStrength})`;
+  const softWhite = `rgba(255,255,255,${resolvedStrength * 0.42})`;
+  const clear = "rgba(255,255,255,0)";
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          borderRadius: radius,
+          backgroundColor: compact
+            ? "rgba(255,255,255,0.06)"
+            : "rgba(255,255,255,0.08)",
+        },
+      ]}
+    >
+      <LinearGradient
+        colors={[white, clear]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: compact ? 17 : 28,
+        }}
+      />
+      <LinearGradient
+        colors={[clear, white]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={{
+          position: "absolute",
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: compact ? 17 : 28,
+        }}
+      />
+      <LinearGradient
+        colors={[white, clear]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          height: compact ? 12 : 24,
+        }}
+      />
+      <LinearGradient
+        colors={[clear, softWhite]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: compact ? 9 : 13,
+        }}
+      />
+    </View>
+  );
+}
+
+/** 参考手绘稿的组合底卡：用乳白底面把相关图片收拢为一个视觉组。 */
+export function GalleryGroup({
+  children,
+  style,
+  inset = 10,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  inset?: number;
+}) {
+  return (
+    <View
+      style={[
+        softCardEdge(18),
+        {
+          padding: inset,
+          backgroundColor: "rgba(255,255,255,0.8)",
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
 
 /** 画廊式滚动屏：统一铺冰雾背景，内容在 Web 居中限宽。 */
 export function Screen({
   children,
   scene,
-  horizontalPadding = 20,
+  horizontalPadding = 22,
 }: {
   children: ReactNode;
   scene?: "tide" | "abyss";
@@ -57,6 +170,7 @@ export function ScreenHeader({
         ) : null}
         <Text
           className={`text-[27px] font-black leading-9 ${titleTone === "aqua" ? "text-aqua" : "text-fg"}`}
+          style={{ fontFamily: displayFont }}
         >
           {title}
         </Text>
@@ -85,7 +199,12 @@ export function SectionHeader({
         borderColor: t.glassBorder,
       }}
     >
-      <Text className="text-[17px] font-black text-fg">{title}</Text>
+      <Text
+        className="text-[17px] font-black text-fg"
+        style={{ fontFamily: displayFont }}
+      >
+        {title}
+      </Text>
       {action ? (
         <Pressable className="flex-row items-center">
           <Text className="text-[12px] font-bold text-fg-muted">{action}</Text>
@@ -103,13 +222,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <View
-      className={`bg-white/40 ${className}`}
-      style={{
-        borderRadius: 28,
-        borderWidth: 0,
-      }}
-    >
+    <View className={`bg-white/40 ${className}`} style={softCardEdge(20)}>
       {children}
     </View>
   );

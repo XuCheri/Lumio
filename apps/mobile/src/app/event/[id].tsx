@@ -8,9 +8,10 @@ import { CalendarDays, ChevronLeft, Info } from "lucide-react-native";
 
 import { PoolCard } from "@/components/pool-card";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { eventById } from "@/lib/events";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 /** 活动主会场：以一张活动主图承载标题，奖池保持统一画幅。 */
@@ -42,7 +43,7 @@ export default function EventScreen() {
               width: "100%",
               maxWidth: 820,
               alignSelf: "center",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
             }}
           >
             <View
@@ -75,6 +76,7 @@ export default function EventScreen() {
                 style={{
                   fontSize: 10,
                   fontWeight: "900",
+                  fontFamily: displayFont,
                   letterSpacing: 2.2,
                   color: t.aqua,
                 }}
@@ -86,9 +88,9 @@ export default function EventScreen() {
             <View
               style={{
                 height: 286,
-                borderRadius: 32,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
+                ...softCardEdge(24),
               }}
             >
               {hero ? (
@@ -109,6 +111,7 @@ export default function EventScreen() {
                   padding: 22,
                 }}
               >
+                <WhiteEdgeWash radius={24} />
                 <View
                   style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
                 >
@@ -142,6 +145,7 @@ export default function EventScreen() {
                   style={{
                     fontWeight: "900",
                     fontSize: 27,
+                    fontFamily: displayFont,
                     color: "#fff",
                     marginTop: 10,
                   }}
@@ -165,13 +169,13 @@ export default function EventScreen() {
             <View
               style={{
                 marginTop: 14,
-                borderRadius: 24,
                 paddingHorizontal: 16,
                 paddingVertical: 15,
                 flexDirection: "row",
                 alignItems: "flex-start",
                 gap: 11,
                 backgroundColor: "rgba(247,251,253,0.48)",
+                ...softCardEdge(18),
               }}
             >
               <Info size={16} color={t.aqua} strokeWidth={2.2} />
@@ -194,8 +198,8 @@ export default function EventScreen() {
                   style={{
                     padding: 44,
                     alignItems: "center",
-                    borderRadius: 28,
                     backgroundColor: "rgba(247,251,253,0.42)",
+                    ...softCardEdge(21),
                   }}
                 >
                   <Text
@@ -211,7 +215,13 @@ export default function EventScreen() {
               ) : (
                 <View style={{ gap: 14 }}>
                   {eventPools.map((pool, index) => (
-                    <View key={pool.id}>
+                    <View
+                      key={pool.id}
+                      style={{
+                        overflow: "hidden",
+                        ...softCardEdge(20),
+                      }}
+                    >
                       {index === 0 ? (
                         <Text
                           style={{

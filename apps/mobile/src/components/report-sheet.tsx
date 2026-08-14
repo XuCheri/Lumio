@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { shadow, useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 const REASONS = [
   "侵权盗图 / 未授权使用",
@@ -59,13 +59,18 @@ export function ReportSheet({
           style={[
             {
               backgroundColor: t.glassBg,
-              borderTopLeftRadius: 34,
-              borderTopRightRadius: 34,
+              borderTopLeftRadius: 26,
+              borderTopRightRadius: 26,
               borderWidth: 1.5,
               borderBottomWidth: 0,
-              borderColor: t.glassBorder,
+              borderColor: "rgba(255,255,255,0.78)",
             },
-            shadow(t, "lg"),
+            softCardEdge(26),
+            {
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+              borderBottomWidth: 0,
+            },
           ]}
         >
           <SafeAreaView edges={["bottom"]}>
@@ -127,7 +132,7 @@ export function ReportSheet({
                         onPress={submit}
                         style={{
                           height: 48,
-                          borderRadius: 24,
+                          borderRadius: 16,
                           borderWidth: 1,
                           borderColor: t.glassBorder,
                           backgroundColor: t.surfaceMuted,
@@ -152,7 +157,7 @@ export function ReportSheet({
                     style={{
                       marginTop: 12,
                       height: 48,
-                      borderRadius: 24,
+                      borderRadius: 16,
                       backgroundColor: t.aqua + "16",
                       borderWidth: 1,
                       borderColor: t.aqua + "33",

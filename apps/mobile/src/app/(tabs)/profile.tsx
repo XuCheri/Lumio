@@ -19,7 +19,7 @@ import {
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { RechargeSheet } from "@/components/recharge-sheet";
-import { Screen } from "@/components/ui";
+import { Screen, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { gachaDetailImages } from "@/lib/gacha-assets";
@@ -27,7 +27,7 @@ import { useBond } from "@/store/bond";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import { membershipTierLabel, relationshipLabel } from "@lumio/shared";
 
 const COLLECTION_HEIGHTS = [230, 196, 190, 224, 210, 198];
@@ -54,7 +54,7 @@ export default function ProfileScreen() {
 
   return (
     <View className="flex-1">
-      <Screen scene="tide">
+      <Screen scene="tide" horizontalPadding={22}>
         <View>
           <Text
             style={{
@@ -67,7 +67,14 @@ export default function ProfileScreen() {
           >
             LUMIO PROFILE
           </Text>
-          <Text style={{ color: t.fg, fontSize: 28, fontWeight: "800" }}>
+          <Text
+            style={{
+              color: t.fg,
+              fontSize: 28,
+              fontWeight: "800",
+              fontFamily: displayFont,
+            }}
+          >
             个人中心
           </Text>
         </View>
@@ -76,9 +83,9 @@ export default function ProfileScreen() {
         <View
           style={{
             height: 244,
-            borderRadius: 32,
             overflow: "hidden",
             backgroundColor: "#74AFC5",
+            ...softCardEdge(24),
           }}
         >
           {profileBackdrop ? (
@@ -104,6 +111,7 @@ export default function ProfileScreen() {
             locations={[0, 0.42, 1]}
             style={StyleSheet.absoluteFill}
           />
+          <WhiteEdgeWash radius={24} />
 
           <View
             style={{
@@ -230,9 +238,9 @@ export default function ProfileScreen() {
         <View
           style={{
             height: 202,
-            borderRadius: 32,
             overflow: "hidden",
             backgroundColor: "#294A59",
+            ...softCardEdge(24),
           }}
         >
           {assetBackdrop ? (
@@ -253,6 +261,7 @@ export default function ProfileScreen() {
             colors={["rgba(8,22,29,0.12)", "rgba(8,22,29,0.92)"]}
             style={StyleSheet.absoluteFill}
           />
+          <WhiteEdgeWash radius={24} />
           <View
             style={{
               position: "absolute",
@@ -382,7 +391,11 @@ export default function ProfileScreen() {
           >
             <Image
               source={{ uri: bond.partnerAvatar }}
-              style={{ width: 72, height: 72, borderRadius: 24 }}
+              style={{
+                width: 72,
+                height: 72,
+                ...softCardEdge(18),
+              }}
               contentFit="cover"
             />
             <View style={{ flex: 1 }}>
@@ -514,9 +527,9 @@ export default function ProfileScreen() {
                             COLLECTION_HEIGHTS[
                               index % COLLECTION_HEIGHTS.length
                             ],
-                          borderRadius: 28,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
+                          ...softCardEdge(21),
                         }}
                       >
                         <Image
@@ -538,6 +551,7 @@ export default function ProfileScreen() {
                           locations={[0.3, 0.56, 1]}
                           style={StyleSheet.absoluteFill}
                         />
+                        <WhiteEdgeWash radius={21} />
                         {index === 0 ? (
                           <View
                             style={{
@@ -551,6 +565,7 @@ export default function ProfileScreen() {
                                 color: "#fff",
                                 fontSize: 15,
                                 fontWeight: "800",
+                                fontFamily: displayFont,
                               }}
                             >
                               藏品图鉴

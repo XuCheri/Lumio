@@ -11,6 +11,7 @@ import { Brush, Droplets, Eraser, Lock, Undo2 } from "lucide-react-native";
 
 import { Slider } from "@/components/watermark/panels";
 import { E } from "@/components/watermark/theme";
+import { displayFont, softCardEdge } from "@/theme/tokens";
 
 /**
  * 画师绘制表面（P0/P1，纯 canvas2d，仅 Web）。透明栅格层上：
@@ -368,7 +369,7 @@ export function PaintSurface({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingVertical: 14,
           backgroundColor: E.chrome,
         }}
@@ -378,7 +379,14 @@ export function PaintSurface({
             取消
           </Text>
         </Pressable>
-        <Text style={{ color: E.text, fontSize: 15, fontWeight: "900" }}>
+        <Text
+          style={{
+            color: E.text,
+            fontSize: 15,
+            fontWeight: "900",
+            fontFamily: displayFont,
+          }}
+        >
           绘制层
         </Text>
         <Pressable onPress={done} hitSlop={8}>
@@ -393,7 +401,7 @@ export function PaintSurface({
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          padding: 16,
+          padding: 22,
           backgroundColor: E.canvas,
         }}
       >
@@ -401,9 +409,9 @@ export function PaintSurface({
           style={{
             width: boxW,
             height: boxH,
-            borderRadius: 8,
             overflow: "hidden",
             backgroundColor: "#000",
+            ...softCardEdge(6),
           }}
         >
           {baseUrl ? (

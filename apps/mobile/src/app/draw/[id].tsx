@@ -16,12 +16,13 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import { GachaMachine } from "@/components/gacha-machine";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { performDraw } from "@/lib/draw-flow";
-import { RARITY_META as RARITY, rarityGlow } from "@/lib/rarity";
+import { RARITY_META as RARITY } from "@/lib/rarity";
 import { useDrawSession } from "@/store/draw-session";
 import { type DrawKind } from "@/store/gacha";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import { drawModeLabel, type GachaDrawResultItem } from "@lumio/shared";
 
 const INK = "#091116";
@@ -56,7 +57,7 @@ function DrawingView({
             borderColor: "rgba(255,255,255,0.94)",
             paddingHorizontal: 18,
             paddingVertical: 8,
-            borderRadius: 20,
+            borderRadius: 16,
           }}
         >
           <Text style={{ color: INK, fontSize: 13, fontWeight: "800" }}>
@@ -121,6 +122,7 @@ function DrawingView({
           style={{
             fontWeight: "800",
             fontSize: 22,
+            fontFamily: displayFont,
             color: "#fff",
             letterSpacing: 2,
           }}
@@ -147,12 +149,11 @@ function ResultCard({
         {
           flex: 1,
           aspectRatio: 0.8,
-          borderRadius: 22,
           overflow: "hidden",
           opacity: pressed ? 0.85 : 1,
           backgroundColor: "transparent",
+          ...softCardEdge(17),
         },
-        rarityGlow(r.rarity),
       ]}
     >
       <Image
@@ -161,6 +162,7 @@ function ResultCard({
         contentFit="cover"
         transition={120}
       />
+      <WhiteEdgeWash radius={17} />
       {/* 稀有度角标 */}
       <View
         style={{
@@ -229,6 +231,7 @@ function ResultCard({
           style={{
             fontSize: 11,
             fontWeight: "800",
+            fontFamily: displayFont,
             color: "#fff",
             textAlign: "center",
             paddingHorizontal: 4,
@@ -256,12 +259,11 @@ function SingleBigCard({
         {
           width: 230,
           height: 310,
-          borderRadius: 30,
           overflow: "hidden",
           opacity: pressed ? 0.9 : 1,
           backgroundColor: "transparent",
+          ...softCardEdge(23),
         },
-        rarityGlow(r.rarity),
       ]}
     >
       <Image
@@ -270,6 +272,7 @@ function SingleBigCard({
         contentFit="cover"
         transition={160}
       />
+      <WhiteEdgeWash radius={23} />
       {r.rarity === "hidden" ? (
         <Text
           style={{
@@ -315,7 +318,14 @@ function SingleBigCard({
           gap: 8,
         }}
       >
-        <Text style={{ fontSize: 22, fontWeight: "900", color: "#fff" }}>
+        <Text
+          style={{
+            fontSize: 22,
+            fontWeight: "900",
+            fontFamily: displayFont,
+            color: "#fff",
+          }}
+        >
           {r.name}
         </Text>
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -465,13 +475,10 @@ export default function DrawScreen() {
               width: "100%",
               maxWidth: 360,
               alignItems: "center",
-              borderRadius: 28,
-              borderWidth: 1,
-              borderColor: t.glassBorder,
               backgroundColor: t.glassBg,
               padding: 28,
+              ...softCardEdge(21),
             },
-            shadow(t, "md"),
           ]}
         >
           <Text style={{ fontSize: 38, color: t.aqua, marginBottom: 10 }}>
@@ -507,7 +514,7 @@ export default function DrawScreen() {
             style={{
               height: 50,
               alignSelf: "stretch",
-              borderRadius: 25,
+              borderRadius: 18,
               backgroundColor: INK,
               alignItems: "center",
               justifyContent: "center",
@@ -539,13 +546,10 @@ export default function DrawScreen() {
               width: "100%",
               maxWidth: 360,
               alignItems: "center",
-              borderRadius: 28,
-              borderWidth: 1,
-              borderColor: t.glassBorder,
               backgroundColor: t.glassBg,
               padding: 28,
+              ...softCardEdge(21),
             },
-            shadow(t, "md"),
           ]}
         >
           <Text
@@ -563,7 +567,7 @@ export default function DrawScreen() {
             style={{
               height: 50,
               alignSelf: "stretch",
-              borderRadius: 25,
+              borderRadius: 18,
               backgroundColor: INK,
               alignItems: "center",
               justifyContent: "center",
@@ -611,6 +615,7 @@ export default function DrawScreen() {
             style={{
               fontWeight: "800",
               fontSize: 28,
+              fontFamily: displayFont,
               color: "#fff",
               textShadowColor: "rgba(91,182,211,0.44)",
               textShadowRadius: 12,
@@ -635,7 +640,7 @@ export default function DrawScreen() {
             style={{
               flex: 1,
               justifyContent: "center",
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               paddingBottom: 16,
             }}
           >
@@ -648,7 +653,7 @@ export default function DrawScreen() {
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
               paddingTop: 12,
               paddingBottom: 16,
               gap: 10,
@@ -713,7 +718,7 @@ export default function DrawScreen() {
             style={{
               flex: 1,
               height: 52,
-              borderRadius: 26,
+              borderRadius: 18,
               backgroundColor: "rgba(221,239,246,0.74)",
               alignItems: "center",
               justifyContent: "center",
@@ -728,7 +733,7 @@ export default function DrawScreen() {
             style={{
               flex: 1,
               height: 52,
-              borderRadius: 26,
+              borderRadius: 18,
               backgroundColor: INK,
               alignItems: "center",
               justifyContent: "center",
@@ -763,18 +768,10 @@ export default function DrawScreen() {
                 width: "100%",
                 maxWidth: 340,
                 aspectRatio: 0.8,
-                borderRadius: 24,
                 overflow: "hidden",
-                borderWidth: 3,
                 backgroundColor: "#0B1D2A",
-                borderColor:
-                  lightbox.rarity === "hidden"
-                    ? "#F4C95D"
-                    : lightbox.rarity === "rare"
-                      ? "#A8D5E4"
-                      : "rgba(255,255,255,0.5)",
+                ...softCardEdge(18),
               },
-              rarityGlow(lightbox.rarity),
             ]}
           >
             <Image
@@ -783,6 +780,7 @@ export default function DrawScreen() {
               contentFit="contain"
               transition={140}
             />
+            <WhiteEdgeWash radius={18} />
           </View>
           <Text
             style={{

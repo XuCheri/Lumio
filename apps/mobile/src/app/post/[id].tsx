@@ -28,10 +28,11 @@ import {
 import { ReportSheet } from "@/components/report-sheet";
 import { SceneBackground } from "@/components/scene-bg";
 import { ShareSheet } from "@/components/share-sheet";
+import { WhiteEdgeWash } from "@/components/ui";
 import { fmtK } from "@/components/post-waterfall";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -68,10 +69,10 @@ export default function PostDetailScreen() {
         <SceneBackground variant="tide" />
         <View
           style={{
-            borderRadius: 28,
             backgroundColor: "rgba(247,251,253,0.48)",
             paddingHorizontal: 36,
             paddingVertical: 28,
+            ...softCardEdge(21),
           }}
         >
           <Text style={{ color: t.fgMuted, fontWeight: "700" }}>
@@ -119,7 +120,7 @@ export default function PostDetailScreen() {
               flexDirection: "row",
               alignItems: "center",
               gap: 10,
-              paddingHorizontal: 14,
+              paddingHorizontal: 22,
             }}
           >
             <Pressable
@@ -221,6 +222,10 @@ export default function PostDetailScreen() {
 
       <ScrollView
         contentContainerStyle={{
+          width: "100%",
+          maxWidth: 804,
+          alignSelf: "center",
+          paddingHorizontal: 22,
           paddingTop: 16,
           paddingBottom: 104 + insets.bottom,
         }}
@@ -230,13 +235,13 @@ export default function PostDetailScreen() {
         <View
           onLayout={(e) => setW(e.nativeEvent.layout.width)}
           style={{
-            width: "92%",
+            width: "100%",
             maxWidth: 760,
             height: w > 0 ? w * 1.08 : 360,
             alignSelf: "center",
-            borderRadius: 30,
             overflow: "hidden",
             backgroundColor: t.surfaceMuted,
+            ...softCardEdge(23),
           }}
         >
           <ScrollView
@@ -277,6 +282,7 @@ export default function PostDetailScreen() {
               paddingBottom: 18,
             }}
           >
+            <WhiteEdgeWash radius={23} />
             <Text
               style={{
                 fontSize: 14,
@@ -337,7 +343,7 @@ export default function PostDetailScreen() {
           <Pressable
             onPress={() => router.push(`/pool/${post.relatedPoolId}` as Href)}
             style={{
-              width: "92%",
+              width: "100%",
               maxWidth: 760,
               alignSelf: "center",
               flexDirection: "row",
@@ -347,11 +353,20 @@ export default function PostDetailScreen() {
               marginTop: 14,
             }}
           >
-            <Image
-              source={{ uri: post.images[0] }}
-              style={{ width: 52, height: 52, borderRadius: 17 }}
-              contentFit="cover"
-            />
+            <View
+              style={{
+                width: 52,
+                height: 52,
+                overflow: "hidden",
+                ...softCardEdge(13),
+              }}
+            >
+              <Image
+                source={{ uri: post.images[0] }}
+                style={{ width: "100%", height: "100%" }}
+                contentFit="cover"
+              />
+            </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontSize: 9.5, color: t.aqua, fontWeight: "900" }}>
                 同款头像 · 概率公开
@@ -380,7 +395,7 @@ export default function PostDetailScreen() {
         {/* 评论 */}
         <View
           style={{
-            width: "92%",
+            width: "100%",
             maxWidth: 760,
             alignSelf: "center",
             marginTop: 18,
@@ -512,8 +527,8 @@ export default function PostDetailScreen() {
                           gap: 8,
                           marginTop: 10,
                           backgroundColor: t.surfaceMuted,
-                          borderRadius: 12,
                           padding: 9,
+                          ...softCardEdge(10),
                         }}
                       >
                         <Image

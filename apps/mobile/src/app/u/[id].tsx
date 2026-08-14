@@ -8,9 +8,10 @@ import { ChevronLeft, MoreHorizontal } from "lucide-react-native";
 
 import { PostWaterfall } from "@/components/post-waterfall";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -47,7 +48,7 @@ export default function UserProfileScreen() {
               width: "100%",
               maxWidth: 760,
               alignSelf: "center",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
             }}
           >
             <View
@@ -82,6 +83,7 @@ export default function UserProfileScreen() {
                 style={{
                   fontSize: 10,
                   fontWeight: "900",
+                  fontFamily: displayFont,
                   letterSpacing: 2.2,
                   color: t.aqua,
                 }}
@@ -108,9 +110,9 @@ export default function UserProfileScreen() {
             <View
               style={{
                 height: 300,
-                borderRadius: 32,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
+                ...softCardEdge(24),
               }}
             >
               {hero ? (
@@ -131,6 +133,7 @@ export default function UserProfileScreen() {
                   padding: 20,
                 }}
               >
+                <WhiteEdgeWash radius={24} />
                 <View
                   style={{
                     flexDirection: "row",
@@ -150,7 +153,12 @@ export default function UserProfileScreen() {
                   />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
-                      style={{ fontWeight: "900", fontSize: 22, color: "#fff" }}
+                      style={{
+                        fontWeight: "900",
+                        fontSize: 22,
+                        fontFamily: displayFont,
+                        color: "#fff",
+                      }}
                       numberOfLines={1}
                     >
                       {user?.name ?? "用户"}
@@ -322,8 +330,8 @@ export default function UserProfileScreen() {
                 style={{
                   padding: 48,
                   alignItems: "center",
-                  borderRadius: 28,
                   backgroundColor: "rgba(247,251,253,0.42)",
+                  ...softCardEdge(21),
                 }}
               >
                 <Text

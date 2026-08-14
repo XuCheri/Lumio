@@ -30,6 +30,7 @@ import { E } from "@/components/watermark/theme";
 import { confirmDialog } from "@/lib/watermark/notify";
 import { bakeLayersToDataURL } from "@/lib/watermark/render-canvas";
 import { useEditor, type EffectType } from "@/store/watermark-editor";
+import { displayFont, softCardEdge } from "@/theme/tokens";
 import {
   blendModeLabel,
   type WatermarkBlendMode,
@@ -283,9 +284,10 @@ export function SheetShell({
           bottom: 0,
           maxHeight: "80%",
           backgroundColor: E.panel,
-          borderTopLeftRadius: 22,
-          borderTopRightRadius: 22,
           paddingBottom: 26,
+          ...softCardEdge(17),
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
         }}
       >
         <View style={{ alignItems: "center", paddingTop: 10 }}>
@@ -303,11 +305,18 @@ export function SheetShell({
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingHorizontal: 18,
+            paddingHorizontal: 22,
             paddingVertical: 12,
           }}
         >
-          <Text style={{ fontSize: 16, fontWeight: "900", color: E.text }}>
+          <Text
+            style={{
+              fontSize: 16,
+              fontWeight: "900",
+              fontFamily: displayFont,
+              color: E.text,
+            }}
+          >
             {title}
           </Text>
           <Pressable onPress={onClose} hitSlop={10}>
@@ -387,7 +396,7 @@ export function Inspector({
     <SheetShell title="样式" onClose={onClose}>
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingBottom: 8,
           gap: 16,
         }}
@@ -719,7 +728,7 @@ export function ColorSheet({
     (layer.content?.kind === "shape" ? layer.content.fill : undefined);
   return (
     <SheetShell title="颜色" onClose={onClose}>
-      <View style={{ paddingHorizontal: 18, gap: 14 }}>
+      <View style={{ paddingHorizontal: 22, gap: 14 }}>
         <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
           {SWATCHES.map((c) => {
             const on = cur?.toLowerCase() === c.toLowerCase();
@@ -769,7 +778,7 @@ export function CanvasSheet({
   };
   return (
     <SheetShell title="画布" onClose={onClose}>
-      <View style={{ paddingHorizontal: 18, gap: 16 }}>
+      <View style={{ paddingHorizontal: 22, gap: 16 }}>
         <Section title="画布尺寸">
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             {CANVAS_PRESETS.map((p) => {
@@ -900,7 +909,7 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
         style={{
           flexDirection: "row",
           gap: 10,
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingBottom: 10,
         }}
       >

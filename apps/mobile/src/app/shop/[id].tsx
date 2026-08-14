@@ -8,9 +8,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 const INK = "#091116";
@@ -36,9 +37,9 @@ function ShopPoolCard({
       onPress={onPress}
       style={{
         height: 236,
-        borderRadius: 26,
         overflow: "hidden",
         backgroundColor: t.surfaceMuted,
+        ...softCardEdge(20),
       }}
     >
       <Image
@@ -57,8 +58,14 @@ function ShopPoolCard({
           padding: 13,
         }}
       >
+        <WhiteEdgeWash radius={20} />
         <Text
-          style={{ fontWeight: "900", fontSize: 15, color: "#fff" }}
+          style={{
+            fontWeight: "900",
+            fontSize: 15,
+            fontFamily: displayFont,
+            color: "#fff",
+          }}
           numberOfLines={2}
         >
           {pool.title}
@@ -130,7 +137,7 @@ export default function ShopScreen() {
               width: "100%",
               maxWidth: 820,
               alignSelf: "center",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
             }}
           >
             <View
@@ -163,6 +170,7 @@ export default function ShopScreen() {
                 style={{
                   fontSize: 10,
                   fontWeight: "900",
+                  fontFamily: displayFont,
                   letterSpacing: 2.2,
                   color: t.aqua,
                 }}
@@ -174,9 +182,9 @@ export default function ShopScreen() {
             <View
               style={{
                 height: 300,
-                borderRadius: 32,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
+                ...softCardEdge(24),
               }}
             >
               {hero ? (
@@ -197,6 +205,7 @@ export default function ShopScreen() {
                   padding: 20,
                 }}
               >
+                <WhiteEdgeWash radius={24} />
                 <View
                   style={{
                     flexDirection: "row",
@@ -240,6 +249,7 @@ export default function ShopScreen() {
                         style={{
                           fontWeight: "900",
                           fontSize: 23,
+                          fontFamily: displayFont,
                           color: "#fff",
                         }}
                         numberOfLines={1}
@@ -352,8 +362,8 @@ export default function ShopScreen() {
                   marginTop: 12,
                   padding: 44,
                   alignItems: "center",
-                  borderRadius: 28,
                   backgroundColor: "rgba(247,251,253,0.42)",
+                  ...softCardEdge(21),
                 }}
               >
                 <Text

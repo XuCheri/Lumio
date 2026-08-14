@@ -7,8 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 /** 收藏袋 / 浏览记录共用：按 id 列表展示奖池行。 */
@@ -60,7 +61,7 @@ export function PoolListScreen({
               hitSlop={8}
               style={{
                 position: "absolute",
-                left: 18,
+                left: 22,
                 width: 42,
                 height: 42,
                 borderRadius: 21,
@@ -70,22 +71,32 @@ export function PoolListScreen({
             >
               <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 19, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 19,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               {title}
             </Text>
           </View>
 
           {list.length === 0 ? (
             <View
-              style={{
-                padding: 42,
-                alignItems: "center",
-                gap: 12,
-                marginHorizontal: 18,
-                marginTop: 32,
-                borderRadius: 30,
-                backgroundColor: "rgba(255,255,255,0.24)",
-              }}
+              style={[
+                {
+                  padding: 42,
+                  alignItems: "center",
+                  gap: 12,
+                  marginHorizontal: 22,
+                  marginTop: 32,
+                  borderRadius: 23,
+                  backgroundColor: "rgba(255,255,255,0.24)",
+                },
+                softCardEdge(23),
+              ]}
             >
               <Text style={{ fontSize: 34 }}>🗂️</Text>
               <Text
@@ -114,18 +125,20 @@ export function PoolListScreen({
               </Pressable>
             </View>
           ) : (
-            <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 12 }}>
+            <View style={{ paddingHorizontal: 22, paddingTop: 6, gap: 12 }}>
               {list.map((p) => (
                 <Pressable
                   key={p.id}
                   onPress={() => router.push(`/pool/${p.id}` as Href)}
-                  style={{
-                    height: 156,
-                    borderRadius: 26,
-                    overflow: "hidden",
-                    backgroundColor: t.surfaceMuted,
-                    borderWidth: 0,
-                  }}
+                  style={[
+                    {
+                      height: 156,
+                      borderRadius: 20,
+                      overflow: "hidden",
+                      backgroundColor: t.surfaceMuted,
+                    },
+                    softCardEdge(20),
+                  ]}
                 >
                   <Image
                     source={p.coverUrl}
@@ -142,8 +155,14 @@ export function PoolListScreen({
                       padding: 15,
                     }}
                   >
+                    <WhiteEdgeWash radius={20} />
                     <Text
-                      style={{ fontWeight: "900", fontSize: 17, color: "#fff" }}
+                      style={{
+                        fontWeight: "900",
+                        fontSize: 17,
+                        fontFamily: displayFont,
+                        color: "#fff",
+                      }}
                       numberOfLines={1}
                     >
                       {p.title}

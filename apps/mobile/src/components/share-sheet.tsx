@@ -11,7 +11,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 
-import { shadow, useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 function WechatIcon() {
   return (
@@ -137,13 +137,18 @@ export function ShareSheet({
         style={[
           {
             backgroundColor: t.glassBg,
-            borderTopLeftRadius: 34,
-            borderTopRightRadius: 34,
+            borderTopLeftRadius: 26,
+            borderTopRightRadius: 26,
             borderWidth: 1.5,
             borderBottomWidth: 0,
-            borderColor: t.glassBorder,
+            borderColor: "rgba(255,255,255,0.78)",
           },
-          shadow(t, "lg"),
+          softCardEdge(26),
+          {
+            borderBottomLeftRadius: 0,
+            borderBottomRightRadius: 0,
+            borderBottomWidth: 0,
+          },
         ]}
       >
         <SafeAreaView edges={["bottom"]}>
@@ -205,7 +210,7 @@ export function ShareSheet({
               onPress={onClose}
               style={{
                 height: 50,
-                borderRadius: 25,
+                borderRadius: 17,
                 backgroundColor: t.surfaceMuted,
                 borderWidth: 1,
                 borderColor: t.glassBorder,

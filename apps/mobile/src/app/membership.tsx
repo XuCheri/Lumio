@@ -10,8 +10,9 @@ import { useRouter } from "expo-router";
 import { Check, ChevronLeft, Crown } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useMembership } from "@/store/membership";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import {
   membershipPerks,
   membershipPlans,
@@ -55,7 +56,7 @@ export default function MembershipScreen() {
               width: "100%",
               maxWidth: 820,
               alignSelf: "center",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
             }}
           >
             <View
@@ -83,19 +84,28 @@ export default function MembershipScreen() {
               >
                 <ChevronLeft size={22} color={t.fg} strokeWidth={2.2} />
               </Pressable>
-              <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+              <Text
+                style={{
+                  fontWeight: "800",
+                  fontSize: 18,
+                  fontFamily: displayFont,
+                  color: t.fg,
+                }}
+              >
                 会员中心
               </Text>
             </View>
 
             <View
-              style={{
-                marginTop: 8,
-                height: 220,
-                borderRadius: 32,
-                overflow: "hidden",
-                backgroundColor: "rgba(255,255,255,0.16)",
-              }}
+              style={[
+                {
+                  marginTop: 8,
+                  height: 220,
+                  overflow: "hidden",
+                  backgroundColor: "rgba(255,255,255,0.16)",
+                },
+                softCardEdge(24),
+              ]}
             >
               <Image
                 source={require("../../assets/gacha/pool-daily-free.jpg")}
@@ -120,6 +130,7 @@ export default function MembershipScreen() {
                   justifyContent: "space-between",
                 }}
               >
+                <WhiteEdgeWash radius={24} />
                 <View
                   style={{
                     flexDirection: "row",
@@ -159,6 +170,7 @@ export default function MembershipScreen() {
                       color: "#fff",
                       fontSize: 25,
                       fontWeight: "900",
+                      fontFamily: displayFont,
                       marginTop: 3,
                       textShadowColor: "rgba(0,0,0,0.28)",
                       textShadowOffset: { width: 0, height: 1 },
@@ -199,6 +211,7 @@ export default function MembershipScreen() {
                 style={{
                   fontWeight: "900",
                   fontSize: 13,
+                  fontFamily: displayFont,
                   color: t.fg,
                   letterSpacing: 0.4,
                 }}
@@ -228,7 +241,6 @@ export default function MembershipScreen() {
                     style={({ pressed }) => ({
                       flex: 1,
                       height: 126,
-                      borderRadius: 24,
                       paddingHorizontal: 8,
                       alignItems: "center",
                       justifyContent: "center",
@@ -236,6 +248,7 @@ export default function MembershipScreen() {
                         ? "rgba(9,17,22,0.92)"
                         : "rgba(255,255,255,0.30)",
                       opacity: pressed ? 0.72 : 1,
+                      ...softCardEdge(18),
                     })}
                   >
                     {tk === "annual" ? (
@@ -288,12 +301,14 @@ export default function MembershipScreen() {
             </View>
 
             <View
-              style={{
-                marginTop: 18,
-                borderRadius: 28,
-                overflow: "hidden",
-                backgroundColor: "rgba(255,255,255,0.28)",
-              }}
+              style={[
+                {
+                  marginTop: 18,
+                  overflow: "hidden",
+                  backgroundColor: "rgba(255,255,255,0.28)",
+                },
+                softCardEdge(21),
+              ]}
             >
               <View
                 style={{
@@ -308,6 +323,7 @@ export default function MembershipScreen() {
                     flex: 1.4,
                     fontSize: 12,
                     fontWeight: "900",
+                    fontFamily: displayFont,
                     color: t.fg,
                   }}
                 >
@@ -391,7 +407,7 @@ export default function MembershipScreen() {
           right: 0,
           bottom: 0,
           backgroundColor: "#F7FBFD",
-          paddingHorizontal: 16,
+          paddingHorizontal: 22,
           paddingTop: 12,
           paddingBottom: insets.bottom + 12,
         }}
@@ -401,13 +417,13 @@ export default function MembershipScreen() {
             onPress={onSubscribe}
             style={({ pressed }) => ({
               height: 52,
-              borderRadius: 26,
               backgroundColor: INK,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
               opacity: pressed ? 0.76 : 1,
+              ...softCardEdge(18),
             })}
           >
             <Check size={18} color="#fff" strokeWidth={2.6} />

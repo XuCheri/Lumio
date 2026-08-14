@@ -8,9 +8,10 @@ import { ChevronLeft, PenLine } from "lucide-react-native";
 
 import { PostWaterfall } from "@/components/post-waterfall";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -42,7 +43,7 @@ export default function TopicScreen() {
               width: "100%",
               maxWidth: 820,
               alignSelf: "center",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
             }}
           >
             <View
@@ -77,6 +78,7 @@ export default function TopicScreen() {
                 style={{
                   fontSize: 10,
                   fontWeight: "900",
+                  fontFamily: displayFont,
                   letterSpacing: 2.2,
                   color: t.aqua,
                 }}
@@ -88,9 +90,9 @@ export default function TopicScreen() {
             <View
               style={{
                 height: 250,
-                borderRadius: 32,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
+                ...softCardEdge(24),
               }}
             >
               {topic?.cover ? (
@@ -111,6 +113,7 @@ export default function TopicScreen() {
                   padding: 20,
                 }}
               >
+                <WhiteEdgeWash radius={24} />
                 <Text
                   style={{
                     fontSize: 10,
@@ -125,6 +128,7 @@ export default function TopicScreen() {
                   style={{
                     fontWeight: "900",
                     fontSize: 27,
+                    fontFamily: displayFont,
                     color: "#fff",
                     marginTop: 7,
                   }}
@@ -257,8 +261,8 @@ export default function TopicScreen() {
                   style={{
                     padding: 46,
                     alignItems: "center",
-                    borderRadius: 28,
                     backgroundColor: "rgba(247,251,253,0.42)",
+                    ...softCardEdge(21),
                   }}
                 >
                   <Text

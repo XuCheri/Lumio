@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import Svg, { Ellipse, Path } from "react-native-svg";
 
-import { gradients, shadow, useTokens } from "@/theme/tokens";
+import { gradients, softCardEdge, useTokens } from "@/theme/tokens";
 
 /**
  * 「冰雾画廊」组件库。全站在冷雾背景上用这些原件，保证一致。
@@ -31,12 +31,17 @@ export function GlassCard({
     <View
       style={[
         {
-          borderRadius: 28,
-          borderWidth: 0,
+          borderRadius: 22,
           backgroundColor: t.glassBg,
           overflow: "hidden",
         },
-        elevated ? shadow(t, "sm") : null,
+        softCardEdge(22),
+        elevated
+          ? {
+              shadowOpacity: 0.78,
+              shadowRadius: 16,
+            }
+          : null,
         style,
       ]}
     >

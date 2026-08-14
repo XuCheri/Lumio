@@ -20,7 +20,7 @@ import {
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { SceneBackground } from "@/components/scene-bg";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 /**
  * 登录流程共享 UI —— 严格还原 Claude Design 的 `LUMIO 登录流程.dc.html`：
@@ -48,8 +48,12 @@ export function AuthScreen({ children }: { children: ReactNode }) {
       >
         <SafeAreaView edges={["top", "bottom"]} className="w-full items-center">
           <View
-            className="w-full px-[18px]"
-            style={{ maxWidth: 470, paddingVertical: 18 }}
+            className="w-full"
+            style={{
+              maxWidth: 470,
+              paddingHorizontal: 22,
+              paddingVertical: 18,
+            }}
           >
             <View
               style={[
@@ -57,12 +61,12 @@ export function AuthScreen({ children }: { children: ReactNode }) {
                   paddingHorizontal: 22,
                   paddingTop: 18,
                   paddingBottom: 26,
-                  borderRadius: 32,
+                  borderRadius: 24,
                   borderWidth: 1.5,
-                  borderColor: t.glassBorder,
+                  borderColor: "rgba(255,255,255,0.82)",
                   backgroundColor: t.glassBg,
                 },
-                shadow(t, "md"),
+                softCardEdge(24),
               ]}
             >
               {children}
@@ -135,7 +139,7 @@ export function AuthBackHeader() {
           justifyContent: "center",
           marginBottom: 18,
         },
-        shadow(t, "sm"),
+        softCardEdge(22),
       ]}
     >
       <ChevronLeft size={26} color={t.fg} strokeWidth={2.2} />
@@ -157,6 +161,7 @@ export function PageTitle({
         style={{
           fontWeight: "800",
           fontSize: 28,
+          fontFamily: displayFont,
           color: t.fg,
           marginBottom: 6,
         }}
@@ -221,7 +226,7 @@ function AuthInput({
           backgroundColor: t.surface,
           borderColor,
           borderWidth: active ? 1.5 : 1,
-          borderRadius: 28,
+          borderRadius: 16,
           height: 56,
           paddingLeft: 16,
           paddingRight: right ? 6 : 16,
@@ -231,7 +236,7 @@ function AuthInput({
           : focused
             ? shadowWeb("0 0 0 4px rgba(106,182,209,0.18)")
             : null,
-        shadow(t, "sm"),
+        softCardEdge(16),
       ]}
     >
       {left}
@@ -371,7 +376,7 @@ export function CodeField({
             style={{
               height: 42,
               paddingHorizontal: 16,
-              borderRadius: 21,
+              borderRadius: 14,
               backgroundColor: counterBg,
               alignItems: "center",
               justifyContent: "center",
@@ -387,7 +392,7 @@ export function CodeField({
             style={{
               height: 42,
               paddingHorizontal: 16,
-              borderRadius: 21,
+              borderRadius: 14,
               backgroundColor: t.aqua + "1A",
               alignItems: "center",
               justifyContent: "center",
@@ -422,7 +427,7 @@ export function Segmented<T extends string>({
         backgroundColor: t.surfaceMuted,
         borderWidth: 1,
         borderColor: t.border,
-        borderRadius: 27,
+        borderRadius: 18,
         padding: 4,
       }}
     >
@@ -437,7 +442,7 @@ export function Segmented<T extends string>({
                 flex: 1,
                 alignItems: "center",
                 paddingVertical: 10,
-                borderRadius: 22,
+                borderRadius: 14,
                 backgroundColor: on ? t.surface : "transparent",
               },
               on ? shadowWeb("0 4px 14px rgba(91,182,211,0.16)") : null,
@@ -533,7 +538,7 @@ export function AuthButton({
       style={[
         {
           height: 54,
-          borderRadius: 27,
+          borderRadius: 17,
           backgroundColor: off ? t.aqua + "80" : t.aqua,
           flexDirection: "row",
           alignItems: "center",
@@ -695,11 +700,8 @@ export function ProviderAccountCard({
         alignItems: "center",
         gap: 14,
         backgroundColor: t.glassBg,
-        borderWidth: 1,
-        borderColor: t.glassBorder,
-        borderRadius: 26,
         padding: 14,
-        ...shadow(t, "sm"),
+        ...softCardEdge(20),
       }}
     >
       <View
@@ -742,7 +744,7 @@ export function ProviderAccountCard({
             backgroundColor: badge + "1F",
             paddingHorizontal: 9,
             paddingVertical: 3,
-            borderRadius: 20,
+            borderRadius: 12,
           }}
         >
           <View

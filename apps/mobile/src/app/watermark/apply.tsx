@@ -21,7 +21,7 @@ import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
 import { api } from "@/lib/api";
 import { pickImage, type PickedImage } from "@/lib/watermark/pick-image";
 import { useWatermarkFlows } from "@/store/watermark-flows";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
 
 /**
@@ -149,7 +149,7 @@ export default function ApplyFlowScreen() {
           backgroundColor: t.bg,
           alignItems: "center",
           justifyContent: "center",
-          padding: 24,
+          padding: 22,
         }}
       >
         <SceneBackground variant="tide" />
@@ -161,10 +161,9 @@ export default function ApplyFlowScreen() {
               alignItems: "center",
               gap: 14,
               padding: 28,
-              borderRadius: 30,
               backgroundColor: "rgba(255,255,255,0.28)",
             },
-            shadow(t, "md"),
+            softCardEdge(23),
           ]}
         >
           <Text style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}>
@@ -175,7 +174,7 @@ export default function ApplyFlowScreen() {
             style={{
               height: 42,
               paddingHorizontal: 24,
-              borderRadius: 21,
+              borderRadius: 14,
               backgroundColor: t.fg,
               alignItems: "center",
               justifyContent: "center",
@@ -202,7 +201,7 @@ export default function ApplyFlowScreen() {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingHorizontal: 14,
+            paddingHorizontal: 22,
             paddingVertical: 10,
             backgroundColor: t.bg,
           }}
@@ -214,7 +213,12 @@ export default function ApplyFlowScreen() {
           >
             <ChevronLeft color={t.fg} size={24} strokeWidth={2.4} />
             <Text
-              style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}
+              style={{
+                color: t.fg,
+                fontSize: 15,
+                fontWeight: "800",
+                fontFamily: displayFont,
+              }}
               numberOfLines={1}
             >
               {flow.meta.title}
@@ -227,7 +231,8 @@ export default function ApplyFlowScreen() {
 
         <ScrollView
           contentContainerStyle={{
-            padding: 16,
+            paddingHorizontal: 22,
+            paddingVertical: 16,
             gap: 16,
             paddingBottom: 24 + kbInset,
           }}
@@ -239,7 +244,6 @@ export default function ApplyFlowScreen() {
             onPress={onPick}
             style={({ pressed }) => [
               {
-                borderRadius: 28,
                 overflow: "hidden",
                 backgroundColor: E.canvas,
                 aspectRatio: previewAspect,
@@ -247,6 +251,7 @@ export default function ApplyFlowScreen() {
                 justifyContent: "center",
                 opacity: pressed ? 0.9 : 1,
               },
+              softCardEdge(21),
             ]}
           >
             {previewUrl ? (
@@ -288,7 +293,7 @@ export default function ApplyFlowScreen() {
                   gap: 6,
                   paddingHorizontal: 12,
                   paddingVertical: 7,
-                  borderRadius: 18,
+                  borderRadius: 12,
                   backgroundColor: "rgba(9,17,22,0.62)",
                 }}
               >
@@ -347,16 +352,20 @@ export default function ApplyFlowScreen() {
                     alignItems: "center",
                     gap: 10,
                     padding: 11,
-                    borderRadius: 22,
                     backgroundColor: logos[s.id]
                       ? "rgba(255,255,255,0.34)"
                       : "rgba(255,255,255,0.16)",
+                    ...softCardEdge(16),
                   }}
                 >
                   {logos[s.id] ? (
                     <Image
                       source={{ uri: logos[s.id] }}
-                      style={{ width: 42, height: 42, borderRadius: 14 }}
+                      style={{
+                        width: 42,
+                        height: 42,
+                        ...softCardEdge(10),
+                      }}
                       contentFit="cover"
                     />
                   ) : (
@@ -364,7 +373,7 @@ export default function ApplyFlowScreen() {
                       style={{
                         width: 42,
                         height: 42,
-                        borderRadius: 14,
+                        borderRadius: 10,
                         backgroundColor: t.aqua + "14",
                         alignItems: "center",
                         justifyContent: "center",
@@ -430,11 +439,11 @@ export default function ApplyFlowScreen() {
                     style={{
                       color: t.fg,
                       backgroundColor: "rgba(255,255,255,0.24)",
-                      borderRadius: 22,
                       paddingHorizontal: 15,
                       paddingVertical: 12,
                       fontSize: 14,
                       fontWeight: "700",
+                      ...softCardEdge(16),
                     }}
                   />
                 </View>
@@ -465,12 +474,11 @@ export default function ApplyFlowScreen() {
                 justifyContent: "center",
                 gap: 8,
                 paddingVertical: 15,
-                borderRadius: 26,
                 backgroundColor: t.fg,
                 opacity:
                   !img || exporting || missingRequired.length > 0 ? 0.45 : 1,
               },
-              shadow(t, "md"),
+              softCardEdge(18),
             ]}
           >
             {exporting ? (

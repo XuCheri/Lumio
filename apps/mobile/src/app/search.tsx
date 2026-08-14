@@ -9,9 +9,10 @@ import { ChevronLeft, Search, X } from "lucide-react-native";
 
 import { EmptyState } from "@/components/kit";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const HOT_WORDS = [
   "潮光之盒",
@@ -37,6 +38,7 @@ function ResultLabel({ label, count }: { label: string; count: number }) {
         style={{
           fontWeight: "900",
           fontSize: 12,
+          fontFamily: displayFont,
           color: t.fg,
           letterSpacing: 1,
         }}
@@ -111,7 +113,7 @@ export default function SearchScreen() {
             flexDirection: "row",
             alignItems: "center",
             gap: 10,
-            paddingHorizontal: 16,
+            paddingHorizontal: 22,
             paddingTop: 8,
             paddingBottom: 10,
           }}
@@ -139,7 +141,7 @@ export default function SearchScreen() {
               flexDirection: "row",
               alignItems: "center",
               gap: 9,
-              borderRadius: 23,
+              borderRadius: 18,
               backgroundColor: "rgba(247,251,253,0.94)",
               paddingHorizontal: 16,
             }}
@@ -173,7 +175,7 @@ export default function SearchScreen() {
             width: "100%",
             maxWidth: 820,
             alignSelf: "center",
-            paddingHorizontal: 16,
+            paddingHorizontal: 22,
             paddingTop: 8,
             paddingBottom: 44,
           }}
@@ -184,9 +186,9 @@ export default function SearchScreen() {
             <View
               style={{
                 height: 310,
-                borderRadius: 32,
                 overflow: "hidden",
                 backgroundColor: t.surfaceMuted,
+                ...softCardEdge(24),
               }}
             >
               {pools[0]?.coverUrl ? (
@@ -207,6 +209,7 @@ export default function SearchScreen() {
                   padding: 21,
                 }}
               >
+                <WhiteEdgeWash radius={24} />
                 <Text
                   style={{
                     fontSize: 10,
@@ -221,6 +224,7 @@ export default function SearchScreen() {
                   style={{
                     fontWeight: "900",
                     fontSize: 24,
+                    fontFamily: displayFont,
                     color: "#fff",
                     marginTop: 8,
                   }}
@@ -242,7 +246,7 @@ export default function SearchScreen() {
                       style={{
                         paddingHorizontal: 12,
                         paddingVertical: 7,
-                        borderRadius: 15,
+                        borderRadius: 12,
                         backgroundColor: "rgba(255,255,255,0.16)",
                       }}
                     >
@@ -263,9 +267,9 @@ export default function SearchScreen() {
           ) : empty ? (
             <View
               style={{
-                borderRadius: 30,
                 backgroundColor: "rgba(247,251,253,0.42)",
                 overflow: "hidden",
+                ...softCardEdge(23),
               }}
             >
               <EmptyState
@@ -288,9 +292,9 @@ export default function SearchScreen() {
                         style={{
                           width: "48.2%",
                           height: 220,
-                          borderRadius: 26,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
+                          ...softCardEdge(20),
                         }}
                       >
                         <Image
@@ -308,10 +312,12 @@ export default function SearchScreen() {
                             padding: 13,
                           }}
                         >
+                          <WhiteEdgeWash radius={20} />
                           <Text
                             style={{
                               fontWeight: "900",
                               fontSize: 14,
+                              fontFamily: displayFont,
                               color: "#fff",
                             }}
                             numberOfLines={2}
@@ -349,9 +355,9 @@ export default function SearchScreen() {
                         style={{
                           width: "48.2%",
                           height: 188,
-                          borderRadius: 26,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
+                          ...softCardEdge(20),
                         }}
                       >
                         <Image
@@ -369,6 +375,7 @@ export default function SearchScreen() {
                             padding: 13,
                           }}
                         >
+                          <WhiteEdgeWash radius={20} />
                           <Text
                             style={{
                               fontWeight: "900",
@@ -410,9 +417,9 @@ export default function SearchScreen() {
                         style={{
                           width: "48.2%",
                           height: 220,
-                          borderRadius: 26,
                           overflow: "hidden",
                           backgroundColor: t.surfaceMuted,
+                          ...softCardEdge(20),
                         }}
                       >
                         <Image
@@ -430,6 +437,7 @@ export default function SearchScreen() {
                             padding: 13,
                           }}
                         >
+                          <WhiteEdgeWash radius={20} />
                           <Text
                             style={{
                               fontWeight: "700",

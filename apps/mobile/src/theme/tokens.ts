@@ -1,4 +1,4 @@
-import { useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 
 /**
  * 与 global.css 的 CSS 变量保持一致的 JS 取值。
@@ -75,6 +75,47 @@ export function useTokens(): Tokens {
 }
 
 export const palettes = { light, dark };
+
+/** 参考手写稿的展示字体：只用于品牌、页面标题和图片主标题。 */
+export const displayFont =
+  Platform.select<string>({
+    ios: "HanziPen SC",
+    android: "serif",
+    web: '"HanziPen SC", "Hannotate SC", "Kaiti SC", STKaiti, KaiTi, cursive',
+    default: "serif",
+  }) ?? "serif";
+
+/** 图片卡统一白色外沿；暗渐变只留在卡内承托文字，不再形成黑色外阴影。 */
+type SoftCardEdgeStyle = {
+  borderRadius: number;
+  borderWidth: number;
+  borderColor: string;
+  shadowColor: string;
+  shadowOffset: { width: number; height: number };
+  shadowOpacity: number;
+  shadowRadius: number;
+  elevation: number;
+  boxShadow?: string;
+};
+
+export function softCardEdge(radius = 20): SoftCardEdgeStyle {
+  return {
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.92)",
+    shadowColor: "#FFFFFF",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.68,
+    shadowRadius: 14,
+    elevation: 0,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow:
+            "0 0 20px rgba(255,255,255,0.68), inset 0 0 0 1px rgba(255,255,255,0.55)",
+        } as const)
+      : null),
+  };
+}
 
 /** 品牌渐变预设(配合 expo-linear-gradient 的 colors 属性)。 */
 export const gradients = {

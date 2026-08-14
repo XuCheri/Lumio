@@ -6,13 +6,14 @@ import { useRouter, type Href } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import {
   useShowcase,
   showcaseChannelLabel,
   showcaseStatusLabel,
   type ShowcaseStatus,
 } from "@/store/showcase";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const RECORD_COVERS = [
   require("../../../assets/gacha/pool-tidelight.jpg"),
@@ -44,7 +45,7 @@ export default function ShowcaseRecordsScreen() {
               height: 48,
               flexDirection: "row",
               alignItems: "center",
-              paddingHorizontal: 14,
+              paddingHorizontal: 22,
             }}
           >
             <Pressable
@@ -70,6 +71,7 @@ export default function ShowcaseRecordsScreen() {
                 textAlign: "center",
                 fontWeight: "800",
                 fontSize: 18,
+                fontFamily: displayFont,
                 color: t.fg,
                 marginRight: 38,
               }}
@@ -83,11 +85,11 @@ export default function ShowcaseRecordsScreen() {
               onPress={() => router.replace("/showcase/submit" as Href)}
               style={({ pressed }) => ({
                 height: 232,
-                marginHorizontal: 18,
+                marginHorizontal: 22,
                 marginTop: 28,
-                borderRadius: 30,
                 overflow: "hidden",
                 opacity: pressed ? 0.9 : 1,
+                ...softCardEdge(23),
               })}
             >
               <Image
@@ -105,6 +107,7 @@ export default function ShowcaseRecordsScreen() {
                   bottom: 0,
                 }}
               />
+              <WhiteEdgeWash radius={23} />
               <View
                 style={{
                   position: "absolute",
@@ -115,7 +118,12 @@ export default function ShowcaseRecordsScreen() {
                 }}
               >
                 <Text
-                  style={{ fontSize: 23, fontWeight: "900", color: "#fff" }}
+                  style={{
+                    fontSize: 23,
+                    fontWeight: "900",
+                    fontFamily: displayFont,
+                    color: "#fff",
+                  }}
                 >
                   还没有秀图记录
                 </Text>
@@ -141,18 +149,20 @@ export default function ShowcaseRecordsScreen() {
               </View>
             </Pressable>
           ) : (
-            <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 12 }}>
+            <View style={{ paddingHorizontal: 22, paddingTop: 6, gap: 12 }}>
               {submissions.map((sub, index) => {
                 const st = statusStyle(sub.status, t);
                 return (
                   <View
                     key={sub.id}
-                    style={{
-                      aspectRatio: 1.72,
-                      borderRadius: 28,
-                      overflow: "hidden",
-                      backgroundColor: "transparent",
-                    }}
+                    style={[
+                      {
+                        aspectRatio: 1.72,
+                        overflow: "hidden",
+                        backgroundColor: "transparent",
+                      },
+                      softCardEdge(21),
+                    ]}
                   >
                     <Image
                       source={RECORD_COVERS[index % RECORD_COVERS.length]}
@@ -170,6 +180,7 @@ export default function ShowcaseRecordsScreen() {
                         bottom: 0,
                       }}
                     />
+                    <WhiteEdgeWash radius={21} />
                     <View
                       style={{
                         position: "absolute",

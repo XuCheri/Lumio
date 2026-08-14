@@ -20,7 +20,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import type { GachaPool } from "@lumio/shared";
 
 /**
@@ -706,17 +706,15 @@ export function GachaMachineHero({ pool }: { pool: GachaPool }) {
               backgroundColor: t.surface,
               paddingHorizontal: 20,
               paddingVertical: 8,
-              borderRadius: 22,
-              borderWidth: 2,
-              borderColor: "#F3E9FF",
             },
-            shadow(t, "sm"),
+            softCardEdge(15),
           ]}
         >
           <Text
             style={{
               fontWeight: "800",
               fontSize: 16,
+              fontFamily: displayFont,
               color: t.aqua,
               letterSpacing: 0.5,
             }}

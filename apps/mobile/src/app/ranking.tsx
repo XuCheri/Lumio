@@ -8,8 +8,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Crown } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const INK = "#091116";
 
@@ -67,9 +68,9 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
       style={{
         flex: 1,
         height: 190,
-        borderRadius: 25,
         overflow: "hidden",
         backgroundColor: "rgba(247,251,253,0.48)",
+        ...softCardEdge(19),
       }}
     >
       <Image
@@ -88,6 +89,7 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
           padding: 11,
         }}
       >
+        <WhiteEdgeWash radius={19} />
         <View
           style={{
             flexDirection: "row",
@@ -111,7 +113,12 @@ function TopCard({ entry, place }: { entry: Entry; place: 1 | 2 | 3 }) {
           </Text>
         </View>
         <Text
-          style={{ color: "#fff", fontSize: 13, fontWeight: "900" }}
+          style={{
+            color: "#fff",
+            fontSize: 13,
+            fontWeight: "900",
+            fontFamily: displayFont,
+          }}
           numberOfLines={2}
         >
           {entry.name}
@@ -183,7 +190,7 @@ export default function RankingScreen() {
               width: "100%",
               maxWidth: 820,
               alignSelf: "center",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
             }}
           >
             <View
@@ -215,6 +222,7 @@ export default function RankingScreen() {
                 style={{
                   fontSize: 10,
                   fontWeight: "900",
+                  fontFamily: displayFont,
                   letterSpacing: 2.2,
                   color: t.aqua,
                 }}
@@ -278,9 +286,9 @@ export default function RankingScreen() {
             <View
               style={{
                 marginTop: 16,
-                borderRadius: 28,
                 paddingHorizontal: 12,
                 backgroundColor: "rgba(247,251,253,0.38)",
+                ...softCardEdge(21),
               }}
             >
               {rest.map((entry, index) => (
@@ -308,7 +316,13 @@ export default function RankingScreen() {
                   </Text>
                   <Image
                     source={entry.cover}
-                    style={{ width: 52, height: 52, borderRadius: 17 }}
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 13,
+                      borderWidth: 1,
+                      borderColor: "rgba(255,255,255,0.82)",
+                    }}
                     contentFit="cover"
                   />
                   <View style={{ flex: 1, minWidth: 0 }}>

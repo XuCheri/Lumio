@@ -21,6 +21,7 @@ import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/confirm-modal";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { performDraw } from "@/lib/draw-flow";
 import { gachaDetailImages } from "@/lib/gacha-assets";
@@ -29,7 +30,12 @@ import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { LinearGradient } from "expo-linear-gradient";
 
-import { gradients, useTokens } from "@/theme/tokens";
+import {
+  displayFont,
+  gradients,
+  softCardEdge,
+  useTokens,
+} from "@/theme/tokens";
 import type { CurrencyKind, GachaItem } from "@lumio/shared";
 
 const INK = "#091116";
@@ -66,7 +72,14 @@ function RelatedRow() {
           justifyContent: "space-between",
         }}
       >
-        <Text style={{ fontWeight: "800", fontSize: 15, color: t.fg }}>
+        <Text
+          style={{
+            fontWeight: "800",
+            fontSize: 15,
+            fontFamily: displayFont,
+            color: t.fg,
+          }}
+        >
           相关推荐
         </Text>
         <Text style={{ fontSize: 12, color: t.fgMuted, fontWeight: "700" }}>
@@ -82,6 +95,8 @@ function RelatedRow() {
               height: 62,
               borderRadius: 31,
               overflow: "hidden",
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.82)",
             }}
           >
             <Image
@@ -177,12 +192,7 @@ function PrizeCard({
   tier: "hidden" | "rare" | "normal";
   stock?: number;
 }) {
-  const glow =
-    tier === "hidden"
-      ? { boxShadow: "0 0 18px rgba(244,201,93,0.18)" }
-      : tier === "rare"
-        ? { boxShadow: "0 0 12px rgba(91,182,211,0.08)" }
-        : {};
+  const radius = tier === "hidden" ? 22 : tier === "rare" ? 18 : 15;
   const badgeBg =
     tier === "hidden"
       ? "rgba(244,201,93,0.95)"
@@ -199,11 +209,10 @@ function PrizeCard({
     <View
       style={[
         {
-          borderRadius: tier === "hidden" ? 28 : tier === "rare" ? 24 : 20,
           overflow: "hidden",
           backgroundColor: "transparent",
+          ...softCardEdge(radius),
         },
-        glow as object,
       ]}
     >
       <View style={{ height: h }}>
@@ -214,6 +223,7 @@ function PrizeCard({
           transition={160}
         />
       </View>
+      <WhiteEdgeWash radius={radius} />
       <View
         style={{
           position: "absolute",
@@ -231,6 +241,7 @@ function PrizeCard({
         <Text
           style={{
             fontWeight: "800",
+            fontFamily: displayFont,
             fontSize: tier === "hidden" ? 15 : tier === "rare" ? 13 : 10,
             color: "#fff",
           }}
@@ -280,7 +291,7 @@ function DrawBtn({
         onPress={onPress}
         style={{
           flex: 1,
-          borderRadius: 22,
+          borderRadius: 17,
           alignItems: "center",
           justifyContent: "center",
           paddingVertical: 11,
@@ -309,7 +320,7 @@ function DrawBtn({
         onPress={onPress}
         style={{
           flex: 1,
-          borderRadius: 22,
+          borderRadius: 17,
           alignItems: "center",
           justifyContent: "center",
           paddingVertical: 11,
@@ -337,7 +348,7 @@ function DrawBtn({
       colors={gradients.gold}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={{ flex: 1, borderRadius: 22, opacity: 0.88 }}
+      style={{ flex: 1, borderRadius: 17, opacity: 0.88 }}
     >
       <Pressable
         onPress={onPress}
@@ -490,7 +501,7 @@ export default function PoolDetailScreen() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 10,
-                paddingHorizontal: 14,
+                paddingHorizontal: 22,
                 height: 54,
               }}
             >
@@ -615,7 +626,7 @@ export default function PoolDetailScreen() {
 
             {/* 抽法：免费池只有单抽（1 次配额 = 1 抽）；其余 抱盒 / 扭一次 / 五连 */}
             {isFreePool ? (
-              <View style={{ marginHorizontal: 18, marginTop: 14 }}>
+              <View style={{ marginHorizontal: 22, marginTop: 14 }}>
                 <DrawBtn
                   label="免费扭一次"
                   sub={`会员今日剩余 ${freeLeft} 次`}
@@ -628,7 +639,7 @@ export default function PoolDetailScreen() {
                 style={{
                   flexDirection: "row",
                   gap: 8,
-                  marginHorizontal: 18,
+                  marginHorizontal: 22,
                   marginTop: 14,
                 }}
               >
@@ -658,7 +669,7 @@ export default function PoolDetailScreen() {
                   fontSize: 11,
                   fontWeight: "700",
                   color: t.fgMuted,
-                  paddingHorizontal: 18,
+                  paddingHorizontal: 22,
                   paddingTop: 8,
                 }}
               >
@@ -669,18 +680,24 @@ export default function PoolDetailScreen() {
 
             <View
               style={{
-                marginHorizontal: 18,
+                marginHorizontal: 22,
                 marginTop: 22,
                 padding: 18,
                 gap: 18,
-                borderRadius: 30,
-                borderWidth: 0,
                 backgroundColor: "rgba(255,255,255,0.26)",
+                ...softCardEdge(23),
               }}
             >
               {/* 标题 + 信息行（信息项内容后续接入，暂不可点） */}
               <View style={{ gap: 8 }}>
-                <Text style={{ fontWeight: "800", fontSize: 22, color: t.fg }}>
+                <Text
+                  style={{
+                    fontWeight: "800",
+                    fontSize: 22,
+                    fontFamily: displayFont,
+                    color: t.fg,
+                  }}
+                >
                   {pool.title}
                 </Text>
                 <View
@@ -913,7 +930,12 @@ export default function PoolDetailScreen() {
                 >
                   <Text style={{ fontSize: 16 }}>🎁</Text>
                   <Text
-                    style={{ fontWeight: "800", fontSize: 16, color: t.fg }}
+                    style={{
+                      fontWeight: "800",
+                      fontSize: 16,
+                      fontFamily: displayFont,
+                      color: t.fg,
+                    }}
                   >
                     该套头像赠品（{SET_GIFTS.length}）
                   </Text>
@@ -929,8 +951,8 @@ export default function PoolDetailScreen() {
                       style={{
                         width: 78,
                         height: 98,
-                        borderRadius: 16,
                         overflow: "hidden",
+                        ...softCardEdge(12),
                       }}
                     >
                       <Image
@@ -948,6 +970,7 @@ export default function PoolDetailScreen() {
                           padding: 7,
                         }}
                       >
+                        <WhiteEdgeWash radius={12} />
                         <Text
                           style={{
                             fontSize: 9.5,
@@ -981,7 +1004,12 @@ export default function PoolDetailScreen() {
                 >
                   <Text style={{ fontSize: 16 }}>🧷</Text>
                   <Text
-                    style={{ fontWeight: "800", fontSize: 16, color: t.fg }}
+                    style={{
+                      fontWeight: "800",
+                      fontSize: 16,
+                      fontFamily: displayFont,
+                      color: t.fg,
+                    }}
                   >
                     该套头像贴纸
                   </Text>
@@ -997,8 +1025,8 @@ export default function PoolDetailScreen() {
                       style={{
                         width: 78,
                         height: 78,
-                        borderRadius: 16,
                         overflow: "hidden",
+                        ...softCardEdge(12),
                       }}
                     >
                       <Image
@@ -1016,6 +1044,7 @@ export default function PoolDetailScreen() {
                           padding: 7,
                         }}
                       >
+                        <WhiteEdgeWash radius={12} />
                         <Text
                           style={{
                             fontSize: 9.5,
@@ -1042,7 +1071,14 @@ export default function PoolDetailScreen() {
                   marginTop: 8,
                 }}
               >
-                <Text style={{ fontWeight: "800", fontSize: 17, color: t.fg }}>
+                <Text
+                  style={{
+                    fontWeight: "800",
+                    fontSize: 17,
+                    fontFamily: displayFont,
+                    color: t.fg,
+                  }}
+                >
                   奖品一览 · 概率公开
                 </Text>
                 <View
@@ -1203,7 +1239,7 @@ export default function PoolDetailScreen() {
               backgroundColor: INK,
               paddingHorizontal: 18,
               paddingVertical: 10,
-              borderRadius: 20,
+              borderRadius: 16,
             }}
           >
             <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>

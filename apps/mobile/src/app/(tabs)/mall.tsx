@@ -9,11 +9,12 @@ import { Bell, ChevronRight, Crown, Search } from "lucide-react-native";
 
 import { RechargeSheet } from "@/components/recharge-sheet";
 import { SceneBackground } from "@/components/scene-bg";
+import { GalleryGroup, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import {
   membershipTierLabel,
   type Creator,
@@ -144,9 +145,9 @@ function HCard({
         width: lead ? 174 : 146,
         height: lead ? 236 : 204,
         marginTop: lead ? 0 : 32,
-        borderRadius: 28,
         overflow: "hidden",
         backgroundColor: t.surfaceMuted,
+        ...softCardEdge(21),
       }}
     >
       <Image
@@ -166,6 +167,7 @@ function HCard({
         locations={[0.3, 0.56, 1]}
         style={StyleSheet.absoluteFill}
       />
+      <WhiteEdgeWash radius={21} />
       {sectionLabel ? (
         <View style={{ position: "absolute", top: 13, left: 13 }}>
           <Text
@@ -174,6 +176,7 @@ function HCard({
               color: "#fff",
               fontSize: 15,
               fontWeight: "800",
+              fontFamily: displayFont,
               maxWidth: 128,
               textShadowColor: "rgba(0,0,0,0.42)",
               textShadowRadius: 8,
@@ -294,9 +297,9 @@ function PoolGridCard({
       onPress={onPress}
       style={{
         height: h,
-        borderRadius: 27,
         overflow: "hidden",
         backgroundColor: t.surfaceMuted,
+        ...softCardEdge(20),
       }}
     >
       <Image
@@ -310,6 +313,7 @@ function PoolGridCard({
         locations={[0.38, 0.6, 1]}
         style={StyleSheet.absoluteFill}
       />
+      <WhiteEdgeWash radius={20} />
       {sectionLabel ? (
         <View style={{ position: "absolute", top: 12, left: 12 }}>
           <Text
@@ -317,6 +321,7 @@ function PoolGridCard({
               color: "#fff",
               fontSize: 15,
               fontWeight: "800",
+              fontFamily: displayFont,
               textShadowColor: "rgba(0,0,0,0.42)",
               textShadowRadius: 8,
             }}
@@ -467,7 +472,7 @@ export default function MallScreen() {
               flexDirection: "row",
               alignItems: "flex-end",
               justifyContent: "space-between",
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               paddingTop: 8,
             }}
           >
@@ -483,7 +488,14 @@ export default function MallScreen() {
               >
                 LUMIO GACHA
               </Text>
-              <Text style={{ fontWeight: "800", fontSize: 27, color: t.fg }}>
+              <Text
+                style={{
+                  fontWeight: "800",
+                  fontSize: 27,
+                  color: t.fg,
+                  fontFamily: displayFont,
+                }}
+              >
                 扭蛋商城
               </Text>
             </View>
@@ -500,10 +512,10 @@ export default function MallScreen() {
             onPress={() => router.push("/search" as Href)}
             style={{
               height: 48,
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               marginTop: 17,
               paddingHorizontal: 17,
-              borderRadius: 999,
+              ...softCardEdge(18),
               backgroundColor: "rgba(247,251,253,0.7)",
               flexDirection: "row",
               alignItems: "center",
@@ -521,7 +533,7 @@ export default function MallScreen() {
             style={{
               flexDirection: "row",
               alignItems: "center",
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               marginTop: 11,
               paddingVertical: 12,
               borderBottomWidth: 1,
@@ -558,137 +570,148 @@ export default function MallScreen() {
             </Text>
           </View>
 
-          {/* 会员入口只保留一行文字，避免和主视觉竞争 */}
-          <Pressable
-            onPress={() => router.push("/membership" as Href)}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-              marginHorizontal: 18,
-              paddingTop: 12,
-            }}
+          {/* 会员入口与每日扭蛋收在一张组合底卡内。 */}
+          <GalleryGroup
+            style={{ marginHorizontal: 22, marginTop: 12, gap: 10 }}
           >
-            <Crown size={16} color={t.gold} strokeWidth={2.2} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontWeight: "800", fontSize: 12, color: t.fg }}>
-                {isMember ? membershipTierLabel[memberTier] : "会员权益"}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 10,
-                  color: t.fgMuted,
-                  fontWeight: "600",
-                  marginTop: 1,
-                }}
-              >
-                {isMember
-                  ? `今日免费扭蛋剩余 ${freeLeft}/${dailyTotal} 次`
-                  : "每日免费扭蛋 · 每月水印/流量券 · 抽卡折扣"}
-              </Text>
-            </View>
-            <ChevronRight size={15} color={t.fgMuted} strokeWidth={2} />
-          </Pressable>
+            <Pressable
+              onPress={() => router.push("/membership" as Href)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                paddingHorizontal: 4,
+                paddingVertical: 2,
+              }}
+            >
+              <Crown size={16} color={t.gold} strokeWidth={2.2} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: "800", fontSize: 12, color: t.fg }}>
+                  {isMember ? membershipTierLabel[memberTier] : "会员权益"}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 10,
+                    color: t.fgMuted,
+                    fontWeight: "600",
+                    marginTop: 1,
+                  }}
+                >
+                  {isMember
+                    ? `今日免费扭蛋剩余 ${freeLeft}/${dailyTotal} 次`
+                    : "每日免费扭蛋 · 每月水印/流量券 · 抽卡折扣"}
+                </Text>
+              </View>
+              <ChevronRight size={15} color={t.fgMuted} strokeWidth={2} />
+            </Pressable>
 
-          {/* 会员每日扭蛋：真实奖池图占满卡片，信息全部叠图 */}
-          <Pressable
-            onPress={() =>
-              isMember
-                ? heroPool && goPool(heroPool.id)
-                : router.push("/membership" as Href)
-            }
-            style={{
-              height: 238,
-              marginHorizontal: 18,
-              marginTop: 16,
-              borderRadius: 32,
-              overflow: "hidden",
-              backgroundColor: t.surfaceMuted,
-            }}
-          >
-            {heroPool ? (
-              <Image
-                source={heroPool.coverUrl}
+            <Pressable
+              onPress={() =>
+                isMember
+                  ? heroPool && goPool(heroPool.id)
+                  : router.push("/membership" as Href)
+              }
+              style={{
+                height: 228,
+                overflow: "hidden",
+                backgroundColor: t.surfaceMuted,
+                ...softCardEdge(18),
+              }}
+            >
+              {heroPool ? (
+                <Image
+                  source={heroPool.coverUrl}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  transition={180}
+                />
+              ) : null}
+              <LinearGradient
+                colors={[
+                  "rgba(16,47,59,0.03)",
+                  "rgba(7,17,22,0.18)",
+                  "rgba(7,17,22,0.9)",
+                ]}
+                locations={[0, 0.48, 1]}
                 style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                transition={180}
               />
-            ) : null}
-            <LinearGradient
-              colors={[
-                "rgba(16,47,59,0.03)",
-                "rgba(7,17,22,0.18)",
-                "rgba(7,17,22,0.9)",
-              ]}
-              locations={[0, 0.48, 1]}
-              style={StyleSheet.absoluteFill}
-            />
-            <View style={{ position: "absolute", top: 14, left: 14 }}>
-              <Tag>{isMember ? "MEMBER FREE" : "MEMBER ONLY"}</Tag>
-            </View>
-            <Text
-              style={{
-                position: "absolute",
-                top: 18,
-                right: 16,
-                color: "rgba(255,255,255,0.84)",
-                fontSize: 10,
-                fontWeight: "800",
-                letterSpacing: 1.2,
-              }}
-            >
-              今日 {freeLeft}/{dailyTotal}
-            </Text>
-            <View
-              style={{
-                position: "absolute",
-                left: 18,
-                right: 18,
-                bottom: 17,
-              }}
-            >
+              <WhiteEdgeWash radius={18} />
+              <View style={{ position: "absolute", top: 14, left: 14 }}>
+                <Tag>{isMember ? "MEMBER FREE" : "MEMBER ONLY"}</Tag>
+              </View>
               <Text
                 style={{
-                  color: "rgba(255,255,255,0.72)",
+                  position: "absolute",
+                  top: 18,
+                  right: 16,
+                  color: "rgba(255,255,255,0.84)",
                   fontSize: 10,
                   fontWeight: "800",
-                  letterSpacing: 1.8,
-                  marginBottom: 5,
+                  letterSpacing: 1.2,
                 }}
               >
-                DAILY CAPSULE
-              </Text>
-              <Text
-                style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 21 }}
-                numberOfLines={1}
-              >
-                {heroPool?.title ?? "潮光之盒"}
+                今日 {freeLeft}/{dailyTotal}
               </Text>
               <View
                 style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginTop: 7,
+                  position: "absolute",
+                  left: 18,
+                  right: 18,
+                  bottom: 17,
                 }}
               >
                 <Text
                   style={{
-                    color: "rgba(255,255,255,0.78)",
-                    fontSize: 11,
-                    fontWeight: "600",
+                    color: "rgba(255,255,255,0.72)",
+                    fontSize: 10,
+                    fontWeight: "800",
+                    letterSpacing: 1.8,
+                    marginBottom: 5,
                   }}
                 >
-                  {isMember ? "会员每日免费 · 概率公开" : "开通会员即可解锁"}
+                  DAILY CAPSULE
                 </Text>
                 <Text
-                  style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "800" }}
+                  style={{
+                    color: "#FFFFFF",
+                    fontWeight: "800",
+                    fontSize: 21,
+                    fontFamily: displayFont,
+                  }}
+                  numberOfLines={1}
                 >
-                  {isMember ? "进入奖池 →" : "查看权益 →"}
+                  {heroPool?.title ?? "潮光之盒"}
                 </Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginTop: 7,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: "rgba(255,255,255,0.78)",
+                      fontSize: 11,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {isMember ? "会员每日免费 · 概率公开" : "开通会员即可解锁"}
+                  </Text>
+                  <Text
+                    style={{
+                      color: "#FFFFFF",
+                      fontSize: 11,
+                      fontWeight: "800",
+                    }}
+                  >
+                    {isMember ? "进入奖池 →" : "查看权益 →"}
+                  </Text>
+                </View>
               </View>
-            </View>
-          </Pressable>
+            </Pressable>
+          </GalleryGroup>
 
           {/* 排行榜入口 */}
           <Pressable
@@ -696,7 +719,7 @@ export default function MallScreen() {
             style={{
               flexDirection: "row",
               alignItems: "center",
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               paddingVertical: 15,
               borderBottomWidth: 1,
               borderBottomColor: "rgba(255,255,255,0.72)",
@@ -726,7 +749,7 @@ export default function MallScreen() {
             style={{ marginTop: 28 }}
             contentContainerStyle={{
               gap: 11,
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               height: 236,
             }}
           >
@@ -749,7 +772,7 @@ export default function MallScreen() {
             style={{ marginTop: 28 }}
             contentContainerStyle={{
               gap: 11,
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               height: 236,
             }}
           >
@@ -768,7 +791,7 @@ export default function MallScreen() {
           {ending.length > 0 ? (
             <View
               style={{
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 marginTop: 28,
                 flexDirection: "row",
                 gap: 11,
@@ -788,9 +811,9 @@ export default function MallScreen() {
                           : undefined,
                     flex: ending.length > 1 && index > 0 ? 1 : undefined,
                     height: "100%",
-                    borderRadius: 29,
                     overflow: "hidden",
                     backgroundColor: t.surfaceMuted,
+                    ...softCardEdge(22),
                   }}
                 >
                   <Image
@@ -807,6 +830,7 @@ export default function MallScreen() {
                     ]}
                     style={StyleSheet.absoluteFill}
                   />
+                  <WhiteEdgeWash radius={22} />
                   {index === 0 ? (
                     <View style={{ position: "absolute", top: 13, left: 14 }}>
                       <Text
@@ -814,6 +838,7 @@ export default function MallScreen() {
                           color: "#fff",
                           fontSize: 15,
                           fontWeight: "800",
+                          fontFamily: displayFont,
                           textShadowColor: "rgba(0,0,0,0.42)",
                           textShadowRadius: 8,
                         }}
@@ -897,7 +922,7 @@ export default function MallScreen() {
               flexDirection: "row",
               alignItems: "center",
               gap: 16,
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               marginTop: 29,
               marginBottom: 12,
               justifyContent: "flex-end",
@@ -942,7 +967,7 @@ export default function MallScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{
                   gap: 4,
-                  paddingHorizontal: 14,
+                  paddingHorizontal: 22,
                   paddingBottom: 14,
                 }}
               >
@@ -992,7 +1017,7 @@ export default function MallScreen() {
                 <View
                   style={{
                     flexDirection: "row",
-                    paddingHorizontal: 18,
+                    paddingHorizontal: 22,
                     gap: 10,
                   }}
                 >
@@ -1026,7 +1051,7 @@ export default function MallScreen() {
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={{
                       gap: 11,
-                      paddingHorizontal: 18,
+                      paddingHorizontal: 22,
                       height: 236,
                     }}
                   >

@@ -9,7 +9,8 @@ import { useRouter, type Href } from "expo-router";
 import { ChevronLeft, Gift } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
-import { shadow, useTokens } from "@/theme/tokens";
+import { WhiteEdgeWash } from "@/components/ui";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const RULES: { cond: string; reward: string }[] = [
   { cond: "秀图满 1 小时 + 8 赞", reward: "赠该套头像福利款" },
@@ -62,7 +63,7 @@ export default function ShowcaseRulesScreen() {
               hitSlop={8}
               style={{
                 position: "absolute",
-                left: 18,
+                left: 22,
                 width: 42,
                 height: 42,
                 borderRadius: 21,
@@ -72,21 +73,30 @@ export default function ShowcaseRulesScreen() {
             >
               <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 18,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               秀图福利
             </Text>
           </View>
 
           {/* hero */}
           <View
-            style={{
-              height: 216,
-              marginHorizontal: 18,
-              marginTop: 8,
-              borderRadius: 30,
-              overflow: "hidden",
-              backgroundColor: "transparent",
-            }}
+            style={[
+              {
+                height: 216,
+                marginHorizontal: 22,
+                marginTop: 8,
+                overflow: "hidden",
+                backgroundColor: "transparent",
+              },
+              softCardEdge(23),
+            ]}
           >
             <Image
               source={require("../../../assets/gacha/pool-couple-bound.jpg")}
@@ -105,6 +115,7 @@ export default function ShowcaseRulesScreen() {
                 bottom: 0,
               }}
             />
+            <WhiteEdgeWash radius={23} />
             <View
               style={{
                 position: "absolute",
@@ -128,7 +139,14 @@ export default function ShowcaseRulesScreen() {
                 bottom: 19,
               }}
             >
-              <Text style={{ fontWeight: "900", fontSize: 23, color: "#fff" }}>
+              <Text
+                style={{
+                  fontWeight: "900",
+                  fontSize: 23,
+                  fontFamily: displayFont,
+                  color: "#fff",
+                }}
+              >
                 秀图福利赠送规则
               </Text>
               <Text
@@ -146,13 +164,15 @@ export default function ShowcaseRulesScreen() {
 
           {/* 规则表 */}
           <View
-            style={{
-              marginHorizontal: 18,
-              marginTop: 16,
-              borderRadius: 26,
-              overflow: "hidden",
-              backgroundColor: "rgba(255,255,255,0.18)",
-            }}
+            style={[
+              {
+                marginHorizontal: 22,
+                marginTop: 16,
+                overflow: "hidden",
+                backgroundColor: "rgba(255,255,255,0.18)",
+              },
+              softCardEdge(20),
+            ]}
           >
             <View
               style={{
@@ -224,7 +244,7 @@ export default function ShowcaseRulesScreen() {
           {/* 参与方式 */}
           <View
             style={{
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               marginTop: 20,
               gap: 13,
               paddingVertical: 18,
@@ -238,6 +258,7 @@ export default function ShowcaseRulesScreen() {
               style={{
                 fontWeight: "900",
                 fontSize: 15,
+                fontFamily: displayFont,
                 color: t.fg,
                 letterSpacing: 1,
                 marginBottom: 2,
@@ -284,7 +305,7 @@ export default function ShowcaseRulesScreen() {
               fontSize: 11,
               color: t.fgMuted,
               fontWeight: "600",
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               marginTop: 16,
               lineHeight: 18,
             }}
@@ -304,7 +325,7 @@ export default function ShowcaseRulesScreen() {
           flexDirection: "row",
           gap: 11,
           backgroundColor: t.bg,
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingTop: 12,
           paddingBottom: insets.bottom + 12,
         }}
@@ -314,7 +335,7 @@ export default function ShowcaseRulesScreen() {
           style={{
             flex: 1,
             height: 50,
-            borderRadius: 25,
+            borderRadius: 16,
             backgroundColor: "transparent",
             alignItems: "center",
             justifyContent: "center",
@@ -330,12 +351,11 @@ export default function ShowcaseRulesScreen() {
             {
               flex: 1.4,
               height: 50,
-              borderRadius: 25,
               backgroundColor: t.fg,
               alignItems: "center",
               justifyContent: "center",
             },
-            shadow(t, "md"),
+            softCardEdge(16),
           ]}
         >
           <Text style={{ color: t.bg, fontWeight: "800", fontSize: 15 }}>

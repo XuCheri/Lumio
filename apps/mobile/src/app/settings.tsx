@@ -11,7 +11,7 @@ import {
 } from "@/components/auth";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { useSession } from "@/store/session";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const PROVIDERS: {
   key: "wechat" | "qq" | "apple";
@@ -31,6 +31,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         style={{
           fontSize: 12,
           fontWeight: "800",
+          fontFamily: displayFont,
           color: t.fgMuted,
           marginLeft: 8,
           letterSpacing: 0.8,
@@ -42,12 +43,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         style={[
           {
             backgroundColor: t.glassBg,
-            borderWidth: 1.5,
-            borderColor: t.glassBorder,
-            borderRadius: 26,
             overflow: "hidden",
           },
-          shadow(t, "sm"),
+          softCardEdge(20),
         ]}
       >
         {children}
@@ -196,7 +194,7 @@ export default function SettingsScreen() {
                       minWidth: 64,
                       height: 32,
                       paddingHorizontal: 12,
-                      borderRadius: 16,
+                      borderRadius: 11,
                       alignItems: "center",
                       justifyContent: "center",
                       backgroundColor: bound ? t.surfaceMuted : p.color,

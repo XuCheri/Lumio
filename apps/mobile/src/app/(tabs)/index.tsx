@@ -1,9 +1,13 @@
+import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Lightbulb, Search } from "lucide-react-native";
 import {
+  Animated,
+  Easing,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -12,20 +16,244 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { Screen } from "@/components/ui";
+import { GalleryGroup, Screen, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { currentEvent } from "@/lib/events";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const GRID_GAP = 10;
+const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
 const overlayText = {
-  textShadowColor: "rgba(8,23,31,0.42)",
+  textShadowColor: "rgba(8,23,31,0.58)",
   textShadowOffset: { width: 0, height: 1 },
   textShadowRadius: 7,
 } as const;
+
+type CreatorCarouselItem = {
+  key: string;
+  creatorId?: string;
+  image: string;
+  title: string;
+  meta?: string;
+};
+
+function CreatorCarouselTile({
+  items,
+  onPress,
+  style,
+}: {
+  items: CreatorCarouselItem[];
+  onPress: (item: CreatorCarouselItem) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [translateX] = useState(() => new Animated.Value(0));
+  const animationRef = useRef<Animated.CompositeAnimation | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const itemCount = items.length;
+  const resolvedIndex = itemCount > 0 ? activeIndex % itemCount : 0;
+  const active = items[resolvedIndex];
+
+  useEffect(() => {
+    opacity.setValue(1);
+    translateX.setValue(0);
+
+    if (itemCount < 2) return;
+
+    const timer = setInterval(() => {
+      const exit = Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 180,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(translateX, {
+          toValue: -10,
+          duration: 180,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]);
+      animationRef.current = exit;
+      exit.start(({ finished }) => {
+        if (!finished) return;
+
+        setActiveIndex((current) => (current + 1) % itemCount);
+        translateX.setValue(12);
+        frameRef.current = requestAnimationFrame(() => {
+          const enter = Animated.parallel([
+            Animated.timing(opacity, {
+              toValue: 1,
+              duration: 300,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+            Animated.timing(translateX, {
+              toValue: 0,
+              duration: 300,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+          ]);
+          animationRef.current = enter;
+          enter.start(() => {
+            animationRef.current = null;
+          });
+        });
+      });
+    }, 3400);
+
+    return () => {
+      clearInterval(timer);
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      animationRef.current?.stop();
+      animationRef.current = null;
+      opacity.stopAnimation();
+      translateX.stopAnimation();
+    };
+  }, [itemCount, opacity, translateX]);
+
+  if (!active) return null;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`画师上新，${active.title}${active.meta ? `，${active.meta}` : ""}`}
+      testID="home-fresh-creator-carousel"
+      onPress={() => onPress(active)}
+      style={({ pressed }) => [
+        {
+          ...softCardEdge(16),
+          overflow: "hidden",
+          backgroundColor: "rgba(255,255,255,0.2)",
+          opacity: pressed ? 0.84 : 1,
+        },
+        style,
+      ]}
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity, transform: [{ translateX }] },
+        ]}
+      >
+        <Image
+          source={active.image}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
+        <LinearGradient
+          colors={[
+            "rgba(255,255,255,0.8)",
+            "rgba(255,255,255,0.34)",
+            "rgba(255,255,255,0.05)",
+          ]}
+          locations={[0, 0.58, 1]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <WhiteEdgeWash radius={16} />
+        <View
+          style={{
+            position: "absolute",
+            left: 10,
+            right: 62,
+            bottom: 9,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            style={[
+              {
+                color: "rgba(48,82,95,0.7)",
+                fontSize: 7.5,
+                fontWeight: "800",
+                letterSpacing: 0.8,
+                textShadowColor: "rgba(255,255,255,0.94)",
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 5,
+              },
+            ]}
+          >
+            画师上新 · {String(resolvedIndex + 1).padStart(2, "0")}/
+            {String(itemCount).padStart(2, "0")}
+          </Text>
+          <Text
+            testID="home-fresh-creator-name"
+            numberOfLines={1}
+            style={[
+              {
+                color: "rgba(38,72,85,0.92)",
+                fontSize: 11.5,
+                lineHeight: 14,
+                fontWeight: "900",
+                fontFamily: displayFont,
+                marginTop: 2,
+                textShadowColor: "rgba(255,255,255,0.96)",
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 5,
+              },
+            ]}
+          >
+            {active.title}
+          </Text>
+          {active.meta ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                {
+                  color: "rgba(48,82,95,0.66)",
+                  fontSize: 8,
+                  fontWeight: "700",
+                  marginTop: 3,
+                  textShadowColor: "rgba(255,255,255,0.94)",
+                  textShadowOffset: { width: 0, height: 1 },
+                  textShadowRadius: 5,
+                },
+              ]}
+            >
+              {active.meta}
+            </Text>
+          ) : null}
+        </View>
+      </Animated.View>
+
+      {itemCount > 1 ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            right: 9,
+            bottom: 8,
+            width: 48,
+            height: 2,
+            borderRadius: 2,
+            overflow: "hidden",
+            backgroundColor: "rgba(48,82,95,0.18)",
+          }}
+        >
+          <View
+            style={{
+              position: "absolute",
+              left: `${(resolvedIndex / itemCount) * 100}%`,
+              width: `${100 / itemCount}%`,
+              height: "100%",
+              borderRadius: 2,
+              backgroundColor: "rgba(48,82,95,0.68)",
+            }}
+          />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
 
 function ArtworkTile({
   image,
@@ -44,12 +272,13 @@ function ArtworkTile({
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
 }) {
+  const radius = compact ? 16 : 20;
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         {
-          borderRadius: compact ? 22 : 26,
+          ...softCardEdge(radius),
           overflow: "hidden",
           backgroundColor: "rgba(255,255,255,0.2)",
           opacity: pressed ? 0.84 : 1,
@@ -64,10 +293,11 @@ function ArtworkTile({
         transition={160}
       />
       <LinearGradient
-        colors={["rgba(8,23,31,0.02)", "rgba(8,23,31,0.78)"]}
+        colors={["rgba(8,23,31,0.02)", "rgba(8,23,31,0.82)"]}
         locations={[0.32, 1]}
         style={StyleSheet.absoluteFill}
       />
+      <WhiteEdgeWash radius={radius} />
       <View
         style={{
           position: "absolute",
@@ -98,6 +328,7 @@ function ArtworkTile({
               fontSize: compact ? 10.5 : 14,
               lineHeight: compact ? 13 : 18,
               fontWeight: "900",
+              fontFamily: displayFont,
               marginTop: 2,
             },
             overlayText,
@@ -140,19 +371,64 @@ function DiscoverMosaic({
   actionLabel,
   onAction,
   cards,
+  grouped = false,
 }: {
   indexLabel: string;
   actionLabel: string;
   onAction: () => void;
   cards: DiscoverCard[];
+  grouped?: boolean;
 }) {
   const lead = cards[0];
   if (!lead) return null;
   const side = cards[1] ?? lead;
   const smallCards = [cards[2] ?? lead, cards[3] ?? side];
+  const cardGrid = (
+    <View style={{ flex: 1, flexDirection: "row", gap: GRID_GAP }}>
+      <ArtworkTile
+        image={lead.image}
+        kicker={lead.kicker}
+        title={lead.title}
+        meta={lead.meta}
+        onPress={lead.onPress}
+        style={{ flex: 1.06, height: "100%", minWidth: 0 }}
+      />
+      <View style={{ flex: 0.94, gap: GRID_GAP, minWidth: 0 }}>
+        <ArtworkTile
+          image={side.image}
+          kicker={side.kicker}
+          title={side.title}
+          meta={side.meta}
+          onPress={side.onPress}
+          compact
+          style={{ flex: 1, minHeight: 0 }}
+        />
+        <View
+          style={{
+            flex: 1,
+            minHeight: 0,
+            flexDirection: "row",
+            gap: GRID_GAP,
+          }}
+        >
+          {smallCards.map((card) => (
+            <ArtworkTile
+              key={card.id}
+              image={card.image}
+              kicker={card.kicker}
+              title={card.title}
+              onPress={card.onPress}
+              compact
+              style={{ flex: 1, minWidth: 0 }}
+            />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
 
   return (
-    <View style={{ height: 248 }}>
+    <View style={{ height: grouped ? 268 : 248 }}>
       <View
         style={{
           position: "absolute",
@@ -200,49 +476,13 @@ function DiscoverMosaic({
           right: 0,
           top: 36,
           bottom: 0,
-          flexDirection: "row",
-          gap: GRID_GAP,
         }}
       >
-        <ArtworkTile
-          image={lead.image}
-          kicker={lead.kicker}
-          title={lead.title}
-          meta={lead.meta}
-          onPress={lead.onPress}
-          style={{ flex: 1.06, height: "100%", minWidth: 0 }}
-        />
-        <View style={{ flex: 0.94, gap: GRID_GAP, minWidth: 0 }}>
-          <ArtworkTile
-            image={side.image}
-            kicker={side.kicker}
-            title={side.title}
-            meta={side.meta}
-            onPress={side.onPress}
-            compact
-            style={{ flex: 1, minHeight: 0 }}
-          />
-          <View
-            style={{
-              flex: 1,
-              minHeight: 0,
-              flexDirection: "row",
-              gap: GRID_GAP,
-            }}
-          >
-            {smallCards.map((card) => (
-              <ArtworkTile
-                key={card.id}
-                image={card.image}
-                kicker={card.kicker}
-                title={card.title}
-                onPress={card.onPress}
-                compact
-                style={{ flex: 1, minWidth: 0 }}
-              />
-            ))}
-          </View>
-        </View>
+        {grouped ? (
+          <GalleryGroup style={{ flex: 1 }}>{cardGrid}</GalleryGroup>
+        ) : (
+          cardGrid
+        )}
       </View>
     </View>
   );
@@ -272,12 +512,30 @@ export default function HomeScreen() {
     featured[3] ?? featured[2] ?? hero,
   ];
   const lowerPool = featured[4] ?? featured[1] ?? hero;
-  const freshCreator = creators[0];
   const eventCover =
     featured[5]?.coverUrl ??
     featured[1]?.coverUrl ??
     hero?.coverUrl ??
     gachaDetailImages.related[0];
+  const creatorSlides: CreatorCarouselItem[] = creators.length
+    ? creators.slice(0, 3).map((creator, index) => ({
+        key: creator.id,
+        creatorId: creator.id,
+        image:
+          featured.find((pool) => pool.creatorId === creator.id)?.coverUrl ??
+          creator.avatarUrl ??
+          eventCover ??
+          gachaDetailImages.related[index % gachaDetailImages.related.length],
+        title: creator.displayName,
+        meta: creator.shopName,
+      }))
+    : [
+        {
+          key: "creator-placeholder",
+          image: eventCover,
+          title: "新锐画师",
+        },
+      ];
 
   const communityPicks = communityPosts
     .filter((post) => !post.repostOf && post.images[0])
@@ -340,7 +598,7 @@ export default function HomeScreen() {
     id ? router.push(`/pool/${id}` as Href) : router.push("/mall" as Href);
 
   return (
-    <Screen scene="tide" horizontalPadding={18}>
+    <Screen scene="tide" horizontalPadding={22}>
       <View style={{ width: "100%", gap: GRID_GAP }}>
         {/* 参考图顶部：工具图标悬在右上，品牌和长搜索框同排。 */}
         <View style={{ height: 56 }}>
@@ -390,7 +648,8 @@ export default function HomeScreen() {
                 width: 76,
                 color: "#86C8DC",
                 fontSize: 24,
-                fontWeight: "900",
+                fontWeight: "700",
+                fontFamily: displayFont,
                 letterSpacing: 0.4,
               }}
             >
@@ -471,12 +730,12 @@ export default function HomeScreen() {
           <Pressable
             onPress={() => goPool(hero?.id)}
             style={({ pressed }) => ({
+              ...softCardEdge(20),
               position: "absolute",
               left: 0,
               right: 0,
               top: 40,
               height: 134,
-              borderRadius: 27,
               overflow: "hidden",
               backgroundColor: "rgba(255,255,255,0.2)",
               opacity: pressed ? 0.86 : 1,
@@ -492,11 +751,12 @@ export default function HomeScreen() {
               colors={[
                 "rgba(8,23,31,0.01)",
                 "rgba(8,23,31,0.12)",
-                "rgba(8,23,31,0.72)",
+                "rgba(8,23,31,0.78)",
               ]}
               locations={[0, 0.5, 1]}
               style={StyleSheet.absoluteFill}
             />
+            <WhiteEdgeWash radius={20} />
             <View
               style={{
                 position: "absolute",
@@ -525,6 +785,7 @@ export default function HomeScreen() {
                     color: "#fff",
                     fontSize: 19,
                     fontWeight: "900",
+                    fontFamily: displayFont,
                     marginTop: 2,
                   },
                   overlayText,
@@ -602,52 +863,42 @@ export default function HomeScreen() {
         </View>
 
         {/* 第三层：左侧竖向大图，右侧两张等高横图。 */}
-        <View
-          style={{
-            height: 174,
-            flexDirection: "row",
-            gap: GRID_GAP,
-          }}
-        >
-          <ArtworkTile
-            image={eventCover}
-            kicker="本期企划"
-            title={currentEvent.title}
-            meta={currentEvent.period}
-            onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
-            style={{ flex: 38, height: "100%", minWidth: 0 }}
-          />
-          <View style={{ flex: 62, gap: GRID_GAP, minWidth: 0 }}>
+        <GalleryGroup style={{ height: 194 }}>
+          <View style={{ flex: 1, flexDirection: "row", gap: GRID_GAP }}>
             <ArtworkTile
-              image={lowerPool?.coverUrl ?? gachaDetailImages.related[2]}
-              kicker="热门扭蛋池"
-              title={lowerPool?.title ?? "编辑精选"}
-              meta={
-                lowerPool ? `${lowerPool.unitPrice.amount} 钻 / 抽` : undefined
-              }
-              onPress={() => goPool(lowerPool?.id)}
-              compact
-              style={{ flex: 1 }}
+              image={eventCover}
+              kicker="本期企划"
+              title={currentEvent.title}
+              meta={currentEvent.period}
+              onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
+              style={{ flex: 38, height: "100%", minWidth: 0 }}
             />
-            <ArtworkTile
-              image={
-                gachaDetailImages.related[3] ??
-                freshCreator?.avatarUrl ??
-                eventCover
-              }
-              kicker="画师上新"
-              title={freshCreator?.displayName ?? "新锐画师"}
-              meta={freshCreator?.shopName}
-              onPress={() =>
-                freshCreator
-                  ? router.push(`/shop/${freshCreator.id}` as Href)
-                  : router.push("/mall" as Href)
-              }
-              compact
-              style={{ flex: 1 }}
-            />
+            <View style={{ flex: 62, gap: GRID_GAP, minWidth: 0 }}>
+              <ArtworkTile
+                image={lowerPool?.coverUrl ?? gachaDetailImages.related[2]}
+                kicker="热门扭蛋池"
+                title={lowerPool?.title ?? "编辑精选"}
+                meta={
+                  lowerPool
+                    ? `${lowerPool.unitPrice.amount} 钻 / 抽`
+                    : undefined
+                }
+                onPress={() => goPool(lowerPool?.id)}
+                compact
+                style={{ flex: 1 }}
+              />
+              <CreatorCarouselTile
+                items={creatorSlides}
+                onPress={(item) =>
+                  item.creatorId
+                    ? router.push(`/shop/${item.creatorId}` as Href)
+                    : router.push("/mall" as Href)
+                }
+                style={{ flex: 1 }}
+              />
+            </View>
           </View>
-        </View>
+        </GalleryGroup>
 
         <DiscoverMosaic
           indexLabel="02"
@@ -660,6 +911,7 @@ export default function HomeScreen() {
           actionLabel="更多水印"
           onAction={() => router.push("/watermark" as Href)}
           cards={watermarkCards}
+          grouped
         />
       </View>
     </Screen>

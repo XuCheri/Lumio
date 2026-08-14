@@ -7,7 +7,7 @@ import { ChevronLeft, RefreshCw } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { useCommunity } from "@/store/community";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 /** 编辑资料：头像（mock 换一换）/ 昵称 / 签名。保存写回 community store 的 me。 */
 export default function EditProfileScreen() {
@@ -41,7 +41,7 @@ export default function EditProfileScreen() {
             height: 58,
             flexDirection: "row",
             alignItems: "center",
-            paddingHorizontal: 18,
+            paddingHorizontal: 22,
             gap: 10,
           }}
         >
@@ -63,13 +63,19 @@ export default function EditProfileScreen() {
                 alignItems: "center",
                 justifyContent: "center",
               },
-              shadow(t, "sm"),
+              softCardEdge(21),
             ]}
           >
             <ChevronLeft size={24} color={t.fg} strokeWidth={2.4} />
           </Pressable>
           <Text
-            style={{ fontWeight: "800", fontSize: 19, color: t.fg, flex: 1 }}
+            style={{
+              fontWeight: "800",
+              fontSize: 19,
+              fontFamily: displayFont,
+              color: t.fg,
+              flex: 1,
+            }}
           >
             编辑资料
           </Text>
@@ -79,12 +85,12 @@ export default function EditProfileScreen() {
               {
                 height: 38,
                 paddingHorizontal: 20,
-                borderRadius: 19,
+                borderRadius: 13,
                 backgroundColor: t.fg,
                 alignItems: "center",
                 justifyContent: "center",
               },
-              shadow(t, "sm"),
+              softCardEdge(13),
             ]}
           >
             <Text style={{ fontWeight: "800", fontSize: 13, color: t.bg }}>
@@ -94,7 +100,12 @@ export default function EditProfileScreen() {
         </View>
 
         <ScrollView
-          contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: 40 }}
+          contentContainerStyle={{
+            paddingHorizontal: 22,
+            paddingVertical: 18,
+            gap: 18,
+            paddingBottom: 40,
+          }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -105,12 +116,9 @@ export default function EditProfileScreen() {
                 alignItems: "center",
                 gap: 12,
                 padding: 22,
-                borderRadius: 30,
                 backgroundColor: t.glassBg,
-                borderWidth: 1.5,
-                borderColor: t.glassBorder,
               },
-              shadow(t, "sm"),
+              softCardEdge(23),
             ]}
           >
             <Image
@@ -132,7 +140,7 @@ export default function EditProfileScreen() {
                 gap: 6,
                 height: 36,
                 paddingHorizontal: 16,
-                borderRadius: 18,
+                borderRadius: 12,
                 backgroundColor: t.aqua + "18",
                 borderWidth: 1,
                 borderColor: t.aqua + "30",
@@ -147,7 +155,14 @@ export default function EditProfileScreen() {
 
           {/* 昵称 */}
           <View style={{ gap: 8 }}>
-            <Text style={{ fontWeight: "800", fontSize: 13.5, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 13.5,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               昵称
             </Text>
             <TextInput
@@ -159,23 +174,29 @@ export default function EditProfileScreen() {
               style={[
                 {
                   height: 52,
-                  borderRadius: 26,
+                  borderRadius: 16,
                   borderWidth: 1.5,
-                  borderColor: t.glassBorder,
+                  borderColor: "rgba(255,255,255,0.82)",
                   backgroundColor: t.glassBg,
                   paddingHorizontal: 18,
                   fontSize: 14,
                   fontWeight: "600",
                   color: t.fg,
                 },
-                shadow(t, "sm"),
               ]}
             />
           </View>
 
           {/* 签名 */}
           <View style={{ gap: 8 }}>
-            <Text style={{ fontWeight: "800", fontSize: 13.5, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 13.5,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               个性签名
             </Text>
             <TextInput
@@ -188,9 +209,9 @@ export default function EditProfileScreen() {
               style={[
                 {
                   minHeight: 104,
-                  borderRadius: 26,
+                  borderRadius: 16,
                   borderWidth: 1.5,
-                  borderColor: t.glassBorder,
+                  borderColor: "rgba(255,255,255,0.82)",
                   backgroundColor: t.glassBg,
                   paddingHorizontal: 18,
                   paddingTop: 15,
@@ -199,7 +220,6 @@ export default function EditProfileScreen() {
                   color: t.fg,
                   textAlignVertical: "top",
                 },
-                shadow(t, "sm"),
               ]}
             />
             <Text
@@ -222,8 +242,8 @@ export default function EditProfileScreen() {
               lineHeight: 17,
               backgroundColor: t.glassBg,
               borderWidth: 1,
-              borderColor: t.glassBorder,
-              borderRadius: 20,
+              borderRadius: 14,
+              borderColor: "rgba(255,255,255,0.82)",
               padding: 14,
             }}
           >

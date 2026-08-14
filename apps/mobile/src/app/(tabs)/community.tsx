@@ -7,9 +7,10 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { GalleryGroup, WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 type Tab = "rec" | "follow" | "topic";
 const TABS: { key: Tab; label: string }[] = [
@@ -63,7 +64,7 @@ export default function CommunityScreen() {
           >
             <View
               style={{
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 flexDirection: "row",
                 alignItems: "flex-end",
                 justifyContent: "space-between",
@@ -87,6 +88,7 @@ export default function CommunityScreen() {
                     fontSize: 28,
                     letterSpacing: 0.5,
                     marginTop: 3,
+                    fontFamily: displayFont,
                   }}
                 >
                   动态社区
@@ -129,12 +131,10 @@ export default function CommunityScreen() {
             <Pressable
               onPress={() => router.push("/search" as Href)}
               style={({ pressed }) => ({
-                marginHorizontal: 18,
+                marginHorizontal: 22,
                 marginTop: 18,
                 height: 47,
-                borderRadius: 24,
-                borderWidth: 0.6,
-                borderColor: "rgba(255,255,255,0.66)",
+                ...softCardEdge(18),
                 backgroundColor: "rgba(255,255,255,0.3)",
                 flexDirection: "row",
                 alignItems: "center",
@@ -153,7 +153,7 @@ export default function CommunityScreen() {
 
             <View
               style={{
-                marginHorizontal: 18,
+                marginHorizontal: 22,
                 marginTop: 18,
                 paddingBottom: 13,
                 borderBottomWidth: 0.6,
@@ -203,10 +203,10 @@ export default function CommunityScreen() {
             </View>
 
             {tab === "topic" ? (
-              <View
+              <GalleryGroup
                 style={{
-                  paddingHorizontal: 16,
-                  paddingTop: 14,
+                  marginHorizontal: 22,
+                  marginTop: 14,
                   gap: 10,
                   flexDirection: "row",
                   flexWrap: "wrap",
@@ -219,11 +219,10 @@ export default function CommunityScreen() {
                     style={({ pressed }) => ({
                       width: index === 0 ? "100%" : "48.4%",
                       height: index === 0 ? 188 : 170,
-                      borderRadius: 30,
                       overflow: "hidden",
-                      borderWidth: 0,
                       backgroundColor: "rgba(255,255,255,0.2)",
                       opacity: pressed ? 0.84 : 1,
+                      ...softCardEdge(18),
                     })}
                   >
                     <Image
@@ -249,6 +248,7 @@ export default function CommunityScreen() {
                         padding: 16,
                       }}
                     >
+                      <WhiteEdgeWash radius={18} />
                       <Text
                         style={[
                           {
@@ -271,6 +271,7 @@ export default function CommunityScreen() {
                               color: "#fff",
                               fontSize: index === 0 ? 23 : 20,
                               fontWeight: "800",
+                              fontFamily: displayFont,
                             },
                             overlayText,
                           ]}
@@ -308,7 +309,7 @@ export default function CommunityScreen() {
                     </LinearGradient>
                   </Pressable>
                 ))}
-              </View>
+              </GalleryGroup>
             ) : feed.length === 0 ? (
               <View
                 style={{
@@ -344,7 +345,7 @@ export default function CommunityScreen() {
               <View
                 style={{
                   flexDirection: "row",
-                  paddingHorizontal: 12,
+                  paddingHorizontal: 22,
                   paddingTop: 14,
                   gap: 10,
                 }}
@@ -363,11 +364,10 @@ export default function CommunityScreen() {
                             }
                             style={({ pressed }) => ({
                               height: post.h + 58,
-                              borderRadius: 28,
                               overflow: "hidden",
-                              borderWidth: 0,
                               backgroundColor: "rgba(255,255,255,0.2)",
                               opacity: pressed ? 0.84 : 1,
+                              ...softCardEdge(21),
                             })}
                           >
                             <Image
@@ -393,6 +393,7 @@ export default function CommunityScreen() {
                                 padding: 12,
                               }}
                             >
+                              <WhiteEdgeWash radius={21} />
                               <Text
                                 numberOfLines={3}
                                 style={[

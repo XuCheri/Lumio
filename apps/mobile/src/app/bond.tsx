@@ -14,8 +14,9 @@ import {
 
 import { ConfirmModal } from "@/components/confirm-modal";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useBond, type BondType } from "@/store/bond";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import { relationshipLabel } from "@lumio/shared";
 
 const INK = "#091116";
@@ -54,7 +55,7 @@ export default function BondScreen() {
             height: 54,
             alignItems: "center",
             justifyContent: "center",
-            paddingHorizontal: 16,
+            paddingHorizontal: 22,
           }}
         >
           <Pressable
@@ -66,7 +67,7 @@ export default function BondScreen() {
             hitSlop={10}
             style={{
               position: "absolute",
-              left: 16,
+              left: 22,
               width: 38,
               height: 38,
               alignItems: "center",
@@ -75,7 +76,14 @@ export default function BondScreen() {
           >
             <ChevronLeft size={22} color={t.fg} strokeWidth={2.2} />
           </Pressable>
-          <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+          <Text
+            style={{
+              fontWeight: "800",
+              fontSize: 18,
+              fontFamily: displayFont,
+              color: t.fg,
+            }}
+          >
             情侣 / 闺蜜绑定
           </Text>
         </View>
@@ -85,7 +93,7 @@ export default function BondScreen() {
             width: "100%",
             maxWidth: 760,
             alignSelf: "center",
-            paddingHorizontal: 16,
+            paddingHorizontal: 22,
             paddingTop: 8,
             gap: 16,
             paddingBottom: 44,
@@ -94,12 +102,14 @@ export default function BondScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View
-            style={{
-              height: 250,
-              borderRadius: 32,
-              overflow: "hidden",
-              backgroundColor: "rgba(255,255,255,0.16)",
-            }}
+            style={[
+              {
+                height: 250,
+                overflow: "hidden",
+                backgroundColor: "rgba(255,255,255,0.16)",
+              },
+              softCardEdge(24),
+            ]}
           >
             <Image
               source={require("../../assets/gacha/pool-couple-bound.jpg")}
@@ -124,6 +134,7 @@ export default function BondScreen() {
                 justifyContent: "space-between",
               }}
             >
+              <WhiteEdgeWash radius={24} />
               <View
                 style={{
                   flexDirection: "row",
@@ -186,6 +197,7 @@ export default function BondScreen() {
                       color: "#fff",
                       fontSize: 24,
                       fontWeight: "900",
+                      fontFamily: displayFont,
                       textShadowColor: "rgba(0,0,0,0.28)",
                       textShadowOffset: { width: 0, height: 1 },
                       textShadowRadius: 7,
@@ -223,13 +235,13 @@ export default function BondScreen() {
                 onPress={() => router.push("/pool/pool-couple-bound" as Href)}
                 style={({ pressed }) => ({
                   height: 54,
-                  borderRadius: 27,
                   backgroundColor: INK,
                   alignItems: "center",
                   justifyContent: "center",
                   flexDirection: "row",
                   gap: 8,
                   opacity: pressed ? 0.76 : 1,
+                  ...softCardEdge(18),
                 })}
               >
                 <Sparkles size={17} color="#fff" strokeWidth={2.2} />
@@ -297,12 +309,14 @@ export default function BondScreen() {
               </View>
 
               <View
-                style={{
-                  borderRadius: 26,
-                  backgroundColor: "rgba(255,255,255,0.28)",
-                  padding: 18,
-                  gap: 8,
-                }}
+                style={[
+                  {
+                    backgroundColor: "rgba(255,255,255,0.28)",
+                    padding: 18,
+                    gap: 8,
+                  },
+                  softCardEdge(20),
+                ]}
               >
                 <Text
                   style={{
@@ -358,12 +372,14 @@ export default function BondScreen() {
               </View>
 
               <View
-                style={{
-                  gap: 11,
-                  borderRadius: 28,
-                  backgroundColor: "rgba(255,255,255,0.24)",
-                  padding: 16,
-                }}
+                style={[
+                  {
+                    gap: 11,
+                    backgroundColor: "rgba(255,255,255,0.24)",
+                    padding: 16,
+                  },
+                  softCardEdge(21),
+                ]}
               >
                 <TextInput
                   value={code}
@@ -375,23 +391,25 @@ export default function BondScreen() {
                   onSubmitEditing={doBind}
                   style={{
                     height: 52,
-                    borderRadius: 26,
                     backgroundColor: "rgba(255,255,255,0.62)",
                     paddingHorizontal: 18,
                     fontSize: 14,
                     fontWeight: "700",
                     color: t.fg,
+                    borderRadius: 16,
+                    borderWidth: 1,
+                    borderColor: "rgba(255,255,255,0.82)",
                   }}
                 />
                 <Pressable
                   onPress={doBind}
                   style={({ pressed }) => ({
                     height: 52,
-                    borderRadius: 26,
                     backgroundColor: INK,
                     alignItems: "center",
                     justifyContent: "center",
                     opacity: pressed ? 0.76 : 1,
+                    ...softCardEdge(18),
                   })}
                 >
                   <Text

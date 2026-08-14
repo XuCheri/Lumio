@@ -3,7 +3,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { WhiteEdgeWash } from "@/components/ui";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import { currencyLabel, poolTierLabel, type GachaPool } from "@lumio/shared";
 
 /** 扭蛋池卡片（首页热门 / 商家 / 会场共用）：整张插画就是入口，信息直接叠图。 */
@@ -17,13 +18,15 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
     <Pressable
       onPress={() => router.push(`/pool/${pool.id}` as Href)}
       className="active:opacity-90"
-      style={{
-        height: 238,
-        borderRadius: 30,
-        overflow: "hidden",
-        borderWidth: 0,
-        backgroundColor: t.surfaceMuted,
-      }}
+      style={[
+        {
+          height: 238,
+          borderRadius: 23,
+          overflow: "hidden",
+          backgroundColor: t.surfaceMuted,
+        },
+        softCardEdge(23),
+      ]}
     >
       <Image
         source={pool.coverUrl}
@@ -36,6 +39,7 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
         locations={[0.38, 1]}
         style={{ position: "absolute", inset: 0 }}
       />
+      <WhiteEdgeWash radius={23} />
 
       <View
         style={{
@@ -106,7 +110,12 @@ export function PoolCard({ pool }: { pool: GachaPool }) {
         >
           <View style={{ flex: 1 }}>
             <Text
-              style={{ color: "#fff", fontSize: 19, fontWeight: "900" }}
+              style={{
+                color: "#fff",
+                fontSize: 19,
+                fontWeight: "900",
+                fontFamily: displayFont,
+              }}
               numberOfLines={1}
             >
               {pool.title}

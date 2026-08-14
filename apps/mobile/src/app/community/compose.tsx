@@ -6,8 +6,9 @@ import { useRouter, type Href } from "expo-router";
 import { ChevronRight, Hash, Plus, Stamp, X } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { useCommunity } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const MAX_IMG = 9;
 const newImg = (n: number) =>
@@ -57,7 +58,7 @@ export default function ComposeScreen() {
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
             }}
           >
             <Pressable
@@ -74,7 +75,14 @@ export default function ComposeScreen() {
                 取消
               </Text>
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 16, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 16,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               发布动态
             </Text>
             <Pressable
@@ -103,7 +111,11 @@ export default function ComposeScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: 22,
+          paddingTop: 16,
+          paddingBottom: 40,
+        }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -115,9 +127,9 @@ export default function ComposeScreen() {
               style={{
                 width: "31.5%",
                 aspectRatio: 1,
-                borderRadius: 22,
                 overflow: "hidden",
                 backgroundColor: "transparent",
+                ...softCardEdge(16),
               }}
             >
               <Image
@@ -126,6 +138,7 @@ export default function ComposeScreen() {
                 contentFit="cover"
                 transition={120}
               />
+              <WhiteEdgeWash radius={16} />
               <Pressable
                 onPress={() => setImages((a) => a.filter((_, k) => k !== i))}
                 style={{
@@ -153,14 +166,12 @@ export default function ComposeScreen() {
               style={{
                 width: "31.5%",
                 aspectRatio: 1,
-                borderRadius: 22,
-                borderWidth: 1,
-                borderColor: "rgba(255,255,255,0.72)",
                 borderStyle: "dashed",
                 backgroundColor: "rgba(255,255,255,0.14)",
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 4,
+                ...softCardEdge(16),
               }}
             >
               <Plus size={26} color={t.aqua} strokeWidth={2.4} />
@@ -178,9 +189,9 @@ export default function ComposeScreen() {
           style={{
             marginTop: 16,
             minHeight: 112,
-            borderRadius: 28,
             backgroundColor: "rgba(255,255,255,0.2)",
             padding: 16,
+            ...softCardEdge(21),
           }}
         >
           <TextInput
@@ -211,7 +222,14 @@ export default function ComposeScreen() {
             }}
           >
             <Hash size={18} color={t.aqua} strokeWidth={2.2} />
-            <Text style={{ fontSize: 14, color: t.fg, fontWeight: "700" }}>
+            <Text
+              style={{
+                fontSize: 14,
+                color: t.fg,
+                fontWeight: "700",
+                fontFamily: displayFont,
+              }}
+            >
               选择话题
             </Text>
             <Text style={{ fontSize: 11, color: t.fgMuted, fontWeight: "600" }}>
@@ -302,8 +320,8 @@ export default function ComposeScreen() {
             style={{
               flexDirection: "row",
               backgroundColor: "rgba(255,255,255,0.2)",
-              borderRadius: 22,
               padding: 3,
+              ...softCardEdge(17),
             }}
           >
             {(

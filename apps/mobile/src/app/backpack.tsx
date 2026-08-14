@@ -9,10 +9,11 @@ import { ChevronLeft } from "lucide-react-native";
 
 import { EmptyState } from "@/components/kit";
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import type { GachaItem, GachaPool, Rarity } from "@lumio/shared";
 
 const FILTERS: { key: "all" | Rarity; label: string }[] = [
@@ -32,13 +33,15 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
         : { label: "常规", bg: "rgba(90,107,134,0.92)" };
   return (
     <View
-      style={{
-        width: "48.5%",
-        aspectRatio: 0.82,
-        borderRadius: 26,
-        overflow: "hidden",
-        backgroundColor: "rgba(255,255,255,0.16)",
-      }}
+      style={[
+        {
+          width: "48.5%",
+          aspectRatio: 0.82,
+          overflow: "hidden",
+          backgroundColor: "rgba(255,255,255,0.16)",
+        },
+        softCardEdge(20),
+      ]}
     >
       <Image
         source={item.thumbUrl}
@@ -59,10 +62,12 @@ function ItemCard({ item, n }: { item: GachaItem; n: number }) {
           padding: 14,
         }}
       >
+        <WhiteEdgeWash radius={20} />
         <Text
           style={{
             fontSize: 15,
             fontWeight: "900",
+            fontFamily: displayFont,
             color: "#fff",
             textShadowColor: "rgba(0,0,0,0.28)",
             textShadowOffset: { width: 0, height: 1 },
@@ -215,7 +220,7 @@ export default function BackpackScreen() {
               hitSlop={8}
               style={{
                 position: "absolute",
-                left: 18,
+                left: 22,
                 width: 38,
                 height: 38,
                 alignItems: "center",
@@ -224,21 +229,30 @@ export default function BackpackScreen() {
             >
               <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 18,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               我的背包
             </Text>
           </View>
 
           {/* 统计 */}
           <View
-            style={{
-              flexDirection: "row",
-              marginHorizontal: 18,
-              marginTop: 10,
-              backgroundColor: "rgba(255,255,255,0.30)",
-              borderRadius: 28,
-              paddingVertical: 16,
-            }}
+            style={[
+              {
+                flexDirection: "row",
+                marginHorizontal: 22,
+                marginTop: 10,
+                backgroundColor: "rgba(255,255,255,0.30)",
+                paddingVertical: 16,
+              },
+              softCardEdge(22),
+            ]}
           >
             {(
               [
@@ -279,7 +293,7 @@ export default function BackpackScreen() {
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               paddingTop: 14,
             }}
           >
@@ -326,7 +340,7 @@ export default function BackpackScreen() {
             style={{
               flexDirection: "row",
               gap: 8,
-              paddingHorizontal: 18,
+              paddingHorizontal: 22,
               paddingTop: 12,
             }}
           >
@@ -372,7 +386,7 @@ export default function BackpackScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{
                 gap: 9,
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 paddingTop: 12,
               }}
             >
@@ -418,7 +432,7 @@ export default function BackpackScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{
                 gap: 9,
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 paddingTop: 12,
               }}
             >
@@ -469,7 +483,7 @@ export default function BackpackScreen() {
                       flexDirection: "row",
                       alignItems: "center",
                       gap: 8,
-                      paddingHorizontal: 18,
+                      paddingHorizontal: 22,
                     }}
                   >
                     <Text style={{ fontSize: 15 }}>🏬</Text>
@@ -495,7 +509,7 @@ export default function BackpackScreen() {
                       flexWrap: "wrap",
                       justifyContent: "space-between",
                       rowGap: 14,
-                      paddingHorizontal: 18,
+                      paddingHorizontal: 22,
                     }}
                   >
                     {list.map((x) => (
@@ -512,7 +526,7 @@ export default function BackpackScreen() {
                 flexWrap: "wrap",
                 justifyContent: "space-between",
                 rowGap: 14,
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 paddingTop: 18,
               }}
             >

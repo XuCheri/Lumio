@@ -6,7 +6,7 @@ import { Bell, ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { useCommunity } from "@/store/community";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const thumb = (s: string) =>
   `https://picsum.photos/seed/lumio-ntf-${s}/120/120`;
@@ -74,7 +74,7 @@ export default function NotificationsScreen() {
               style={[
                 {
                   position: "absolute",
-                  left: 18,
+                  left: 22,
                   width: 42,
                   height: 42,
                   borderRadius: 21,
@@ -84,17 +84,24 @@ export default function NotificationsScreen() {
                   alignItems: "center",
                   justifyContent: "center",
                 },
-                shadow(t, "sm"),
+                softCardEdge(21),
               ]}
             >
               <ChevronLeft size={24} color={t.fg} strokeWidth={2.4} />
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 19, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 19,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               消息
             </Text>
           </View>
 
-          <View style={{ paddingHorizontal: 18, paddingTop: 6, gap: 10 }}>
+          <View style={{ paddingHorizontal: 22, paddingTop: 6, gap: 10 }}>
             {NOTIFS.map((n) => {
               if (n.type === "system") {
                 return (
@@ -106,12 +113,9 @@ export default function NotificationsScreen() {
                         alignItems: "center",
                         gap: 12,
                         padding: 14,
-                        borderRadius: 26,
-                        borderWidth: 1.5,
-                        borderColor: t.glassBorder,
                         backgroundColor: t.glassBg,
                       },
-                      shadow(t, "sm"),
+                      softCardEdge(20),
                     ]}
                   >
                     <View
@@ -161,12 +165,9 @@ export default function NotificationsScreen() {
                       alignItems: "center",
                       gap: 12,
                       padding: 14,
-                      borderRadius: 26,
-                      borderWidth: 1.5,
-                      borderColor: t.glassBorder,
                       backgroundColor: t.glassBg,
                     },
-                    shadow(t, "sm"),
+                    softCardEdge(20),
                   ]}
                 >
                   <Pressable
@@ -238,7 +239,13 @@ export default function NotificationsScreen() {
                   ) : (
                     <Image
                       source={{ uri: n.cover }}
-                      style={{ width: 48, height: 48, borderRadius: 15 }}
+                      style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 12,
+                        borderWidth: 1,
+                        borderColor: "rgba(255,255,255,0.82)",
+                      }}
                       contentFit="cover"
                     />
                   )}

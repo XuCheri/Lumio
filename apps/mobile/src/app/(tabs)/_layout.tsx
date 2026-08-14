@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
-import { useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 function TabIcon({
   Icon,
@@ -57,20 +57,13 @@ export default function TabsLayout() {
           position: "absolute",
           backgroundColor: "#F7FBFD",
           borderTopWidth: 0,
-          borderWidth: 1,
-          borderColor: "#D8EBF2",
-          borderRadius: 26,
+          ...softCardEdge(20),
           height: Platform.OS === "ios" ? 84 : 70,
           marginHorizontal: 16,
           marginBottom: Platform.OS === "ios" ? 12 : 10,
           paddingTop: 8,
           paddingHorizontal: 4,
           paddingBottom: Platform.OS === "ios" ? 22 : 9,
-          shadowColor: "#7AAFC0",
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.12,
-          shadowRadius: 18,
-          elevation: 12,
           zIndex: 100,
         },
       }}

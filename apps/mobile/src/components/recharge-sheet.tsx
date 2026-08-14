@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Gem } from "lucide-react-native";
 
 import { useGacha } from "@/store/gacha";
-import { shadow, useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 type Tier = { cny: number; gems: number; bonus: number };
 
@@ -60,13 +60,18 @@ export function RechargeSheet({
           style={[
             {
               backgroundColor: t.glassBg,
-              borderTopLeftRadius: 34,
-              borderTopRightRadius: 34,
+              borderTopLeftRadius: 26,
+              borderTopRightRadius: 26,
               borderWidth: 1.5,
               borderBottomWidth: 0,
-              borderColor: t.glassBorder,
+              borderColor: "rgba(255,255,255,0.78)",
             },
-            shadow(t, "lg"),
+            softCardEdge(26),
+            {
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+              borderBottomWidth: 0,
+            },
           ]}
         >
           <SafeAreaView edges={["bottom"]}>
@@ -117,7 +122,7 @@ export function RechargeSheet({
                       style={{
                         width: "31%",
                         flexGrow: 1,
-                        borderRadius: 22,
+                        borderRadius: 16,
                         borderWidth: on ? 2 : 1,
                         borderColor: on ? t.aqua : t.border,
                         backgroundColor: on ? t.aqua + "18" : t.surfaceMuted,
@@ -198,12 +203,12 @@ export function RechargeSheet({
                   {
                     marginTop: 14,
                     height: 52,
-                    borderRadius: 26,
+                    borderRadius: 18,
                     backgroundColor: t.aqua,
                     alignItems: "center",
                     justifyContent: "center",
                   },
-                  shadow(t, "sm"),
+                  softCardEdge(18),
                 ]}
               >
                 <Text

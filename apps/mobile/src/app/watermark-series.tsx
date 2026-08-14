@@ -7,7 +7,8 @@ import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
-import { useTokens } from "@/theme/tokens";
+import { WhiteEdgeWash } from "@/components/ui";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const img = (s: string) => `https://picsum.photos/seed/lumio-wm-${s}/240/360`;
 
@@ -48,11 +49,11 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [
         {
-          borderRadius: 28,
           overflow: "hidden",
           backgroundColor: "transparent",
           opacity: pressed ? 0.88 : 1,
         },
+        softCardEdge(21),
       ]}
     >
       <View style={{ height: s.h, flexDirection: "row" }}>
@@ -116,6 +117,7 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
             height: Math.min(104, s.h * 0.52),
           }}
         />
+        <WhiteEdgeWash radius={21} />
         <View
           style={{
             position: "absolute",
@@ -130,6 +132,7 @@ function SeriesCard({ s, onPress }: { s: Series; onPress: () => void }) {
             style={{
               fontWeight: "900",
               fontSize: 14.5,
+              fontFamily: displayFont,
               color: "#fff",
               lineHeight: 19,
               textShadowColor: "rgba(0,0,0,0.32)",
@@ -189,7 +192,7 @@ export default function WatermarkSeriesScreen() {
               hitSlop={8}
               style={{
                 position: "absolute",
-                left: 18,
+                left: 22,
                 width: 42,
                 height: 42,
                 borderRadius: 21,
@@ -199,7 +202,14 @@ export default function WatermarkSeriesScreen() {
             >
               <ChevronLeft size={20} color={t.fg} strokeWidth={2.4} />
             </Pressable>
-            <Text style={{ fontWeight: "800", fontSize: 18, color: t.fg }}>
+            <Text
+              style={{
+                fontWeight: "800",
+                fontSize: 18,
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               选择水印系列
             </Text>
           </View>
@@ -210,7 +220,7 @@ export default function WatermarkSeriesScreen() {
               flexDirection: "row",
               alignItems: "center",
               gap: 9,
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               marginTop: 6,
               paddingBottom: 13,
               borderBottomWidth: 1,
@@ -236,7 +246,7 @@ export default function WatermarkSeriesScreen() {
           <View
             style={{
               flexDirection: "row",
-              paddingHorizontal: 16,
+              paddingHorizontal: 22,
               paddingTop: 14,
               gap: 12,
             }}
@@ -270,7 +280,7 @@ export default function WatermarkSeriesScreen() {
               backgroundColor: "rgba(22,36,63,0.92)",
               paddingHorizontal: 18,
               paddingVertical: 10,
-              borderRadius: 16,
+              borderRadius: 12,
               maxWidth: "86%",
             }}
           >

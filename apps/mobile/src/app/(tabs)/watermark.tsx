@@ -5,11 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck, Sparkles, Type, Wand2 } from "lucide-react-native";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { Screen, ScreenHeader } from "@/components/ui";
+import { GalleryGroup, Screen, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useWatermarkFlows } from "@/store/watermark-flows";
-import { useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
 const TEMPLATE_HEIGHTS = [214, 180, 188, 220, 204, 190];
 
@@ -41,8 +41,30 @@ export default function WatermarkScreen() {
   const templateCards = templates ?? [];
 
   return (
-    <Screen>
-      <ScreenHeader kicker="WATERMARK STUDIO" title="水印坊" />
+    <Screen horizontalPadding={22}>
+      <View>
+        <Text
+          style={{
+            color: t.aqua,
+            fontSize: 11,
+            fontWeight: "800",
+            letterSpacing: 2.2,
+          }}
+        >
+          WATERMARK STUDIO
+        </Text>
+        <Text
+          style={{
+            color: t.fg,
+            fontSize: 27,
+            lineHeight: 36,
+            fontWeight: "900",
+            fontFamily: displayFont,
+          }}
+        >
+          水印坊
+        </Text>
+      </View>
 
       {/* 说明退到一条轻量分隔信息，不再单独占一张实体卡。 */}
       <View
@@ -67,7 +89,13 @@ export default function WatermarkScreen() {
       </View>
 
       {/* 两个编辑入口共用一张主视觉，操作直接压在画面内。 */}
-      <View style={{ height: 196, borderRadius: 30, overflow: "hidden" }}>
+      <View
+        style={{
+          height: 196,
+          overflow: "hidden",
+          ...softCardEdge(23),
+        }}
+      >
         {templates?.[0]?.previewUrl ? (
           <Image
             source={gachaDetailImages.related[1]}
@@ -87,7 +115,15 @@ export default function WatermarkScreen() {
             justifyContent: "flex-end",
           }}
         >
-          <Text style={{ color: "#fff", fontSize: 20, fontWeight: "900" }}>
+          <WhiteEdgeWash radius={23} />
+          <Text
+            style={{
+              color: "#fff",
+              fontSize: 20,
+              fontWeight: "900",
+              fontFamily: displayFont,
+            }}
+          >
             给作品留下自己的光
           </Text>
           <Text
@@ -128,102 +164,111 @@ export default function WatermarkScreen() {
       </View>
 
       {/* 水印流程：编辑器「存流程」的成果 + 官方示例；点开一键套用到自己的图 */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 10, paddingRight: 4, height: 188 }}
-      >
-        {flowCards.map(({ f, mine }, index) => (
-          <Pressable
-            key={f.id}
-            onPress={() => openApply(f.id)}
-            className="overflow-hidden active:opacity-90"
-            style={{
-              width: index === 0 ? 170 : 138,
-              height: index === 0 ? 188 : 156,
-              marginTop: index === 0 ? 0 : 32,
-              borderRadius: 24,
-            }}
-          >
-            <View className="h-full items-center justify-center bg-surface-muted">
-              {f.meta.coverUrl ? (
-                <Image
-                  source={
-                    gachaDetailImages.gifts[
-                      index % gachaDetailImages.gifts.length
-                    ] ?? f.meta.coverUrl
-                  }
-                  style={{ width: "100%", height: "100%" }}
-                  contentFit="cover"
-                  transition={160}
-                />
-              ) : (
-                <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
-              )}
-              <LinearGradient
-                colors={["rgba(15,34,43,0)", "rgba(15,34,43,0.72)"]}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  justifyContent: "flex-end",
-                  padding: 11,
-                }}
-              >
-                <Text
+      <GalleryGroup>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ height: 188 }}
+          contentContainerStyle={{ gap: 10, paddingRight: 4 }}
+        >
+          {flowCards.map(({ f, mine }, index) => (
+            <Pressable
+              key={f.id}
+              onPress={() => openApply(f.id)}
+              className="overflow-hidden active:opacity-90"
+              style={{
+                width: index === 0 ? 170 : 138,
+                height: index === 0 ? 188 : 156,
+                marginTop: index === 0 ? 0 : 32,
+                ...softCardEdge(18),
+              }}
+            >
+              <View className="h-full items-center justify-center bg-surface-muted">
+                {f.meta.coverUrl ? (
+                  <Image
+                    source={
+                      gachaDetailImages.gifts[
+                        index % gachaDetailImages.gifts.length
+                      ] ?? f.meta.coverUrl
+                    }
+                    style={{ width: "100%", height: "100%" }}
+                    contentFit="cover"
+                    transition={160}
+                  />
+                ) : (
+                  <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
+                )}
+                <LinearGradient
+                  colors={["rgba(15,34,43,0)", "rgba(15,34,43,0.72)"]}
                   style={{
-                    color: "rgba(255,255,255,0.72)",
-                    fontSize: 9.5,
-                    fontWeight: "800",
+                    position: "absolute",
+                    inset: 0,
+                    justifyContent: "flex-end",
+                    padding: 11,
                   }}
                 >
-                  {mine ? "我的流程" : "官方流程"}
-                </Text>
-                <Text
-                  style={{
-                    color: "#fff",
-                    fontSize: 13,
-                    fontWeight: "900",
-                    marginTop: 2,
-                  }}
-                  numberOfLines={1}
-                >
-                  {f.meta.title}
-                </Text>
-              </LinearGradient>
-              {index === 0 ? (
-                <View
-                  pointerEvents="none"
-                  style={{ position: "absolute", top: 13, left: 13 }}
-                >
+                  <WhiteEdgeWash radius={18} />
                   <Text
-                    style={{ color: "#fff", fontSize: 15, fontWeight: "900" }}
+                    style={{
+                      color: "rgba(255,255,255,0.72)",
+                      fontSize: 9.5,
+                      fontWeight: "800",
+                    }}
                   >
-                    水印流程
+                    {mine ? "我的流程" : "官方流程"}
                   </Text>
                   <Text
                     style={{
-                      color: "rgba(255,255,255,0.7)",
-                      fontSize: 8,
-                      fontWeight: "800",
-                      letterSpacing: 1.3,
+                      color: "#fff",
+                      fontSize: 13,
+                      fontWeight: "900",
                       marginTop: 2,
                     }}
+                    numberOfLines={1}
                   >
-                    一键套用
+                    {f.meta.title}
                   </Text>
-                </View>
-              ) : null}
+                </LinearGradient>
+                {index === 0 ? (
+                  <View
+                    pointerEvents="none"
+                    style={{ position: "absolute", top: 13, left: 13 }}
+                  >
+                    <Text
+                      style={{
+                        color: "#fff",
+                        fontSize: 15,
+                        fontWeight: "900",
+                        fontFamily: displayFont,
+                      }}
+                    >
+                      水印流程
+                    </Text>
+                    <Text
+                      style={{
+                        color: "rgba(255,255,255,0.7)",
+                        fontSize: 8,
+                        fontWeight: "800",
+                        letterSpacing: 1.3,
+                        marginTop: 2,
+                      }}
+                    >
+                      一键套用
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </Pressable>
+          ))}
+          {!flowCards.length ? (
+            <View className="bg-white/20 px-4 py-6" style={softCardEdge(12)}>
+              <Text className="text-[12px] font-bold text-fg-muted">
+                在编辑器里点「存流程」，你的打水印流程会出现在这里
+              </Text>
             </View>
-          </Pressable>
-        ))}
-        {!flowCards.length ? (
-          <View className="rounded-2xl bg-white/20 px-4 py-6">
-            <Text className="text-[12px] font-bold text-fg-muted">
-              在编辑器里点「存流程」，你的打水印流程会出现在这里
-            </Text>
-          </View>
-        ) : null}
-      </ScrollView>
+          ) : null}
+        </ScrollView>
+      </GalleryGroup>
 
       <View className="flex-row" style={{ gap: 10 }}>
         {[0, 1].map((column) => (
@@ -242,7 +287,7 @@ export default function WatermarkScreen() {
                     }
                     style={{
                       height: TEMPLATE_HEIGHTS[index % TEMPLATE_HEIGHTS.length],
-                      borderRadius: 26,
+                      ...softCardEdge(20),
                     }}
                     className="overflow-hidden bg-white/20 active:opacity-90"
                   >
@@ -266,6 +311,7 @@ export default function WatermarkScreen() {
                           padding: 12,
                         }}
                       >
+                        <WhiteEdgeWash radius={20} />
                         <Text
                           style={{
                             color: "#fff",
@@ -297,6 +343,7 @@ export default function WatermarkScreen() {
                               color: "#fff",
                               fontSize: 15,
                               fontWeight: "900",
+                              fontFamily: displayFont,
                             }}
                           >
                             水印模板

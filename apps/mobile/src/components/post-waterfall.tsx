@@ -4,8 +4,9 @@ import { Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { Heart, Pin, Repeat2 } from "lucide-react-native";
 
+import { WhiteEdgeWash } from "@/components/ui";
 import { useCommunity, type CommPost } from "@/store/community";
-import { useTokens } from "@/theme/tokens";
+import { softCardEdge, useTokens } from "@/theme/tokens";
 
 export function fmtK(n: number): string {
   if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, "") + "w";
@@ -29,7 +30,7 @@ export function PostWaterfall({
   const togglePin = useCommunity((s) => s.togglePin);
 
   return (
-    <View style={{ flexDirection: "row", paddingHorizontal: 12, gap: 12 }}>
+    <View style={{ flexDirection: "row", gap: 12 }}>
       {[0, 1].map((col) => (
         <View key={col} style={{ flex: 1, gap: 12 }}>
           {posts
@@ -39,12 +40,14 @@ export function PostWaterfall({
               return (
                 <View
                   key={p.id}
-                  style={{
-                    borderRadius: 26,
-                    overflow: "hidden",
-                    backgroundColor: t.surfaceMuted,
-                    borderWidth: 0,
-                  }}
+                  style={[
+                    {
+                      borderRadius: 20,
+                      overflow: "hidden",
+                      backgroundColor: t.surfaceMuted,
+                    },
+                    softCardEdge(20),
+                  ]}
                 >
                   <Pressable
                     onPress={() => router.push(`/post/${p.id}` as Href)}
@@ -66,6 +69,7 @@ export function PostWaterfall({
                           padding: 12,
                         }}
                       >
+                        <WhiteEdgeWash radius={20} />
                         <Text
                           style={{
                             fontSize: 12.5,

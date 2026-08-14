@@ -10,12 +10,13 @@ import { useRouter, type Href } from "expo-router";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
+import { WhiteEdgeWash } from "@/components/ui";
 import {
   useShowcase,
   showcaseChannelLabel,
   type ShowcaseChannel,
 } from "@/store/showcase";
-import { shadow, useTokens } from "@/theme/tokens";
+import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 const CHANNELS: ShowcaseChannel[] = [
   "kuaishou",
   "douyin",
@@ -61,12 +62,12 @@ export default function ShowcaseSubmitScreen() {
 
   const inputStyle = {
     backgroundColor: "rgba(255,255,255,0.28)",
-    borderRadius: 25,
     paddingHorizontal: 17,
     paddingVertical: 13,
     fontSize: 14,
     color: t.fg,
     fontWeight: "600" as const,
+    ...softCardEdge(16),
   };
   const star = <Text style={{ color: t.danger }}>*</Text>;
 
@@ -84,7 +85,7 @@ export default function ShowcaseSubmitScreen() {
               height: 48,
               flexDirection: "row",
               alignItems: "center",
-              paddingHorizontal: 14,
+              paddingHorizontal: 22,
             }}
           >
             <Pressable
@@ -110,6 +111,7 @@ export default function ShowcaseSubmitScreen() {
                 textAlign: "center",
                 fontWeight: "800",
                 fontSize: 18,
+                fontFamily: displayFont,
                 color: t.fg,
                 marginRight: 38,
               }}
@@ -120,7 +122,7 @@ export default function ShowcaseSubmitScreen() {
 
           <View
             style={{
-              marginHorizontal: 18,
+              marginHorizontal: 22,
               gap: 22,
               marginTop: 12,
             }}
@@ -134,7 +136,14 @@ export default function ShowcaseSubmitScreen() {
                   justifyContent: "space-between",
                 }}
               >
-                <Text style={{ fontSize: 14, fontWeight: "800", color: t.fg }}>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: "800",
+                    fontFamily: displayFont,
+                    color: t.fg,
+                  }}
+                >
                   {star} 头像编号
                 </Text>
                 <Pressable
@@ -164,7 +173,14 @@ export default function ShowcaseSubmitScreen() {
 
             {/* 渠道 */}
             <View style={{ gap: 8 }}>
-              <Text style={{ fontSize: 14, fontWeight: "800", color: t.fg }}>
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: "800",
+                  fontFamily: displayFont,
+                  color: t.fg,
+                }}
+              >
                 {star} 选择秀图渠道
               </Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
@@ -179,10 +195,10 @@ export default function ShowcaseSubmitScreen() {
                         height: 42,
                         alignItems: "center",
                         justifyContent: "center",
-                        borderRadius: 21,
                         backgroundColor: on
                           ? "rgba(255,255,255,0.58)"
                           : "rgba(255,255,255,0.16)",
+                        ...softCardEdge(14),
                       }}
                     >
                       <Text
@@ -202,7 +218,14 @@ export default function ShowcaseSubmitScreen() {
 
             {/* 秀图链接 */}
             <View style={{ gap: 8 }}>
-              <Text style={{ fontSize: 14, fontWeight: "800", color: t.fg }}>
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: "800",
+                  fontFamily: displayFont,
+                  color: t.fg,
+                }}
+              >
                 {star} 秀图链接
               </Text>
               <TextInput
@@ -227,7 +250,14 @@ export default function ShowcaseSubmitScreen() {
 
             {/* 上传截图 */}
             <View style={{ gap: 8 }}>
-              <Text style={{ fontSize: 14, fontWeight: "800", color: t.fg }}>
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: "800",
+                  fontFamily: displayFont,
+                  color: t.fg,
+                }}
+              >
                 {star} 上传秀图截图
               </Text>
               <Text
@@ -239,15 +269,17 @@ export default function ShowcaseSubmitScreen() {
                 {Array.from({ length: shots }).map((_, i) => (
                   <View
                     key={i}
-                    style={{
-                      width: "30.5%",
-                      aspectRatio: 1,
-                      borderRadius: 22,
-                      overflow: "hidden",
-                      backgroundColor: "transparent",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
+                    style={[
+                      {
+                        width: "30.5%",
+                        aspectRatio: 1,
+                        overflow: "hidden",
+                        backgroundColor: "transparent",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      },
+                      softCardEdge(16),
+                    ]}
                   >
                     <Image
                       source={SHOT_PREVIEWS[i % SHOT_PREVIEWS.length]}
@@ -265,6 +297,7 @@ export default function ShowcaseSubmitScreen() {
                         height: "50%",
                       }}
                     />
+                    <WhiteEdgeWash radius={16} />
                     <Pressable
                       onPress={() => setShots((n) => n - 1)}
                       hitSlop={6}
@@ -302,14 +335,12 @@ export default function ShowcaseSubmitScreen() {
                     style={{
                       width: "30.5%",
                       aspectRatio: 1,
-                      borderRadius: 22,
                       backgroundColor: "rgba(255,255,255,0.14)",
-                      borderWidth: 1,
-                      borderColor: "rgba(255,255,255,0.72)",
                       borderStyle: "dashed",
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 3,
+                      ...softCardEdge(16),
                     }}
                   >
                     <Plus size={20} color={t.fgMuted} strokeWidth={2.3} />
@@ -338,7 +369,7 @@ export default function ShowcaseSubmitScreen() {
           right: 0,
           bottom: 0,
           backgroundColor: t.bg,
-          paddingHorizontal: 18,
+          paddingHorizontal: 22,
           paddingTop: 12,
           paddingBottom: insets.bottom + 12,
         }}
@@ -348,12 +379,11 @@ export default function ShowcaseSubmitScreen() {
           style={[
             {
               height: 52,
-              borderRadius: 26,
               backgroundColor: t.fg,
               alignItems: "center",
               justifyContent: "center",
             },
-            shadow(t, "md"),
+            softCardEdge(18),
           ]}
         >
           <Text style={{ color: t.bg, fontWeight: "800", fontSize: 16 }}>
@@ -396,15 +426,21 @@ export default function ShowcaseSubmitScreen() {
                 width: "100%",
                 maxWidth: 360,
                 backgroundColor: t.surface,
-                borderRadius: 30,
                 padding: 24,
                 alignItems: "center",
                 gap: 14,
               },
-              shadow(t, "lg"),
+              softCardEdge(23),
             ]}
           >
-            <Text style={{ fontSize: 17, fontWeight: "800", color: t.fg }}>
+            <Text
+              style={{
+                fontSize: 17,
+                fontWeight: "800",
+                fontFamily: displayFont,
+                color: t.fg,
+              }}
+            >
               头像编号获取方法
             </Text>
             <Text
@@ -424,11 +460,11 @@ export default function ShowcaseSubmitScreen() {
               style={{
                 alignSelf: "stretch",
                 height: 48,
-                borderRadius: 24,
                 backgroundColor: t.fg,
                 alignItems: "center",
                 justifyContent: "center",
                 marginTop: 4,
+                ...softCardEdge(16),
               }}
             >
               <Text style={{ color: t.bg, fontWeight: "800", fontSize: 14 }}>
