@@ -14,6 +14,7 @@ import {
   View,
   type StyleProp,
   type ViewStyle,
+  useWindowDimensions,
 } from "react-native";
 
 import { GalleryGroup, Screen, WhiteEdgeWash } from "@/components/ui";
@@ -21,11 +22,14 @@ import { api } from "@/lib/api";
 import { currentEvent } from "@/lib/events";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCommunity } from "@/store/community";
+import { useMembership } from "@/store/membership";
 import {
   displayFont,
   imageCardEdge,
   imageTextBubble,
   imageTextBubbleCompact,
+  imageTextOnLightInk,
+  imageTextOnLightMuted,
   imageTitleInk,
   imageTitleMuted,
   imageTitleWashColors,
@@ -322,22 +326,27 @@ function CampaignBannerTile({
   subtitle,
   onPress,
   style,
+  compact = false,
+  testID,
 }: {
   image: string;
   title: string;
   subtitle: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  compact?: boolean;
+  testID?: string;
 }) {
+  const radius = compact ? 13 : 16;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}，${subtitle}`}
-      testID="home-flower-promo-banner"
+      testID={testID}
       onPress={onPress}
       style={({ pressed }) => [
         {
-          ...imageCardEdge(16),
+          ...imageCardEdge(radius),
           overflow: "hidden",
           backgroundColor: "rgba(255,255,255,0.86)",
           opacity: pressed ? 0.84 : 1,
@@ -364,12 +373,12 @@ function CampaignBannerTile({
         end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill}
       />
-      <WhiteEdgeWash radius={16} />
+      <WhiteEdgeWash radius={radius} />
       <View
         style={{
           position: "absolute",
-          left: 10,
-          right: "35%",
+          left: compact ? 9 : 10,
+          right: compact ? "32%" : "35%",
           top: 0,
           bottom: 0,
           justifyContent: "center",
@@ -379,8 +388,8 @@ function CampaignBannerTile({
           numberOfLines={1}
           style={{
             color: "#0C0C0C",
-            fontSize: 13,
-            lineHeight: 16,
+            fontSize: compact ? 11.5 : 13,
+            lineHeight: compact ? 14 : 16,
             fontWeight: "900",
             fontFamily: displayFont,
             letterSpacing: -0.15,
@@ -392,8 +401,8 @@ function CampaignBannerTile({
           numberOfLines={1}
           style={{
             color: "rgba(0,0,0,0.66)",
-            fontSize: 8.5,
-            lineHeight: 11,
+            fontSize: compact ? 7.25 : 8.5,
+            lineHeight: compact ? 9 : 11,
             fontWeight: "700",
             marginTop: 2,
           }}
@@ -402,6 +411,357 @@ function CampaignBannerTile({
         </Text>
       </View>
     </Pressable>
+  );
+}
+
+function WarmupActivityTile({
+  image,
+  onPress,
+  style,
+}: {
+  image: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`预热活动，${currentEvent.title}，立即参加`}
+      testID="home-warmup-activity"
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          ...imageCardEdge(13),
+          overflow: "hidden",
+          backgroundColor: "rgba(255,255,255,0.9)",
+          opacity: pressed ? 0.82 : 1,
+        },
+        style,
+      ]}
+    >
+      <Image
+        source={image}
+        style={[StyleSheet.absoluteFill, { opacity: 0.52 }]}
+        contentFit="cover"
+        contentPosition="right"
+        transition={160}
+      />
+      <LinearGradient
+        colors={[
+          "rgba(255,255,255,0.97)",
+          "rgba(255,255,255,0.72)",
+          "rgba(255,255,255,0.24)",
+        ]}
+        locations={[0, 0.6, 1]}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <WhiteEdgeWash radius={13} strength={0.42} />
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+        }}
+      >
+        <Text
+          numberOfLines={1}
+          style={{
+            color: imageTextOnLightInk,
+            fontSize: 15,
+            lineHeight: 17,
+            fontWeight: "900",
+            letterSpacing: -0.6,
+          }}
+        >
+          预热活动
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{
+            alignSelf: "flex-end",
+            color: imageTextOnLightInk,
+            fontSize: 7.5,
+            lineHeight: 9,
+            fontWeight: "800",
+            marginTop: 1,
+          }}
+        >
+          立即参加 ›
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function MembershipCapsulePanel({
+  height,
+  wide,
+  ssrImage,
+  srImage,
+  progressCurrent,
+  progressTotal,
+  ctaLabel,
+  creatorItems,
+  onMembership,
+  onDailyPool,
+  onCreator,
+}: {
+  height: number;
+  wide: boolean;
+  ssrImage: string;
+  srImage: string;
+  progressCurrent: number;
+  progressTotal: number;
+  ctaLabel: string;
+  creatorItems: CreatorCarouselItem[];
+  onMembership: () => void;
+  onDailyPool: () => void;
+  onCreator: (item: CreatorCarouselItem) => void;
+}) {
+  const progress =
+    progressTotal > 0
+      ? Math.min(1, Math.max(0, progressCurrent / progressTotal))
+      : 0;
+  const headerHeight = wide ? 44 : 40;
+
+  return (
+    <GalleryGroup inset={10} style={{ height, overflow: "hidden" }}>
+      <View style={{ flex: 1, flexDirection: "row", gap: GRID_GAP }}>
+        <View style={{ flex: 38, minWidth: 0, gap: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="会员扭蛋"
+            onPress={onMembership}
+            style={({ pressed }) => ({
+              height: headerHeight,
+              justifyContent: "center",
+              opacity: pressed ? 0.58 : 1,
+              paddingHorizontal: 2,
+            })}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                color: imageTextOnLightInk,
+                fontSize: wide ? 23 : 18,
+                lineHeight: wide ? 27 : 22,
+                fontWeight: "900",
+                letterSpacing: wide ? -1.1 : -0.8,
+              }}
+            >
+              ✦ 会员扭蛋
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`SSR 会员扭蛋，${ctaLabel}`}
+            testID="home-membership-ssr"
+            onPress={onDailyPool}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 0,
+              overflow: "hidden",
+              backgroundColor: "rgba(255,255,255,0.4)",
+              opacity: pressed ? 0.82 : 1,
+              ...imageCardEdge(14),
+            })}
+          >
+            <Image
+              source={ssrImage}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={160}
+            />
+            <LinearGradient
+              colors={[
+                "rgba(255,255,255,0.72)",
+                "rgba(255,255,255,0.14)",
+                "rgba(255,255,255,0)",
+              ]}
+              locations={[0, 0.52, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0.72, y: 0.72 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <WhiteEdgeWash radius={14} strength={0.5} />
+            <Text
+              style={{
+                position: "absolute",
+                left: 10,
+                top: 9,
+                color: imageTextOnLightInk,
+                fontSize: wide ? 27 : 22,
+                lineHeight: wide ? 30 : 25,
+                fontWeight: "900",
+                letterSpacing: -0.5,
+              }}
+            >
+              SSR ✦
+            </Text>
+            <View
+              style={{
+                position: "absolute",
+                left: 9,
+                right: 9,
+                bottom: 8,
+                alignItems: "flex-start",
+                gap: 3,
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: imageTextOnLightMuted,
+                  fontSize: wide ? 8 : 6.5,
+                  fontWeight: "800",
+                  letterSpacing: 0.7,
+                }}
+              >
+                本期 SSR 展示
+              </Text>
+              <View style={imageTextBubbleCompact}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: wide ? 10.5 : 8.5,
+                    fontWeight: "800",
+                  }}
+                >
+                  {ctaLabel}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
+        </View>
+
+        <View style={{ flex: 62, minWidth: 0, gap: GRID_GAP }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`SR 本期展示，已抽取 ${progressCurrent}/${progressTotal}`}
+            testID="home-membership-sr"
+            onPress={onDailyPool}
+            style={({ pressed }) => ({
+              flex: 1.55,
+              minHeight: 0,
+              overflow: "hidden",
+              backgroundColor: "rgba(255,255,255,0.82)",
+              opacity: pressed ? 0.82 : 1,
+              ...imageCardEdge(14),
+            })}
+          >
+            <Image
+              source={srImage}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              contentPosition="right"
+              transition={160}
+            />
+            <LinearGradient
+              colors={[
+                "rgba(255,255,255,0.99)",
+                "rgba(255,255,255,0.94)",
+                "rgba(255,255,255,0.46)",
+                "rgba(255,255,255,0.02)",
+              ]}
+              locations={[0, 0.34, 0.68, 1]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <WhiteEdgeWash radius={14} strength={0.42} />
+            <Text
+              numberOfLines={1}
+              style={{
+                position: "absolute",
+                left: 10,
+                top: 8,
+                color: imageTextOnLightInk,
+                fontSize: wide ? 26 : 21,
+                lineHeight: wide ? 29 : 23,
+                fontWeight: "900",
+                letterSpacing: -0.8,
+              }}
+            >
+              ✦ SR
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={{
+                position: "absolute",
+                left: 12,
+                top: wide ? 36 : 30,
+                color: imageTextOnLightMuted,
+                fontSize: wide ? 7.5 : 6.5,
+                fontWeight: "800",
+                letterSpacing: 1,
+              }}
+            >
+              本期 SR 展示
+            </Text>
+            <View
+              style={{
+                position: "absolute",
+                left: 11,
+                right: 11,
+                bottom: 8,
+                maxWidth: wide ? "64%" : "70%",
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: imageTextOnLightMuted,
+                  fontSize: wide ? 8 : 6.5,
+                  fontWeight: "700",
+                }}
+              >
+                已抽取进度
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: imageTextOnLightInk,
+                  fontSize: wide ? 10 : 8,
+                  fontWeight: "800",
+                  marginTop: 1,
+                }}
+              >
+                {progressCurrent} / {progressTotal}
+              </Text>
+              <View
+                style={{
+                  height: 2,
+                  borderRadius: 2,
+                  overflow: "hidden",
+                  backgroundColor: "rgba(0,0,0,0.16)",
+                  marginTop: 2,
+                }}
+              >
+                <View
+                  style={{
+                    width: `${progress * 100}%`,
+                    height: "100%",
+                    borderRadius: 2,
+                    backgroundColor: imageTextOnLightInk,
+                  }}
+                />
+              </View>
+            </View>
+          </Pressable>
+
+          <CreatorCarouselTile
+            items={creatorItems}
+            onPress={onCreator}
+            style={{ flex: 1, minHeight: 0 }}
+          />
+        </View>
+      </View>
+    </GalleryGroup>
   );
 }
 
@@ -420,12 +780,14 @@ function DiscoverMosaic({
   onAction,
   cards,
   grouped = false,
+  showHeader = true,
 }: {
   indexLabel: string;
   actionLabel: string;
   onAction: () => void;
   cards: DiscoverCard[];
   grouped?: boolean;
+  showHeader?: boolean;
 }) {
   const lead = cards[0];
   if (!lead) return null;
@@ -475,54 +837,60 @@ function DiscoverMosaic({
     </View>
   );
 
+  const headerHeight = showHeader ? 36 : 0;
+
   return (
-    <View style={{ height: grouped ? 268 : 248 }}>
-      <View
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          top: 0,
-          borderTopWidth: 1,
-          borderStyle: "dashed",
-          borderColor: "rgba(255,255,255,0.72)",
-        }}
-      />
-      <Text
-        style={{
-          position: "absolute",
-          left: 8,
-          top: 9,
-          color: "rgba(61,104,120,0.52)",
-          fontSize: 8,
-          fontWeight: "800",
-          letterSpacing: 1.5,
-        }}
-      >
-        DISCOVER / {indexLabel}
-      </Text>
-      <Pressable
-        onPress={onAction}
-        hitSlop={8}
-        style={{ position: "absolute", right: 8, top: 7 }}
-      >
-        <Text
-          style={{
-            color: "rgba(61,104,120,0.56)",
-            fontSize: 9,
-            fontWeight: "800",
-          }}
-        >
-          {actionLabel}
-        </Text>
-      </Pressable>
+    <View style={{ height: (grouped ? 268 : 248) - (showHeader ? 0 : 36) }}>
+      {showHeader ? (
+        <>
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              top: 0,
+              borderTopWidth: 1,
+              borderStyle: "dashed",
+              borderColor: "rgba(255,255,255,0.72)",
+            }}
+          />
+          <Text
+            style={{
+              position: "absolute",
+              left: 8,
+              top: 9,
+              color: "rgba(61,104,120,0.52)",
+              fontSize: 8,
+              fontWeight: "800",
+              letterSpacing: 1.5,
+            }}
+          >
+            DISCOVER / {indexLabel}
+          </Text>
+          <Pressable
+            onPress={onAction}
+            hitSlop={8}
+            style={{ position: "absolute", right: 8, top: 7 }}
+          >
+            <Text
+              style={{
+                color: "rgba(61,104,120,0.56)",
+                fontSize: 9,
+                fontWeight: "800",
+              }}
+            >
+              {actionLabel}
+            </Text>
+          </Pressable>
+        </>
+      ) : null}
 
       <View
         style={{
           position: "absolute",
           left: 0,
           right: 0,
-          top: 36,
+          top: headerHeight,
           bottom: 0,
         }}
       >
@@ -539,11 +907,17 @@ function DiscoverMosaic({
 export default function HomeScreen() {
   const t = useTokens();
   const router = useRouter();
+  const { width: viewportWidth } = useWindowDimensions();
+  const isMember = useMembership((state) => state.isMember());
   const communityPosts = useCommunity((state) => state.posts);
   const communityUsers = useCommunity((state) => state.users);
   const { data: home } = useQuery({
     queryKey: ["home"],
     queryFn: api.getHomeFeed,
+  });
+  const { data: dailyPool } = useQuery({
+    queryKey: ["dailyFree"],
+    queryFn: api.getDailyFreePool,
   });
   const { data: watermarkTemplates = [] } = useQuery({
     queryKey: ["wmTemplates"],
@@ -552,24 +926,30 @@ export default function HomeScreen() {
 
   const featured = home?.featuredPools ?? [];
   const creators = home?.freshCreators ?? [];
-  const categories = home?.categories ?? [];
   const hero = featured[0];
   const flowerPromo =
     featured.find((pool) => pool.id === "pool-mint-candy") ??
     featured.find((pool) => pool.title === "花影软糖机") ??
     featured[1] ??
     hero;
-  const stripPools = [
-    flowerPromo,
-    featured[2] ?? featured[1] ?? hero,
-    featured[3] ?? featured[2] ?? hero,
-  ];
   const lowerPool = featured[4] ?? featured[1] ?? hero;
   const eventCover =
     featured[5]?.coverUrl ??
     featured[1]?.coverUrl ??
     hero?.coverUrl ??
     gachaDetailImages.related[0];
+  const ssrImage =
+    dailyPool?.currentVersion.items.find((item) => item.rarity === "hidden")
+      ?.thumbUrl ?? eventCover;
+  const srImage =
+    dailyPool?.currentVersion.items.find((item) => item.rarity === "rare")
+      ?.thumbUrl ??
+    lowerPool?.coverUrl ??
+    eventCover;
+  const contentWidth = Math.max(0, Math.min(viewportWidth, 760) - 44);
+  const promoHeight = Math.min(52, Math.max(40, contentWidth * 0.116));
+  const memberPanelHeight = Math.min(252, Math.max(194, contentWidth * 0.56));
+  const wideMemberPanel = contentWidth >= 480;
   const creatorSlides: CreatorCarouselItem[] = creators.length
     ? creators.slice(0, 3).map((creator, index) => ({
         key: creator.id,
@@ -888,83 +1268,65 @@ export default function HomeScreen() {
           ) : null}
         </View>
 
-        {/* 第二层：一张横向主卡加两张窄卡。 */}
-        <View style={{ height: 64, flexDirection: "row", gap: GRID_GAP }}>
-          {stripPools.map((pool, index) =>
-            index === 0 ? (
-              <CampaignBannerTile
-                key={`${pool?.id ?? "strip"}-${index}`}
-                image={pool?.coverUrl ?? gachaDetailImages.related[0]}
-                title={`${pool?.title ?? "花影软糖机"} 企划开启！`}
-                subtitle={`${pool?.shopName ?? "薄荷小径"}上新中 · 点击前往 ›`}
-                onPress={() => goPool(pool?.id)}
-                style={{ flex: 2.8, height: "100%" }}
-              />
-            ) : (
-              <ArtworkTile
-                key={`${pool?.id ?? "strip"}-${index}`}
-                image={
-                  pool?.coverUrl ??
-                  gachaDetailImages.related[
-                    index % gachaDetailImages.related.length
-                  ]
-                }
-                kicker={categories[index]?.label ?? "NEW"}
-                title={pool?.title ?? "光与水精选"}
-                onPress={() => goPool(pool?.id)}
-                compact
-                style={{
-                  flex: index === 1 ? 0.82 : 0.66,
-                  height: "100%",
-                }}
-              />
-            ),
-          )}
+        {/* 第二层：企划条配预热活动，下一行再放一条通栏企划入口。 */}
+        <View
+          style={{ height: promoHeight, flexDirection: "row", gap: GRID_GAP }}
+        >
+          <CampaignBannerTile
+            image={flowerPromo?.coverUrl ?? gachaDetailImages.related[0]}
+            title={`${flowerPromo?.title ?? "花影软糖机"} 企划开启！`}
+            subtitle={`${flowerPromo?.shopName ?? "薄荷小径"}上新中 · 点击前往 ›`}
+            onPress={() => goPool(flowerPromo?.id)}
+            compact
+            testID="home-flower-promo-card"
+            style={{ flex: 1.9, minWidth: 0, height: "100%" }}
+          />
+          <WarmupActivityTile
+            image={flowerPromo?.coverUrl ?? eventCover}
+            onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
+            style={{ flex: 1, minWidth: 0, height: "100%" }}
+          />
         </View>
 
-        {/* 第三层：左侧竖向大图，右侧两张等高横图。 */}
-        <GalleryGroup style={{ height: 194 }}>
-          <View style={{ flex: 1, flexDirection: "row", gap: GRID_GAP }}>
-            <ArtworkTile
-              image={eventCover}
-              kicker="本期企划"
-              title={currentEvent.title}
-              meta={currentEvent.period}
-              onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
-              style={{ flex: 38, height: "100%", minWidth: 0 }}
-            />
-            <View style={{ flex: 62, gap: GRID_GAP, minWidth: 0 }}>
-              <ArtworkTile
-                image={lowerPool?.coverUrl ?? gachaDetailImages.related[2]}
-                kicker="热门扭蛋池"
-                title={lowerPool?.title ?? "编辑精选"}
-                meta={
-                  lowerPool
-                    ? `${lowerPool.unitPrice.amount} 钻 / 抽`
-                    : undefined
-                }
-                onPress={() => goPool(lowerPool?.id)}
-                compact
-                style={{ flex: 1 }}
-              />
-              <CreatorCarouselTile
-                items={creatorSlides}
-                onPress={(item) =>
-                  item.creatorId
-                    ? router.push(`/shop/${item.creatorId}` as Href)
-                    : router.push("/mall" as Href)
-                }
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
-        </GalleryGroup>
+        <CampaignBannerTile
+          image={flowerPromo?.coverUrl ?? gachaDetailImages.related[0]}
+          title={`${flowerPromo?.title ?? "花影软糖机"} 企划开启！`}
+          subtitle={`${flowerPromo?.shopName ?? "薄荷小径"}上新中 · 点击前往 ›`}
+          onPress={() => goPool(flowerPromo?.id)}
+          compact
+          testID="home-flower-promo-banner"
+          style={{ width: "100%", height: promoHeight }}
+        />
+
+        {/* 第三层：会员扭蛋，左侧 SSR，右侧 SR 进度与画师轮播。 */}
+        <MembershipCapsulePanel
+          height={memberPanelHeight}
+          wide={wideMemberPanel}
+          ssrImage={ssrImage}
+          srImage={srImage}
+          progressCurrent={dailyPool?.collectedCount ?? 0}
+          progressTotal={dailyPool?.collectionTotal ?? 0}
+          ctaLabel={isMember ? "立即抽取" : "立即开通"}
+          creatorItems={creatorSlides}
+          onMembership={() => router.push("/membership" as Href)}
+          onDailyPool={() =>
+            isMember && (dailyPool?.id ?? home?.dailyFreePoolId)
+              ? goPool(dailyPool?.id ?? home?.dailyFreePoolId)
+              : router.push("/membership" as Href)
+          }
+          onCreator={(item) =>
+            item.creatorId
+              ? router.push(`/shop/${item.creatorId}` as Href)
+              : router.push("/mall" as Href)
+          }
+        />
 
         <DiscoverMosaic
           indexLabel="02"
           actionLabel="更多动态"
           onAction={() => router.push("/community" as Href)}
           cards={communityCards}
+          showHeader={false}
         />
         <DiscoverMosaic
           indexLabel="03"
