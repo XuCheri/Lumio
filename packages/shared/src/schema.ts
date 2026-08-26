@@ -63,11 +63,14 @@ export const CreatorModel = z.enum(["direct_signed", "user_onboarded"]);
 /** 稀有度 */
 export const Rarity = z.enum(["normal", "rare", "hidden"]); // 常规 / 稀有 / 隐藏款
 
-/** 抽法 */
-export const DrawMode = z.enum(["single", "triple", "five"]); // 单/三连/五连
+/** 抽法：移动端真实入口为单抽 / 五连 / 抱盒。 */
+export const DrawMode = z.enum(["single", "five", "box"]);
 
 /** 扭蛋池档位 */
 export const PoolTier = z.enum(["daily_free", "standard", "limited"]); // 每日免费 / 普通付费 / 限定
+
+/** 扭蛋池状态机 */
+export const PoolStatus = z.enum(["draft", "scheduled", "live", "ending_soon", "ended"]);
 
 /** 支付渠道 */
 export const PaymentChannel = z.enum([
@@ -222,7 +225,7 @@ export const GachaPool = z.object({
   creatorId: z.string(),
   coverUrl: z.string(),
   unitPrice: z.object({ amount: z.number().nonnegative(), currency: CurrencyKind }),
-  status: z.enum(["scheduled", "live", "ending_soon", "ended"]),
+  status: PoolStatus,
   endsAt: z.string().optional(),
   collectedCount: z.number().int().nonnegative().default(0),
   collectionTotal: z.number().int().positive(),
@@ -235,6 +238,8 @@ export const GachaPool = z.object({
 });
 
 export const GachaDrawResultItem = z.object({
+  /** 本次抽取结果中的顺序（从 0 开始），用于稳定展示与审计。 */
+  position: z.number().int().nonnegative(),
   itemId: z.string(),
   name: z.string(),
   rarity: Rarity,
@@ -250,6 +255,9 @@ export const GachaDraw = z.object({
   userId: z.string(),
   mode: DrawMode,
   quantity: z.number().int().positive(),
+  /** 本次事务实际扣除的钻石 / 扭蛋券（幂等重放时保持不变）。 */
+  chargedDiamonds: z.number().int().nonnegative(),
+  chargedTickets: z.number().int().nonnegative(),
   results: z.array(GachaDrawResultItem),
   probabilitySnapshotHash: z.string(), // 概率快照摘要
   seedDigest: z.string(), // 随机种子摘要

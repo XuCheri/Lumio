@@ -35,14 +35,15 @@ export const rarityLabel: Record<Rarity, string> = {
 
 export const drawModeLabel: Record<DrawMode, string> = {
   single: "单抽",
-  triple: "三连",
   five: "五连",
+  box: "抱盒",
 };
 
 export const drawModeQuantity: Record<DrawMode, number> = {
   single: 1,
-  triple: 3,
   five: 5,
+  /** 抱盒数量由当前池版本中仍有库存的款数动态计算，0 是动态数量哨兵。 */
+  box: 0,
 };
 
 export const poolTierLabel: Record<PoolTier, string> = {

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import * as S from "./schema";
 import {
   mockHomeFeed,
+  mockDailyFreePool,
   mockPools,
   mockPosts,
   mockEntitlements,
@@ -24,11 +25,12 @@ describe("mock fixtures conform to domain schema", () => {
     }
   });
 
-  it("published probabilities are in (0,1] and sum sanely", () => {
-    for (const pool of mockPools) {
+  it("every published pool version has positive probabilities summing to 1", () => {
+    for (const pool of [mockDailyFreePool, ...mockPools]) {
       const total = pool.currentVersion.items.reduce((s, i) => s + i.rate, 0);
-      expect(total).toBeGreaterThan(0);
-      expect(total).toBeLessThanOrEqual(1.0001);
+      pool.currentVersion.items.forEach((item) => expect(item.rate).toBeGreaterThan(0));
+      expect(total).toBeCloseTo(1, 12);
+      expect(pool.currentVersion.items.find((item) => item.rarity === "hidden")?.rate).toBe(0.012);
     }
   });
 

@@ -10,6 +10,7 @@ export type CreatorModel = z.infer<typeof S.CreatorModel>;
 export type Rarity = z.infer<typeof S.Rarity>;
 export type DrawMode = z.infer<typeof S.DrawMode>;
 export type PoolTier = z.infer<typeof S.PoolTier>;
+export type PoolStatus = z.infer<typeof S.PoolStatus>;
 export type PaymentChannel = z.infer<typeof S.PaymentChannel>;
 export type CurrencyKind = z.infer<typeof S.CurrencyKind>;
 export type OrderStatus = z.infer<typeof S.OrderStatus>;

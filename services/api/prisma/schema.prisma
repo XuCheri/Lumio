@@ -21,16 +21,18 @@ enum PoolTier {
   daily_free
 }
 
-enum Currency {
+enum CurrencyKind {
   diamond
   gacha_ticket
+  cny
 }
 
 enum PoolStatus {
+  draft
+  scheduled
   live
   ending_soon
   ended
-  draft
 }
 
 enum Rarity {
@@ -39,12 +41,14 @@ enum Rarity {
   hidden
 }
 
-enum LedgerKind {
-  topup
-  draw
-  box
-  member
-  refund
+enum LedgerEntryType {
+  buyer_top_up
+  direct_purchase_debit
+  gacha_draw_debit
+  platform_fee_credit
+  creator_pending_credit
+  refund_credit
+  settlement_paid
 }
 
 enum MembershipTier {
@@ -54,74 +58,145 @@ enum MembershipTier {
   annual
 }
 
-enum BondType {
+enum RelationshipType {
   couple
   bestie
 }
 
-enum BondStatus {
-  pending
-  bonded
+enum RelationshipStatus {
+  invited
+  active
+  released
 }
 
 enum OrderStatus {
-  created
+  pending
   paid
-  canceled
+  fulfilled
+  cancelled
+  refunding
   refunded
+  failed
 }
 
-enum AuthProviderKind {
-  password
+enum AuthProvider {
   phone_otp
-  wechat
-  qq
   apple
+  qq
+  wechat
+  guest
+}
+
+enum OtpScene {
+  login
+  register
+  reset
+  bind
+}
+
+enum DrawMode {
+  single
+  five
+  box
+}
+
+enum EntitlementKind {
+  perpetual_unlimited
+  credit_pack
+  membership_included
+}
+
+enum EntitlementStatus {
+  verified
+  downloadable
+  downloaded
+  expired
+}
+
+enum FileVariantKind {
+  preview
+  watermarked_preview
+  original_master
+  traced_original
+  psd_package
+  live2d_package
+  license
 }
 
 // ============ identity ============
 model User {
-  id           String   @id @default(cuid())
-  phone        String?  @unique
+  id           String    @id @default(cuid())
+  phone        String?   @unique
   passwordHash String?
   nickname     String
   avatarUrl    String?
   bio          String?
-  lumioNo      String?  @unique
-  level        Int      @default(1)
-  ageVerified  Boolean  @default(false)
-  isCreator    Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  lumioNo      String?   @unique
+  level        Int       @default(1)
+  ageVerified  Boolean   @default(false)
+  isCreator    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
 
-  wallet        Wallet?
-  membership    Membership?
-  identities    AuthIdentity[]
-  owned         Owned[]
-  ledger        LedgerEntry[]
-  progress      UserPoolProgress[]
-  orders        Order[]
-  posts         Post[]
-  comments      Comment[]
-  likes         PostLike[]
-  collects      PostCollect[]
-  following     Follow[]         @relation("follower")
-  followers     Follow[]         @relation("followee")
-  bondsInitiated Bond[]          @relation("bondSelf")
-  bondsReceived Bond[]           @relation("bondPartner")
-  watermarks    WatermarkTrace[]
+  wallet          Wallet?
+  membership      Membership?
+  identities      AuthIdentity[]
+  owned           Owned[]
+  ledger          LedgerEntry[]
+  progress        UserPoolProgress[]
+  orders          Order[]
+  posts           Post[]
+  comments        Comment[]
+  likes           PostLike[]
+  collects        PostCollect[]
+  following       Follow[]           @relation("follower")
+  followers       Follow[]           @relation("followee")
+  bondsInitiated  Bond[]             @relation("bondSelf")
+  bondsReceived   Bond[]             @relation("bondPartner")
+  watermarks      WatermarkTrace[]
+  refreshSessions RefreshSession[]
+  draws           GachaDraw[]
+  entitlements    Entitlement[]
 }
 
 model AuthIdentity {
-  id          String           @id @default(cuid())
+  id          String       @id @default(cuid())
   userId      String
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  provider    AuthProviderKind
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider    AuthProvider
   providerUid String
-  createdAt   DateTime         @default(now())
+  createdAt   DateTime     @default(now())
 
   @@unique([provider, providerUid])
   @@index([userId])
+}
+
+model RefreshSession {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model OtpChallenge {
+  id           String   @id @default(cuid())
+  phone        String
+  scene        OtpScene
+  codeHash     String
+  expiresAt    DateTime
+  sentAt       DateTime @default(now())
+  attemptCount Int      @default(0)
+
+  @@unique([phone, scene])
+  @@index([expiresAt])
 }
 
 // ============ catalog ============
@@ -149,46 +224,52 @@ model Product {
   commercialAllowed Boolean  @default(false)
   createdAt         DateTime @default(now())
 
-  poolItems PoolItem[]
+  poolItems    PoolItem[]
+  variants     FileVariant[]
+  entitlements Entitlement[]
 }
 
 model Pool {
-  id              String     @id @default(cuid())
+  id              String       @id @default(cuid())
   title           String
-  tier            PoolTier   @default(standard)
+  tier            PoolTier     @default(standard)
   shopName        String
   creatorId       String
-  creator         Creator    @relation(fields: [creatorId], references: [id])
+  creator         Creator      @relation(fields: [creatorId], references: [id])
   coverUrl        String?
-  unitPriceAmount Int        @default(0)
-  unitPriceCcy    Currency   @default(diamond)
-  status          PoolStatus @default(live)
+  unitPriceAmount Int          @default(0)
+  unitPriceCcy    CurrencyKind @default(diamond)
+  status          PoolStatus   @default(draft)
   endsAt          DateTime?
-  collectionTotal Int        @default(0)
-  favoriteCount   Int        @default(0)
-  soldCount       Int        @default(0)
-  boundOnly       Boolean    @default(false)
-  createdAt       DateTime   @default(now())
+  collectionTotal Int          @default(0)
+  favoriteCount   Int          @default(0)
+  soldCount       Int          @default(0)
+  boundOnly       Boolean      @default(false)
+  createdAt       DateTime     @default(now())
 
   versions PoolVersion[]
   progress UserPoolProgress[]
+  draws    GachaDraw[]
 
   @@index([creatorId])
 }
 
 model PoolVersion {
-  id              String     @id @default(cuid())
+  id              String   @id @default(cuid())
   poolId          String
-  pool            Pool       @relation(fields: [poolId], references: [id], onDelete: Cascade)
-  version         Int        @default(1)
-  publishedAt     DateTime   @default(now())
+  pool            Pool     @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  version         Int      @default(1)
+  publishedAt     DateTime @default(now())
   pityEvery       Int?
   duplicatePolicy String?
-  isCurrent       Boolean    @default(true)
+  isCurrent       Boolean  @default(true)
 
-  items PoolItem[]
+  items    PoolItem[]
+  draws    GachaDraw[]
+  progress UserPoolProgress[]
 
   @@unique([poolId, version])
+  @@unique([id, poolId])
 }
 
 model PoolItem {
@@ -204,8 +285,9 @@ model PoolItem {
   remainingStock Int
   thumbUrl       String?
 
-  owned      Owned[]
-  watermarks WatermarkTrace[]
+  owned       Owned[]
+  watermarks  WatermarkTrace[]
+  drawResults GachaDrawResult[]
 
   @@index([versionId])
 }
@@ -220,16 +302,75 @@ model Wallet {
 }
 
 model LedgerEntry {
-  id        String     @id @default(cuid())
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind      LedgerKind
-  title     String
-  diamonds  Int        @default(0)
-  tickets   Int        @default(0)
-  createdAt DateTime   @default(now())
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  kind            LedgerEntryType
+  title           String
+  diamonds        Int             @default(0)
+  tickets         Int             @default(0)
+  referenceType   String
+  referenceId     String
+  idempotencyKey  String
+  balanceDiamonds Int
+  balanceTickets  Int
+  createdAt       DateTime        @default(now())
 
+  @@unique([userId, referenceType, idempotencyKey])
   @@index([userId, createdAt])
+  @@index([referenceType, referenceId])
+}
+
+// 不可篡改的抽卡请求证据；概率快照和随机种子只保存摘要/发布时快照。
+model GachaDraw {
+  id                      String      @id @default(cuid())
+  userId                  String
+  user                    User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  poolId                  String
+  pool                    Pool        @relation(fields: [poolId], references: [id], onDelete: Restrict)
+  poolVersionId           String
+  poolVersion             PoolVersion @relation(fields: [poolVersionId, poolId], references: [id, poolId], onDelete: Restrict)
+  mode                    DrawMode
+  quantity                Int
+  idempotencyKey          String
+  requestHash             String
+  chargedDiamonds         Int         @default(0)
+  chargedTickets          Int         @default(0)
+  walletAfterDiamonds     Int
+  walletAfterTickets      Int
+  progressCollectedCount  Int
+  progressPity            Int
+  remainingStockSnapshot  Json
+  probabilitySnapshot     Json
+  probabilitySnapshotHash String
+  seedDigest              String
+  createdAt               DateTime    @default(now())
+
+  results GachaDrawResult[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([poolId, createdAt])
+  @@index([poolVersionId])
+}
+
+// 抽中时固化展示信息，避免商品或奖项后续编辑改写历史记录。
+model GachaDrawResult {
+  id               String    @id @default(cuid())
+  drawId           String
+  draw             GachaDraw @relation(fields: [drawId], references: [id], onDelete: Restrict)
+  position         Int
+  itemId           String
+  item             PoolItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  nameSnapshot     String
+  raritySnapshot   Rarity
+  thumbUrlSnapshot String?
+  duplicate        Boolean   @default(false)
+
+  entitlement Entitlement?
+
+  @@unique([drawId, position])
+  @@index([itemId])
 }
 
 model Owned {
@@ -247,15 +388,62 @@ model Owned {
 
 // 每个用户在某池的收集进度 + 保底计数（服务端权威）
 model UserPoolProgress {
-  id             String @id @default(cuid())
+  id             String      @id @default(cuid())
   userId         String
-  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   poolId         String
-  pool           Pool   @relation(fields: [poolId], references: [id], onDelete: Cascade)
-  collectedCount Int    @default(0)
-  pity           Int    @default(0)
+  pool           Pool        @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  poolVersionId  String
+  poolVersion    PoolVersion @relation(fields: [poolVersionId, poolId], references: [id, poolId], onDelete: Cascade)
+  collectedCount Int         @default(0)
+  pity           Int         @default(0)
 
-  @@unique([userId, poolId])
+  @@unique([userId, poolVersionId])
+  @@index([poolId])
+}
+
+// 用户获得的交付权；来源抽卡结果是一对一且可选，直购权益没有该来源。
+model Entitlement {
+  id                 String            @id @default(cuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  productId          String
+  product            Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sourceDrawResultId String?           @unique
+  sourceDrawResult   GachaDrawResult?  @relation(fields: [sourceDrawResultId], references: [id], onDelete: Restrict)
+  title              String
+  deliveryType       String
+  license            String
+  thumbUrl           String
+  status             EntitlementStatus @default(verified)
+  traceId            String            @unique
+  sha256             String?
+  kind               EntitlementKind   @default(perpetual_unlimited)
+  remainingUses      Int?
+  expiresAt          DateTime?
+  flowVersionId      String?
+  acquiredAt         DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([userId, acquiredAt])
+  @@index([productId])
+}
+
+// 存储对象元数据；干净母版与可交付的溯源版本必须分开保存。
+model FileVariant {
+  id         String          @id @default(cuid())
+  productId  String
+  product    Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  kind       FileVariantKind
+  storageKey String          @unique
+  mime       String
+  bytes      Int
+  width      Int?
+  height     Int?
+  sha256     String?
+  createdAt  DateTime        @default(now())
+
+  @@index([productId, kind])
 }
 
 // ============ membership / bond ============
@@ -270,30 +458,30 @@ model Membership {
 }
 
 model Bond {
-  id            String     @id @default(cuid())
+  id            String             @id @default(cuid())
   userId        String
-  user          User       @relation("bondSelf", fields: [userId], references: [id], onDelete: Cascade)
+  user          User               @relation("bondSelf", fields: [userId], references: [id], onDelete: Cascade)
   partnerUserId String?
-  partner       User?      @relation("bondPartner", fields: [partnerUserId], references: [id])
-  type          BondType
-  status        BondStatus @default(pending)
-  code          String     @unique
+  partner       User?              @relation("bondPartner", fields: [partnerUserId], references: [id])
+  type          RelationshipType
+  status        RelationshipStatus @default(invited)
+  code          String             @unique
   anniversary   DateTime?
-  createdAt     DateTime   @default(now())
+  createdAt     DateTime           @default(now())
 
   @@index([userId])
 }
 
 // ============ order / payment（M3 用，先建表）============
 model Order {
-  id         String      @id @default(cuid())
-  userId     String
-  user       User        @relation(fields: [userId], references: [id])
-  kind       String // topup | membership
-  amountCny  Int
-  status     OrderStatus @default(created)
-  createdAt  DateTime    @default(now())
-  paidAt     DateTime?
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  kind      String // topup | membership
+  amountCny Int
+  status    OrderStatus @default(pending)
+  createdAt DateTime    @default(now())
+  paidAt    DateTime?
 
   payment Payment?
 
@@ -312,32 +500,32 @@ model Payment {
 
 // ============ social ============
 model Topic {
-  id        String      @id @default(cuid())
-  name      String      @unique
+  id        String   @id @default(cuid())
+  name      String   @unique
   cover     String?
   desc      String?
-  hot       Boolean     @default(false)
-  createdAt DateTime    @default(now())
+  hot       Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   posts PostTopic[]
 }
 
 model Post {
-  id                String   @id @default(cuid())
-  authorId          String
-  author            User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  text              String
-  images            String[]
-  relatedPoolId     String?
-  relatedPoolTitle  String?
-  repostOfId        String?
-  repostOf          Post?    @relation("repost", fields: [repostOfId], references: [id])
-  reposts           Post[]   @relation("repost")
-  pinned            Boolean  @default(false)
-  likeCount         Int      @default(0)
-  commentCount      Int      @default(0)
-  repostCount       Int      @default(0)
-  createdAt         DateTime @default(now())
+  id               String   @id @default(cuid())
+  authorId         String
+  author           User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text             String
+  images           String[]
+  relatedPoolId    String?
+  relatedPoolTitle String?
+  repostOfId       String?
+  repostOf         Post?    @relation("repost", fields: [repostOfId], references: [id])
+  reposts          Post[]   @relation("repost")
+  pinned           Boolean  @default(false)
+  likeCount        Int      @default(0)
+  commentCount     Int      @default(0)
+  repostCount      Int      @default(0)
+  createdAt        DateTime @default(now())
 
   comments Comment[]
   likes    PostLike[]
@@ -358,17 +546,17 @@ model PostTopic {
 }
 
 model Comment {
-  id         String   @id @default(cuid())
-  postId     String
-  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  authorId   String
-  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  text       String
-  replyToId  String?
-  replyTo    Comment? @relation("commentReply", fields: [replyToId], references: [id])
-  replies    Comment[] @relation("commentReply")
-  likeCount  Int      @default(0)
-  createdAt  DateTime @default(now())
+  id        String    @id @default(cuid())
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  text      String
+  replyToId String?
+  replyTo   Comment?  @relation("commentReply", fields: [replyToId], references: [id])
+  replies   Comment[] @relation("commentReply")
+  likeCount Int       @default(0)
+  createdAt DateTime  @default(now())
 
   @@index([postId])
 }
@@ -393,9 +581,9 @@ model PostCollect {
 
 model Follow {
   followerId String
-  follower   User   @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  follower   User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
   followeeId String
-  followee   User   @relation("followee", fields: [followeeId], references: [id], onDelete: Cascade)
+  followee   User     @relation("followee", fields: [followeeId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
 
   @@id([followerId, followeeId])

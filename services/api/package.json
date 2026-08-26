@@ -4,14 +4,26 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "predev": "pnpm --filter @lumio/shared build",
     "dev": "tsx watch src/main.ts",
+    "prebuild": "pnpm --filter @lumio/shared build",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
+    "pretest": "pnpm --filter @lumio/shared build",
+    "test": "pnpm run build && node --test dist/**/*.test.js",
+    "preopenapi:generate": "pnpm --filter @lumio/shared build",
+    "openapi:generate": "pnpm run build && node dist/scripts/export-openapi.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:seed": "prisma db seed",
+    "prisma:status": "prisma migrate status",
     "prisma:studio": "prisma studio",
     "postinstall": "prisma generate"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@lumio/shared": "workspace:*",

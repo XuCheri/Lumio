@@ -3,10 +3,10 @@
  * 前端表单与后端入参用同一套规则，避免两端漂移。
  */
 
-export const PHONE_RE = /^1[3-9]\d{9}$/;
-export const CODE_RE = /^\d{4,6}$/;
-/** 8–20 位，至少含一个字母和一个数字 */
-export const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).{8,20}$/;
+import { CODE_RE, PASSWORD_RE, PHONE_RE } from "./auth-contract";
+
+// 保留 validators 的旧导入路径；规则本身定义在 auth-contract。
+export { CODE_RE, PASSWORD_RE, PHONE_RE } from "./auth-contract";
 
 export const normPhone = (p: string) => p.replace(/\s+/g, "");
 
