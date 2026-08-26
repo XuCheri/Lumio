@@ -1,0 +1,318 @@
+import "reflect-metadata";
+
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { UnauthorizedException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { JwtService } from "@nestjs/jwt";
+import type { User } from "@prisma/client";
+
+import { PrismaService } from "../prisma/prisma.service";
+import { AuthService } from "./auth.service";
+import { OtpStore } from "./otp.store";
+import { SmsService } from "./sms.service";
+
+const ACCESS_SECRET = "test-access-secret";
+const REFRESH_SECRET = "test-refresh-secret";
+
+type StoredSession = {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  revokedAt: Date | null;
+  replacedById: string | null;
+  createdAt: Date;
+};
+
+type SessionWhere = {
+  id?: string;
+  userId?: string;
+  tokenHash?: string;
+  revokedAt?: null;
+  expiresAt?: { gt: Date };
+};
+
+class FakePrisma {
+  readonly sessions = new Map<string, StoredSession>();
+  readonly users = new Map<string, User>();
+  readonly identities = new Map<string, { id: string; userId: string }>();
+  readonly auditRows = { wallets: 1, ledgerEntries: 2 };
+
+  readonly user = {
+    findUnique: async ({ where }: { where: { id?: string; phone?: string } }) =>
+      [...this.users.values()].find(
+        (user) => user.id === where.id || user.phone === where.phone,
+      ) ?? null,
+    create: async (): Promise<User> => {
+      throw new Error("unexpected user.create in auth service test");
+    },
+    delete: async (): Promise<User> => {
+      throw new Error("unexpected user.delete in auth service test");
+    },
+    update: async ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<User>;
+    }): Promise<User> => {
+      const current = this.users.get(where.id);
+      if (!current) throw new Error("user not found");
+      Object.assign(current, data, { updatedAt: new Date() });
+      return current;
+    },
+  };
+
+  readonly authIdentity = {
+    deleteMany: async ({ where }: { where: { userId: string } }) => {
+      let count = 0;
+      for (const [id, identity] of this.identities) {
+        if (identity.userId !== where.userId) continue;
+        this.identities.delete(id);
+        count += 1;
+      }
+      return { count };
+    },
+  };
+
+  readonly refreshSession = {
+    create: async ({
+      data,
+    }: {
+      data: {
+        id: string;
+        userId: string;
+        tokenHash: string;
+        expiresAt: Date;
+        revokedAt?: Date | null;
+        replacedById?: string | null;
+        createdAt?: Date;
+      };
+    }): Promise<StoredSession> => {
+      const session: StoredSession = {
+        ...data,
+        revokedAt: data.revokedAt ?? null,
+        replacedById: data.replacedById ?? null,
+        createdAt: data.createdAt ?? new Date(),
+      };
+      this.sessions.set(session.id, session);
+      return session;
+    },
+    findUnique: async ({ where }: { where: { id: string } }) =>
+      this.sessions.get(where.id) ?? null,
+    updateMany: async ({
+      where,
+      data,
+    }: {
+      where: SessionWhere;
+      data: { revokedAt?: Date; replacedById?: string };
+    }): Promise<{ count: number }> => {
+      let count = 0;
+      for (const session of this.sessions.values()) {
+        if (where.id !== undefined && session.id !== where.id) continue;
+        if (where.userId !== undefined && session.userId !== where.userId)
+          continue;
+        if (
+          where.tokenHash !== undefined &&
+          session.tokenHash !== where.tokenHash
+        )
+          continue;
+        if (where.revokedAt === null && session.revokedAt !== null) continue;
+        if (where.expiresAt?.gt && session.expiresAt <= where.expiresAt.gt)
+          continue;
+
+        if (data.revokedAt !== undefined) session.revokedAt = data.revokedAt;
+        if (data.replacedById !== undefined)
+          session.replacedById = data.replacedById;
+        count += 1;
+      }
+      return { count };
+    },
+  };
+
+  async $transaction<T>(work: (tx: FakePrisma) => Promise<T>): Promise<T> {
+    return work(this);
+  }
+}
+
+function user(id = "user-1"): User {
+  const now = new Date();
+  return {
+    id,
+    phone: "13800138000",
+    passwordHash: null,
+    nickname: "测试旅人",
+    avatarUrl: null,
+    bio: null,
+    lumioNo: null,
+    level: 1,
+    ageVerified: false,
+    isCreator: false,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  };
+}
+
+function fixture(): {
+  auth: AuthService;
+  jwt: JwtService;
+  prisma: FakePrisma;
+} {
+  const prisma = new FakePrisma();
+  const existingUser = user();
+  prisma.users.set(existingUser.id, existingUser);
+  const jwt = new JwtService();
+  const otp = {
+    issue: async () => "123456",
+    verify: async () => true,
+    discard: async () => undefined,
+  } as unknown as OtpStore;
+  const sms = {
+    send: async () => ({ sent: false, devCode: "123456" }),
+  } as unknown as SmsService;
+  const config = new ConfigService({
+    JWT_ACCESS_SECRET: ACCESS_SECRET,
+    JWT_REFRESH_SECRET: REFRESH_SECRET,
+  });
+
+  return {
+    auth: new AuthService(
+      prisma as unknown as PrismaService,
+      jwt,
+      otp,
+      sms,
+      config,
+    ),
+    jwt,
+    prisma,
+  };
+}
+
+type JwtPayload = {
+  sub: string;
+  typ?: string;
+  sid?: string;
+  iat: number;
+  exp: number;
+};
+
+test("登录创建哈希会话，并使用独立密钥和规定有效期", async () => {
+  const { auth, jwt, prisma } = fixture();
+  const session = await auth.loginOtp("13800138000", "123456");
+
+  const access = jwt.verify<JwtPayload>(session.accessToken, {
+    secret: ACCESS_SECRET,
+  });
+  const refresh = jwt.verify<JwtPayload>(session.refreshToken, {
+    secret: REFRESH_SECRET,
+  });
+
+  assert.equal(access.sub, "user-1");
+  assert.equal(access.typ, "access");
+  assert.equal(access.exp - access.iat, 15 * 60);
+  assert.equal(refresh.sub, "user-1");
+  assert.equal(refresh.typ, "refresh");
+  assert.equal(refresh.exp - refresh.iat, 30 * 24 * 60 * 60);
+  assert.ok(refresh.sid);
+  assert.throws(() =>
+    jwt.verify(session.refreshToken, { secret: ACCESS_SECRET }),
+  );
+  assert.throws(() =>
+    jwt.verify(session.accessToken, { secret: REFRESH_SECRET }),
+  );
+
+  const stored = prisma.sessions.get(refresh.sid!);
+  assert.ok(stored);
+  assert.match(stored.tokenHash, /^[a-f0-9]{64}$/);
+  assert.notEqual(stored.tokenHash, session.refreshToken);
+});
+
+test("refresh 单次轮换，重放旧令牌会撤销替代会话", async () => {
+  const { auth, jwt, prisma } = fixture();
+  const initial = await auth.loginOtp("13800138000", "123456");
+  const initialPayload = jwt.verify<JwtPayload>(initial.refreshToken, {
+    secret: REFRESH_SECRET,
+  });
+
+  const rotated = await auth.refresh(initial.refreshToken);
+  const rotatedPayload = jwt.verify<JwtPayload>(rotated.refreshToken, {
+    secret: REFRESH_SECRET,
+  });
+
+  assert.notEqual(rotated.refreshToken, initial.refreshToken);
+  assert.ok(prisma.sessions.get(initialPayload.sid!)?.revokedAt);
+  assert.equal(
+    prisma.sessions.get(initialPayload.sid!)?.replacedById,
+    rotatedPayload.sid,
+  );
+  assert.equal(prisma.sessions.get(rotatedPayload.sid!)?.revokedAt, null);
+
+  await assert.rejects(
+    () => auth.refresh(initial.refreshToken),
+    UnauthorizedException,
+  );
+  assert.ok(prisma.sessions.get(rotatedPayload.sid!)?.revokedAt);
+  await assert.rejects(
+    () => auth.refresh(rotated.refreshToken),
+    UnauthorizedException,
+  );
+});
+
+test("logout 可重复调用，且只撤销指定 refresh 会话", async () => {
+  const { auth, jwt, prisma } = fixture();
+  const first = await auth.loginOtp("13800138000", "123456");
+  const second = await auth.loginOtp("13800138000", "123456");
+  const firstPayload = jwt.verify<JwtPayload>(first.refreshToken, {
+    secret: REFRESH_SECRET,
+  });
+  const secondPayload = jwt.verify<JwtPayload>(second.refreshToken, {
+    secret: REFRESH_SECRET,
+  });
+
+  assert.deepEqual(await auth.logout(first.refreshToken), { ok: true });
+  assert.deepEqual(await auth.logout(first.refreshToken), { ok: true });
+  assert.ok(prisma.sessions.get(firstPayload.sid!)?.revokedAt);
+  assert.equal(prisma.sessions.get(secondPayload.sid!)?.revokedAt, null);
+
+  const rotatedSecond = await auth.refresh(second.refreshToken);
+  assert.notEqual(rotatedSecond.refreshToken, second.refreshToken);
+  await assert.rejects(() => auth.logout(second.accessToken), {
+    name: "UnauthorizedException",
+  });
+});
+
+test("注销撤销全部会话并去标识化，但保留钱包与交易审计", async () => {
+  const { auth, prisma } = fixture();
+  const current = prisma.users.get("user-1");
+  assert.ok(current);
+  Object.assign(current, {
+    passwordHash: "password-hash",
+    avatarUrl: "https://example.test/avatar.png",
+    bio: "private bio",
+    lumioNo: "LUMIO-10001",
+    isCreator: true,
+  });
+  prisma.identities.set("identity-1", {
+    id: "identity-1",
+    userId: current.id,
+  });
+  await auth.loginOtp(current.phone!, "123456");
+  await auth.loginOtp(current.phone!, "123456");
+
+  assert.deepEqual(await auth.deleteAccount(current.id), { deleted: true });
+
+  assert.ok([...prisma.sessions.values()].every((session) => session.revokedAt));
+  assert.equal(prisma.identities.size, 0);
+  assert.equal(current.phone, null);
+  assert.equal(current.passwordHash, null);
+  assert.equal(current.nickname, "已注销用户");
+  assert.equal(current.avatarUrl, null);
+  assert.equal(current.bio, null);
+  assert.equal(current.lumioNo, null);
+  assert.equal(current.isCreator, false);
+  assert.ok(current.deletedAt instanceof Date);
+  assert.deepEqual(prisma.auditRows, { wallets: 1, ledgerEntries: 2 });
+});

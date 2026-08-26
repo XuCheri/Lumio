@@ -1,30 +1,180 @@
-import { Injectable } from "@nestjs/common";
+import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { OtpScene } from "@lumio/shared";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
-/**
- * 短信验证码存储(M1 mock,内存态)。
- * 上线时替换为 Redis + 阿里云短信;接口不变。
- */
+import { PrismaService } from "../prisma/prisma.service";
+
+export type { OtpScene } from "@lumio/shared";
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_RESEND_INTERVAL_MS = 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const DEV_OTP_SECRET = "lumio-development-otp-secret";
+
+type OtpChallengeRecord = {
+  id: string;
+  phone: string;
+  scene: OtpScene;
+  codeHash: string;
+  expiresAt: Date;
+  sentAt: Date;
+  attemptCount: number;
+};
+
+type OtpChallengeDelegate = {
+  findUnique(args: {
+    where: { phone_scene: { phone: string; scene: OtpScene } };
+  }): Promise<OtpChallengeRecord | null>;
+  upsert(args: {
+    where: { phone_scene: { phone: string; scene: OtpScene } };
+    create: Omit<OtpChallengeRecord, "id">;
+    update: Pick<
+      OtpChallengeRecord,
+      "codeHash" | "expiresAt" | "sentAt" | "attemptCount"
+    >;
+  }): Promise<OtpChallengeRecord>;
+  update(args: {
+    where: { id: string };
+    data: { attemptCount: { increment: number } };
+  }): Promise<OtpChallengeRecord>;
+  deleteMany(args: {
+    where: {
+      id: string;
+      codeHash?: string;
+      attemptCount?: { gte: number };
+    };
+  }): Promise<{ count: number }>;
+};
+
+/** PostgreSQL-backed, single-use SMS verification challenges. */
 @Injectable()
 export class OtpStore {
-  private readonly codes = new Map<string, { code: string; expireAt: number }>();
+  private readonly secret: string;
 
-  /** 生成并"发送"验证码;dev 直接返回明文供联调。 */
-  issue(phone: string): string {
-    // dev mock:固定 6 位;上线改为随机 + 真实短信通道
-    const code = "123456";
-    this.codes.set(phone, { code, expireAt: Date.now() + 5 * 60 * 1000 });
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ConfigService) config: ConfigService,
+  ) {
+    const configuredSecret = config.get<string>("OTP_SECRET")?.trim();
+    const isProduction = config.get<string>("NODE_ENV") === "production";
+
+    if (!configuredSecret && isProduction) {
+      throw new Error("生产环境必须配置 OTP_SECRET");
+    }
+    this.secret = configuredSecret || DEV_OTP_SECRET;
+  }
+
+  private get challenges(): OtpChallengeDelegate {
+    // Prisma generates this delegate from OtpChallenge; the narrow interface
+    // also keeps the security behavior easy to exercise with an in-memory fake.
+    return (this.prisma as unknown as { otpChallenge: OtpChallengeDelegate })
+      .otpChallenge;
+  }
+
+  private hash(phone: string, scene: OtpScene, code: string): string {
+    return createHmac("sha256", this.secret)
+      .update(`${phone}:${scene}:${code}`)
+      .digest("hex");
+  }
+
+  private matchesHash(actualHash: string, expectedHash: string): boolean {
+    const actual = Buffer.from(actualHash, "hex");
+    const expected = Buffer.from(expectedHash, "hex");
+    return (
+      actual.length === expected.length && timingSafeEqual(actual, expected)
+    );
+  }
+
+  async issue(phone: string, scene: OtpScene): Promise<string> {
+    const now = new Date();
+    const existing = await this.challenges.findUnique({
+      where: { phone_scene: { phone, scene } },
+    });
+
+    if (
+      existing &&
+      now.getTime() - existing.sentAt.getTime() < OTP_RESEND_INTERVAL_MS
+    ) {
+      throw new HttpException(
+        "验证码发送过于频繁，请稍后再试",
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+    const challenge = {
+      codeHash: this.hash(phone, scene, code),
+      expiresAt: new Date(now.getTime() + OTP_TTL_MS),
+      sentAt: now,
+      attemptCount: 0,
+    };
+
+    await this.challenges.upsert({
+      where: { phone_scene: { phone, scene } },
+      create: { phone, scene, ...challenge },
+      update: challenge,
+    });
+
     return code;
   }
 
-  verify(phone: string, code: string): boolean {
-    const rec = this.codes.get(phone);
-    if (!rec) return false;
-    if (Date.now() > rec.expireAt) {
-      this.codes.delete(phone);
+  async verify(phone: string, scene: OtpScene, code: string): Promise<boolean> {
+    const challenge = await this.challenges.findUnique({
+      where: { phone_scene: { phone, scene } },
+    });
+    if (!challenge) return false;
+
+    if (challenge.expiresAt.getTime() <= Date.now()) {
+      await this.challenges.deleteMany({ where: { id: challenge.id } });
       return false;
     }
-    const ok = rec.code === code;
-    if (ok) this.codes.delete(phone);
-    return ok;
+
+    const candidateHash = this.hash(phone, scene, code);
+    if (this.matchesHash(candidateHash, challenge.codeHash)) {
+      // The hash predicate makes consumption atomic: concurrent verifications
+      // cannot both report success for the same challenge.
+      const consumed = await this.challenges.deleteMany({
+        where: { id: challenge.id, codeHash: challenge.codeHash },
+      });
+      return consumed.count === 1;
+    }
+
+    try {
+      const updated = await this.challenges.update({
+        where: { id: challenge.id },
+        data: { attemptCount: { increment: 1 } },
+      });
+      if (updated.attemptCount >= OTP_MAX_ATTEMPTS) {
+        await this.challenges.deleteMany({
+          where: {
+            id: challenge.id,
+            attemptCount: { gte: OTP_MAX_ATTEMPTS },
+          },
+        });
+      }
+    } catch (error) {
+      // A concurrent verifier may already have consumed/deleted the row.
+      if (
+        typeof error !== "object" ||
+        error === null ||
+        !("code" in error) ||
+        error.code !== "P2025"
+      ) {
+        throw error;
+      }
+    }
+
+    return false;
+  }
+
+  /** 短信网关发送失败时撤销刚创建的挑战，避免用户被重发冷却误伤。 */
+  async discard(phone: string, scene: OtpScene): Promise<void> {
+    const challenge = await this.challenges.findUnique({
+      where: { phone_scene: { phone, scene } },
+    });
+    if (challenge) {
+      await this.challenges.deleteMany({ where: { id: challenge.id } });
+    }
   }
 }
