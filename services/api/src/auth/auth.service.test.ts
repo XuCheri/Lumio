@@ -7,6 +7,7 @@ import { UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import type { User } from "@prisma/client";
+import * as bcrypt from "bcryptjs";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { AuthService } from "./auth.service";
@@ -315,4 +316,54 @@ test("注销撤销全部会话并去标识化，但保留钱包与交易审计",
   assert.equal(current.isCreator, false);
   assert.ok(current.deletedAt instanceof Date);
   assert.deepEqual(prisma.auditRows, { wallets: 1, ledgerEntries: 2 });
+});
+
+test("重置密码写入新哈希并撤销全部会话", async () => {
+  const { auth, prisma } = fixture();
+  const current = prisma.users.get("user-1");
+  assert.ok(current);
+  await auth.loginOtp(current.phone!, "123456");
+  assert.equal([...prisma.sessions.values()].filter((s) => !s.revokedAt).length, 1);
+
+  assert.deepEqual(
+    await auth.resetPassword(current.phone!, "123456", "Newpass12"),
+    { ok: true },
+  );
+  assert.ok(current.passwordHash);
+  assert.ok(await bcrypt.compare("Newpass12", current.passwordHash));
+  assert.ok([...prisma.sessions.values()].every((session) => session.revokedAt));
+});
+
+test("修改密码校验原密码，无密码账号被拒绝", async () => {
+  const { auth, prisma } = fixture();
+  await assert.rejects(
+    () => auth.changePassword("user-1", "whatever1", "Newpass12"),
+    /尚未设置密码/,
+  );
+
+  const current = prisma.users.get("user-1");
+  assert.ok(current);
+  current.passwordHash = await bcrypt.hash("Oldpass12", 4);
+  await assert.rejects(
+    () => auth.changePassword("user-1", "Wrongpass1", "Newpass12"),
+    UnauthorizedException,
+  );
+  assert.deepEqual(await auth.changePassword("user-1", "Oldpass12", "Newpass12"), {
+    ok: true,
+  });
+  assert.ok(await bcrypt.compare("Newpass12", current.passwordHash!));
+});
+
+test("换绑手机号拒绝占用号，成功后返回新号", async () => {
+  const { auth, prisma } = fixture();
+  prisma.users.set("user-2", user("user-2"));
+  const taken = prisma.users.get("user-2")!;
+  taken.phone = "13900139000";
+
+  await assert.rejects(
+    () => auth.changePhone("user-1", "13900139000", "123456"),
+    /已被绑定/,
+  );
+  const updated = await auth.changePhone("user-1", "13700137000", "123456");
+  assert.equal(updated.phone, "13700137000");
 });

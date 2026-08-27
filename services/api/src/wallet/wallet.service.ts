@@ -78,8 +78,35 @@ export class WalletService {
       throw new BadRequestException("充值数量无效");
     }
 
-    const idempotencyKey = randomUUID();
+    return this.creditDiamonds(
+      userId,
+      diamonds,
+      title,
+      "dev_grant",
+      randomUUID(),
+    );
+  }
+
+  /** 已验签订单入账。幂等键用订单 ID，重复履约不会加两次钻。 */
+  async creditDiamonds(
+    userId: string,
+    diamonds: number,
+    title: string,
+    referenceType: string,
+    referenceId: string,
+  ): Promise<WalletDto> {
+    if (!Number.isSafeInteger(diamonds) || diamonds < 1) {
+      throw new BadRequestException("入账数量无效");
+    }
+
     const wallet = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.ledgerEntry.findFirst({
+        where: { userId, referenceType, idempotencyKey: referenceId },
+      });
+      if (existing) {
+        const next = await tx.wallet.findUniqueOrThrow({ where: { userId } });
+        return next;
+      }
       await tx.$queryRaw(
         Prisma.sql`SELECT "userId" FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE`,
       );
@@ -98,9 +125,9 @@ export class WalletService {
           tickets: 0,
           balanceDiamonds: next.diamonds,
           balanceTickets: next.gachaTickets,
-          referenceType: "dev_grant",
-          referenceId: idempotencyKey,
-          idempotencyKey,
+          referenceType,
+          referenceId,
+          idempotencyKey: referenceId,
         },
       });
       return next;

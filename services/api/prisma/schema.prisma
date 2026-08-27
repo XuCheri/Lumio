@@ -472,12 +472,13 @@ model Bond {
   @@index([userId])
 }
 
-// ============ order / payment（M3 用，先建表）============
+// ============ order / payment ============
 model Order {
   id        String      @id @default(cuid())
   userId    String
   user      User        @relation(fields: [userId], references: [id])
   kind      String // topup | membership
+  skuId     String
   amountCny Int
   status    OrderStatus @default(pending)
   createdAt DateTime    @default(now())
@@ -486,6 +487,7 @@ model Order {
   payment Payment?
 
   @@index([userId])
+  @@index([skuId])
 }
 
 model Payment {

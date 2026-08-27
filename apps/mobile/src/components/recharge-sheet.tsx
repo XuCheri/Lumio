@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Gem } from "lucide-react-native";
 
@@ -10,19 +10,19 @@ import { useSession } from "@/store/session";
 import { useGacha } from "@/store/gacha";
 import { softCardEdge, useTokens } from "@/theme/tokens";
 
-type Tier = { cny: number; gems: number; bonus: number };
+type Tier = { cny: number; gems: number; bonus: number; skuId: string };
 
-// 档位为占位数值；上线前按定价策略调整（iOS 必须走 Apple IAP）
+// 档位为占位数值；上线前按定价策略调整。iOS productId 见 commerce catalog。
 const TIERS: Tier[] = [
-  { cny: 6, gems: 60, bonus: 0 },
-  { cny: 30, gems: 300, bonus: 30 },
-  { cny: 68, gems: 680, bonus: 88 },
-  { cny: 128, gems: 1280, bonus: 188 },
-  { cny: 328, gems: 3280, bonus: 520 },
-  { cny: 648, gems: 6480, bonus: 1088 },
+  { cny: 6, gems: 60, bonus: 0, skuId: "diamonds_6" },
+  { cny: 30, gems: 300, bonus: 30, skuId: "diamonds_30" },
+  { cny: 68, gems: 680, bonus: 88, skuId: "diamonds_68" },
+  { cny: 128, gems: 1280, bonus: 188, skuId: "diamonds_128" },
+  { cny: 328, gems: 3280, bonus: 520, skuId: "diamonds_328" },
+  { cny: 648, gems: 6480, bonus: 1088, skuId: "diamonds_648" },
 ];
 
-/** 钻石充值面板。mock 改本地余额；真实 API 走开发入账（生产会由服务端拒绝）。 */
+/** 钻石充值面板。真实 API 先查渠道密钥；未配置时列出缺失变量，开发环境仍可入账。 */
 export function RechargeSheet({
   visible,
   onClose,
@@ -52,10 +52,27 @@ export function RechargeSheet({
     }
     setLoading(true);
     try {
-      const wallet = await api.grantDevDiamonds(total, `充值 ¥${tier.cny}（开发到账）`);
-      if (userId) applyWalletUpdate(userId, wallet);
-      onPaid?.(total);
-      onClose();
+      const channel = Platform.OS === "ios" ? "apple_iap" : "wechat_pay";
+      const status = await api.getCommerceStatus();
+      const row = status.channels.find((item) => item.channel === channel);
+      if (!row?.ready) {
+        const missing = row?.missing.length
+          ? `缺少 ${row.missing.join("、")}`
+          : "支付渠道凭证未配置";
+        if (status.devGrant) {
+          const wallet = await api.grantDevDiamonds(total, `充值 ¥${tier.cny}（开发到账）`);
+          if (userId) applyWalletUpdate(userId, wallet);
+          onPaid?.(total);
+          setError(`${missing}。开发环境已入账，认证通过后填入上述变量即可走真实支付。`);
+          return;
+        }
+        setError(`${missing}。认证通过后写入环境变量即可开通。`);
+        return;
+      }
+      const order = await api.createOrder(tier.skuId, channel);
+      setError(
+        `订单已创建（${order.orderId}）。请在真机完成 ${channel === "apple_iap" ? "App Store" : "微信"} 支付后回传票据。`,
+      );
     } catch (e) {
       setError((e as Error).message || "充值失败");
     } finally {

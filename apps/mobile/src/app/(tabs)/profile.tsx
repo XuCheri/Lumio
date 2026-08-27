@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import {
   BadgeCheck,
@@ -20,13 +19,16 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { RechargeSheet } from "@/components/recharge-sheet";
 import { Screen, WhiteEdgeWash } from "@/components/ui";
-import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { gachaDetailImages } from "@/lib/gacha-assets";
-import { useBond } from "@/store/bond";
-import { useMembership } from "@/store/membership";
+import {
+  formatDayLabel,
+  useAccountEntitlements,
+  useBondStatus,
+  useMembershipStatus,
+  useWalletBalance,
+} from "@/hooks/use-account";
 import { useSession } from "@/store/session";
-import { useWalletBalance } from "@/hooks/use-account";
 import {
   displayFont,
   imageCardEdge,
@@ -50,15 +52,13 @@ export default function ProfileScreen() {
   const guard = useAuthGuard();
   const wallet = useWalletBalance();
   const [recharge, setRecharge] = useState(false);
-  const memberTier = useMembership((s) => s.tier);
-  const isMember = memberTier !== "none";
-  const freeLeft = useMembership((s) => s.freeDrawsLeft());
-  const dailyTotal = useMembership((s) => s.dailyFreeTotal());
-  const bond = useBond();
-  const { data: ents } = useQuery({
-    queryKey: ["entitlements"],
-    queryFn: api.getEntitlements,
-  });
+  const membership = useMembershipStatus();
+  const memberTier = membership.tier;
+  const isMember = membership.isMember;
+  const freeLeft = membership.dailyFreeLeft;
+  const dailyTotal = membership.dailyFreeTotal;
+  const bond = useBondStatus();
+  const { data: ents } = useAccountEntitlements();
   const profileBackdrop = gachaDetailImages.related[0];
   const assetBackdrop = gachaDetailImages.gifts[0];
   const collection = ents ?? [];
@@ -454,7 +454,9 @@ export default function ProfileScreen() {
             }}
           >
             <Image
-              source={{ uri: bond.partnerAvatar }}
+              source={{
+                uri: bond.partner?.avatarUrl ?? undefined,
+              }}
               style={{
                 width: 72,
                 height: 72,
@@ -468,7 +470,7 @@ export default function ProfileScreen() {
               >
                 <Text style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}>
                   {bond.type ? relationshipLabel[bond.type] : ""} ·{" "}
-                  {bond.partnerName}
+                  {bond.partner?.nickname ?? ""}
                 </Text>
                 <BadgeCheck color={t.warm} size={15} strokeWidth={2.2} />
               </View>
@@ -480,7 +482,7 @@ export default function ProfileScreen() {
                   marginTop: 4,
                 }}
               >
-                纪念日 {bond.anniversary} · 双人专属池已解锁
+                纪念日 {formatDayLabel(bond.anniversary)} · 双人专属池已解锁
               </Text>
               <Text
                 style={{
@@ -522,6 +524,33 @@ export default function ProfileScreen() {
             <ChevronRight color={t.fgMuted} size={15} strokeWidth={2} />
           </Pressable>
         )}
+
+        <Pressable
+            onPress={() => guard({ to: "/draws" as Href })}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              paddingVertical: 10,
+            }}
+          >
+            <History color={t.fgMuted} size={17} strokeWidth={2} />
+            <Text
+              style={{
+                color: t.fg,
+                fontSize: 12,
+                fontWeight: "800",
+                marginLeft: 8,
+              }}
+            >
+              抽取记录
+            </Text>
+            <ChevronRight
+              color={t.fgMuted}
+              size={15}
+              strokeWidth={2}
+              style={{ marginLeft: "auto" }}
+            />
+          </Pressable>
 
         <View
           style={{

@@ -26,11 +26,10 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { performDraw } from "@/lib/draw-flow";
 import { USE_REAL_API } from "@/lib/http";
-import { usePoolProgress, useWalletBalance } from "@/hooks/use-account";
+import { usePoolProgress, useWalletBalance, useMembershipStatus } from "@/hooks/use-account";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCollections } from "@/store/collections";
 import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
-import { useMembership } from "@/store/membership";
 import { LinearGradient } from "expo-linear-gradient";
 
 import {
@@ -447,7 +446,7 @@ export default function PoolDetailScreen() {
     ? (progressQuery.data?.collectedCount ?? pool?.collectedCount ?? 0)
     : (localRuntime?.collectedCount ?? pool?.collectedCount ?? 0);
   const isFreePool = !!pool && amount === 0 && !pool.boundOnly;
-  const freeLeft = useMembership((s) => s.freeDrawsLeft());
+  const freeLeft = useMembershipStatus().dailyFreeLeft;
   // 抱盒报价：按在库款数 + 扭蛋券自动抵扣拆分（与 store 实际扣费一致）
   const inStockCount = USE_REAL_API
     ? items.filter((it) => it.remainingStock > 0).length

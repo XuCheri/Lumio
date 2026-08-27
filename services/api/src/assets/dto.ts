@@ -44,3 +44,69 @@ export class OwnedAssetDto {
   @ApiProperty({ type: OwnedItemDto })
   item!: OwnedItemDto;
 }
+
+const DELIVERY_TYPES = [
+  "image",
+  "watermark_pack",
+  "watermark_flow",
+  "psd_package",
+  "live2d_package",
+  "bundle",
+] as const;
+
+const ENTITLEMENT_STATUSES = [
+  "verified",
+  "downloadable",
+  "downloaded",
+  "expired",
+] as const;
+
+const ENTITLEMENT_KINDS = [
+  "perpetual_unlimited",
+  "credit_pack",
+  "membership_included",
+] as const;
+
+export class EntitlementDto {
+  @ApiProperty({ type: String })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  userId!: string;
+
+  @ApiProperty({ type: String })
+  productId!: string;
+
+  @ApiProperty({ type: String })
+  title!: string;
+
+  @ApiProperty({ type: String, enum: DELIVERY_TYPES })
+  deliveryType!: (typeof DELIVERY_TYPES)[number];
+
+  @ApiProperty({ type: String })
+  license!: string;
+
+  @ApiProperty({ type: String })
+  thumbUrl!: string;
+
+  @ApiProperty({ type: String, enum: ENTITLEMENT_STATUSES })
+  status!: (typeof ENTITLEMENT_STATUSES)[number];
+
+  @ApiProperty({ type: String })
+  traceId!: string;
+
+  @ApiProperty({ type: String, required: false })
+  sha256?: string;
+
+  @ApiProperty({ type: String, enum: ENTITLEMENT_KINDS })
+  kind!: (typeof ENTITLEMENT_KINDS)[number];
+
+  @ApiProperty({ type: Number, required: false })
+  remainingUses?: number;
+
+  @ApiProperty({ type: String, format: "date-time", required: false })
+  expiresAt?: string;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  acquiredAt!: string;
+}

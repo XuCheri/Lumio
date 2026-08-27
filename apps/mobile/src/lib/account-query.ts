@@ -11,6 +11,12 @@ export const accountQueryKeys = {
   assets: (userId: string | null) => ["account", "assets", userId ?? "anonymous"] as const,
   progress: (userId: string | null, poolId: string | null) =>
     ["account", "progress", userId ?? "anonymous", poolId ?? "none"] as const,
+  membership: (userId: string | null) =>
+    ["account", "membership", userId ?? "anonymous"] as const,
+  bond: (userId: string | null) => ["account", "bond", userId ?? "anonymous"] as const,
+  entitlements: (userId: string | null) =>
+    ["account", "entitlements", userId ?? "anonymous"] as const,
+  draws: (userId: string | null) => ["account", "draws", userId ?? "anonymous"] as const,
 };
 
 export const catalogQueryKeys = {
@@ -63,6 +69,9 @@ export function applyDrawResult(
   });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.ledger(userId, 50) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.assets(userId) });
+  void queryClient.invalidateQueries({ queryKey: accountQueryKeys.entitlements(userId) });
+  void queryClient.invalidateQueries({ queryKey: accountQueryKeys.draws(userId) });
+  void queryClient.invalidateQueries({ queryKey: accountQueryKeys.membership(userId) });
   void queryClient.invalidateQueries({ queryKey: catalogQueryKeys.pools });
   void queryClient.invalidateQueries({ queryKey: catalogQueryKeys.home });
   void queryClient.invalidateQueries({ queryKey: catalogQueryKeys.dailyFree });

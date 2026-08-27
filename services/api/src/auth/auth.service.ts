@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Inject,
   Injectable,
@@ -336,5 +337,91 @@ export class AuthService {
       });
     });
     return { deleted: true };
+  }
+
+  async resetPassword(
+    phone: string,
+    code: string,
+    password: string,
+  ): Promise<{ ok: true }> {
+    if (!(await this.otp.verify(phone, "reset", code))) {
+      throw new UnauthorizedException("验证码错误或已过期");
+    }
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException("账号不存在");
+    }
+    const passwordHash = await bcrypt.hash(password, 10);
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+      await tx.refreshSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+    return { ok: true };
+  }
+
+  async changePassword(
+    userId: string,
+    oldPassword: string,
+    newPassword: string,
+  ): Promise<{ ok: true }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException("用户不存在或已注销");
+    }
+    if (!user.passwordHash) {
+      throw new BadRequestException("该账号尚未设置密码，请使用找回密码");
+    }
+    const ok = await bcrypt.compare(oldPassword, user.passwordHash);
+    if (!ok) throw new UnauthorizedException("原密码不正确");
+    if (oldPassword === newPassword) {
+      throw new BadRequestException("新密码不能与原密码相同");
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: await bcrypt.hash(newPassword, 10) },
+    });
+    return { ok: true };
+  }
+
+  async changePhone(
+    userId: string,
+    phone: string,
+    code: string,
+  ): Promise<AuthUser> {
+    if (!(await this.otp.verify(phone, "bind", code))) {
+      throw new UnauthorizedException("验证码错误或已过期");
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException("用户不存在或已注销");
+    }
+    if (user.phone === phone) {
+      throw new BadRequestException("新手机号与当前绑定一致");
+    }
+    const taken = await this.prisma.user.findUnique({ where: { phone } });
+    if (taken && taken.id !== userId) {
+      throw new ConflictException("该手机号已被绑定");
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { phone },
+    });
+    return this.toPublic(updated);
+  }
+
+  async updateProfile(userId: string, nickname: string): Promise<AuthUser> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException("用户不存在或已注销");
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { nickname: nickname.trim() },
+    });
+    return this.toPublic(updated);
   }
 }

@@ -20,6 +20,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { type DrawDto, type DrawModeValue } from "./dto";
 import type {
+  DrawHistoryPageDto,
   DrawProgressDto,
   DrawRecordDto,
   DrawResponseDto,
@@ -304,6 +305,29 @@ export class GachaService {
       poolVersionId: version.id,
       collectedCount: progress?.collectedCount ?? 0,
       pity: progress?.pity ?? 0,
+    };
+  }
+
+  async listDraws(
+    userId: string,
+    requestedLimit = 20,
+    cursor?: string,
+  ): Promise<DrawHistoryPageDto> {
+    const limit = Number.isInteger(requestedLimit)
+      ? Math.min(100, Math.max(1, requestedLimit))
+      : 20;
+    const rows = await this.prisma.gachaDraw.findMany({
+      where: { userId },
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      include: { results: { orderBy: { position: "asc" } } },
+    });
+    const hasMore = rows.length > limit;
+    const visible = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      items: visible.map((row) => this.mapDraw(row)),
+      nextCursor: hasMore ? (visible.at(-1)?.id ?? null) : null,
     };
   }
 

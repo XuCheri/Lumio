@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, Platform } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -11,6 +11,8 @@ import { Check, ChevronLeft, Crown } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
+import { useAccountAccess, useMembershipStatus } from "@/hooks/use-account";
+import { api } from "@/lib/api";
 import { useMembership } from "@/store/membership";
 import {
   displayFont,
@@ -36,17 +38,44 @@ export default function MembershipScreen() {
   const t = useTokens();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const tier = useMembership((s) => s.tier);
-  const expiresAt = useMembership((s) => s.expiresAt);
-  const subscribe = useMembership((s) => s.subscribe);
+  const membership = useMembershipStatus();
+  const { isRealApi } = useAccountAccess();
+  const subscribeLocal = useMembership((s) => s.subscribe);
+  const tier = membership.tier;
+  const expiresAt = membership.expiresAt
+    ? membership.expiresAt.slice(0, 10)
+    : null;
 
   const [selected, setSelected] = useState<PaidTier>("quarterly");
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const plan = membershipPlans[selected];
 
-  function onSubscribe() {
-    subscribe(selected);
+  async function onSubscribe() {
+    if (isRealApi) {
+      try {
+        const channel = Platform.OS === "ios" ? "apple_iap" : "wechat_pay";
+        const status = await api.getCommerceStatus();
+        const row = status.channels.find((item) => item.channel === channel);
+        if (row?.ready) {
+          const order = await api.createOrder(`membership_${selected}`, channel);
+          setToast(
+            `订单已创建（${order.orderId}）。请在真机完成 ${channel === "apple_iap" ? "App Store" : "微信"} 支付后回传票据。`,
+          );
+        } else {
+          const missing = row?.missing.length
+            ? `缺少 ${row.missing.join("、")}`
+            : "支付渠道凭证未配置";
+          setToast(`${missing}。认证通过后写入环境变量即可开通。`);
+        }
+      } catch (error) {
+        setToast((error as Error).message || "支付渠道未就绪");
+      }
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setToast(""), 3200);
+      return;
+    }
+    subscribeLocal(selected);
     setToast(`已开通${plan.label} · 赠 ${plan.signupBonusDiamonds} 钻`);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 2200);
@@ -385,6 +414,7 @@ export default function MembershipScreen() {
               }}
             >
               免费扭蛋每日按档位发放、次日重置。每月水印/流量券及折扣随会员有效期生效；当前为预览权益。
+              {isRealApi ? " 订阅支付尚未接入，开通不会发钻。" : ""}
             </Text>
           </View>
         </SafeAreaView>
@@ -404,7 +434,7 @@ export default function MembershipScreen() {
       >
         <View style={{ width: "100%", maxWidth: 788, alignSelf: "center" }}>
           <Pressable
-            onPress={onSubscribe}
+            onPress={() => void onSubscribe()}
             style={({ pressed }) => ({
               height: 52,
               backgroundColor: INK,

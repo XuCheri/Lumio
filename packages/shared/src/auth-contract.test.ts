@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   AuthSession,
   AuthUser,
+  ChangePasswordInput,
+  ChangePhoneInput,
   CODE_MAX_LENGTH,
   CODE_MIN_LENGTH,
   LoginOtpInput,
@@ -16,7 +18,9 @@ import {
   PhoneSchema,
   RefreshInput,
   RegisterInput,
+  ResetPasswordInput,
   SendOtpInput,
+  UpdateProfileInput,
 } from "./auth-contract";
 import { GachaPool, PoolStatus } from "./schema";
 import { mockPools } from "./mock";
@@ -87,6 +91,30 @@ describe("auth request and response contracts", () => {
     ).toBe(true);
     expect(RefreshInput.safeParse({ refreshToken: "refresh-token" }).success).toBe(true);
     expect(RefreshInput.safeParse({ refreshToken: "" }).success).toBe(false);
+    expect(
+      ResetPasswordInput.safeParse({
+        phone: "13800138000",
+        code: "123456",
+        password: "Aa123456",
+      }).success,
+    ).toBe(true);
+    expect(
+      ChangePasswordInput.safeParse({
+        oldPassword: "Aa123456",
+        newPassword: "Bb123456",
+      }).success,
+    ).toBe(true);
+    expect(
+      ChangePasswordInput.safeParse({
+        oldPassword: "",
+        newPassword: "Bb123456",
+      }).success,
+    ).toBe(false);
+    expect(
+      ChangePhoneInput.safeParse({ phone: "13900139000", code: "654321" }).success,
+    ).toBe(true);
+    expect(UpdateProfileInput.safeParse({ nickname: "潮汐" }).success).toBe(true);
+    expect(UpdateProfileInput.safeParse({ nickname: "" }).success).toBe(false);
   });
 
   it("allows phone-less third-party users but rejects malformed public users", () => {

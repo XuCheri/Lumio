@@ -1,6 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { PoolProgressView, Wallet } from "@lumio/shared";
+import type {
+  BondView,
+  MembershipView,
+  PoolProgressView,
+  Wallet,
+} from "@lumio/shared";
 
 import { api } from "@/lib/api";
 import { accountQueryKeys } from "@/lib/account-query";
@@ -11,8 +16,42 @@ import {
   hydrateTokens,
   subscribeTokenState,
 } from "@/lib/http";
+import { useBond } from "@/store/bond";
 import { useGacha } from "@/store/gacha";
+import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
+
+const EMPTY_MEMBERSHIP: MembershipView = {
+  tier: "none",
+  expiresAt: null,
+  dailyUsed: 0,
+  dailyDate: "1970-01-01",
+  dailyFreeTotal: 0,
+  dailyFreeLeft: 0,
+  isMember: false,
+};
+
+const EMPTY_BOND: BondView = {
+  status: "none",
+  type: null,
+  code: null,
+  partner: null,
+  anniversary: null,
+};
+
+export function maskPhone(phone: string | null | undefined): string {
+  const raw = (phone ?? "").replace(/\D/g, "");
+  if (raw.length < 7) return raw.length > 0 ? "已绑定" : "未绑定";
+  return `${raw.slice(0, 3)}****${raw.slice(-4)}`;
+}
+
+export function formatDayLabel(value: string | null | undefined): string {
+  if (!value) return "";
+  if (/^\d{4}\.\d{1,2}\.\d{1,2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  return `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
+}
 
 function useSessionHydrated(): boolean {
   return useSyncExternalStore(
@@ -111,4 +150,83 @@ export function usePoolProgress(poolId: string | undefined) {
       poolId ? api.getPoolProgress(poolId) : null,
     enabled: account.enabled && Boolean(poolId),
   });
+}
+
+/** 真实 API 读服务端会员；mock 模式映射本地 store，避免界面与抽卡门禁各说各话。 */
+export function useMembershipStatus(): MembershipView {
+  const localTier = useMembership((state) => state.tier);
+  const localExpiresAt = useMembership((state) => state.expiresAt);
+  const localDailyUsed = useMembership((state) => state.dailyUsed);
+  const localDailyDate = useMembership((state) => state.dailyDate);
+  const localIsMember = useMembership((state) => state.isMember());
+  const localTotal = useMembership((state) => state.dailyFreeTotal());
+  const localLeft = useMembership((state) => state.freeDrawsLeft());
+  const account = useAccountAccess();
+  const query = useQuery({
+    queryKey: accountQueryKeys.membership(account.userId),
+    queryFn: api.getMembership,
+    enabled: account.enabled,
+  });
+
+  if (!account.isRealApi) {
+    return {
+      tier: localTier,
+      expiresAt: localExpiresAt,
+      dailyUsed: localDailyUsed,
+      dailyDate: localDailyDate,
+      dailyFreeTotal: localTotal,
+      dailyFreeLeft: localLeft,
+      isMember: localIsMember,
+    };
+  }
+  return query.data ?? EMPTY_MEMBERSHIP;
+}
+
+/** 真实 API 读服务端绑定；mock 模式映射本地 store。 */
+export function useBondStatus(): BondView {
+  const local = useBond();
+  const account = useAccountAccess();
+  const query = useQuery({
+    queryKey: accountQueryKeys.bond(account.userId),
+    queryFn: api.getBond,
+    enabled: account.enabled,
+  });
+
+  if (!account.isRealApi) {
+    return {
+      status: local.status === "bonded" ? "bonded" : "none",
+      type: local.type,
+      code: local.myCode,
+      partner:
+        local.status === "bonded"
+          ? {
+              id: "local-partner",
+              nickname: local.partnerName,
+              avatarUrl: local.partnerAvatar || null,
+            }
+          : null,
+      anniversary: local.anniversary || null,
+    };
+  }
+  return query.data ?? EMPTY_BOND;
+}
+
+export function useAccountEntitlements() {
+  const account = useAccountAccess();
+  const query = useQuery({
+    queryKey: accountQueryKeys.entitlements(account.userId),
+    queryFn: api.getEntitlements,
+    enabled: !account.isRealApi || account.enabled,
+  });
+  return { ...query, account };
+}
+
+export function useAccountDraws(limit = 20) {
+  const account = useAccountAccess();
+  const query = useQuery({
+    queryKey: accountQueryKeys.draws(account.userId),
+    queryFn: () => api.getDrawHistory({ limit }),
+    enabled: account.enabled,
+  });
+  return { ...query, account };
 }

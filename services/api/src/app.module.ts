@@ -6,9 +6,12 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AssetsModule } from "./assets/assets.module";
 import { AuthModule } from "./auth/auth.module";
 import { CatalogModule } from "./catalog/catalog.module";
+import { CommerceModule } from "./commerce/commerce.module";
 import { validateEnvironment } from "./config/env";
 import { GachaModule } from "./gacha/gacha.module";
 import { HealthModule } from "./health/health.module";
+import { MembershipModule } from "./membership/membership.module";
+import { BondModule } from "./bond/bond.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { WalletModule } from "./wallet/wallet.module";
 
@@ -24,6 +27,9 @@ import { WalletModule } from "./wallet/wallet.module";
     WalletModule,
     AssetsModule,
     GachaModule,
+    MembershipModule,
+    BondModule,
+    CommerceModule,
     HealthModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
   ChevronLeft,
@@ -15,6 +16,13 @@ import {
 import { ConfirmModal } from "@/components/confirm-modal";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
+import {
+  formatDayLabel,
+  useAccountAccess,
+  useBondStatus,
+} from "@/hooks/use-account";
+import { api } from "@/lib/api";
+import { accountQueryKeys } from "@/lib/account-query";
 import { useBond, type BondType } from "@/store/bond";
 import {
   displayFont,
@@ -31,16 +39,24 @@ import { relationshipLabel } from "@lumio/shared";
 
 const INK = "#091116";
 
-/** 情侣/闺蜜绑定：交换邀请码绑定（mock），解锁双人专属奖池。 */
+/** 情侣/闺蜜绑定：交换邀请码绑定，解锁双人专属奖池。 */
 export default function BondScreen() {
   const t = useTokens();
   const router = useRouter();
-  const bond = useBond();
+  const queryClient = useQueryClient();
+  const account = useAccountAccess();
+  const bond = useBondStatus();
+  const localBond = useBond();
   const [type, setType] = useState<BondType>("couple");
   const [code, setCode] = useState("");
   const [toast, setToast] = useState("");
+  const [busy, setBusy] = useState(false);
   const [confirmUnbind, setConfirmUnbind] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inviteCode = bond.code ?? (account.isRealApi ? "" : localBond.myCode);
+  const partnerName = bond.partner?.nickname ?? "";
+  const partnerAvatar = bond.partner?.avatarUrl;
+  const anniversary = formatDayLabel(bond.anniversary);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -48,10 +64,86 @@ export default function BondScreen() {
     timer.current = setTimeout(() => setToast(""), 2200);
   };
 
-  const doBind = () => {
-    const result = bond.bind(code, type);
+  const rememberBond = (view: typeof bond) => {
+    queryClient.setQueryData(accountQueryKeys.bond(account.userId), view);
+  };
+
+  useEffect(() => {
+    if (!account.enabled || bond.status !== "none") return;
+    let cancelled = false;
+    void api
+      .inviteBond(type)
+      .then((view) => {
+        if (!cancelled) rememberBond(view);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) showToast((error as Error).message);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // 仅在进入未绑定态时向服务端要一次邀请码
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account.enabled, bond.status]);
+
+  async function onSelectType(next: BondType) {
+    setType(next);
+    if (!account.isRealApi || !account.enabled || bond.status === "bonded") return;
+    try {
+      rememberBond(await api.inviteBond(next));
+    } catch (error) {
+      showToast((error as Error).message);
+    }
+  }
+
+  async function copyInvite() {
+    if (!inviteCode) {
+      showToast("邀请码还在生成，稍后再试");
+      return;
+    }
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(inviteCode);
+        showToast("邀请码已复制～");
+        return;
+      }
+    } catch {
+      /* fall through */
+    }
+    showToast("长按邀请码即可复制");
+  }
+
+  const doBind = async () => {
+    if (busy) return;
+    if (account.isRealApi) {
+      setBusy(true);
+      try {
+        rememberBond(await api.acceptBond(code));
+        setCode("");
+        showToast("绑定成功");
+      } catch (error) {
+        showToast((error as Error).message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    const result = localBond.bind(code, type);
     if (!result.ok) showToast(result.reason ?? "绑定失败");
   };
+
+  async function doUnbind() {
+    setConfirmUnbind(false);
+    if (account.isRealApi) {
+      try {
+        rememberBond(await api.releaseBond());
+      } catch (error) {
+        showToast((error as Error).message);
+      }
+      return;
+    }
+    localBond.unbind();
+  }
 
   return (
     <View className="flex-1">
@@ -164,7 +256,7 @@ export default function BondScreen() {
                     strokeWidth={1.8}
                   />
                 </View>
-                {bond.status === "bonded" ? (
+                {bond.status === "bonded" && partnerAvatar ? (
                   <View
                     style={{
                       width: 58,
@@ -175,7 +267,7 @@ export default function BondScreen() {
                     }}
                   >
                     <Image
-                      source={{ uri: bond.partnerAvatar }}
+                      source={{ uri: partnerAvatar ?? undefined }}
                       style={{
                         width: "100%",
                         height: "100%",
@@ -207,7 +299,7 @@ export default function BondScreen() {
                     }}
                   >
                     {bond.status === "bonded"
-                      ? `${bond.type ? relationshipLabel[bond.type] : ""}绑定 · ${bond.partnerName}`
+                      ? `${bond.type ? relationshipLabel[bond.type] : ""}绑定 · ${partnerName}`
                       : "和 TA 绑定，解锁双人专属池"}
                   </Text>
                   {bond.status === "bonded" ? (
@@ -226,7 +318,7 @@ export default function BondScreen() {
                   }}
                 >
                   {bond.status === "bonded"
-                    ? `纪念日 ${bond.anniversary} · 双人专属池已解锁`
+                    ? `纪念日 ${anniversary} · 双人专属池已解锁`
                     : "互填邀请码完成绑定，获得配对头像、纪念日与情侣 / 闺蜜专属奖池"}
                 </Text>
               </View>
@@ -288,7 +380,7 @@ export default function BondScreen() {
                   return (
                     <Pressable
                       key={key}
-                      onPress={() => setType(key)}
+                      onPress={() => onSelectType(key)}
                       style={{
                         height: 38,
                         minWidth: 76,
@@ -349,10 +441,10 @@ export default function BondScreen() {
                       flex: 1,
                     }}
                   >
-                    {bond.myCode}
+                    {inviteCode || (account.isRealApi ? "生成中…" : "")}
                   </Text>
                   <Pressable
-                    onPress={() => showToast("邀请码已复制～")}
+                    onPress={() => void copyInvite()}
                     hitSlop={8}
                     style={({ pressed }) => ({
                       height: 34,
@@ -406,7 +498,7 @@ export default function BondScreen() {
                   }}
                 />
                 <Pressable
-                  onPress={doBind}
+                  onPress={() => void doBind()}
                   style={({ pressed }) => ({
                     height: 52,
                     backgroundColor: INK,
@@ -419,7 +511,7 @@ export default function BondScreen() {
                   <Text
                     style={{ fontWeight: "900", fontSize: 15, color: "#fff" }}
                   >
-                    立即绑定
+                    {busy ? "绑定中…" : "立即绑定"}
                   </Text>
                 </Pressable>
                 <Text
@@ -430,7 +522,9 @@ export default function BondScreen() {
                     paddingHorizontal: 3,
                   }}
                 >
-                  测试环境：输入任意 6 位以上邀请码即可模拟绑定成功。
+                  {account.isRealApi
+                    ? "互填邀请码完成绑定。邀请码由服务端签发，不能绑定自己的码。"
+                    : "测试环境：输入任意 6 位以上邀请码即可模拟绑定成功。"}
                 </Text>
               </View>
             </>
@@ -471,8 +565,7 @@ export default function BondScreen() {
         confirmLabel="解除绑定"
         danger
         onConfirm={() => {
-          setConfirmUnbind(false);
-          bond.unbind();
+          void doUnbind();
         }}
         onCancel={() => setConfirmUnbind(false)}
       />

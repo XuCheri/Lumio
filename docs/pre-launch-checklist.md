@@ -1,6 +1,6 @@
 # 上架前任务清单
 
-> 更新：2026-08-26 ｜ 依据：对 `services/api`、`apps/mobile`、`apps/admin`、`services/worker` 的一次全量代码审计
+> 更新：2026-08-27 ｜ 支付/交付已预开发；上线卡点是认证后的密钥
 >
 > 本文只回答一个问题：**从今天到正式上线，还差哪些功能点。**
 > 通用backlog、历史 PR 记录与线下资质进度见 [`TODO.md`](./TODO.md)；阶段划分见 [`roadmap.md`](./roadmap.md)。
@@ -17,41 +17,45 @@
 - 目录只读接口：首页聚合、奖池列表与详情、创作者（`services/api/src/catalog`）
 - 扭蛋抽取引擎：Serializable 事务 + 幂等键 + 库存行锁防超卖 + 保底 + 概率快照与种子摘要 + 会员每日免费 + 双人池门禁（`services/api/src/gacha`）
 - 钱包与账本只读、收集进度查询（`services/api/src/wallet`、`GET /api/gacha/pools/:poolId/progress`）
-- 背包已拥有列表（`GET /api/me/assets`）
-- 移动端已切真实后端的链路：登录注册、首页/商城/奖池详情、钱包与流水、背包、单抽/五连/抱盒、收集进度
+- 背包已拥有列表（`GET /api/me/assets`）与授权资产列表（`GET /api/me/entitlements`）；签名下载 `GET /api/me/entitlements/:id/download` 已预开发（缺 S3 密钥 503 列出变量名）
+- 账号自助：忘记密码 / 登录态改密 / 换绑手机 / 改昵称；OTP 与登录按路由限流
+- 会员只读视图 `GET /api/me/membership`；情侣/闺蜜 `GET/POST /api/me/bond*`；抽卡历史 `GET /api/gacha/draws`
+- 商务状态 `GET /api/commerce/status`（只列出缺失环境变量名）
+- 移动端已切真实后端的链路：登录注册、首页/商城/奖池详情、钱包与流水、背包、单抽/五连/抱盒、收集进度、会员展示、绑定、设置页手机号、抽取记录、授权列表；充值会提示缺哪些支付密钥
 
 ---
 
-## 1. 需要先拍板的范围决策
+## 1. 范围决策（已拍板）
 
-排期之前必须先定，否则下面的工作量会翻倍。
+- [x] **社区 Tab 一期要上。** 需要完整社交后端 + UGC 审核 + 举报工单，前端从 `store/community.ts` 切真。排在支付/交付/账号权威之后。
+- [x] **水印坊一期要上。** 需要 `services/worker`、明/盲水印管线、`WatermarkTrace` 落库；原生画笔仍占位。排在支付/交付/账号权威之后。
+- [x] **iOS + Android 双端首发。** iOS 必须接 Apple IAP，会员与钻石档位定价按 30%/15% 抽成反算；安卓上架依赖软著。
+- [x] **直购 / 购物车维持二期。** `cart.tsx` 保持空占位，一期不做商品直购订单。
 
-- [ ] **社区 Tab 一期是否上？** 后端 `Post/Comment/PostLike/Follow/Topic` 五张表全是空壳，前端整个社区跑在 `store/community.ts` 内存假后端上。上则需要新增一个完整的社交后端 + UGC 内容审核 + 举报工单；不上则需要隐藏 Tab（参考一期隐藏直购的做法）。
-- [ ] **水印坊一期是否上？** 服务端合成、盲水印嵌入/提取、`services/worker`、`WatermarkTrace` 表全部未建；原生端画笔仍是占位（`components/watermark/paint-surface.tsx`）。
-- [ ] **首发平台是 iOS + Android 双端，还是先安卓？** iOS 强制 Apple IAP 且抽成会直接影响会员与钻石档位定价；安卓上架需要软著。
-- [ ] **直购/购物车二期恢复的决定是否维持？**（`cart.tsx` 目前是空占位）
+本轮已完成：账号自助、会员/绑定服务端权威、抽卡历史、授权列表，以及支付/交付**代码预开发**（缺密钥时接口返回变量名）。上线卡点改为：线下认证通过后把 key 填进环境变量。社区与水印坊仍待单独开模块。直购继续放二期。
 
 ---
 
-## 2. 【阻断】支付与交付：现在上线用户付不了钱，也拿不到东西
+## 2. 【阻断】认证后的密钥：代码已预留，生产缺 key 就开不了
 
-这是最硬的一块，两个洞都会让产品在生产环境不成立。
+支付、下载、短信、三方登录的**服务代码已经接上**。`GET /api/commerce/status` 只返回缺失的环境变量名，不会泄露值。填齐对应组即可开通，不必再写一套模块。
 
-### 2.1 真实支付
-- [ ] 【阻断】接入 Apple IAP：客户端购买流程 + 服务端票据校验 + 掉单补偿。现状：`apps/mobile` 无任何 IAP 依赖，`components/recharge-sheet.tsx` 调的是开发接口。
-- [ ] 【阻断】接入安卓支付（微信 / 支付宝）：下单、支付回调、验签、幂等入账。
-- [ ] 【阻断】建 `Order` / `Payment` 模块。两张表在 `schema.prisma` 里已存在但注释写着「M3 用，先建表」，无任何服务代码。
-- [ ] 【阻断】下线 `POST /api/me/wallet/dev-grant`，或确认其生产环境拒绝逻辑无法被绕过（`services/api/src/wallet/wallet.service.ts`）。当前生产直接抛「支付尚未接入」，等于**生产环境无法充值**。
-- [ ] 【阻断】会员订阅走真实支付：`membership.tsx` 现在调本地 `subscribe()`，并且**本地直接发钻石**。客户端发币必须彻底移除。
-- [ ] 【必要】退款链路：`LedgerEntryType.refund_credit` 已在 schema 与 DTO 中定义，但从未被写入。
-- [ ] 【必要】人民币计价奖池：`gacha.service.ts` 目前对 CNY 池直接拒绝并提示「请先创建支付订单」，需要订单流补齐或确认一期不上 CNY 池。
+本地开发：对象存储可用 docker-compose 里的 MinIO 示例密钥；支付密钥为空时，开发环境充值仍走 `dev-grant`，界面会提示缺哪些变量。
 
-### 2.2 文件交付（用户抽到的东西要能拿到手）
-- [ ] 【阻断】对象存储接入：`services/api` 无任何 S3/MinIO 客户端，`FileVariant.storageKey` 从未被写入。MinIO 目前只存在于本地 docker-compose。
-- [ ] 【阻断】签名下载接口 + `Entitlement` 状态流转：抽卡已经在写 `Entitlement` 行，但没有任何列表或下载接口，`EntitlementStatus` 的 `downloadable`/`downloaded` 永远不变。**现在抽到的图，用户下载不了。**
-- [ ] 【必要】`GET /api/me/assets` 补下载地址与授权信息（现在只返回奖品快照）。
-- [ ] 【必要】CDN 与图片变体（缩略图/预览图/原图分级）。
-- [ ] 【必要】个人中心的授权资产展示改真实数据：`(tabs)/profile.tsx` 现在读 `api.getEntitlements`，那是纯 mock。
+### 2.1 支付（填入后即可走真实下单 / 履约）
+- [ ] 【阻断】**Apple IAP**：`APPLE_IAP_BUNDLE_ID`、`APPLE_IAP_ISSUER_ID`、`APPLE_IAP_KEY_ID`、`APPLE_IAP_PRIVATE_KEY`（App Store Connect 内购密钥，组织开发者账号认证后）。并在后台创建与 catalog 一致的商品 ID（`lumio.diamonds.*` / `lumio.membership.*`）。真机 StoreKit 购买回传 `POST /api/commerce/orders/apple`。
+- [ ] 【阻断】**微信支付**：`WECHAT_APP_ID`、`WECHATPAY_MCH_ID`、`WECHATPAY_SERIAL_NO`、`WECHATPAY_PRIVATE_KEY`、`WECHATPAY_API_V3_KEY`、`WECHATPAY_NOTIFY_URL`。密钥未填时下单直接 503。统一下单 HTTP 与回调验签随商户号联调。
+- [ ] 【阻断】**支付宝**：`ALIPAY_APP_ID`、`ALIPAY_PRIVATE_KEY`、`ALIPAY_PUBLIC_KEY`、`ALIPAY_NOTIFY_URL`。密钥未填时下单直接 503。异步通知验签随应用联调。
+- [x] 【阻断】Order / Payment 模块与钻石/会员 SKU、订单履约（入账 / 开通会员）已预开发。
+- [x] 【阻断】生产拒绝 `POST /api/me/wallet/dev-grant`；正式到账走已验签订单。
+- [ ] 【必要】退款：履约代码可复用账本 `refund_credit`，渠道侧退款仍要商户平台退款 API 权限与密钥。
+- [ ] 【必要】人民币计价奖池：仍需先有已支付订单；一期可不上 CNY 池。
+
+### 2.2 文件交付
+- [ ] 【阻断】**生产对象存储密钥**（本地 MinIO 已可跑通签名）：`S3_ENDPOINT`、`S3_BUCKET`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`（生产换成阿里云 OSS）。`GET /api/me/entitlements/:id/download` 已按 SigV4 预签名。
+- [ ] 【阻断】**奖池母版入库**：`FileVariant.storageKey` 要有 `traced_original` / `original_master`。没上传时接口返回「交付文件尚未入库」，不是缺代码。
+- [ ] 【必要】CDN 域名 / 图片变体（缩略图、预览、原图）——运营与 OSS 配置，不是缺下载接口。
+- [x] 【必要】个人中心授权列表已切 `GET /api/me/entitlements`。
 
 ---
 
@@ -68,7 +72,7 @@
 - [ ] 【阻断】正式法律文本替换占位：`apps/mobile/src/app/legal/[doc].tsx` 五份文档（用户协议、隐私政策、水印说明、使用说明、版权说明）全部标注「占位文本」。需法务出正式版。
 - [ ] 【阻断】盲盒概率公示合规复核（待法务确认适用条款）。技术侧已具备条件：奖池详情展示服务端下发的真实 `rate`，抽取时落 `probabilitySnapshot` + `probabilitySnapshotHash` + `seedDigest`，可作为可追溯材料。需确认公示位置、措辞与留存期限是否满足监管与 Apple 对 loot box 概率披露的要求。
 - [ ] 【阻断】未成年人保护与年龄验证：`User.ageVerified` 字段在 API 里暴露，但**从未被写入也从未被校验**，前端也没有任何验证界面。盲盒类业务对未成年人有额外限制，需法务确认方案（实名、监护人同意、消费限额）。
-- [ ] 【必要】抽取记录可查询：无抽卡历史接口。合规与客诉都需要，数据已完整落在 `GachaDraw`/`GachaDrawResult`。
+- [x] 【必要】抽取记录可查询：`GET /api/gacha/draws` + 个人中心「抽取记录」页（`draws.tsx`）。数据来自 `GachaDraw`/`GachaDrawResult`。
 - [ ] 【必要】UGC 内容审核（若社区上线则升为【阻断】）：无任何审核 API 接入、无举报处理后端。前端 `components/report-sheet.tsx` 是纯 UI。
 - [ ] 【必要】隐私合规弹窗与首次启动授权流（个人信息处理告知）。
 
@@ -78,22 +82,26 @@
 
 这一类不是「缺功能」，是**已经存在的正确性缺陷**，真实后端下会让用户看到自相矛盾的界面。
 
-- [ ] 【阻断】会员态服务端化。`store/membership.ts` 是本地假后端；`draw-flow.ts` 在真实模式下跳过本地会员校验，但服务端会按真实 `Membership` 表判定每日免费额度 —— 本地显示「今日还有免费次数」而服务端拒绝的场景必然出现。
-- [ ] 【阻断】情侣/闺蜜绑定服务端化。`store/bond.ts` 本地绑定，服务端 `boundOnly` 奖池读的是真实 `Bond` 表，且**没有任何创建绑定的接口** —— 前端显示已绑定、抽卡被服务端拒绝。
+- [x] 【阻断】会员态服务端化。`GET /api/me/membership` 为权威来源；开通仍等支付密钥（见 §2.1）。
+- [x] 【阻断】情侣/闺蜜绑定服务端化。`GET/POST /api/me/bond*` 邀请、接受、解除；真实模式下绑定页不再接受「任意 6 位」。
 - [ ] 【必要】收藏与浏览记录同步：`store/collections.ts` 仅存本地，换设备即丢。
-- [ ] 【必要】个人资料统一：`(tabs)/profile.tsx` 跳转到社区 mock 用户 `/u/u-me` 而非 `session.user.id`；`profile/edit.tsx` 写的是社区 store 而不是真实用户资料（后端也缺资料更新接口）。
-- [ ] 【必要】设置页真实数据：`settings.tsx` 手机号硬编码为 `138****0000`。
+- [ ] 【必要】个人资料统一：`(tabs)/profile.tsx` 跳转到社区 mock 用户 `/u/u-me` 而非 `session.user.id`；`profile/edit.tsx` 写的是社区 store。后端已有 `PATCH /api/auth/me`（改昵称），前端资料页尚未接上。
+- [x] 【必要】设置页真实数据：`settings.tsx` 展示登录/换绑后的脱敏手机号。
 
 ---
 
 ## 5. 【必要】账号体系补齐
 
-后端已有的只是「注册 / 登录 / 注销」三件套，账号自助管理基本是空的。
+注册 / 登录 / 注销之外，自助改密与换绑已接到真实 API。
 
-- [ ] 【必要】忘记密码：`forgot-password.tsx` 走 `api.resetPassword`，该方法**只 delay 后返回成功，不发任何请求**；后端也无 `reset` scene 的路由。用户丢密码即失去账号。
-- [ ] 【必要】修改密码 / 换绑手机号 / 绑定手机号：`change-password.tsx`、`change-phone.tsx`、`bind-phone.tsx` 全部本地假成功，后端无对应路由。
-- [ ] 【必要】OTP 发送与登录的按路由限流：全局 60 次/分钟/IP，但 `POST /auth/otp/send` 与登录接口没有独立 `@Throttle`（`OtpStore` 只有 60 秒重发冷却 + 5 次尝试上限）。短信费用与撞库风险。
-- [ ] 【可延后】三方登录（微信 / QQ / Apple）：`AuthIdentity` 表与 `AuthProvider` 枚举已建但从未写入，前端三方登录全是模拟。**Apple 登录在 iOS 上若提供了其他三方登录则为强制项**，需与范围决策一起定。
+- [x] 【必要】忘记密码：`POST /api/auth/password/reset`（OTP scene `reset`，重置后撤销全部 refresh 会话）；`forgot-password.tsx` 已发真实请求。
+- [x] 【必要】修改密码 / 换绑手机号：`POST /api/auth/password/change`、`POST /api/auth/phone/change`；对应页面已切真。
+- [ ] 【必要】三方登录后补绑手机号：`bind-phone.tsx` 仍是本地假成功，随三方登录一起做。
+- [x] 【必要】OTP 发送与登录的按路由限流：`POST /auth/otp/send` 5 次/分钟，注册/登录 10 次/分钟，重置密码 5 次/分钟（另有全局 60 次/分钟/IP）。分布式一致性仍依赖 Redis（见 §8）。
+- [ ] 【可延后】三方登录：代码会检查下列密钥，认证后填入即可接 SDK。
+  - Sign in with Apple：`APPLE_CLIENT_ID`、`APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY`
+  - 微信：`WECHAT_APP_ID`、`WECHAT_APP_SECRET`
+  - QQ：`QQ_APP_ID`、`QQ_APP_KEY`
 
 ---
 
@@ -137,7 +145,8 @@
 ## 8. 基础设施与可观测
 
 - [ ] 【阻断】生产部署管线打通并演练回滚（已有 `docs/DEPLOY-API.md`、`docs/aliyun-staging-deployment.md`、`deploy/scripts/bootstrap-ecs-backend.sh` 作为基础）
-- [ ] 【阻断】生产环境密钥与配置管理（JWT 双密钥、短信网关、CORS 白名单已在 `config/env.ts` 强校验）
+- [x] 【阻断】生产环境密钥与配置管理：JWT / OTP / CORS / 短信在 `config/env.ts` 启动期强校验；支付与 OSS / 三方登录走 `GET /api/commerce/status` 按组检查（见 §2、§11）。
+- [ ] 【必要】短信生产网关：`SMS_GATEWAY_URL`、`SMS_GATEWAY_TOKEN`（短信签名认证后；开发环境留空会返回 `devCode`）。
 - [ ] 【阻断】客户端崩溃与错误上报：`package.json` 里无 Sentry / Firebase / 任何 APM
 - [ ] 【必要】服务端日志、指标、告警；接口错误率与抽卡失败率看板
 - [ ] 【必要】数据库备份与恢复演练
@@ -172,13 +181,18 @@
 
 ---
 
-## 11. 线下资质（审批周期长，与开发并行）
+## 11. 线下资质 → 认证后要填的 key
 
-明细与进度见 [`TODO.md`](./TODO.md) 第四节。上线强依赖项：
+明细与进度见 [`TODO.md`](./TODO.md) 第四节。代码侧已预留变量名，**不要把真实密钥提交进 git**。
 
-- [ ] Apple 组织开发者账号（依赖 D-U-N-S 编号）
-- [ ] 域名 + ICP 备案 —— 微信授权、QQ 网站应用、短信签名的共同前置
-- [ ] 软件著作权 —— 安卓各商店上架硬要求，办理 1~2 个月
-- [ ] 短信签名与通道（依赖备案域名）
-- [ ] 微信开放平台认证 / QQ 互联（若上三方登录）
-- [ ] 隐私政策与用户协议法务审
+| 资质 | 通过后填入 |
+| --- | --- |
+| Apple 组织开发者账号（D-U-N-S） | `APPLE_IAP_*`、`APPLE_CLIENT_ID` / `APPLE_TEAM_ID` / `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` |
+| 域名 + ICP 备案 | 短信签名；`WECHAT_APP_ID` / `WECHAT_APP_SECRET`；`QQ_APP_ID` / `QQ_APP_KEY`；支付回调 URL |
+| 软件著作权 | 安卓商店上架（不是 key，是包体权限） |
+| 短信签名与通道 | `SMS_GATEWAY_URL`、`SMS_GATEWAY_TOKEN` |
+| 微信商户 / 支付宝应用 | `WECHATPAY_*`、`ALIPAY_*` |
+| 阿里云 OSS（或其它 S3 兼容）生产桶 | `S3_ENDPOINT`、`S3_BUCKET`、`S3_ACCESS_KEY`、`S3_SECRET_KEY` |
+| 隐私政策与用户协议法务审 | 替换 `legal/[doc].tsx` 占位文本（不是 key） |
+
+自检：登录后请求 `GET /api/commerce/status`，`missing` 数组为空的组即已配齐。

@@ -9,6 +9,13 @@ import { AssetsService } from "./assets.service";
 class FakePrisma {
   findManyArgs: unknown;
 
+  entitlement = {
+    findMany: async (args: unknown): Promise<unknown[]> => {
+      this.findManyArgs = args;
+      return [];
+    },
+  };
+
   readonly owned = {
     findMany: async (args: unknown) => {
       this.findManyArgs = args;
@@ -59,4 +66,40 @@ test("资产 service 限定当前用户并关联 item/product 映射", async () 
   assert.equal(assets[0]?.item.rate, 0.2);
   assert.equal(assets[0]?.acquiredAt, "2026-08-18T00:00:00.000Z");
   assert.equal(OwnedAsset.safeParse(assets[0]).success, true);
+});
+
+test("授权资产列表按获取时间倒序映射", async () => {
+  const fake = new FakePrisma();
+  fake.entitlement = {
+    findMany: async (args: unknown) => {
+      fake.findManyArgs = args;
+      return [
+        {
+          id: "ent-1",
+          userId: "user-1",
+          productId: "product-1",
+          title: "潮光花影",
+          deliveryType: "image",
+          license: "personal",
+          thumbUrl: "https://example.com/ent.jpg",
+          status: "verified",
+          traceId: "trace-1",
+          sha256: null,
+          kind: "perpetual_unlimited",
+          remainingUses: null,
+          expiresAt: null,
+          acquiredAt: new Date("2026-08-18T00:00:00.000Z"),
+        },
+      ];
+    },
+  };
+  const service = new AssetsService(fake as unknown as PrismaService);
+  const rows = await service.listEntitlements("user-1");
+  assert.deepEqual(fake.findManyArgs, {
+    where: { userId: "user-1" },
+    orderBy: [{ acquiredAt: "desc" }, { id: "desc" }],
+  });
+  assert.equal(rows[0]?.id, "ent-1");
+  assert.equal(rows[0]?.status, "verified");
+  assert.equal(rows[0]?.acquiredAt, "2026-08-18T00:00:00.000Z");
 });

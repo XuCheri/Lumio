@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
+import { useQuery } from "@tanstack/react-query";
 
 import {
   AuthBackHeader,
@@ -10,6 +11,8 @@ import {
   PageTitle,
 } from "@/components/auth";
 import { ConfirmModal } from "@/components/confirm-modal";
+import { maskPhone, useAccountAccess } from "@/hooks/use-account";
+import { api } from "@/lib/api";
 import { useSession } from "@/store/session";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
@@ -113,11 +116,23 @@ export default function SettingsScreen() {
   const {
     user,
     isAuthed,
+    phone,
     logout,
     bindProvider,
     unbindProvider,
     deleteAccount,
   } = useSession();
+  const account = useAccountAccess();
+  const profileQuery = useQuery({
+    queryKey: ["account", "profile", account.userId],
+    queryFn: api.getAuthProfile,
+    enabled: account.enabled && !phone,
+  });
+
+  useEffect(() => {
+    const next = profileQuery.data?.phone;
+    if (next) useSession.setState({ phone: next });
+  }, [profileQuery.data?.phone]);
   const [confirm, setConfirm] = useState<null | "logout" | "delete">(null);
   const [busy, setBusy] = useState(false);
   const [pBusy, setPBusy] = useState<string | null>(null);
@@ -168,7 +183,7 @@ export default function SettingsScreen() {
 
       <View style={{ gap: 20 }}>
         <Section title="账号">
-          <Row first label="手机号" value="138****0000" />
+          <Row first label="手机号" value={maskPhone(phone)} />
           <Row
             label="修改密码"
             onPress={() => router.push("/change-password")}

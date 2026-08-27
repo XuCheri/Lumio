@@ -22,7 +22,7 @@ import { api } from "@/lib/api";
 import { currentEvent } from "@/lib/events";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCommunity } from "@/store/community";
-import { useMembership } from "@/store/membership";
+import { useMembershipStatus } from "@/hooks/use-account";
 import {
   displayFont,
   imageCardEdge,
@@ -908,7 +908,7 @@ export default function HomeScreen() {
   const t = useTokens();
   const router = useRouter();
   const { width: viewportWidth } = useWindowDimensions();
-  const isMember = useMembership((state) => state.isMember());
+  const isMember = useMembershipStatus().isMember;
   const communityPosts = useCommunity((state) => state.posts);
   const communityUsers = useCommunity((state) => state.users);
   const { data: home } = useQuery({

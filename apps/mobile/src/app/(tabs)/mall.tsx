@@ -12,8 +12,7 @@ import { SceneBackground } from "@/components/scene-bg";
 import { GalleryGroup, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
-import { useWalletBalance } from "@/hooks/use-account";
-import { useMembership } from "@/store/membership";
+import { useWalletBalance, useMembershipStatus } from "@/hooks/use-account";
 import {
   displayFont,
   imageCardEdge,
@@ -457,10 +456,10 @@ export default function MallScreen() {
     queryFn: api.getCreators,
   });
   const wallet = useWalletBalance();
-  const memberTier = useMembership((s) => s.tier);
-  const isMember = memberTier !== "none";
-  const freeLeft = useMembership((s) => s.freeDrawsLeft());
-  const dailyTotal = useMembership((s) => s.dailyFreeTotal());
+  const membership = useMembershipStatus();
+  const isMember = membership.isMember;
+  const freeLeft = membership.dailyFreeLeft;
+  const dailyTotal = membership.dailyFreeTotal;
 
   const modelById = new Map<string, Creator["model"]>(
     creators.map((c) => [c.id, c.model]),
@@ -622,7 +621,7 @@ export default function MallScreen() {
               <Crown size={16} color={t.gold} strokeWidth={2.2} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: "800", fontSize: 12, color: t.fg }}>
-                  {isMember ? membershipTierLabel[memberTier] : "会员权益"}
+                  {isMember ? membershipTierLabel[membership.tier] : "会员权益"}
                 </Text>
                 <Text
                   style={{

@@ -123,6 +123,7 @@ class GrantPrisma {
   };
 
   readonly ledgerEntry = {
+    findFirst: async () => null,
     create: async (args: { data: unknown }) => {
       this.createdLedger = args.data;
       return args.data;

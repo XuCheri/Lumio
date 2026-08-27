@@ -105,3 +105,11 @@ export class DrawResponseDto {
   })
   remainingStock!: Record<string, number>;
 }
+
+export class DrawHistoryPageDto {
+  @ApiProperty({ type: [DrawRecordDto] })
+  items!: DrawRecordDto[];
+
+  @ApiProperty({ type: String, nullable: true })
+  nextCursor!: string | null;
+}

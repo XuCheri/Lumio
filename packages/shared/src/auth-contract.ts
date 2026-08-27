@@ -76,6 +76,34 @@ export const RefreshInput = z.object({
 });
 export type RefreshInput = z.infer<typeof RefreshInput>;
 
+export const ResetPasswordInput = z.object({
+  phone: PhoneSchema,
+  code: OtpCodeSchema,
+  password: PasswordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof ResetPasswordInput>;
+
+export const ChangePasswordInput = z.object({
+  oldPassword: z.string().min(1, "请输入原密码"),
+  newPassword: PasswordSchema,
+});
+export type ChangePasswordInput = z.infer<typeof ChangePasswordInput>;
+
+export const ChangePhoneInput = z.object({
+  phone: PhoneSchema,
+  code: OtpCodeSchema,
+});
+export type ChangePhoneInput = z.infer<typeof ChangePhoneInput>;
+
+export const UpdateProfileInput = z.object({
+  nickname: z
+    .string()
+    .trim()
+    .min(1, "请填写昵称")
+    .max(NICKNAME_MAX_LENGTH, `昵称最多 ${NICKNAME_MAX_LENGTH} 个字符`),
+});
+export type UpdateProfileInput = z.infer<typeof UpdateProfileInput>;
+
 /** 鉴权接口对外暴露的用户字段，不包含密码摘要等敏感信息。 */
 export const AuthUser = z.object({
   id: z.string().min(1),

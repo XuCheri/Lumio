@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, UseGuards } from "@nestjs/common";
+import { Controller, Get, Inject, Param, UseGuards } from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -8,8 +8,10 @@ import {
 
 import { CurrentUserId } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { EntitlementDownloadDto } from "../commerce/dto";
+import { StorageService } from "../storage/storage.service";
 import { AssetsService } from "./assets.service";
-import { OwnedAssetDto } from "./dto";
+import { EntitlementDto, OwnedAssetDto } from "./dto";
 
 @ApiTags("me")
 @ApiBearerAuth()
@@ -18,6 +20,7 @@ import { OwnedAssetDto } from "./dto";
 export class AssetsController {
   constructor(
     @Inject(AssetsService) private readonly assetsService: AssetsService,
+    @Inject(StorageService) private readonly storage: StorageService,
   ) {}
 
   @Get("assets")
@@ -25,5 +28,26 @@ export class AssetsController {
   @ApiOkResponse({ type: OwnedAssetDto, isArray: true })
   assets(@CurrentUserId() userId: string): Promise<OwnedAssetDto[]> {
     return this.assetsService.listOwned(userId);
+  }
+
+  @Get("entitlements")
+  @ApiOperation({ summary: "当前用户已获得的授权资产" })
+  @ApiOkResponse({ type: EntitlementDto, isArray: true })
+  entitlements(@CurrentUserId() userId: string): Promise<EntitlementDto[]> {
+    return this.assetsService.listEntitlements(userId);
+  }
+
+  @Get("entitlements/:id/download")
+  @ApiOperation({ summary: "签名下载；缺 S3 密钥时 503 并列出环境变量名" })
+  @ApiOkResponse({ type: EntitlementDownloadDto })
+  download(
+    @CurrentUserId() userId: string,
+    @Param("id") entitlementId: string,
+  ): Promise<EntitlementDownloadDto> {
+    return this.storage.signEntitlementDownload(userId, entitlementId).then((signed) => ({
+      entitlementId,
+      url: signed.url,
+      expiresAt: signed.expiresAt,
+    }));
   }
 }

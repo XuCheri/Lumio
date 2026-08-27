@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { mapOwnedAsset, type OwnedRecord } from "./assets.mapper";
-import type { OwnedAssetDto } from "./dto";
+import type { EntitlementDto, OwnedAssetDto } from "./dto";
 
 @Injectable()
 export class AssetsService {
@@ -16,4 +16,42 @@ export class AssetsService {
     });
     return (owned as OwnedRecord[]).map(mapOwnedAsset);
   }
+
+  async listEntitlements(userId: string): Promise<EntitlementDto[]> {
+    const rows = await this.prisma.entitlement.findMany({
+      where: { userId },
+      orderBy: [{ acquiredAt: "desc" }, { id: "desc" }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      productId: row.productId,
+      title: row.title,
+      deliveryType: asDelivery(row.deliveryType),
+      license: row.license,
+      thumbUrl: row.thumbUrl,
+      status: row.status,
+      traceId: row.traceId,
+      sha256: row.sha256 ?? undefined,
+      kind: row.kind,
+      remainingUses: row.remainingUses ?? undefined,
+      expiresAt: row.expiresAt?.toISOString(),
+      acquiredAt: row.acquiredAt.toISOString(),
+    }));
+  }
+}
+
+const DELIVERIES = [
+  "image",
+  "watermark_pack",
+  "watermark_flow",
+  "psd_package",
+  "live2d_package",
+  "bundle",
+] as const;
+
+function asDelivery(value: string): EntitlementDto["deliveryType"] {
+  return (DELIVERIES as readonly string[]).includes(value)
+    ? (value as EntitlementDto["deliveryType"])
+    : "image";
 }

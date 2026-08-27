@@ -25,6 +25,8 @@ function clearAccountCache(): void {
 type SessionState = {
   user: User | null;
   isAuthed: boolean;
+  /** 领域 User 不含手机号，登录/换绑后单独持久化，设置页展示用 */
+  phone: string | null;
   pending: PendingProvider | null;
   /** 游客被门禁拦截时记下的目标路由，登录成功后回跳 */
   intended: string | null;
@@ -48,6 +50,7 @@ export const useSession = create<SessionState>()(
     (set) => ({
       user: null,
       isAuthed: false,
+      phone: null,
       pending: null,
       intended: null,
 
@@ -56,15 +59,15 @@ export const useSession = create<SessionState>()(
       },
       async loginByPassword(phone, password) {
         const user = await api.loginByPassword(phone, password);
-        set({ user, isAuthed: true, pending: null });
+        set({ user, isAuthed: true, pending: null, phone });
       },
       async loginByOtp(phone, code) {
         const user = await api.loginByOtp(phone, code);
-        set({ user, isAuthed: true, pending: null });
+        set({ user, isAuthed: true, pending: null, phone });
       },
       async register(phone, code, password) {
         const user = await api.register(phone, code, password);
-        set({ user, isAuthed: true, pending: null });
+        set({ user, isAuthed: true, pending: null, phone });
       },
       async loginByProvider(provider) {
         const { user, needsBind } = await api.loginByProvider(provider);
@@ -74,11 +77,11 @@ export const useSession = create<SessionState>()(
       },
       async bindPhone(phone, code) {
         const user = await api.bindPhone(phone, code);
-        set({ user, isAuthed: true, pending: null });
+        set({ user, isAuthed: true, pending: null, phone });
       },
       async changePhone(newPhone, code) {
         const user = await api.changePhone(newPhone, code);
-        set({ user });
+        set({ user, phone: newPhone });
       },
       async bindProvider(provider) {
         await api.bindProvider(provider);
@@ -97,18 +100,18 @@ export const useSession = create<SessionState>()(
       async deleteAccount() {
         await api.deleteAccount();
         clearAccountCache();
-        set({ user: null, isAuthed: false, pending: null });
+        set({ user: null, isAuthed: false, pending: null, phone: null });
       },
       logout() {
         clearAccountCache();
         void api.logout();
-        set({ user: null, isAuthed: false, pending: null });
+        set({ user: null, isAuthed: false, pending: null, phone: null });
       },
     }),
     {
       name: "lumio-session",
       storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ user: s.user, isAuthed: s.isAuthed }),
+      partialize: (s) => ({ user: s.user, isAuthed: s.isAuthed, phone: s.phone }),
     },
   ),
 );

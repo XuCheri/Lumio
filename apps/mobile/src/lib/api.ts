@@ -32,10 +32,23 @@ import {
   type AuthUser,
   type DrawMode,
   type PoolProgressView,
+  type MembershipView,
+  type BondView,
+  type RelationshipType,
+  AuthUser as AuthUserSchema,
   schema as sharedSchema,
   LedgerPage as LedgerPageSchema,
   OwnedAsset as OwnedAssetSchema,
   PoolProgressView as PoolProgressViewSchema,
+  MembershipView as MembershipViewSchema,
+  BondView as BondViewSchema,
+  DrawHistoryPage as DrawHistoryPageSchema,
+  CommerceStatus as CommerceStatusSchema,
+  OrderView as OrderViewSchema,
+  EntitlementDownload as EntitlementDownloadSchema,
+  type CommerceStatus,
+  type OrderView,
+  type PaymentChannel,
 } from "@lumio/shared";
 
 import { renderFlowToDataURL } from "@/lib/watermark/render-canvas";
@@ -154,6 +167,11 @@ export const api = {
     return renderFlowToDataURL(flow, slotValues, targetSize, opts);
   },
   async getEntitlements(): Promise<Entitlement[]> {
+    if (USE_REAL_API) {
+      return sharedSchema.Entitlement.array().parse(
+        await http<unknown>("/me/entitlements", { auth: true }),
+      );
+    }
     await delay();
     return mockEntitlements;
   },
@@ -190,11 +208,13 @@ export const api = {
   },
   async getMe(): Promise<User> {
     if (USE_REAL_API) {
-      const user = await http<AuthUser>("/auth/me", { auth: true });
-      return fromApiUser(user);
+      return fromApiUser(await this.getAuthProfile());
     }
     await delay();
     return mockUser;
+  },
+  async getAuthProfile(): Promise<AuthUser> {
+    return AuthUserSchema.parse(await http<unknown>("/auth/me", { auth: true }));
   },
 
   async draw(input: {
@@ -222,6 +242,53 @@ export const api = {
     );
   },
 
+  async getMembership(): Promise<MembershipView> {
+    return MembershipViewSchema.parse(
+      await http<unknown>("/me/membership", { auth: true }),
+    );
+  },
+
+  async getBond(): Promise<BondView> {
+    return BondViewSchema.parse(await http<unknown>("/me/bond", { auth: true }));
+  },
+
+  async inviteBond(type: RelationshipType): Promise<BondView> {
+    return BondViewSchema.parse(
+      await http<unknown>("/me/bond/invite", {
+        method: "POST",
+        body: { type },
+        auth: true,
+      }),
+    );
+  },
+
+  async acceptBond(code: string): Promise<BondView> {
+    return BondViewSchema.parse(
+      await http<unknown>("/me/bond/accept", {
+        method: "POST",
+        body: { code },
+        auth: true,
+      }),
+    );
+  },
+
+  async releaseBond(): Promise<BondView> {
+    return BondViewSchema.parse(
+      await http<unknown>("/me/bond/release", { method: "POST", auth: true }),
+    );
+  },
+
+  async getDrawHistory(
+    options: { limit?: number; cursor?: string } = {},
+  ): Promise<ReturnType<typeof DrawHistoryPageSchema.parse>> {
+    const limit = Math.min(100, Math.max(1, Math.floor(options.limit ?? 20)));
+    const query = [`limit=${limit}`];
+    if (options.cursor) query.push(`cursor=${encodeURIComponent(options.cursor)}`);
+    return DrawHistoryPageSchema.parse(
+      await http<unknown>(`/gacha/draws?${query.join("&")}`, { auth: true }),
+    );
+  },
+
   async grantDevDiamonds(diamonds: number, title: string): Promise<Wallet> {
     return sharedSchema.Wallet.parse(
       await http<unknown>("/me/wallet/dev-grant", {
@@ -229,6 +296,35 @@ export const api = {
         body: { diamonds, title },
         auth: true,
       }),
+    );
+  },
+
+  async getCommerceStatus(): Promise<CommerceStatus> {
+    return CommerceStatusSchema.parse(
+      await http<unknown>("/commerce/status", { auth: true }),
+    );
+  },
+
+  async createOrder(skuId: string, channel: PaymentChannel): Promise<OrderView> {
+    return OrderViewSchema.parse(
+      await http<unknown>("/commerce/orders", {
+        method: "POST",
+        body: { skuId, channel },
+        auth: true,
+      }),
+    );
+  },
+
+  async downloadEntitlement(entitlementId: string): Promise<{
+    entitlementId: string;
+    url: string;
+    expiresAt: string;
+  }> {
+    return EntitlementDownloadSchema.parse(
+      await http<unknown>(
+        `/me/entitlements/${encodeURIComponent(entitlementId)}/download`,
+        { auth: true },
+      ),
     );
   },
 
@@ -285,6 +381,12 @@ export const api = {
     assertPhone(phone);
     assertCode(code);
     assertPassword(password);
+    if (USE_REAL_API) {
+      return http<{ ok: true }>("/auth/password/reset", {
+        method: "POST",
+        body: { phone, code, password },
+      });
+    }
     await delay();
     return { ok: true };
   },
@@ -308,12 +410,27 @@ export const api = {
   async changePassword(oldPassword: string, newPassword: string): Promise<{ ok: true }> {
     if (!oldPassword) throw new Error("请输入原密码");
     assertPassword(newPassword);
+    if (USE_REAL_API) {
+      return http<{ ok: true }>("/auth/password/change", {
+        method: "POST",
+        body: { oldPassword, newPassword },
+        auth: true,
+      });
+    }
     await delay();
     return { ok: true };
   },
   async changePhone(newPhone: string, code: string): Promise<User> {
     assertPhone(newPhone);
     assertCode(code);
+    if (USE_REAL_API) {
+      const user = await http<AuthUser>("/auth/phone/change", {
+        method: "POST",
+        body: { phone: newPhone, code },
+        auth: true,
+      });
+      return fromApiUser(user);
+    }
     await delay();
     return makeUser({ authProviders: ["phone_otp"] });
   },
