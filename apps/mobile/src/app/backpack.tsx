@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/kit";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useAccountAssets } from "@/hooks/use-account";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
 import { useGacha } from "@/store/gacha";
 import {
@@ -136,6 +137,7 @@ export default function BackpackScreen() {
   const router = useRouter();
   const owned = useGacha((s) => s.owned);
   const acquiredAt = useGacha((s) => s.acquiredAt);
+  const assetsQuery = useAccountAssets();
   const [filter, setFilter] = useState<"all" | Rarity>("all");
   const [theme, setTheme] = useState("综合");
   const [mode, setMode] = useState<"rarity" | "theme" | "hall">("rarity");
@@ -162,14 +164,25 @@ export default function BackpackScreen() {
   }, [pools, daily]);
 
   type Owned = { item: GachaItem; n: number; at: number; pool?: GachaPool };
-  const ownedList = Object.entries(owned)
-    .map(([id, n]) => ({
-      item: itemMap.get(id),
-      n,
-      at: acquiredAt[id] ?? 0,
-      pool: itemPool.get(id),
-    }))
-    .filter((x) => Boolean(x.item)) as Owned[];
+  const ownedList = useMemo<Owned[]>(() => {
+    if (assetsQuery.account.isRealApi) {
+      return (assetsQuery.data ?? []).map((asset) => ({
+        item: asset.item,
+        n: asset.count,
+        at: new Date(asset.acquiredAt).getTime() || 0,
+        pool: itemPool.get(asset.itemId),
+      }));
+    }
+
+    return Object.entries(owned)
+      .map(([id, n]) => ({
+        item: itemMap.get(id),
+        n,
+        at: acquiredAt[id] ?? 0,
+        pool: itemPool.get(id),
+      }))
+      .filter((x) => Boolean(x.item)) as Owned[];
+  }, [acquiredAt, assetsQuery.account.isRealApi, assetsQuery.data, itemMap, itemPool, owned]);
 
   const collected = ownedList.length;
   const dups = ownedList.reduce((s, x) => s + Math.max(0, x.n - 1), 0);
@@ -470,7 +483,9 @@ export default function BackpackScreen() {
           ) : null}
 
           {/* 藏品 */}
-          {shown.length === 0 ? (
+          {assetsQuery.account.isRealApi && assetsQuery.account.enabled && assetsQuery.isPending ? (
+            <EmptyState title="正在同步藏品" />
+          ) : shown.length === 0 ? (
             <EmptyState
               title={collected === 0 ? "还没有藏品" : "该分类下还没有藏品"}
               sub={collected === 0 ? "去扭蛋抽几只吧～" : undefined}

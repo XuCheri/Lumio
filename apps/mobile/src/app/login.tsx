@@ -54,7 +54,8 @@ export default function LoginScreen() {
   async function sendCode() {
     setError("");
     try {
-      await api.sendOtp(phone, "login");
+      const sent = await api.sendOtp(phone, "login");
+      if (sent.devCode) setCode(sent.devCode);
       start();
     } catch (e) {
       setError((e as Error).message);
@@ -113,7 +114,11 @@ export default function LoginScreen() {
         ) : (
           <>
             <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} onSubmitEditing={submit} />
-            <Hint>未注册手机号将自动创建账号</Hint>
+            <Hint>
+              {code && mode === "otp"
+                ? "开发环境已填入验证码，可直接登录（未注册会自动创建）"
+                : "未注册手机号将自动创建账号"}
+            </Hint>
           </>
         )}
         {error ? <FormMessage>{error}</FormMessage> : null}

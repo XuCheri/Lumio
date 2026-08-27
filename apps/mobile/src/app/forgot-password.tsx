@@ -40,7 +40,8 @@ export default function ForgotPasswordScreen() {
   async function sendCode() {
     setError("");
     try {
-      await api.sendOtp(phone, "reset");
+      const sent = await api.sendOtp(phone, "reset");
+      if (sent.devCode) setCode(sent.devCode);
       start();
     } catch (e) {
       setError((e as Error).message);

@@ -9,7 +9,8 @@ import { ChevronLeft, ReceiptText } from "lucide-react-native";
 import { RechargeSheet } from "@/components/recharge-sheet";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
-import { useGacha, type LedgerEntry } from "@/store/gacha";
+import { useAccountLedger, useAccountWallet } from "@/hooks/use-account";
+import { useGacha } from "@/store/gacha";
 import {
   displayFont,
   imageCardEdge,
@@ -21,19 +22,68 @@ import {
   useTokens,
 } from "@/theme/tokens";
 
-const KIND_ICON: Record<LedgerEntry["kind"], string> = {
-  topup: "💎",
-  draw: "🎰",
-  box: "📦",
-  member: "👑",
+type LedgerRow = {
+  id: string;
+  kind: string;
+  title: string;
+  diamonds: number;
+  tickets: number;
+  time: string;
 };
+
+function ledgerIcon(kind: string): string {
+  switch (kind) {
+    case "topup":
+    case "buyer_top_up":
+      return "💎";
+    case "box":
+      return "📦";
+    case "member":
+      return "👑";
+    case "direct_purchase_debit":
+      return "🛍️";
+    case "platform_fee_credit":
+    case "creator_pending_credit":
+    case "refund_credit":
+    case "settlement_paid":
+      return "↗️";
+    default:
+      return "🎰";
+  }
+}
+
+function formatLedgerTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${date.getMonth() + 1}.${date.getDate()} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
 
 /** 钱包明细：钻石/扭蛋券余额 + 收支流水（mock 内存态）。 */
 export default function WalletScreen() {
   const t = useTokens();
   const router = useRouter();
-  const wallet = useGacha((s) => s.wallet);
-  const ledger = useGacha((s) => s.ledger);
+  const localWallet = useGacha((s) => s.wallet);
+  const localLedger = useGacha((s) => s.ledger);
+  const walletQuery = useAccountWallet();
+  const ledgerQuery = useAccountLedger();
+  const wallet = walletQuery.account.isRealApi ? walletQuery.data : localWallet;
+  const ledger: LedgerRow[] = walletQuery.account.isRealApi
+    ? (ledgerQuery.data?.items ?? []).map((entry) => ({
+        ...entry,
+        time: formatLedgerTime(entry.createdAt),
+      }))
+    : localLedger;
+  const balanceLabel = wallet
+    ? `钻石 ${wallet.diamonds} · 扭蛋券 ${wallet.gachaTickets}`
+    : walletQuery.account.enabled
+      ? "余额同步中…"
+      : "登录后查看余额";
+  const ledgerEmptyText =
+    ledgerQuery.account.isRealApi && ledgerQuery.account.enabled && ledgerQuery.isPending
+      ? "正在同步收支明细…"
+      : ledgerQuery.account.isRealApi && !ledgerQuery.account.enabled
+        ? "登录后查看收支明细"
+        : "暂无明细，抽一发或充值后这里会有记录。";
   const [recharge, setRecharge] = useState(false);
 
   return (
@@ -175,7 +225,7 @@ export default function WalletScreen() {
                     marginTop: 4,
                   }}
                 >
-                  钻石 {wallet.diamonds} · 扭蛋券 {wallet.gachaTickets}
+                  {balanceLabel}
                 </Text>
               </View>
             </LinearGradient>
@@ -263,7 +313,7 @@ export default function WalletScreen() {
                     textAlign: "center",
                   }}
                 >
-                  暂无明细，抽一发或充值后这里会有记录～
+                  {ledgerEmptyText}
                 </Text>
               </View>
             ) : (
@@ -284,7 +334,7 @@ export default function WalletScreen() {
                     ]}
                   >
                     <Text style={{ fontSize: 19 }}>
-                      {KIND_ICON[entry.kind]}
+                      {ledgerIcon(entry.kind)}
                     </Text>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text

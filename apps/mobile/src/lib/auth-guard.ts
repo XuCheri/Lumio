@@ -19,9 +19,9 @@ export function useAuthGuard() {
   const setIntended = useSession((s) => s.setIntended);
 
   return useCallback(
-    ({ to, run }: { to?: Href; run?: () => void }) => {
+    ({ to, run }: { to?: Href; run?: () => void | Promise<void> }) => {
       if (isAuthed) {
-        if (run) run();
+        if (run) void run();
         else if (to) router.push(to);
         return;
       }

@@ -20,16 +20,27 @@ echo "==> 生成 .env(仅首次;已存在则不覆盖)"
 ENV_FILE="$DEPLOY_PATH/.env"
 if [ ! -f "$ENV_FILE" ]; then
   POSTGRES_PASSWORD="$(openssl rand -hex 16)"
-  JWT_SECRET="$(openssl rand -hex 32)"
+  JWT_ACCESS_SECRET="$(openssl rand -hex 32)"
+  JWT_REFRESH_SECRET="$(openssl rand -hex 32)"
+  OTP_SECRET="$(openssl rand -hex 32)"
+  SMS_GATEWAY_TOKEN="$(openssl rand -hex 32)"
   cat > "$ENV_FILE" <<EOF
 # Lumio 后端生产环境变量(docker compose 读取)。请妥善保管,勿提交仓库。
 POSTGRES_PASSWORD=$POSTGRES_PASSWORD
-JWT_SECRET=$JWT_SECRET
+JWT_ACCESS_SECRET=$JWT_ACCESS_SECRET
+JWT_REFRESH_SECRET=$JWT_REFRESH_SECRET
+OTP_SECRET=$OTP_SECRET
+# 部署前替换为实际短信供应商的 HTTP 网关和令牌。
+SMS_GATEWAY_URL=https://sms-gateway.example.invalid/send
+SMS_GATEWAY_TOKEN=$SMS_GATEWAY_TOKEN
+# 替换为正式 H5 域名，多个来源用逗号分隔。
+CORS_ORIGINS=https://app.example.invalid
+ENABLE_SWAGGER=false
 EOF
   chmod 600 "$ENV_FILE"
   echo "    已生成随机密码写入 $ENV_FILE"
 else
-  echo "    $ENV_FILE 已存在,跳过"
+  echo "    $ENV_FILE 已存在,不会覆盖;请确认已迁移到 JWT_ACCESS_SECRET/JWT_REFRESH_SECRET/OTP_SECRET/SMS_GATEWAY_*/CORS_ORIGINS"
 fi
 
 echo ""

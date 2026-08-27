@@ -12,7 +12,7 @@ import { SceneBackground } from "@/components/scene-bg";
 import { GalleryGroup, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
 import { THEMES, poolThemes } from "@/lib/pool-meta";
-import { useGacha } from "@/store/gacha";
+import { useWalletBalance } from "@/hooks/use-account";
 import { useMembership } from "@/store/membership";
 import {
   displayFont,
@@ -456,7 +456,7 @@ export default function MallScreen() {
     queryKey: ["creators"],
     queryFn: api.getCreators,
   });
-  const wallet = useGacha((s) => s.wallet);
+  const wallet = useWalletBalance();
   const memberTier = useMembership((s) => s.tier);
   const isMember = memberTier !== "none";
   const freeLeft = useMembership((s) => s.freeDrawsLeft());

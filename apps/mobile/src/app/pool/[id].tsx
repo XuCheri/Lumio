@@ -21,9 +21,12 @@ import { PoolGallery, type GalleryItem } from "@/components/pool-gallery";
 import { SceneBackground } from "@/components/scene-bg";
 import { api } from "@/lib/api";
 import { ConfirmModal } from "@/components/confirm-modal";
+import { RechargeSheet } from "@/components/recharge-sheet";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { performDraw } from "@/lib/draw-flow";
+import { USE_REAL_API } from "@/lib/http";
+import { usePoolProgress, useWalletBalance } from "@/hooks/use-account";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCollections } from "@/store/collections";
 import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
@@ -416,10 +419,13 @@ export default function PoolDetailScreen() {
     queryKey: ["creators"],
     queryFn: api.getCreators,
   });
-  const wallet = useGacha((s) => s.wallet);
-  const rt = useGacha((s) => (pool ? s.pools[pool.id] : undefined));
+  const wallet = useWalletBalance();
+  const localRuntime = useGacha((s) => (pool ? s.pools[pool.id] : undefined));
+  const progressQuery = usePoolProgress(pool?.id);
   const [toast, setToast] = useState("");
   const [boxConfirm, setBoxConfirm] = useState(false);
+  const [recharge, setRecharge] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -437,13 +443,17 @@ export default function PoolDetailScreen() {
   const normal = items.filter((i) => i.rarity === "normal");
   const c = pool?.unitPrice.currency ?? "diamond";
   const amount = pool?.unitPrice.amount ?? 0;
-  const collected = rt?.collectedCount ?? pool?.collectedCount ?? 0;
+  const collected = USE_REAL_API
+    ? (progressQuery.data?.collectedCount ?? pool?.collectedCount ?? 0)
+    : (localRuntime?.collectedCount ?? pool?.collectedCount ?? 0);
   const isFreePool = !!pool && amount === 0 && !pool.boundOnly;
   const freeLeft = useMembership((s) => s.freeDrawsLeft());
   // 抱盒报价：按在库款数 + 扭蛋券自动抵扣拆分（与 store 实际扣费一致）
-  const inStockCount = rt
-    ? items.filter((it) => (rt.stock[it.id] ?? 0) > 0).length
-    : items.length;
+  const inStockCount = USE_REAL_API
+    ? items.filter((it) => it.remainingStock > 0).length
+    : localRuntime
+      ? items.filter((it) => (localRuntime.stock[it.id] ?? 0) > 0).length
+      : items.length;
   const boxCost = pool
     ? splitCostQty(pool, inStockCount, wallet)
     : { diamonds: 0, tickets: 0 };
@@ -481,16 +491,23 @@ export default function PoolDetailScreen() {
     toastTimer.current = setTimeout(() => setToast(""), 2200);
   }
   // 真实抽卡在导航前执行（见 lib/draw-flow），/draw/[id] 只播动画展示结果
-  const goDraw = (kind: DrawKind) => {
-    if (!pool) return;
-    const r = performDraw(pool, kind);
-    if (!r.ok) {
-      showToast(r.reason);
-      if (r.action === "membership") router.push("/membership" as Href);
-      else if (r.action === "bond") router.push("/bond" as Href);
-      return;
+  const goDraw = async (kind: DrawKind) => {
+    if (!pool || drawing) return;
+    setDrawing(true);
+    showToast("抽取中…");
+    try {
+      const r = await performDraw(pool, kind);
+      if (!r.ok) {
+        showToast(r.reason);
+        if (r.action === "membership") router.push("/membership" as Href);
+        else if (r.action === "bond") router.push("/bond" as Href);
+        return;
+      }
+      setToast("");
+      router.push({ pathname: "/draw/[id]", params: { id: pool.id } });
+    } finally {
+      setDrawing(false);
     }
-    router.push({ pathname: "/draw/[id]", params: { id: pool.id } });
   };
 
   const onDraw = (kind: DrawKind) =>
@@ -1157,7 +1174,7 @@ export default function PoolDetailScreen() {
                       item={i}
                       h={200}
                       tier="hidden"
-                      stock={rt?.stock[i.id]}
+                      stock={localRuntime?.stock[i.id]}
                     />
                   ))}
                 </View>
@@ -1251,9 +1268,7 @@ export default function PoolDetailScreen() {
                 <Text
                   onPress={() =>
                     guard({
-                      run: () => {
-                        /* TODO: 充值 */
-                      },
+                      run: () => setRecharge(true),
                     })
                   }
                   style={{
@@ -1304,10 +1319,11 @@ export default function PoolDetailScreen() {
         confirmLabel="确认抱盒"
         onConfirm={() => {
           setBoxConfirm(false);
-          goDraw("box");
+          void goDraw("box");
         }}
         onCancel={() => setBoxConfirm(false)}
       />
+      <RechargeSheet visible={recharge} onClose={() => setRecharge(false)} />
     </View>
   );
 }

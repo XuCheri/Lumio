@@ -24,9 +24,9 @@ import { api } from "@/lib/api";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useBond } from "@/store/bond";
-import { useGacha } from "@/store/gacha";
 import { useMembership } from "@/store/membership";
 import { useSession } from "@/store/session";
+import { useWalletBalance } from "@/hooks/use-account";
 import {
   displayFont,
   imageCardEdge,
@@ -48,7 +48,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { isAuthed, user, logout } = useSession();
   const guard = useAuthGuard();
-  const wallet = useGacha((s) => s.wallet);
+  const wallet = useWalletBalance();
   const [recharge, setRecharge] = useState(false);
   const memberTier = useMembership((s) => s.tier);
   const isMember = memberTier !== "none";

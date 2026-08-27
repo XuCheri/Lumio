@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 
+import { useAccountAssets } from "@/hooks/use-account";
 import { openCustomerService } from "@/lib/support";
 import { useGacha } from "@/store/gacha";
 import { useTokens } from "@/theme/tokens";
@@ -69,7 +70,11 @@ function FloatBtn({
 export function FloatingBag({ bottom = 104 }: { bottom?: number }) {
   const t = useTokens();
   const router = useRouter();
-  const ownedCount = useGacha((s) => Object.keys(s.owned).length);
+  const localOwnedCount = useGacha((s) => Object.keys(s.owned).length);
+  const assetsQuery = useAccountAssets();
+  const ownedCount = assetsQuery.account.isRealApi
+    ? (assetsQuery.data?.length ?? 0)
+    : localOwnedCount;
   return (
     <View
       style={{

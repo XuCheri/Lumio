@@ -34,7 +34,8 @@ export default function RegisterScreen() {
   async function sendCode() {
     setError("");
     try {
-      await api.sendOtp(phone, "register");
+      const sent = await api.sendOtp(phone, "register");
+      if (sent.devCode) setCode(sent.devCode);
       start();
     } catch (e) {
       setError((e as Error).message);

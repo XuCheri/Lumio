@@ -1,4 +1,7 @@
 import {
+  CatalogHome,
+  DrawRequest,
+  DrawResponse,
   mockHomeFeed,
   mockDailyFreePool,
   mockPools,
@@ -25,25 +28,32 @@ import {
   type User,
   type Creator,
   type AuthProvider,
+  type AuthSession,
+  type AuthUser,
+  type DrawMode,
+  type PoolProgressView,
+  schema as sharedSchema,
+  LedgerPage as LedgerPageSchema,
+  OwnedAsset as OwnedAssetSchema,
+  PoolProgressView as PoolProgressViewSchema,
 } from "@lumio/shared";
 
 import { renderFlowToDataURL } from "@/lib/watermark/render-canvas";
 import { withLocalGachaAssets } from "@/lib/gacha-assets";
 
-import { USE_REAL_API, clearTokens, http, setTokens } from "./http";
+import { USE_REAL_API, clearTokens, getRefreshToken, http, setTokens } from "./http";
+import { nextIdempotencyKey } from "./account-query";
 
 /**
  * API 服务 —— 后端接缝。
- * 设了 EXPO_PUBLIC_API_BASE → 鉴权走真实 services/api(/api/auth/*);否则回退本地 mock。
- * 其余业务接口(奖池/社区等)暂仍 mock,随后端 M2+ 逐模块切换。
+ * 设了 EXPO_PUBLIC_API_BASE → 鉴权、目录、账户与抽卡走真实 services/api；
+ * 否则回退本地 mock。其余业务接口（社区等）随后端模块逐步切换。
  */
 
 const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms));
 
-// 后端返回的用户结构 → 前端 User
-type ApiUser = { id: string; phone: string | null; nickname: string; avatarUrl: string | null; level: number; ageVerified: boolean; isCreator: boolean };
-type ApiAuth = { user: ApiUser; accessToken: string; refreshToken: string };
-function fromApiUser(u: ApiUser): User {
+// 共享鉴权用户结构 → 移动端领域 User
+function fromApiUser(u: AuthUser): User {
   return {
     id: u.id,
     nickname: u.nickname,
@@ -71,24 +81,46 @@ const localPools = mockPools.map(withLocalGachaAssets);
 const localDailyFreePool = withLocalGachaAssets(mockDailyFreePool);
 const localHomeFeed: HomeFeed = { ...mockHomeFeed, featuredPools: localPools };
 
+async function getCatalogHome(): Promise<HomeFeed> {
+  return CatalogHome.parse(await http<unknown>("/catalog/home"));
+}
+
+async function getCatalogPool(poolId: string): Promise<GachaPool> {
+  return sharedSchema.GachaPool.parse(
+    await http<unknown>(`/catalog/pools/${encodeURIComponent(poolId)}`),
+  );
+}
+
 export const api = {
   async getHomeFeed(): Promise<HomeFeed> {
+    if (USE_REAL_API) return getCatalogHome();
     await delay();
     return localHomeFeed;
   },
-  async getDailyFreePool(): Promise<GachaPool> {
+  async getDailyFreePool(): Promise<GachaPool | undefined> {
+    if (USE_REAL_API) {
+      const { dailyFreePoolId } = await getCatalogHome();
+      return dailyFreePoolId ? getCatalogPool(dailyFreePoolId) : undefined;
+    }
     await delay();
     return localDailyFreePool;
   },
   async getPools(): Promise<GachaPool[]> {
+    if (USE_REAL_API) {
+      return sharedSchema.GachaPool.array().parse(await http<unknown>("/catalog/pools"));
+    }
     await delay();
     return localPools;
   },
   async getCreators(): Promise<Creator[]> {
+    if (USE_REAL_API) {
+      return sharedSchema.Creator.array().parse(await http<unknown>("/catalog/creators"));
+    }
     await delay();
     return mockCreators;
   },
   async getPool(poolId: string): Promise<GachaPool | undefined> {
+    if (USE_REAL_API) return getCatalogPool(poolId);
     await delay();
     return [localDailyFreePool, ...localPools].find((p) => p.id === poolId);
   },
@@ -126,29 +158,100 @@ export const api = {
     return mockEntitlements;
   },
   async getWallet(): Promise<Wallet> {
+    if (USE_REAL_API) {
+      // 服务端额外返回 updatedAt；移动端当前不展示，Wallet.parse 会安全忽略它。
+      return sharedSchema.Wallet.parse(await http<unknown>("/me/wallet", { auth: true }));
+    }
     await delay();
     return mockWallet;
   },
+  async getLedger(
+    options: { limit?: number; cursor?: string } = {},
+  ): Promise<ReturnType<typeof LedgerPageSchema.parse>> {
+    if (USE_REAL_API) {
+      const limit = Math.min(100, Math.max(1, Math.floor(options.limit ?? 20)));
+      const query = [`limit=${limit}`];
+      if (options.cursor) query.push(`cursor=${encodeURIComponent(options.cursor)}`);
+      return LedgerPageSchema.parse(
+        await http<unknown>(`/me/ledger?${query.join("&")}`, { auth: true }),
+      );
+    }
+    await delay();
+    return { items: [], nextCursor: null };
+  },
+  async getAssets(): Promise<ReturnType<typeof OwnedAssetSchema.parse>[]> {
+    if (USE_REAL_API) {
+      return OwnedAssetSchema.array().parse(
+        await http<unknown>("/me/assets", { auth: true }),
+      );
+    }
+    await delay();
+    return [];
+  },
   async getMe(): Promise<User> {
+    if (USE_REAL_API) {
+      const user = await http<AuthUser>("/auth/me", { auth: true });
+      return fromApiUser(user);
+    }
     await delay();
     return mockUser;
   },
 
+  async draw(input: {
+    poolId: string;
+    poolVersionId: string;
+    mode: DrawMode;
+  }): Promise<ReturnType<typeof DrawResponse.parse>> {
+    const body = DrawRequest.parse({
+      poolId: input.poolId,
+      poolVersionId: input.poolVersionId,
+      mode: input.mode,
+      idempotencyKey: nextIdempotencyKey("draw"),
+    });
+    return DrawResponse.parse(
+      await http<unknown>("/gacha/draw", { method: "POST", body, auth: true }),
+    );
+  },
+
+  async getPoolProgress(poolId: string): Promise<PoolProgressView> {
+    return PoolProgressViewSchema.parse(
+      await http<unknown>(
+        `/gacha/pools/${encodeURIComponent(poolId)}/progress`,
+        { auth: true },
+      ),
+    );
+  },
+
+  async grantDevDiamonds(diamonds: number, title: string): Promise<Wallet> {
+    return sharedSchema.Wallet.parse(
+      await http<unknown>("/me/wallet/dev-grant", {
+        method: "POST",
+        body: { diamonds, title },
+        auth: true,
+      }),
+    );
+  },
+
   // --- 鉴权（mock；接后端时换成对应 OpenAPI 操作）-------------------------
-  async sendOtp(phone: string, _scene: "login" | "register" | "reset" | "bind"): Promise<{ sent: true }> {
+  async sendOtp(
+    phone: string,
+    scene: "login" | "register" | "reset" | "bind",
+  ): Promise<{ sent: true; devCode?: string }> {
     assertPhone(phone);
     if (USE_REAL_API) {
-      await http("/auth/otp/send", { method: "POST", body: { phone } });
-      return { sent: true };
+      return http<{ sent: true; devCode?: string }>("/auth/otp/send", {
+        method: "POST",
+        body: { phone, scene },
+      });
     }
     await delay(400);
-    return { sent: true };
+    return { sent: true, devCode: "123456" };
   },
   async loginByPassword(phone: string, password: string): Promise<User> {
     assertPhone(phone);
-    if (!password) throw new Error("请输入密码");
+    assertPassword(password);
     if (USE_REAL_API) {
-      const r = await http<ApiAuth>("/auth/login", { method: "POST", body: { phone, password } });
+      const r = await http<AuthSession>("/auth/login", { method: "POST", body: { phone, password } });
       setTokens(r.accessToken, r.refreshToken);
       return fromApiUser(r.user);
     }
@@ -159,7 +262,7 @@ export const api = {
     assertPhone(phone);
     assertCode(code);
     if (USE_REAL_API) {
-      const r = await http<ApiAuth>("/auth/otp/login", { method: "POST", body: { phone, code } });
+      const r = await http<AuthSession>("/auth/otp/login", { method: "POST", body: { phone, code } });
       setTokens(r.accessToken, r.refreshToken);
       return fromApiUser(r.user);
     }
@@ -171,7 +274,7 @@ export const api = {
     assertCode(code);
     assertPassword(password);
     if (USE_REAL_API) {
-      const r = await http<ApiAuth>("/auth/register", { method: "POST", body: { phone, code, password } });
+      const r = await http<AuthSession>("/auth/register", { method: "POST", body: { phone, code, password } });
       setTokens(r.accessToken, r.refreshToken);
       return fromApiUser(r.user);
     }
@@ -234,12 +337,19 @@ export const api = {
   /** 登出:清本地 token(真实模式顺带通知后端,失败忽略)。 */
   async logout(): Promise<void> {
     if (USE_REAL_API) {
+      const refreshToken = getRefreshToken();
       try {
-        await http("/auth/logout", { method: "POST", auth: true });
+        if (refreshToken) {
+          await http("/auth/logout", {
+            method: "POST",
+            body: { refreshToken },
+          });
+        }
       } catch {
         /* 忽略:登出以本地清除为准 */
+      } finally {
+        clearTokens();
       }
-      clearTokens();
     }
   },
 };

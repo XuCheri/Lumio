@@ -399,6 +399,7 @@ export default function DrawScreen() {
   const [phase, setPhase] = useState<"drawing" | "result" | "error">("drawing");
   const [lightbox, setLightbox] = useState<GachaDrawResultItem | null>(null);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
 
   // 抽卡动画驱动：蓄力(knob) → 摇蛋(shake) → 出货(drop) → 开壳(crack)
@@ -463,16 +464,21 @@ export default function DrawScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.seq]);
 
-  function again() {
-    if (!pool) return;
-    // 与首抽同一入口：绑定/会员配额/余额校验 + 真实扣费 + 更新 session（触发上面的 effect 重播动画）
-    const r = performDraw(pool, kind);
-    if (!r.ok) {
-      setErr(r.reason);
-      setPhase("error");
-      return;
+  async function again() {
+    if (!pool || busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await performDraw(pool, kind);
+      if (!r.ok) {
+        setErr(r.reason);
+        setPhase("error");
+        return;
+      }
+      setPhase("drawing");
+    } finally {
+      setBusy(false);
     }
-    setPhase("drawing");
   }
 
   const done = () =>
@@ -735,7 +741,7 @@ export default function DrawScreen() {
           }}
         >
           <Pressable
-            onPress={again}
+            onPress={() => void again()}
             style={{
               flex: 1,
               height: 52,

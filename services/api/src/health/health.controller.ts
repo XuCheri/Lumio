@@ -1,4 +1,9 @@
-import { Controller, Get } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Inject,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { PrismaService } from "../prisma/prisma.service";
@@ -7,18 +12,22 @@ import { PrismaService } from "../prisma/prisma.service";
 @ApiTags("health")
 @Controller("health")
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: "服务与数据库健康状态" })
   async check(): Promise<{ status: string; db: string; time: string }> {
-    let db = "down";
     try {
       await this.prisma.$queryRaw`SELECT 1`;
-      db = "up";
+      return { status: "ok", db: "up", time: new Date().toISOString() };
     } catch {
-      db = "down";
+      throw new ServiceUnavailableException({
+        status: "error",
+        db: "down",
+        time: new Date().toISOString(),
+      });
     }
-    return { status: "ok", db, time: new Date().toISOString() };
   }
 }

@@ -127,7 +127,14 @@ export const useGacha = create<GachaState>()(
       owned[it.id] = (owned[it.id] ?? 0) + 1;
       acquiredAt[it.id] = ++acqSeq;
       if (!dup) collected = Math.min(pool.collectionTotal, collected + 1);
-      results.push({ itemId: it.id, name: it.name, rarity: it.rarity, thumbUrl: it.thumbUrl, duplicate: dup });
+      results.push({
+        position: results.length,
+        itemId: it.id,
+        name: it.name,
+        rarity: it.rarity,
+        thumbUrl: it.thumbUrl,
+        duplicate: dup,
+      });
     };
 
     if (kind === "box") {

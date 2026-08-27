@@ -35,7 +35,8 @@ export default function BindPhoneScreen() {
   async function sendCode() {
     setError("");
     try {
-      await api.sendOtp(phone, "bind");
+      const sent = await api.sendOtp(phone, "bind");
+      if (sent.devCode) setCode(sent.devCode);
       start();
     } catch (e) {
       setError((e as Error).message);

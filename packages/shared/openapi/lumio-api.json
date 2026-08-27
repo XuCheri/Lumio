@@ -1,0 +1,1703 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/auth/otp/send": {
+      "post": {
+        "operationId": "AuthController_sendOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "发送短信验证码(dev 返回 devCode)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "注册(手机号 + 验证码 + 密码)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "AuthController_loginPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "密码登录",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/otp/login": {
+      "post": {
+        "operationId": "AuthController_loginOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "验证码登录(未注册自动创建)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenPairDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "用 refreshToken 换新 accessToken",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "登出并撤销 refreshToken（可重复调用）",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUserDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前登录用户资料",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/account": {
+      "delete": {
+        "operationId": "AuthController_deleteAccount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "注销账号（撤销会话并去标识化，保留交易审计）",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/catalog/home": {
+      "get": {
+        "operationId": "CatalogController_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogHomeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "移动端首页目录聚合",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/pools": {
+      "get": {
+        "operationId": "CatalogController_pools",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogPoolDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "当前可用奖池",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/pools/{id}": {
+      "get": {
+        "operationId": "CatalogController_pool",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPoolDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "奖池不存在、已结束或已过期"
+          }
+        },
+        "summary": "当前可用奖池详情",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/creators": {
+      "get": {
+        "operationId": "CatalogController_creators",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogCreatorDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "拥有当前可用奖池的创作者",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/me/wallet": {
+      "get": {
+        "operationId": "WalletController_getWallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前用户钱包（缺失时安全初始化）",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/ledger": {
+      "get": {
+        "operationId": "WalletController_getLedger",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "上一页响应返回的账本条目 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前用户账本（游标分页）",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/wallet/dev-grant": {
+      "post": {
+        "operationId": "WalletController_grantDiamonds",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevGrantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "开发环境钻石入账（生产拒绝）",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/assets": {
+      "get": {
+        "operationId": "AssetsController_assets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnedAssetDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前用户已拥有的扭蛋资产",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/gacha/draw": {
+      "post": {
+        "operationId": "GachaController_draw",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "服务端权威抽取（事务 + 幂等 + 防超卖）",
+        "tags": [
+          "gacha"
+        ]
+      }
+    },
+    "/api/gacha/pools/{poolId}/progress": {
+      "get": {
+        "operationId": "GachaController_progress",
+        "parameters": [
+          {
+            "name": "poolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "pool-tidelight",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawProgressDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前池版本下的收集进度与保底计数",
+        "tags": [
+          "gacha"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "服务与数据库健康状态",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Lumio API",
+    "description": "光与水后端接口",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "SendOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "scene": {
+            "type": "string",
+            "enum": [
+              "login",
+              "register",
+              "reset",
+              "bind"
+            ],
+            "example": "login"
+          }
+        },
+        "required": [
+          "phone",
+          "scene"
+        ]
+      },
+      "OtpSentDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "example": true
+          },
+          "devCode": {
+            "type": "string",
+            "example": "123456",
+            "description": "仅非生产环境返回，便于本地联调"
+          }
+        },
+        "required": [
+          "sent"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "短信验证码(dev mock)",
+            "minLength": 4,
+            "maxLength": 6,
+            "pattern": "^\\d{4,6}$"
+          },
+          "password": {
+            "type": "string",
+            "example": "Aa123456",
+            "minLength": 8,
+            "maxLength": 20,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$",
+            "description": "8–20 位，至少包含一个字母和一个数字"
+          },
+          "nickname": {
+            "type": "string",
+            "example": "潮汐旅人",
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "password"
+        ]
+      },
+      "AuthUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx-user-id"
+          },
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "nullable": true
+          },
+          "nickname": {
+            "type": "string",
+            "example": "潮汐旅人"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/avatar.png",
+            "nullable": true
+          },
+          "level": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          },
+          "ageVerified": {
+            "type": "boolean",
+            "example": false
+          },
+          "isCreator": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "nickname",
+          "avatarUrl",
+          "level",
+          "ageVerified",
+          "isCreator"
+        ]
+      },
+      "AuthSessionDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserDto"
+          },
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        },
+        "required": [
+          "user",
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "LoginPasswordDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "password": {
+            "type": "string",
+            "example": "Aa123456",
+            "minLength": 8,
+            "maxLength": 20,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$",
+            "description": "8–20 位，至少包含一个字母和一个数字"
+          }
+        },
+        "required": [
+          "phone",
+          "password"
+        ]
+      },
+      "LoginOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 4,
+            "maxLength": 6,
+            "pattern": "^\\d{4,6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "TokenPairDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "OkDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "DeletedDto": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
+      "CatalogItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "rare",
+              "hidden"
+            ]
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "按当前在库条目的正权重实时归一化；售罄为 0"
+          },
+          "totalStock": {
+            "type": "number",
+            "minimum": 0
+          },
+          "remainingStock": {
+            "type": "number",
+            "minimum": 0
+          },
+          "thumbUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "name",
+          "rarity",
+          "rate",
+          "totalStock",
+          "remainingStock",
+          "thumbUrl"
+        ]
+      },
+      "CatalogPoolVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poolId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemDto"
+            }
+          },
+          "pityEvery": {
+            "type": "number",
+            "minimum": 1
+          },
+          "duplicatePolicy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "poolId",
+          "version",
+          "publishedAt",
+          "items",
+          "duplicatePolicy"
+        ]
+      },
+      "CatalogPoolDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "limited",
+              "daily_free"
+            ]
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "unitPrice": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "diamond",
+                  "gacha_ticket",
+                  "cny"
+                ]
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "ending_soon"
+            ]
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "collectedCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "collectionTotal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "favoriteCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "soldCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "boundOnly": {
+            "type": "boolean"
+          },
+          "currentVersion": {
+            "$ref": "#/components/schemas/CatalogPoolVersionDto"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "tier",
+          "shopName",
+          "creatorId",
+          "coverUrl",
+          "status",
+          "collectedCount",
+          "collectionTotal",
+          "favoriteCount",
+          "soldCount",
+          "boundOnly",
+          "currentVersion"
+        ]
+      },
+      "CatalogCategoryDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "avatar",
+              "wallpaper",
+              "illustration",
+              "couple",
+              "bestie",
+              "watermark",
+              "watermark_flow",
+              "psd",
+              "live2d",
+              "bundle"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "头像"
+          }
+        },
+        "required": [
+          "category",
+          "label"
+        ]
+      },
+      "CatalogVariantDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "watermarked_preview",
+              "original_master",
+              "traced_original",
+              "psd_package",
+              "live2d_package",
+              "license"
+            ]
+          },
+          "storageKey": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "storageKey",
+          "mime",
+          "bytes"
+        ]
+      },
+      "CatalogProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "avatar",
+              "wallpaper",
+              "illustration",
+              "couple",
+              "bestie",
+              "watermark",
+              "watermark_flow",
+              "psd",
+              "live2d",
+              "bundle"
+            ]
+          },
+          "deliveryType": {
+            "type": "string",
+            "enum": [
+              "image",
+              "watermark_pack",
+              "watermark_flow",
+              "psd_package",
+              "live2d_package",
+              "bundle"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "example": "live"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "creatorName": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "priceCny": {
+            "type": "number",
+            "minimum": 0
+          },
+          "commercialAllowed": {
+            "type": "boolean"
+          },
+          "resharePaid": {
+            "type": "boolean"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogVariantDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "deliveryType",
+          "status",
+          "creatorId",
+          "creatorName",
+          "coverUrl",
+          "priceCny",
+          "commercialAllowed",
+          "resharePaid",
+          "tags",
+          "variants"
+        ]
+      },
+      "CatalogCreatorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "creator-zhihai"
+          },
+          "displayName": {
+            "type": "string",
+            "example": "织海 ZHIHAI"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "shopName": {
+            "type": "string",
+            "example": "潮声馆"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "direct_signed",
+              "user_onboarded"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "followerCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "shopName",
+          "model",
+          "verified",
+          "followerCount"
+        ]
+      },
+      "CatalogHomeDto": {
+        "type": "object",
+        "properties": {
+          "dailyFreePoolId": {
+            "type": "string"
+          },
+          "featuredPools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPoolDto"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCategoryDto"
+            }
+          },
+          "directPicks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProductDto"
+            }
+          },
+          "freshCreators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCreatorDto"
+            }
+          }
+        },
+        "required": [
+          "dailyFreePoolId",
+          "featuredPools",
+          "categories",
+          "directPicks",
+          "freshCreators"
+        ]
+      },
+      "WalletDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "diamonds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "gachaTickets": {
+            "type": "number",
+            "minimum": 0
+          },
+          "balanceCny": {
+            "type": "number",
+            "minimum": 0,
+            "description": "当前模型尚未启用现金余额，固定返回 0"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "userId",
+          "diamonds",
+          "gachaTickets",
+          "balanceCny",
+          "updatedAt"
+        ]
+      },
+      "LedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buyer_top_up",
+              "direct_purchase_debit",
+              "gacha_draw_debit",
+              "platform_fee_credit",
+              "creator_pending_credit",
+              "refund_credit",
+              "settlement_paid"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "diamonds": {
+            "type": "number"
+          },
+          "tickets": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "diamonds",
+          "tickets",
+          "createdAt"
+        ]
+      },
+      "LedgerPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "DevGrantDto": {
+        "type": "object",
+        "properties": {
+          "diamonds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000,
+            "example": 330
+          },
+          "title": {
+            "type": "string",
+            "example": "充值 ¥30（开发到账）",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "diamonds"
+        ]
+      },
+      "OwnedItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "rare",
+              "hidden"
+            ]
+          },
+          "rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "totalStock": {
+            "type": "number",
+            "minimum": 0
+          },
+          "remainingStock": {
+            "type": "number",
+            "minimum": 0
+          },
+          "thumbUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "name",
+          "rarity",
+          "rate",
+          "totalStock",
+          "remainingStock",
+          "thumbUrl"
+        ]
+      },
+      "OwnedAssetDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "minimum": 1
+          },
+          "acquiredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "item": {
+            "$ref": "#/components/schemas/OwnedItemDto"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "count",
+          "acquiredAt",
+          "item"
+        ]
+      },
+      "DrawDto": {
+        "type": "object",
+        "properties": {
+          "poolId": {
+            "type": "string",
+            "example": "pool-tidelight"
+          },
+          "poolVersionId": {
+            "type": "string",
+            "example": "pool-tidelight-v1"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "five",
+              "box"
+            ],
+            "example": "single"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "example": "draw_01J6YQJ8M3AJ7Z6VYQ0B2QFX8R"
+          }
+        },
+        "required": [
+          "poolId",
+          "poolVersionId",
+          "mode",
+          "idempotencyKey"
+        ]
+      },
+      "DrawResultItemDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "number",
+            "example": 0,
+            "minimum": 0
+          },
+          "itemId": {
+            "type": "string",
+            "example": "pool-tidelight-item-1"
+          },
+          "name": {
+            "type": "string",
+            "example": "潮汐来信"
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "rare",
+              "hidden"
+            ]
+          },
+          "thumbUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/item.jpg"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "position",
+          "itemId",
+          "name",
+          "rarity",
+          "thumbUrl",
+          "duplicate"
+        ]
+      },
+      "DrawRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "poolId": {
+            "type": "string"
+          },
+          "poolVersionId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "five",
+              "box"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1
+          },
+          "chargedDiamonds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "chargedTickets": {
+            "type": "number",
+            "minimum": 0
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawResultItemDto"
+            }
+          },
+          "probabilitySnapshotHash": {
+            "type": "string"
+          },
+          "seedDigest": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "poolId",
+          "poolVersionId",
+          "userId",
+          "mode",
+          "quantity",
+          "chargedDiamonds",
+          "chargedTickets",
+          "results",
+          "probabilitySnapshotHash",
+          "seedDigest",
+          "createdAt"
+        ]
+      },
+      "DrawWalletDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "diamonds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "gachaTickets": {
+            "type": "number",
+            "minimum": 0
+          },
+          "balanceCny": {
+            "type": "number",
+            "minimum": 0,
+            "example": 0
+          }
+        },
+        "required": [
+          "userId",
+          "diamonds",
+          "gachaTickets",
+          "balanceCny"
+        ]
+      },
+      "DrawProgressDto": {
+        "type": "object",
+        "properties": {
+          "poolId": {
+            "type": "string"
+          },
+          "poolVersionId": {
+            "type": "string"
+          },
+          "collectedCount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pity": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "poolId",
+          "poolVersionId",
+          "collectedCount",
+          "pity"
+        ]
+      },
+      "DrawResponseDto": {
+        "type": "object",
+        "properties": {
+          "draw": {
+            "$ref": "#/components/schemas/DrawRecordDto"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/DrawWalletDto"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/DrawProgressDto"
+          },
+          "remainingStock": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "example": {
+              "pool-tidelight-item-1": 29
+            }
+          }
+        },
+        "required": [
+          "draw",
+          "wallet",
+          "progress",
+          "remainingStock"
+        ]
+      }
+    }
+  }
+}

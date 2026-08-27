@@ -3,6 +3,10 @@ import { Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Gem } from "lucide-react-native";
 
+import { api } from "@/lib/api";
+import { applyWalletUpdate } from "@/lib/account-query";
+import { USE_REAL_API } from "@/lib/http";
+import { useSession } from "@/store/session";
 import { useGacha } from "@/store/gacha";
 import { softCardEdge, useTokens } from "@/theme/tokens";
 
@@ -18,7 +22,7 @@ const TIERS: Tier[] = [
   { cny: 648, gems: 6480, bonus: 1088 },
 ];
 
-/** 钻石充值面板（底部弹层，mock 支付）。成功后 topUp 并回调 onPaid。 */
+/** 钻石充值面板。mock 改本地余额；真实 API 走开发入账（生产会由服务端拒绝）。 */
 export function RechargeSheet({
   visible,
   onClose,
@@ -30,14 +34,33 @@ export function RechargeSheet({
 }) {
   const t = useTokens();
   const topUp = useGacha((s) => s.topUp);
+  const userId = useSession((s) => s.user?.id ?? null);
   const [sel, setSel] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const tier = TIERS[sel] ?? TIERS[0]!;
+  const total = tier.gems + tier.bonus;
 
-  const pay = () => {
-    const total = tier.gems + tier.bonus;
-    topUp(total, `充值 ¥${tier.cny}`);
-    onPaid?.(total);
-    onClose();
+  const pay = async () => {
+    if (loading) return;
+    setError("");
+    if (!USE_REAL_API) {
+      topUp(total, `充值 ¥${tier.cny}`);
+      onPaid?.(total);
+      onClose();
+      return;
+    }
+    setLoading(true);
+    try {
+      const wallet = await api.grantDevDiamonds(total, `充值 ¥${tier.cny}（开发到账）`);
+      if (userId) applyWalletUpdate(userId, wallet);
+      onPaid?.(total);
+      onClose();
+    } catch (e) {
+      setError((e as Error).message || "充值失败");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -193,12 +216,26 @@ export function RechargeSheet({
                   lineHeight: 15,
                 }}
               >
-                当前为模拟支付（点击即到账）。上线后 iOS 走 App
-                内购、安卓走微信/支付宝。
+                {USE_REAL_API
+                  ? "当前为开发入账（写入服务端钱包账本）。上线后 iOS 走 App 内购、安卓走微信/支付宝。"
+                  : "当前为模拟支付（点击即到账）。上线后 iOS 走 App 内购、安卓走微信/支付宝。"}
               </Text>
+              {error ? (
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: "700",
+                    color: t.danger,
+                    marginTop: 8,
+                  }}
+                >
+                  {error}
+                </Text>
+              ) : null}
 
               <Pressable
-                onPress={pay}
+                onPress={() => void pay()}
+                disabled={loading}
                 style={[
                   {
                     marginTop: 14,
@@ -207,6 +244,7 @@ export function RechargeSheet({
                     backgroundColor: t.aqua,
                     alignItems: "center",
                     justifyContent: "center",
+                    opacity: loading ? 0.6 : 1,
                   },
                   softCardEdge(18),
                 ]}
@@ -214,7 +252,9 @@ export function RechargeSheet({
                 <Text
                   style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}
                 >
-                  确认支付 ¥{tier.cny} · 得 {tier.gems + tier.bonus} 钻
+                  {loading
+                    ? "到账中…"
+                    : `确认支付 ¥${tier.cny} · 得 ${total} 钻`}
                 </Text>
               </Pressable>
             </View>

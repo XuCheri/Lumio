@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { api } from "@/lib/api";
+import { accountQueryKeys } from "@/lib/account-query";
+import { queryClient } from "@/lib/query";
 import { appStorage } from "@/lib/storage";
 import type { AuthProvider, User } from "@lumio/shared";
 
@@ -15,6 +17,10 @@ import type { AuthProvider, User } from "@lumio/shared";
 
 /** 第三方授权后、尚未绑定手机号的中间态（驱动「绑定手机号」页的账号卡） */
 export type PendingProvider = { provider: AuthProvider; nickname: string };
+
+function clearAccountCache(): void {
+  queryClient.removeQueries({ queryKey: accountQueryKeys.root });
+}
 
 type SessionState = {
   user: User | null;
@@ -90,9 +96,11 @@ export const useSession = create<SessionState>()(
       },
       async deleteAccount() {
         await api.deleteAccount();
+        clearAccountCache();
         set({ user: null, isAuthed: false, pending: null });
       },
       logout() {
+        clearAccountCache();
         void api.logout();
         set({ user: null, isAuthed: false, pending: null });
       },

@@ -1,0 +1,87 @@
+import "reflect-metadata";
+
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { NestFactory } from "@nestjs/core";
+import {
+  CODE_RE,
+  OTP_CODE_MAX_LENGTH,
+  OTP_CODE_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RE,
+  PHONE_LENGTH,
+  PHONE_RE,
+} from "@lumio/shared";
+
+import { AppModule } from "../app.module";
+import { createOpenApiDocument } from "../openapi";
+
+type JsonSchema = {
+  $ref?: string;
+  maxLength?: number;
+  minLength?: number;
+  pattern?: string;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+};
+
+test("OpenAPI auth contract stays aligned with Shared", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    const schemas = document.components?.schemas as
+      | Record<string, JsonSchema>
+      | undefined;
+    const register = schemas?.RegisterDto;
+    const phone = register?.properties?.phone;
+    const code = register?.properties?.code;
+    const password = register?.properties?.password;
+
+    assert.ok(register, "RegisterDto must be published");
+    assert.equal(phone?.minLength, PHONE_LENGTH);
+    assert.equal(phone?.maxLength, PHONE_LENGTH);
+    assert.equal(phone?.pattern, PHONE_RE.source);
+    assert.equal(code?.minLength, OTP_CODE_MIN_LENGTH);
+    assert.equal(code?.maxLength, OTP_CODE_MAX_LENGTH);
+    assert.equal(code?.pattern, CODE_RE.source);
+    assert.equal(password?.minLength, PASSWORD_MIN_LENGTH);
+    assert.equal(password?.maxLength, PASSWORD_MAX_LENGTH);
+    assert.equal(password?.pattern, PASSWORD_RE.source);
+
+    const loginPassword = schemas?.LoginPasswordDto;
+    assert.equal(
+      loginPassword?.properties?.password?.pattern,
+      PASSWORD_RE.source,
+    );
+
+    const authUser = schemas?.AuthUserDto;
+    assert.deepEqual(authUser?.required?.sort(), [
+      "ageVerified",
+      "avatarUrl",
+      "id",
+      "isCreator",
+      "level",
+      "nickname",
+      "phone",
+    ]);
+    assert.equal(
+      schemas?.AuthSessionDto?.properties?.user?.$ref,
+      "#/components/schemas/AuthUserDto",
+    );
+
+    assert.ok(document.paths["/api/auth/register"]?.post?.requestBody);
+    const registerResponse =
+      document.paths["/api/auth/register"]?.post?.responses?.["201"];
+    assert.ok(registerResponse && !("$ref" in registerResponse));
+    const responseSchema =
+      registerResponse.content?.["application/json"]?.schema;
+    assert.ok(responseSchema && "$ref" in responseSchema);
+    assert.equal(responseSchema.$ref, "#/components/schemas/AuthSessionDto");
+  } finally {
+    await app.close();
+  }
+});

@@ -13,6 +13,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "openapi": "pnpm --filter @lumio/api openapi:generate",
     "mobile": "pnpm --filter @lumio/mobile",
     "admin": "pnpm --filter @lumio/admin",
     "api": "pnpm --filter @lumio/api",

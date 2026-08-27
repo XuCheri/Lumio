@@ -1,5 +1,8 @@
 # Lumio 任务清单（TODO）
 
+> ⚠️ 本文第二节（后端）已过时：后端实际位于 `services/api`，用 PostgreSQL，identity / 目录只读 / 扭蛋引擎已上线。
+> 以当前代码为准的上架前清单见 [`pre-launch-checklist.md`](./pre-launch-checklist.md)；本文继续用于通用 backlog、历史记录与线下资质进度。
+
 > 更新：2026-07-06 ｜ 范围决策：**一期 App 不做直购**（入口已隐藏，二期 revert 恢复）；**水印坊暂缓**等需求
 
 ---
