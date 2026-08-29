@@ -16,32 +16,9 @@ docker compose version >/dev/null 2>&1 || {
 echo "==> 创建部署目录 $DEPLOY_PATH"
 mkdir -p "$DEPLOY_PATH"
 
-echo "==> 生成 .env(仅首次;已存在则不覆盖)"
-ENV_FILE="$DEPLOY_PATH/.env"
-if [ ! -f "$ENV_FILE" ]; then
-  POSTGRES_PASSWORD="$(openssl rand -hex 16)"
-  JWT_ACCESS_SECRET="$(openssl rand -hex 32)"
-  JWT_REFRESH_SECRET="$(openssl rand -hex 32)"
-  OTP_SECRET="$(openssl rand -hex 32)"
-  SMS_GATEWAY_TOKEN="$(openssl rand -hex 32)"
-  cat > "$ENV_FILE" <<EOF
-# Lumio 后端生产环境变量(docker compose 读取)。请妥善保管,勿提交仓库。
-POSTGRES_PASSWORD=$POSTGRES_PASSWORD
-JWT_ACCESS_SECRET=$JWT_ACCESS_SECRET
-JWT_REFRESH_SECRET=$JWT_REFRESH_SECRET
-OTP_SECRET=$OTP_SECRET
-# 部署前替换为实际短信供应商的 HTTP 网关和令牌。
-SMS_GATEWAY_URL=https://sms-gateway.example.invalid/send
-SMS_GATEWAY_TOKEN=$SMS_GATEWAY_TOKEN
-# 替换为正式 H5 域名，多个来源用逗号分隔。
-CORS_ORIGINS=https://app.example.invalid
-ENABLE_SWAGGER=false
-EOF
-  chmod 600 "$ENV_FILE"
-  echo "    已生成随机密码写入 $ENV_FILE"
-else
-  echo "    $ENV_FILE 已存在,不会覆盖;请确认已迁移到 JWT_ACCESS_SECRET/JWT_REFRESH_SECRET/OTP_SECRET/SMS_GATEWAY_*/CORS_ORIGINS"
-fi
+echo "==> 生成 .env(仅首次;已有键不覆盖)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+API_DEPLOY_PATH="$DEPLOY_PATH" bash "$SCRIPT_DIR/ensure-prod-env.sh"
 
 echo ""
 echo "✅ 完成。后续:"
@@ -50,4 +27,4 @@ echo "  2) 推送到 main 触发 deploy-api,或手动 workflow_dispatch"
 echo "  3) 配置 Nginx 反代(见 deploy/nginx/lumio-api.conf.example)+ HTTPS(备案域名下来后)"
 echo "  4) 首次也可手动:"
 echo "     cd $DEPLOY_PATH && set -a && . ./.env && set +a && docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build"
-echo "  5) $ENV_FILE 不会被 CI rsync 覆盖或删除；若曾被旧流水线清掉，重新跑本脚本即可(已存在则不覆盖)"
+echo "  5) $DEPLOY_PATH/.env 不会被 CI rsync 覆盖或删除；若曾被旧流水线清掉，重新跑本脚本即可(已存在则不覆盖)"
