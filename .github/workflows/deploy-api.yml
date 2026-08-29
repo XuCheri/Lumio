@@ -67,20 +67,23 @@ jobs:
         if: ${{ env.API_HOST != '' }}
         run: |
           ssh -i ~/.ssh/api_key -p "$API_PORT" "${{ secrets.STAGING_USER }}@$API_HOST" "mkdir -p '$API_DEPLOY_PATH'"
+          # .env 在服务器上由 bootstrap 生成、不进 git；必须排除，否则 --delete 会清掉生产密钥。
           rsync -az --delete \
             --exclude '.git' --exclude 'node_modules' --exclude 'dist' \
             --exclude '.next' --exclude 'web-build' \
+            --exclude '.env' --exclude '.env.local' \
             -e "ssh -i ~/.ssh/api_key -p $API_PORT" \
             ./ "${{ secrets.STAGING_USER }}@$API_HOST:$API_DEPLOY_PATH/"
 
       - name: Build & start containers (compose)
         if: ${{ env.API_HOST != '' }}
         run: |
+          # compose 文件在 infra/docker/，默认不会读仓库根的 .env；先 source 再 --env-file。
           # 构建耗时长,加 SSH 保活防止连接被空闲掐断(Broken pipe)
           ssh -i ~/.ssh/api_key -p "$API_PORT" \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=120 -o TCPKeepAlive=yes \
             "${{ secrets.STAGING_USER }}@$API_HOST" \
-            "cd '$API_DEPLOY_PATH' && docker compose -f infra/docker/docker-compose.prod.yml up -d --build && docker image prune -f"
+            "set -euo pipefail; cd '$API_DEPLOY_PATH'; if [ ! -f .env ]; then echo 'ERROR: $API_DEPLOY_PATH/.env 不存在。请在服务器运行: sudo bash deploy/scripts/bootstrap-ecs-backend.sh'; exit 1; fi; set -a; . ./.env; set +a; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build; docker image prune -f"
 
       - name: Verify health
         if: ${{ env.API_HOST != '' && env.API_HEALTH_URL != '' }}

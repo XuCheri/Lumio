@@ -24,8 +24,8 @@ sudo bash deploy/scripts/bootstrap-ecs-backend.sh   # 装 Docker + 生成 /opt/l
 
 ## 部署做了什么
 1. CI 构建 + typecheck + test。
-2. rsync 仓库到服务器 `API_DEPLOY_PATH`(排除 node_modules/.git/dist)。
-3. 服务器上 `docker compose -f infra/docker/docker-compose.prod.yml up -d --build`:
+2. rsync 仓库到服务器 `API_DEPLOY_PATH`(排除 node_modules/.git/dist/**以及服务器上的 `.env`**，避免 `--delete` 清掉密钥)。
+3. 服务器上加载 `/opt/lumio/.env` 再 `docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build`:
    - 构建 api 镜像(`services/api/Dockerfile`)
    - 起 postgres/redis
    - api 容器启动前跑 `prisma migrate deploy`(幂等),再 `node dist/main.js`
@@ -38,8 +38,9 @@ sudo bash deploy/scripts/bootstrap-ecs-backend.sh   # 装 Docker + 生成 /opt/l
 ## 手动部署(不走 CI)
 ```bash
 cd /opt/lumio
-docker compose -f infra/docker/docker-compose.prod.yml up -d --build
-docker compose -f infra/docker/docker-compose.prod.yml logs -f api
+set -a && . ./.env && set +a
+docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build
+docker compose --env-file .env -f infra/docker/docker-compose.prod.yml logs -f api
 ```
 
 ## 已知后续
