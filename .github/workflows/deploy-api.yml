@@ -9,6 +9,7 @@ on:
       - "services/api/**"
       - "packages/shared/**"
       - "infra/docker/docker-compose.prod.yml"
+      - "deploy/scripts/**"
       - ".github/workflows/deploy-api.yml"
   workflow_dispatch:
 
