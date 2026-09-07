@@ -16,6 +16,8 @@ jobs:
       API_DEPLOY_PATH: ${{ secrets.API_DEPLOY_PATH || '/opt/lumio' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Read fixed status codes without exporting raw logs
         run: |
           test -n "$API_HOST"
@@ -26,3 +28,9 @@ jobs:
           ssh -i ~/.ssh/api_key -p "$API_PORT" \
             "${{ secrets.STAGING_USER }}@$API_HOST" \
             "set -e; cd '$API_DEPLOY_PATH'; bash -s" < deploy/scripts/diagnose-api.sh
+      - name: Compare existing schema with verified historical model
+        run: |
+          git show 2f87ce865bd0f9af4edcc44f566465b22fcab1d3:services/api/prisma/schema.prisma | \
+            ssh -i ~/.ssh/api_key -p "$API_PORT" \
+              "${{ secrets.STAGING_USER }}@$API_HOST" \
+              "cd '$API_DEPLOY_PATH'; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml run --rm --no-deps -T --entrypoint sh api -c 'cat > /tmp/lumio-baseline.prisma; pnpm exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel /tmp/lumio-baseline.prisma --exit-code >/dev/null 2>&1; result=\$?; case \$result in 0) echo PRE_ADMIN_SCHEMA_MATCH;; 2) echo PRE_ADMIN_SCHEMA_DIFF;; *) echo SCHEMA_COMPARE_FAILED;; esac' 2>/dev/null"
