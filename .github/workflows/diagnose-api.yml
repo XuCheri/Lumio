@@ -28,9 +28,13 @@ jobs:
           ssh -i ~/.ssh/api_key -p "$API_PORT" \
             "${{ secrets.STAGING_USER }}@$API_HOST" \
             "set -e; cd '$API_DEPLOY_PATH'; bash -s" < deploy/scripts/diagnose-api.sh
-      - name: Compare existing schema with verified historical model
+      - name: Compare known historical schema boundaries
         run: |
-          git show 2f87ce865bd0f9af4edcc44f566465b22fcab1d3:services/api/prisma/schema.prisma | \
-            ssh -i ~/.ssh/api_key -p "$API_PORT" \
-              "${{ secrets.STAGING_USER }}@$API_HOST" \
-              "cd '$API_DEPLOY_PATH'; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml run --rm --no-deps -T --entrypoint sh api -c 'cat > /tmp/lumio-baseline.prisma; pnpm exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel /tmp/lumio-baseline.prisma --exit-code >/dev/null 2>&1; result=\$?; case \$result in 0) echo PRE_ADMIN_SCHEMA_MATCH;; 2) echo PRE_ADMIN_SCHEMA_DIFF;; *) echo SCHEMA_COMPARE_FAILED;; esac' 2>/dev/null"
+          for candidate in initial:79e8c34da4d6c5c5ce01b2d73568b2bfebfa9774 stage3:36fe800c3e7db2a9f00871850fa4ae1210189930 preadmin:2f87ce865bd0f9af4edcc44f566465b22fcab1d3; do
+            label=${candidate%%:*}
+            revision=${candidate#*:}
+            git show "$revision:services/api/prisma/schema.prisma" | \
+              ssh -i ~/.ssh/api_key -p "$API_PORT" \
+                "${{ secrets.STAGING_USER }}@$API_HOST" \
+                "cd '$API_DEPLOY_PATH'; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml run --rm --no-deps -T --entrypoint sh api -c 'cat > /tmp/lumio-baseline.prisma; pnpm exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel /tmp/lumio-baseline.prisma --exit-code >/dev/null 2>&1; result=\$?; case \$result in 0) echo SCHEMA_MATCH_${label};; 2) echo SCHEMA_DIFF_${label};; *) echo SCHEMA_COMPARE_FAILED_${label};; esac' 2>/dev/null"
+          done
