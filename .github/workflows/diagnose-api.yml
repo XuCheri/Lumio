@@ -1,0 +1,28 @@
+name: Diagnose API Staging (safe summary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API_HOST: ${{ secrets.STAGING_HOST }}
+      API_PORT: ${{ secrets.STAGING_PORT || '22' }}
+      API_DEPLOY_PATH: ${{ secrets.API_DEPLOY_PATH || '/opt/lumio' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read fixed status codes without exporting raw logs
+        run: |
+          test -n "$API_HOST"
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.STAGING_SSH_PRIVATE_KEY }}" > ~/.ssh/api_key
+          chmod 600 ~/.ssh/api_key
+          ssh-keyscan -p "$API_PORT" "$API_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/api_key -p "$API_PORT" \
+            "${{ secrets.STAGING_USER }}@$API_HOST" \
+            "set -e; cd '$API_DEPLOY_PATH'; bash -s" < deploy/scripts/diagnose-api.sh
