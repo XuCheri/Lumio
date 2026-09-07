@@ -31,6 +31,8 @@ android/
 *.log
 .DS_Store
 coverage/
+test-results/
+playwright-report/
 
 # python scratch
 __pycache__/

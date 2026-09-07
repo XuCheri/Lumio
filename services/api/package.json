@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm --filter @lumio/shared build",
     "test": "pnpm run build && node --test dist/**/*.test.js",
+    "test:integration": "pnpm run build && node dist/scripts/test-postgres.js",
+    "admin:bootstrap": "pnpm run build && node dist/scripts/bootstrap-admin.js",
     "preopenapi:generate": "pnpm --filter @lumio/shared build",
     "openapi:generate": "pnpm run build && node dist/scripts/export-openapi.js",
     "prisma:generate": "prisma generate",

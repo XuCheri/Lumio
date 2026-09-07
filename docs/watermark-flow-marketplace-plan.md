@@ -1,5 +1,7 @@
 # 水印坊 P2 升级方案:图层合成级类 PS 编辑器 + 动作式流程 + 流程交易市场
 
+> 文档角色（2026-09-07）：历史研究材料，仅保留设计背景；其中范围、进度、外部版本及商业判断未在本轮复核。当前需求见[一期基线](prd-v1.md)，实现见[开发现状](project-status.md)，实施以[路线图](roadmap.md)为准。
+
 > 调研日期:2026-07-07 · 本文是 [watermark-editor-tech-research.md](./watermark-editor-tech-research.md) 的续篇。
 > 上一篇解决"要不要画布引擎"(结论:不引入,纯 RN 分层 + WatermarkDoc JSON 单一事实源)。本篇解决用户确认的升级范围:①把编辑器补齐到**图层合成级类 PS**(A+B 档,不上 Skia)②商店卖**PS 动作式流程**(回放到买家任意新图)③建**流程交易市场**。
 > 方法:6 路并行调研 → 架构综合 → 8 条关键论断逐条对抗式核查(一手资料:RN 0.85.3 源码、WebKit/RNGH issue、Apple 2026-03 开发者公告、Etsy/Creative Market 实况、blind_watermark LICENSE)。**其中 2 条被证伪、6 条有重要限定,已折入下文。**

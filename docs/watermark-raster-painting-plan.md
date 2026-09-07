@@ -1,5 +1,7 @@
 # 水印编辑器 P3：栅格绘画层落地方案（画师版）
 
+> 文档角色（2026-09-07）：历史研究材料，仅保留设计背景；其中范围、进度、外部版本及商业判断未在本轮复核。当前需求见[一期基线](prd-v1.md)，实现见[开发现状](project-status.md)，实施以[路线图](roadmap.md)为准。
+
 > 调研日期：2026-07-08 · 触发：画师客户内测反馈（对标 MediBang Paint），要绘画级能力。
 > 方法：5 路并行调研（skia兼容/wasm · 绘画API · 选区 · 混合架构 · 画师交互）→ 架构综合 → 7 条论断对抗式核查。
 > 前置：[watermark-flow-marketplace-plan.md](./watermark-flow-marketplace-plan.md)（矢量 A+B 档已落地）。

@@ -1,27 +1,34 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowRightOutlined,
   LockOutlined,
   SafetyCertificateOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button, Card, Form, Input, Typography, message } from "antd";
+import { Alert, Button, Card, Form, Input, Typography } from "antd";
+import { adminApi } from "@/lib/api";
 
 type LoginForm = { username: string; password: string };
 
-/** 后台登录(占位):接后端 M1 鉴权后走真实 /api/auth。 */
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const router = useRouter();
 
-  const onFinish = (values: LoginForm) => {
+  const onFinish = async (values: LoginForm) => {
     setLoading(true);
-    // TODO(M1): 调 /api/auth/login,拿 JWT 存起来,跳转看板
-    setTimeout(() => {
+    setError(undefined);
+    try {
+      await adminApi.login(values);
+      router.replace("/");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "登录失败，请稍后重试");
+    } finally {
       setLoading(false);
-      message.info(`登录接口待后端 M1 接入(${values.username})`);
-    }, 400);
+    }
   };
 
   return (
@@ -76,7 +83,13 @@ export default function LoginPage() {
             <Form.Item
               name="username"
               label="账号"
-              rules={[{ required: true, message: "请输入账号" }]}
+              rules={[
+                { required: true, message: "请输入账号" },
+                {
+                  pattern: /^[A-Za-z0-9._-]{3,64}$/,
+                  message: "账号为 3–64 位字母、数字、点、下划线或短横线",
+                },
+              ]}
             >
               <Input
                 size="large"
@@ -88,7 +101,10 @@ export default function LoginPage() {
             <Form.Item
               name="password"
               label="密码"
-              rules={[{ required: true, message: "请输入密码" }]}
+              rules={[
+                { required: true, message: "请输入密码" },
+                { min: 12, max: 72, message: "密码长度为 12–72 位" },
+              ]}
             >
               <Input.Password
                 size="large"
@@ -97,13 +113,22 @@ export default function LoginPage() {
                 autoComplete="current-password"
               />
             </Form.Item>
+            {error && (
+              <Alert
+                type="error"
+                message={error}
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+            )}
             <Button
               className="login-submit"
               type="primary"
               size="large"
               htmlType="submit"
+              aria-label="登录"
               loading={loading}
-              icon={<ArrowRightOutlined />}
+              icon={<ArrowRightOutlined aria-hidden="true" />}
               iconPosition="end"
               block
             >

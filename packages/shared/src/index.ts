@@ -3,6 +3,7 @@ export * from "./types";
 export * from "./labels";
 export * from "./membership";
 export * from "./auth-contract";
+export * from "./admin-contract";
 export {
   CatalogHome,
   DrawRequest,
@@ -37,7 +38,15 @@ export {
   membershipSkus,
 } from "./commerce-contract";
 export type { PaymentChannel } from "./commerce-contract";
-export { assertCode, assertPassword, assertPhone, isCode, isPassword, isPhone, normPhone } from "./validators";
+export {
+  assertCode,
+  assertPassword,
+  assertPhone,
+  isCode,
+  isPassword,
+  isPhone,
+  normPhone,
+} from "./validators";
 export * from "./gacha-engine";
 export * from "./watermark-engine";
 export * from "./mock";

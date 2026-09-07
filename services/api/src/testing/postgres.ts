@@ -1,0 +1,54 @@
+/** 集成测试只接受显式指定的专用库，避免沿用开发或生产 DATABASE_URL。 */
+export function requireTestDatabaseUrl(value: string | undefined): string {
+  if (!value)
+    throw new Error(
+      "请设置专用测试库 TEST_DATABASE_URL；不会回退 DATABASE_URL",
+    );
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("TEST_DATABASE_URL 必须是有效的 PostgreSQL URL");
+  }
+  if (
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    !/^\/lumio_test(?:_[a-z0-9_]+)?$/.test(url.pathname)
+  ) {
+    throw new Error(
+      "集成测试数据库名必须为 lumio_test 或 lumio_test_*，且使用 PostgreSQL",
+    );
+  }
+  return value;
+}
+
+export function postgresIntegrationEnabled(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (env.RUN_PG_INTEGRATION !== "1") return false;
+  const databaseUrl = requireTestDatabaseUrl(env.TEST_DATABASE_URL);
+  if (env.NODE_ENV !== "test" || env.DATABASE_URL !== databaseUrl) {
+    throw new Error(
+      "请通过 test:integration 运行；需要 test 环境且 DATABASE_URL 与 TEST_DATABASE_URL 一致",
+    );
+  }
+  return true;
+}
+
+export function isolatedTestEnvironment(): NodeJS.ProcessEnv {
+  const databaseUrl = requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+  return {
+    ...process.env,
+    NODE_ENV: "test",
+    DATABASE_URL: databaseUrl,
+    TEST_DATABASE_URL: databaseUrl,
+    RUN_PG_INTEGRATION: "1",
+    JWT_ACCESS_SECRET: "lumio-integration-access-secret-local-only",
+    JWT_REFRESH_SECRET: "lumio-integration-refresh-secret-local-only",
+    OTP_SECRET: "lumio-integration-otp-secret-local-only",
+    SMS_GATEWAY_URL: "",
+    SMS_GATEWAY_TOKEN: "",
+    CORS_ORIGINS: "http://127.0.0.1",
+    ADMIN_ORIGINS: "http://127.0.0.1:3002",
+    PORT: "3001",
+  };
+}

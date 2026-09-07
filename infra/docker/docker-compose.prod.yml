@@ -21,6 +21,8 @@ services:
       SMS_GATEWAY_TOKEN: ${SMS_GATEWAY_TOKEN:?SMS_GATEWAY_TOKEN is required}
       SMS_GATEWAY_TIMEOUT_MS: ${SMS_GATEWAY_TIMEOUT_MS:-5000}
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      # 留空时后台写请求拒绝；后台部署时设置实际 HTTPS Origin。
+      ADMIN_ORIGINS: ${ADMIN_ORIGINS:-}
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
       PORT: "3001"
     ports:

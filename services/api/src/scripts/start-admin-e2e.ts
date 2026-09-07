@@ -1,0 +1,80 @@
+import "reflect-metadata";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { NestFactory } from "@nestjs/core";
+import type { INestApplication } from "@nestjs/common";
+import { PrismaClient } from "@prisma/client";
+import { configureHttp } from "../http";
+import { createAdminFixture } from "../testing/admin-fixture";
+import { createGachaFixture } from "../testing/gacha-fixture";
+import { isolatedTestEnvironment } from "../testing/postgres";
+
+async function main() {
+  const env = isolatedTestEnvironment();
+  const runId = process.env.LUMIO_E2E_RUN_ID;
+  if (!runId || !/^[a-z0-9-]{1,40}$/.test(runId))
+    throw new Error("缺少合法的 LUMIO_E2E_RUN_ID");
+  env.ADMIN_ORIGINS = "http://127.0.0.1:3412";
+  env.CORS_ORIGINS = env.ADMIN_ORIGINS;
+  Object.assign(process.env, env);
+  const migration = spawnSync(
+    process.execPath,
+    [require.resolve("prisma/build/index.js"), "migrate", "deploy"],
+    {
+      cwd: resolve(__dirname, "../.."),
+      env,
+      stdio: "inherit",
+      timeout: 60_000,
+    },
+  );
+  if (migration.error || migration.status !== 0)
+    throw new Error("功能测试迁移失败");
+  const prisma = new PrismaClient();
+  let app: INestApplication | undefined;
+  let admins: Awaited<ReturnType<typeof createAdminFixture>> | undefined;
+  let fixture: Awaited<ReturnType<typeof createGachaFixture>> | undefined;
+  let closing: Promise<void> | undefined;
+  const cleanup = () =>
+    (closing ??= (async () => {
+      try {
+        await app?.close();
+        await admins?.cleanup();
+        await fixture?.cleanup();
+      } finally {
+        await prisma.$disconnect();
+      }
+    })());
+  try {
+    admins = await createAdminFixture(prisma, runId);
+    fixture = await createGachaFixture(prisma);
+    await fixture.service.draw(fixture.userId, {
+      poolId: fixture.poolId,
+      poolVersionId: fixture.versionId,
+      mode: "single",
+      idempotencyKey: `e2e-${runId}`,
+    });
+    const { AppModule } = await import("../app.module");
+    app = await NestFactory.create(AppModule, {
+      logger: false,
+      abortOnError: false,
+    });
+    configureHttp(app);
+    // Playwright 终止自己的进程组时，先清理本次夹具，再正常退出。
+    for (const signal of ["SIGINT", "SIGTERM"] as const)
+      process.once(signal, () => {
+        void cleanup().then(
+          () => process.exit(0),
+          () => process.exit(1),
+        );
+      });
+    await app.listen(3411, "127.0.0.1");
+    console.log("Admin E2E API ready");
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+}
+void main().catch(() => {
+  console.error("后台功能测试服务启动失败，请检查专用测试库、构建和端口");
+  process.exitCode = 1;
+});

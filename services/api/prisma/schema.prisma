@@ -124,6 +124,48 @@ enum FileVariantKind {
 }
 
 // ============ identity ============
+enum AdminRole {
+  owner
+  viewer
+}
+
+model AdminAccount {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  displayName  String
+  passwordHash String
+  role         AdminRole @default(viewer)
+  disabledAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     AdminSession[]
+  auditLogs    AdminAuditLog[]
+}
+
+model AdminSession {
+  id        String       @id @default(cuid())
+  accountId String
+  account   AdminAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  tokenHash String       @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([accountId, revokedAt])
+  @@index([expiresAt])
+}
+
+model AdminAuditLog {
+  id        String        @id @default(cuid())
+  actorId   String?
+  actor     AdminAccount? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  targetId  String?
+  createdAt DateTime      @default(now())
+
+  @@index([actorId, createdAt])
+}
+
 model User {
   id           String    @id @default(cuid())
   phone        String?   @unique

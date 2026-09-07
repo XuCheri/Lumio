@@ -1,51 +1,46 @@
-# H5 Staging 部署（阿里云 ECS + Nginx）
+# H5 预发部署说明
 
-把 `apps/mobile` 的 Expo Web 静态产物（`expo export -p web` → `apps/mobile/dist`）通过 GitHub Actions 构建并 rsync 到 ECS 上的 nginx。
+更新：2026-09-07，依据[H5 workflow](../.github/workflows/deploy-web.yml)和[初始化脚本](../deploy/scripts/bootstrap-ecs-frontend.sh)静态核对。本轮未连接服务器验证。
 
-## 一、流程总览
-```
-push main/staging ─▶ GitHub Actions (.github/workflows/deploy-web.yml)
-  pnpm install → typecheck → test → 构建 dist → ssh/rsync 到 ECS:/var/www/lumio-mobile
-                                                        ▲
-                                          nginx 托管静态文件
-```
+## 1. 当前流程
 
-## 二、服务器一次性初始化
-在 ECS 上以 root 执行：
+main／staging 推送命中 App、shared 或自身 workflow 路径后，执行安装、类型检查、默认测试和 Expo Web 静态导出，产物为 `apps/mobile/dist`。workflow 会上传构建 artifact；配置服务器时再通过 SSH／rsync 发布到 Nginx 目录。
+
+构建默认设置 `EXPO_PUBLIC_API_BASE=/api`；仓库变量可覆盖。该设置在构建时写入前端，修改后需重新构建。原生 App 的 API 地址需独立配置。
+
+## 2. Secrets 与变量
+
+| 名称 | 用途 |
+| --- | --- |
+| `STAGING_HOST` | 服务器地址；为空则跳过部署 |
+| `STAGING_USER` | SSH 用户 |
+| `STAGING_SSH_PRIVATE_KEY` | 部署私钥 |
+| `STAGING_PORT` | 端口，默认 22 |
+| `STAGING_DEPLOY_PATH` | 静态目录，默认 `/var/www/lumio-mobile` |
+| `STAGING_WEB_URL` | 可选，部署后只检查网页请求成功 |
+| 仓库变量 `EXPO_PUBLIC_API_BASE` | 覆盖构建时 API 地址，默认 `/api` |
+
+## 3. 初始化和代理
+
+专用服务器首次初始化可使用 `deploy/scripts/bootstrap-ecs-frontend.sh`。脚本会安装 Nginx／rsync、创建部署用户和目录、写配置及占位首页。它会覆盖目标 Nginx 配置和首页，已有站点不要把它当日常部署脚本重复执行。
+
+脚本生成的配置包含 `/api/` 到本机 API 的反向代理，因此同源模式需要 API 同时可用。独立的[H5 Nginx 示例](../deploy/nginx/lumio-mobile.conf.example)目前没有这段代理，不能直接覆盖脚本生成配置后仍假定 API 可用。T13 应统一模板。
+
+API 已有独立部署 workflow，见[API 部署](DEPLOY-API.md)，无需沿用旧说明重新创建。
+
+## 4. 本地构建检查
+
+在依赖完整的仓库根执行：
+
 ```bash
-sudo bash deploy/scripts/bootstrap-ecs-frontend.sh
-```
-脚本会：安装 nginx + rsync；创建 `deploy` 用户与 `/var/www/lumio-mobile`；写入 SPA nginx 配置（`try_files $uri $uri.html /index.html`，适配 Expo 静态路由）；放一个占位首页并启动 nginx。
-
-然后把 **CI 部署用的 SSH 公钥** 追加到：
-```
-/home/deploy/.ssh/authorized_keys
-```
-> 生成专用部署密钥：`ssh-keygen -t ed25519 -C lumio-deploy -f lumio_deploy`（私钥进 GitHub Secret，公钥进服务器）。
-
-nginx 配置另有独立示例：`deploy/nginx/lumio-mobile.conf.example`（含 gzip / HTTPS 提示）。
-
-## 三、GitHub 仓库 Secrets
-| Secret | 必填 | 说明 |
-| --- | --- | --- |
-| `STAGING_HOST` | 是 | ECS 公网 IP 或域名 |
-| `STAGING_USER` | 是 | 部署用户，通常 `deploy` |
-| `STAGING_SSH_PRIVATE_KEY` | 是 | 上面生成的私钥全文 |
-| `STAGING_PORT` | 否 | SSH 端口，默认 `22` |
-| `STAGING_DEPLOY_PATH` | 否 | 默认 `/var/www/lumio-mobile` |
-| `STAGING_WEB_URL` | 否 | 填了则部署后 curl 健康检查（如 `http://<ip>/`） |
-
-## 四、触发方式
-- 自动：push 到 `main` / `staging` 且改动 `apps/mobile/**`、`packages/shared/**` 或该 workflow。
-- 手动：Actions 页面 `workflow_dispatch`。
-
-## 五、本地预演构建
-```bash
-pnpm --filter @lumio/mobile build   # 产物在 apps/mobile/dist
-npx serve apps/mobile/dist          # 或任意静态服务器本地校验
+EXPO_PUBLIC_API_BASE=/api pnpm --filter @lumio/mobile build
 ```
 
-## 六、上线后建议
-- 配 HTTPS（阿里云证书 / certbot），80 → 443 跳转。
-- 国内可叠加阿里云 CDN 回源到该 nginx，加速 JS/图片。
-- 后续接后端时，新增 `services/api` 的部署 workflow（Docker → ECS/ACK），与本前端流水线分离。
+检查静态路由、深链和资源；需要联调时由带同源 API 代理的环境托管，或构建时使用可访问的绝对 API 地址。未设置地址的本地构建会启用模拟业务分支，不等价于预发验收。
+
+## 5. 尚需完成的发布工作
+
+- 对根依赖／lockfile 变更的构建触发进行复核；当前路径过滤没有覆盖它们。
+- 部署依赖同一提交的完整自动化门禁，不能只依赖默认跳过数据库的测试。
+- 静态资源原子发布或可恢复回滚、HTTPS 及访问配置需要实测。
+- 页面 200 不代表账号、抽取、水印购买和导出可用；隔离环境运行[功能自动化](testing.md)，生产部署后仅执行只读冒烟。

@@ -13,9 +13,9 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaModule } from "../prisma/prisma.module";
 import { CurrentUserId } from "./current-user.decorator";
 import { JwtAuthGuard } from "./jwt-auth.guard";
+import { postgresIntegrationEnabled } from "../testing/postgres";
 
-const RUN_POSTGRES_INTEGRATION =
-  process.env.RUN_PG_INTEGRATION === "1" && Boolean(process.env.DATABASE_URL);
+const RUN_POSTGRES_INTEGRATION = postgresIntegrationEnabled();
 const ACCESS_SECRET = "guard-postgres-integration-access-secret";
 
 @Controller("guard-probe")

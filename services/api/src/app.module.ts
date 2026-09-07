@@ -14,14 +14,20 @@ import { MembershipModule } from "./membership/membership.module";
 import { BondModule } from "./bond/bond.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { WalletModule } from "./wallet/wallet.module";
+import { AdminModule } from "./admin/admin.module";
 
 /** 根模块。后续限界上下文(identity/catalog/gacha/order-ledger/social/watermark)在此挂载。 */
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      ignoreEnvFile: process.env.NODE_ENV === "test",
+      validate: validateEnvironment,
+    }),
     // 基础频控:每 IP 每 60s 最多 60 次(登录/发码类接口后续按需收紧)
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     PrismaModule,
+    AdminModule,
     AuthModule,
     CatalogModule,
     WalletModule,

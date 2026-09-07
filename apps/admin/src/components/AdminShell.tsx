@@ -1,7 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import type { AdminProfile } from "@lumio/shared";
+import { AdminApiError, adminApi } from "@/lib/api";
 import {
   AppstoreOutlined,
   CrownOutlined,
@@ -12,7 +15,7 @@ import {
   ShopOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button, Drawer, Layout, Menu } from "antd";
+import { Alert, Button, Drawer, Layout, Menu, Spin } from "antd";
 
 const { Header, Sider, Content } = Layout;
 
@@ -43,23 +46,88 @@ function Brand({ compact = false }: { compact?: boolean }) {
 }
 
 /** 后台整体布局壳:左侧菜单 + 顶栏 + 内容区。 */
-export function AdminShell({
-  selected = "dashboard",
-  children,
-}: {
-  selected?: string;
-  children: ReactNode;
-}) {
+export function AdminShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const selected = pathname === "/accounts" ? "accounts" : "dashboard";
+  const [profile, setProfile] = useState<AdminProfile | null>(null);
+  const [error, setError] = useState<string>();
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    const unauthorized = () => {
+      setProfile(null);
+      router.replace("/login");
+    };
+    window.addEventListener("lumio-admin-unauthorized", unauthorized);
+    adminApi
+      .me(controller.signal)
+      .then(setProfile)
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (!(error instanceof AdminApiError && error.status === 401))
+          setError(error instanceof Error ? error.message : "无法加载后台会话");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => {
+      controller.abort();
+      window.removeEventListener("lumio-admin-unauthorized", unauthorized);
+    };
+  }, [router]);
+  const logout = async () => {
+    try {
+      await adminApi.logout();
+      setProfile(null);
+      router.replace("/login");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "退出失败，请重试");
+    }
+  };
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  if (loading)
+    return (
+      <main style={{ padding: 48 }}>
+        <Spin aria-label="正在验证后台登录" />
+      </main>
+    );
+  if (!profile)
+    return (
+      <main style={{ padding: 48 }}>
+        {error && (
+          <Alert
+            type="error"
+            message={error}
+            action={
+              <Button onClick={() => window.location.reload()}>重试</Button>
+            }
+          />
+        )}
+      </main>
+    );
+  const menu = [
+    { key: "dashboard", icon: <DashboardOutlined />, label: "数据看板" },
+    ...(profile.role === "owner"
+      ? [{ key: "accounts", icon: <UserOutlined />, label: "后台账号" }]
+      : []),
+    ...MENU.filter((item) => item.key !== "dashboard").map((item) => ({
+      ...item,
+      disabled: true,
+    })),
+  ];
   const navigation = (mobile = false) => (
     <Menu
       className="admin-navigation"
       mode="inline"
       selectedKeys={[selected]}
-      items={MENU}
-      onClick={mobile ? () => setMobileMenuOpen(false) : undefined}
+      items={menu}
+      onClick={({ key }) => {
+        router.push(key === "accounts" ? "/accounts" : "/");
+        if (mobile) setMobileMenuOpen(false);
+      }}
     />
   );
 
@@ -81,7 +149,9 @@ export function AdminShell({
           <div className="admin-sider-note">
             <span className="admin-sider-note-dot" />
             <div>
-              <strong>服务状态正常</strong>
+              <strong>
+                {profile.role === "owner" ? "平台所有者" : "只读账号"}
+              </strong>
               <span>Lumio Operations</span>
             </div>
           </div>
@@ -104,10 +174,8 @@ export function AdminShell({
             </div>
           </div>
           <div className="admin-header-actions">
-            <div className="admin-status-pill">
-              <span />
-              在线
-            </div>
+            <span>{profile.displayName}</span>
+            <Button onClick={logout}>退出登录</Button>
             <div className="admin-user-mark" aria-label="运营账号">
               <UserOutlined />
             </div>
@@ -117,7 +185,10 @@ export function AdminShell({
         <Content className="admin-content">
           <div className="admin-content-glow admin-content-glow--one" />
           <div className="admin-content-glow admin-content-glow--two" />
-          <div className="admin-content-inner">{children}</div>
+          <div className="admin-content-inner">
+            {error && <Alert type="error" message={error} showIcon />}
+            {children}
+          </div>
         </Content>
       </Layout>
 

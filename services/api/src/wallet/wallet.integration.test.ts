@@ -15,9 +15,9 @@ import { LedgerPage, schema as sharedSchema } from "@lumio/shared";
 
 import { PrismaModule } from "../prisma/prisma.module";
 import { WalletModule } from "./wallet.module";
+import { postgresIntegrationEnabled } from "../testing/postgres";
 
-const RUN_POSTGRES_INTEGRATION =
-  process.env.RUN_PG_INTEGRATION === "1" && Boolean(process.env.DATABASE_URL);
+const RUN_POSTGRES_INTEGRATION = postgresIntegrationEnabled();
 const ACCESS_SECRET = "wallet-postgres-integration-access-secret";
 const REFRESH_SECRET = "wallet-postgres-integration-refresh-secret";
 

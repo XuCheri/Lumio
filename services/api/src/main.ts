@@ -1,33 +1,19 @@
 import "reflect-metadata";
 
-import { Logger, ValidationPipe } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { SwaggerModule } from "@nestjs/swagger";
 
 import { AppModule } from "./app.module";
 import { createOpenApiDocument } from "./openapi";
+import { configureHttp } from "./http";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
-  app.setGlobalPrefix("api");
-  app.useGlobalPipes(
-    new ValidationPipe({
-      forbidNonWhitelisted: true,
-      transform: true,
-      whitelist: true,
-    }),
-  );
-  const allowedOrigins = (config.get<string>("CORS_ORIGINS") ?? "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-  app.enableCors({
-    credentials: true,
-    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
-  });
+  configureHttp(app);
   app.enableShutdownHooks();
 
   // Swagger → OpenAPI:前端据此生成 client(见 README 契约约定)

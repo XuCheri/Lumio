@@ -1,18 +1,53 @@
-/**
- * 后台 API client(经 next.config rewrites 代理到 NestJS)。
- * 契约后续由 @nestjs/swagger 生成的 OpenAPI 补全类型。
- */
-const BASE = "/api";
+import type {
+  AdminAccountView,
+  AdminDashboard,
+  AdminLoginInput,
+  AdminProfile,
+} from "@lumio/shared";
+
+export class AdminApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const response = await fetch(`/api/admin${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: {
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...init?.headers,
+    },
   });
-  if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
-  return (await res.json()) as T;
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as {
+      message?: string | string[];
+    };
+    if (response.status === 401 && typeof window !== "undefined")
+      window.dispatchEvent(new Event("lumio-admin-unauthorized"));
+    throw new AdminApiError(
+      response.status,
+      Array.isArray(body.message)
+        ? body.message.join("；")
+        : body.message || "请求失败，请稍后重试",
+    );
+  }
+  return response.json() as Promise<T>;
 }
 
 export const adminApi = {
-  health: () => request<{ status: string; db: string; time: string }>("/health"),
+  login: (input: AdminLoginInput) =>
+    request<AdminProfile>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  me: (signal?: AbortSignal) => request<AdminProfile>("/auth/me", { signal }),
+  logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
+  dashboard: () => request<AdminDashboard>("/dashboard"),
+  accounts: () => request<AdminAccountView[]>("/accounts"),
 };
