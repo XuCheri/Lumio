@@ -64,7 +64,9 @@ jobs:
         # 不设则回退 mock。可用仓库变量 EXPO_PUBLIC_API_BASE 覆盖。
         env:
           EXPO_PUBLIC_API_BASE: ${{ vars.EXPO_PUBLIC_API_BASE || '/api' }}
-        run: pnpm --filter @lumio/mobile build
+        run: |
+          pnpm --filter @lumio/mobile build
+          printf '%s\n' "$GITHUB_SHA" > apps/mobile/dist/deploy-version.txt
 
       # 始终上传构建产物：没配服务器也能下载验证
       - name: Upload build artifact
@@ -100,9 +102,21 @@ jobs:
             "${{ secrets.STAGING_USER }}@$STAGING_HOST:$STAGING_DEPLOY_PATH/"
 
       - name: Verify deployment
-        if: ${{ env.STAGING_HOST != '' && env.STAGING_WEB_URL != '' }}
+        if: ${{ env.STAGING_HOST != '' }}
         run: |
-          curl --fail --silent --show-error --location "$STAGING_WEB_URL" > /dev/null
+          deployed=$(ssh -i ~/.ssh/staging_key -p "$STAGING_PORT" \
+            "${{ secrets.STAGING_USER }}@$STAGING_HOST" \
+            'curl --fail --silent --show-error --max-time 15 http://127.0.0.1/deploy-version.txt')
+          if [ "$deployed" != "$GITHUB_SHA" ]; then
+            echo "::error::Nginx 返回的 H5 版本与本次提交不一致"; exit 1
+          fi
+          ssh -i ~/.ssh/staging_key -p "$STAGING_PORT" \
+            "${{ secrets.STAGING_USER }}@$STAGING_HOST" \
+            'curl --fail --silent --show-error --max-time 15 http://127.0.0.1/profile/edit > /dev/null'
+          if [ -n "$STAGING_WEB_URL" ]; then
+            curl --fail --silent --show-error --location --max-time 15 "$STAGING_WEB_URL" > /dev/null
+          fi
+          echo "H5 发布版本与编辑资料深链检查通过"
 
       - name: Deploy skipped (no STAGING_HOST secret)
         if: ${{ env.STAGING_HOST == '' }}

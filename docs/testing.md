@@ -125,7 +125,7 @@ pnpm test:integration
 
 已在 workspace 中设置 `verifyDepsBeforeRun: false`，依赖只在显式安装阶段变更，防止 pnpm 11 在 Turbo 并发任务中隐式重装。CI 仍先运行 `pnpm install --frozen-lockfile`；本轮从不含本机 `.env` 的独立副本完成安装及根级检查，不再依赖临时前缀。受沙箱本地连接限制的环境需允许连接本次临时测试库和本机测试 HTTP 服务。
 
-API 的 test 会编译后执行 Node 测试；shared 使用 Vitest。后台浏览器自动化已接入；App 的 H5 编辑器与 iOS／Android 原生自动化随 T04／T12 实现。
+API 的 test 会编译后执行 Node 测试；shared 使用 Vitest。后台及 H5 资料编辑自动化已接入；H5 水印编辑器与 iOS／Android 原生自动化随 T04／T12 实现。
 
 ### 后台功能自动化
 
@@ -138,11 +138,19 @@ pnpm test:e2e
 
 测试会构建 API，启动测试 API，再构建和启动 Next 生产包（3411／3412 端口）。每次生成独立管理员账号和真实奖池／抽取夹具，走浏览器和真实接口，无路由 mock。端口已占用时失败，绝不复用或停止用户原有服务；完成后清理测试账号、会话、作品与进程。固定测试口令仅存在测试夹具，不会创建生产默认账号。
 
-覆盖 3 条旅程：匿名／错误密码、所有者登录→统计→刷新→账号列表→退出、只读账号菜单隐藏与直接 URL 越权拒绝。报告在 `test-results/admin-e2e.xml`、截图 `test-results/admin-dashboard.png` 和 `playwright-report/`；失败保留 trace，重试次数为 0。当前只跑 Chromium 后台，不能据此声称移动 App 或完整业务已验收。
+覆盖 3 条旅程：匿名／错误密码、所有者登录→统计→刷新→账号列表→退出、只读账号菜单隐藏与直接 URL 越权拒绝。报告在 `test-results/admin-e2e.xml`、截图 `test-results/admin-dashboard.png` 和 `playwright-report/admin/`；失败产物在 `test-results/admin/`，重试次数为 0。
+
+### H5 资料编辑自动化
+
+同样设置专用 `TEST_DATABASE_URL`，执行 `pnpm test:e2e:mobile`。测试构建 Expo 生产静态包，强制 `/api` 真实接口并禁用 Expo dotenv；临时服务在 3422 托管页面并代理到 3411 测试 API。与后台测试顺序运行，不复用已有服务。
+
+3 条旅程覆盖游客深链跳转、密码登录后修改昵称→数据库持久化→个人中心→刷新、空昵称和断网失败后保留草稿并成功重试。仅断网分支拦截请求，成功保存使用真实 API／PostgreSQL；夹具只创建和清理自己的账号。签名按账号在本设备持久化，尚未接入服务端。
+
+报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行两组共 6 条旅程；移动视口 Chromium 不代表 iOS／Android 真机验收。
 
 
 ### 部署回归
 
 `pnpm test:deploy` 运行 7 项 Node 自动化，要求可用 Docker。覆盖迁移成功／重试／失败不启动、exec 参数与退出码、停止信号、Compose 配置传递、CI 依赖和实际 Docker 上下文过滤。只创建带独立标识的测试镜像／容器，并清理自身资源。CI 在此后构建 Node 22 API 生产镜像。
 
-API 与 H5 的部署工作流通过 `needs: checks` 等待同一 SHA 的完整 CI；`codex/**` 推送仅运行 CI。本轮提交前使用独立副本验证，避免把用户尚未提交的其他改动当作提交版本的测试证据。
+API 与 H5 的部署工作流通过 `needs: checks` 等待同一 SHA 的完整 CI；`codex/**` 推送仅运行 CI，`main`／`staging` 命中路径才自动部署。服务器配置存在时，API 本机健康检查及 H5 提交版本／深链检查必须执行，不能因为缺少可选外部地址而跳过。本地通过后仍需查看远端每项检查与实际部署步骤的结果。

@@ -1,10 +1,12 @@
 # H5 预发部署说明
 
-更新：2026-09-08，依据[H5 workflow](../.github/workflows/deploy-web.yml)和[初始化脚本](../deploy/scripts/bootstrap-ecs-frontend.sh)静态核对。本轮未连接服务器验证。
+更新：2026-09-08，依据[H5 workflow](../.github/workflows/deploy-web.yml)和[初始化脚本](../deploy/scripts/bootstrap-ecs-frontend.sh)核对。已确认历史流水线执行过服务器上传；新版本的实际部署结果以对应提交的 Actions 运行为准。
 
 ## 1. 当前流程
 
 main／staging 推送命中 App、shared、根依赖／构建配置或 workflow 路径后，先等待同一提交的完整 CI，通过后执行安装和 Expo Web 静态导出，产物为 `apps/mobile/dist`。workflow 会上传构建 artifact；配置服务器时再通过 SSH／rsync 发布到 Nginx 目录。
+
+构建产物新增 `deploy-version.txt`，内容为提交 SHA。上传后必须通过服务器本机 Nginx 读到相同 SHA，并成功打开 `/profile/edit`；缺少可选外部 URL 时也不会跳过。
 
 构建默认设置 `EXPO_PUBLIC_API_BASE=/api`；仓库变量可覆盖。该设置在构建时写入前端，修改后需重新构建。原生 App 的 API 地址需独立配置。
 
@@ -17,7 +19,7 @@ main／staging 推送命中 App、shared、根依赖／构建配置或 workflow 
 | `STAGING_SSH_PRIVATE_KEY` | 部署私钥 |
 | `STAGING_PORT` | 端口，默认 22 |
 | `STAGING_DEPLOY_PATH` | 静态目录，默认 `/var/www/lumio-mobile` |
-| `STAGING_WEB_URL` | 可选，部署后只检查网页请求成功 |
+| `STAGING_WEB_URL` | 可选外部访问检查；不影响必跑的服务器本机版本和深链检查 |
 | 仓库变量 `EXPO_PUBLIC_API_BASE` | 覆盖构建时 API 地址，默认 `/api` |
 
 ## 3. 初始化和代理

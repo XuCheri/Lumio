@@ -1,0 +1,39 @@
+import { randomInt } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import * as bcrypt from "bcryptjs";
+import { requireTestDatabaseUrl } from "./postgres";
+
+/** 只在显式专用测试库创建账号，昵称更新通过真实 HTTP 验证。 */
+export async function createProfileFixture() {
+  const prisma = new PrismaClient({
+    datasources: {
+      db: { url: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) },
+    },
+  });
+  const password = "ProfileTest2026!";
+  try {
+    const user = await prisma.user.create({
+      data: {
+        phone: `139${String(randomInt(100_000_000)).padStart(8, "0")}`,
+        nickname: "资料测试旅人",
+        passwordHash: await bcrypt.hash(password, 12),
+        wallet: { create: {} },
+      },
+    });
+    return {
+      user,
+      password,
+      readUser: () => prisma.user.findUniqueOrThrow({ where: { id: user.id } }),
+      async cleanup() {
+        try {
+          await prisma.user.delete({ where: { id: user.id } });
+        } finally {
+          await prisma.$disconnect();
+        }
+      },
+    };
+  } catch (error) {
+    await prisma.$disconnect();
+    throw error;
+  }
+}

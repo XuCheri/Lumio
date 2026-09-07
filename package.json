@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "test:integration": "pnpm --filter @lumio/api test:integration",
     "test:e2e": "pnpm --filter @lumio/api build && playwright test",
+    "test:e2e:mobile": "pnpm --filter @lumio/api build && playwright test --config playwright.mobile.config.ts",
     "test:deploy": "node --test tests/deploy/*.test.mjs",
     "openapi": "pnpm --filter @lumio/api openapi:generate",
     "mobile": "pnpm --filter @lumio/mobile",

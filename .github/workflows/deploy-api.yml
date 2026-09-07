@@ -102,15 +102,15 @@ jobs:
             "set -euo pipefail; cd '$API_DEPLOY_PATH'; bash deploy/scripts/ensure-prod-env.sh '$API_DEPLOY_PATH'; set -a; . ./.env; set +a; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build --wait --wait-timeout 120"
 
       - name: Verify health
-        if: ${{ env.API_HOST != '' && env.API_HEALTH_URL != '' }}
+        if: ${{ env.API_HOST != '' }}
         run: |
-          for i in $(seq 1 10); do
-            if curl --fail --silent --show-error "$API_HEALTH_URL" > /dev/null; then
-              echo "API 健康检查通过"; exit 0
-            fi
-            echo "等待 API 起来… ($i/10)"; sleep 6
-          done
-          echo "::error::健康检查未通过 $API_HEALTH_URL"; exit 1
+          ssh -i ~/.ssh/api_key -p "$API_PORT" \
+            "${{ secrets.STAGING_USER }}@$API_HOST" \
+            'curl --fail --silent --show-error --retry 9 --retry-connrefused --retry-delay 6 --max-time 10 http://127.0.0.1:3001/api/health'
+          if [ -n "$API_HEALTH_URL" ]; then
+            curl --fail --silent --show-error --retry 9 --retry-connrefused --retry-delay 6 --max-time 10 "$API_HEALTH_URL" > /dev/null
+          fi
+          echo "API 健康检查通过"
 
       - name: Deploy skipped (no STAGING_HOST secret)
         if: ${{ env.API_HOST == '' }}

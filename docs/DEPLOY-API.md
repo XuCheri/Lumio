@@ -20,7 +20,7 @@
 | `STAGING_SSH_PRIVATE_KEY` | 部署私钥，由 workflow 使用，不提交代码 |
 | `STAGING_PORT` | SSH 端口，默认 22 |
 | `API_DEPLOY_PATH` | API 部署目录，默认 `/opt/lumio` |
-| `API_HEALTH_URL` | 可选健康地址；未配置时不会运行该步骤 |
+| `API_HEALTH_URL` | 可选外部健康地址；服务器本机 `/api/health` 始终检查 |
 
 旧文档列出的 `API_HOST`、`API_USER`、`API_SSH_PRIVATE_KEY` 和 `API_SSH_PORT` 不是当前使用的同名 secrets。workflow 中的 API_HOST／API_PORT 是从 STAGING secrets 派生的内部变量。
 

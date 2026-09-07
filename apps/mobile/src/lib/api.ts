@@ -36,6 +36,7 @@ import {
   type BondView,
   type RelationshipType,
   AuthUser as AuthUserSchema,
+  UpdateProfileInput,
   schema as sharedSchema,
   LedgerPage as LedgerPageSchema,
   OwnedAsset as OwnedAssetSchema,
@@ -215,6 +216,22 @@ export const api = {
   },
   async getAuthProfile(): Promise<AuthUser> {
     return AuthUserSchema.parse(await http<unknown>("/auth/me", { auth: true }));
+  },
+
+  async updateProfile(nickname: string, currentUser: User): Promise<User> {
+    const body = UpdateProfileInput.parse({ nickname });
+    if (USE_REAL_API) {
+      const user = AuthUserSchema.parse(
+        await http<unknown>("/auth/me", {
+          method: "PATCH",
+          body,
+          auth: true,
+        }),
+      );
+      return fromApiUser(user);
+    }
+    await delay();
+    return { ...currentUser, nickname: body.nickname };
   },
 
   async draw(input: {

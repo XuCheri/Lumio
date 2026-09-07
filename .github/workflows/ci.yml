@@ -82,7 +82,7 @@ jobs:
           retention-days: 14
 
   admin-functional:
-    name: Admin · browser functional
+    name: Admin & Mobile · browser functional
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -114,6 +114,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run real admin journeys against API and PostgreSQL
         run: pnpm test:e2e
+      - name: Run mobile profile journeys against API and PostgreSQL
+        run: pnpm test:e2e:mobile
       - name: Upload browser reports and failure traces
         if: always()
         uses: actions/upload-artifact@v4

@@ -8,8 +8,8 @@ import { appStorage } from "@/lib/storage";
 import type { AuthProvider, User } from "@lumio/shared";
 
 /**
- * 登录会话（mock 阶段的「当前用户」单一事实来源）。
- * actions 调用 `api.*`（未来换成真实后端时只动 api，store/UI 不变）。
+ * 登录会话的当前用户来源。
+ * actions 调用 `api.*`，由 API 接缝根据环境选择真实后端或本地预览。
  * 游客 = `isAuthed:false && user:null`；抽卡/下单前用 requireAuth 引导登录。
  *
  * 持久化：Web 走 localStorage（H5 刷新保留登录）；原生走 AsyncStorage（重启保留登录）。
@@ -39,6 +39,7 @@ type SessionState = {
   loginByProvider: (provider: Extract<AuthProvider, "wechat" | "qq" | "apple">) => Promise<{ needsBind: boolean }>;
   bindPhone: (phone: string, code: string) => Promise<void>;
   changePhone: (newPhone: string, code: string) => Promise<void>;
+  updateProfile: (nickname: string) => Promise<User>;
   bindProvider: (provider: "wechat" | "qq" | "apple") => Promise<void>;
   unbindProvider: (provider: "wechat" | "qq" | "apple") => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -47,7 +48,7 @@ type SessionState = {
 
 export const useSession = create<SessionState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       isAuthed: false,
       phone: null,
@@ -82,6 +83,16 @@ export const useSession = create<SessionState>()(
       async changePhone(newPhone, code) {
         const user = await api.changePhone(newPhone, code);
         set({ user, phone: newPhone });
+      },
+      async updateProfile(nickname) {
+        const currentUser = get().user;
+        if (!get().isAuthed || !currentUser) throw new Error("请先登录");
+        const user = await api.updateProfile(nickname, currentUser);
+        if (!get().isAuthed || get().user?.id !== currentUser.id) {
+          throw new Error("登录状态已变化，请重新进入编辑资料");
+        }
+        set({ user });
+        return user;
       },
       async bindProvider(provider) {
         await api.bindProvider(provider);

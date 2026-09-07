@@ -367,3 +367,12 @@ test("换绑手机号拒绝占用号，成功后返回新号", async () => {
   const updated = await auth.changePhone("user-1", "13700137000", "123456");
   assert.equal(updated.phone, "13700137000");
 });
+
+test("更新资料会修剪昵称并返回服务端权威用户", async () => {
+  const { auth, prisma } = fixture();
+
+  const updated = await auth.updateProfile("user-1", "  海盐旅人  ");
+
+  assert.equal(updated.nickname, "海盐旅人");
+  assert.equal(prisma.users.get("user-1")?.nickname, "海盐旅人");
+});

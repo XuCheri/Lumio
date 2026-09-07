@@ -7,6 +7,7 @@ process.env.LUMIO_E2E_RUN_ID ??= `e2e-${randomUUID().slice(0, 8)}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  outputDir: "test-results/admin",
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
@@ -15,7 +16,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [
     ["list"],
-    ["html", { open: "never" }],
+    ["html", { outputFolder: "playwright-report/admin", open: "never" }],
     ["junit", { outputFile: "test-results/admin-e2e.xml" }],
   ],
   use: {

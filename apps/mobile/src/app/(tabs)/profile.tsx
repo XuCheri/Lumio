@@ -163,8 +163,10 @@ export default function ProfileScreen() {
           </View>
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isAuthed ? "编辑资料" : "登录 / 注册"}
             onPress={() =>
-              isAuthed ? router.push("/u/u-me" as Href) : router.push("/login")
+              isAuthed ? router.push("/profile/edit" as Href) : router.push("/login")
             }
             style={{
               position: "absolute",

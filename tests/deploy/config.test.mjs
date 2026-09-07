@@ -132,6 +132,14 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
   assert.doesNotMatch(start, /image prune/);
   const sync = deploy.find((step) => step.name === "Sync repo to server").run;
   assert.ok(sync.includes("--exclude '.env.*'"));
+  const health = deploy.find((step) => step.name === "Verify health");
+  assert.equal(health.if, "${{ env.API_HOST != '' }}");
+  assert.match(health.run, /127\.0\.0\.1:3001\/api\/health/);
+  const web = yaml(".github/workflows/deploy-web.yml").jobs.deploy.steps;
+  const verifyWeb = web.find((step) => step.name === "Verify deployment");
+  assert.equal(verifyWeb.if, "${{ env.STAGING_HOST != '' }}");
+  assert.match(verifyWeb.run, /deploy-version\.txt/);
+  assert.ok(verifyWeb.run.includes('"$deployed" != "$GITHUB_SHA"'));
 });
 
 test(

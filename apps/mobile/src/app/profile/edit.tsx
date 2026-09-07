@@ -1,35 +1,103 @@
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Image } from "expo-image";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { ChevronLeft, RefreshCw } from "lucide-react-native";
+import { Redirect, useRouter } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
+import {
+  NICKNAME_MAX_LENGTH,
+  UpdateProfileInput,
+  type User,
+} from "@lumio/shared";
 
 import { SceneBackground } from "@/components/scene-bg";
 import { useCommunity } from "@/store/community";
+import { useSession } from "@/store/session";
+import { useProfileDrafts } from "@/store/profile-drafts";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
-/** 编辑资料：头像（mock 换一换）/ 昵称 / 签名。保存写回 community store 的 me。 */
+function subscribeHydration(listener: () => void) {
+  const started = useSession.persist.onHydrate(listener);
+  const finished = useSession.persist.onFinishHydration(listener);
+  const draftsStarted = useProfileDrafts.persist.onHydrate(listener);
+  const draftsFinished = useProfileDrafts.persist.onFinishHydration(listener);
+  return () => {
+    started();
+    finished();
+    draftsStarted();
+    draftsFinished();
+  };
+}
+
+function hasHydrated() {
+  return (
+    useSession.persist.hasHydrated() && useProfileDrafts.persist.hasHydrated()
+  );
+}
+
+/** 昵称以服务端账号资料为准；社区签名暂存本地，等待社区后端接入。 */
 export default function EditProfileScreen() {
+  const user = useSession((s) => s.user);
+  const isAuthed = useSession((s) => s.isAuthed);
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    hasHydrated,
+    () => false,
+  );
+  if (!hydrated) return null;
+  if (!isAuthed || !user) return <Redirect href="/login" />;
+  return <ProfileForm key={user.id} user={user} />;
+}
+
+function ProfileForm({ user }: { user: User }) {
   const t = useTokens();
   const router = useRouter();
-  const me = useCommunity((s) => s.users[s.me]);
   const updateMe = useCommunity((s) => s.updateMe);
+  const updateProfile = useSession((s) => s.updateProfile);
+  const savedBio = useProfileDrafts((s) => s.bios[user.id] ?? "");
+  const saveBio = useProfileDrafts((s) => s.setBio);
 
-  const [name, setName] = useState(me?.name ?? "");
-  const [bio, setBio] = useState(me?.bio ?? "");
-  const [avatar, setAvatar] = useState(me?.avatar ?? "");
-  const [seed, setSeed] = useState(0);
+  const [name, setName] = useState(user.nickname);
+  const [bio, setBio] = useState(savedBio);
+  const avatar = user.avatarUrl ?? "";
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [error, setError] = useState("");
 
-  const shuffleAvatar = () => {
-    const n = seed + 1;
-    setSeed(n);
-    setAvatar(`https://picsum.photos/seed/lumio-av-me-${n}/120/120`);
-  };
+  const leave = () =>
+    router.canGoBack() ? router.back() : router.replace("/(tabs)/profile");
 
-  const save = () => {
-    updateMe({ name: name.trim() || me?.name, bio: bio.trim(), avatar });
-    router.back();
+  const save = async () => {
+    if (savingRef.current) return;
+    setError("");
+    const input = UpdateProfileInput.safeParse({ nickname: name });
+    if (!input.success) {
+      setError(input.error.issues[0]?.message ?? "请检查昵称");
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const updated = await updateProfile(input.data.nickname);
+      saveBio(updated.id, bio.trim());
+      updateMe({
+        name: updated.nickname,
+        bio: bio.trim(),
+        avatar: updated.avatarUrl,
+      });
+      leave();
+    } catch (error) {
+      setError(
+        error instanceof TypeError
+          ? "网络连接失败，请稍后重试"
+          : error instanceof Error
+            ? error.message
+            : "保存失败，请稍后重试",
+      );
+    } finally {
+      setSaving(false);
+      savingRef.current = false;
+    }
   };
 
   return (
@@ -46,11 +114,9 @@ export default function EditProfileScreen() {
           }}
         >
           <Pressable
-            onPress={() =>
-              router.canGoBack()
-                ? router.back()
-                : router.replace("/(tabs)/profile")
-            }
+            onPress={leave}
+            accessibilityRole="button"
+            accessibilityLabel="返回个人中心"
             hitSlop={8}
             style={[
               {
@@ -81,6 +147,9 @@ export default function EditProfileScreen() {
           </Text>
           <Pressable
             onPress={save}
+            disabled={saving}
+            accessibilityRole="button"
+            accessibilityLabel={saving ? "保存中" : "保存"}
             style={[
               {
                 height: 38,
@@ -94,7 +163,7 @@ export default function EditProfileScreen() {
             ]}
           >
             <Text style={{ fontWeight: "800", fontSize: 13, color: t.bg }}>
-              保存
+              {saving ? "保存中…" : "保存"}
             </Text>
           </Pressable>
         </View>
@@ -109,6 +178,14 @@ export default function EditProfileScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {error ? (
+            <Text
+              accessibilityRole="alert"
+              style={{ color: t.fg, fontSize: 13 }}
+            >
+              {error}
+            </Text>
+          ) : null}
           {/* 头像 */}
           <View
             style={[
@@ -132,25 +209,9 @@ export default function EditProfileScreen() {
               }}
               contentFit="cover"
             />
-            <Pressable
-              onPress={shuffleAvatar}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                height: 36,
-                paddingHorizontal: 16,
-                borderRadius: 12,
-                backgroundColor: t.aqua + "18",
-                borderWidth: 1,
-                borderColor: t.aqua + "30",
-              }}
-            >
-              <RefreshCw size={13} color={t.aqua} strokeWidth={2.4} />
-              <Text style={{ fontSize: 12, fontWeight: "800", color: t.aqua }}>
-                换头像（上线后支持上传）
-              </Text>
-            </Pressable>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: t.fgMuted }}>
+              暂不支持更换头像
+            </Text>
           </View>
 
           {/* 昵称 */}
@@ -168,7 +229,9 @@ export default function EditProfileScreen() {
             <TextInput
               value={name}
               onChangeText={setName}
-              maxLength={16}
+              accessibilityLabel="昵称"
+              editable={!saving}
+              maxLength={NICKNAME_MAX_LENGTH}
               placeholder="给自己取个好听的名字"
               placeholderTextColor={t.fgMuted}
               style={[
@@ -202,6 +265,8 @@ export default function EditProfileScreen() {
             <TextInput
               value={bio}
               onChangeText={setBio}
+              accessibilityLabel="个性签名"
+              editable={!saving}
               maxLength={60}
               multiline
               placeholder="介绍一下自己～"
@@ -247,8 +312,8 @@ export default function EditProfileScreen() {
               padding: 14,
             }}
           >
-            LUMIO 号：{me?.lumioNo}
-            （不可修改）。头像上传、实名信息等将在接入后端后开放。
+            账号 ID：{user.id}
+            （不可修改）。昵称会同步到账号资料；个性签名仅保存在当前设备。
           </Text>
         </ScrollView>
       </SafeAreaView>
