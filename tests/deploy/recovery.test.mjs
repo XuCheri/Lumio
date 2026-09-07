@@ -12,6 +12,7 @@ function recover(t, scenario, mode = "apply") {
   writeFileSync(join(directory, "docker"), `#!/bin/sh
 printf '%s\\n' "$*" >> "$RECOVERY_CALLS"
 case "$*" in
+  *RECOVERY_DB=*) if [ "$RECOVERY_SCENARIO" = rehearsal-failed ]; then echo 'P3018 private-fixture-value' >&2; exit 1; fi ;;
   *"migrate diff"*) if [ "$RECOVERY_SCENARIO" = schema-diff ]; then echo 'P1000 private-fixture-value' >&2; exit 2; fi ;;
   *to_regclass*) if [ "$RECOVERY_SCENARIO" = history ]; then echo t; else echo f; fi ;;
   *"SELECT count(*)"*) echo 2 ;;
@@ -60,14 +61,22 @@ test("迁移失败时不启动 API，且只输出固定错误类别", (t) => {
   assert.doesNotMatch(result.calls, /up -d/);
 });
 
+test("真实备份的迁移演练失败时清理临时库，不停止或改动原库", (t) => {
+  const result = recover(t, "rehearsal-failed");
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /REHEARSAL_MIGRATION_FAILED/);
+  assert.match(result.calls, /dropdb -U lumio --if-exists lumio_baseline_/);
+  assert.doesNotMatch(result.calls, /stop api|--entrypoint pnpm api exec prisma migrate resolve|up -d/);
+});
+
 test("备份验证后只登记首份基线，迁移和模型验证成功才启动 API", (t) => {
   const result = recover(t, "valid");
   assert.equal(result.status, 0, result.stderr);
   const commands = result.calls.split("\n").filter(Boolean);
-  const phases = ["pg_dump", "pg_restore", "stop api", "migrate resolve --applied 20260818000000_init", "migrate deploy", "--to-schema-datamodel prisma/schema.prisma", "up -d --no-build --wait"];
+  const phases = ["pg_dump", "pg_restore", "createdb", "pg_restore -U", "RECOVERY_DB=", "dropdb -U", "stop api", "--entrypoint pnpm api exec prisma migrate resolve --applied 20260818000000_init", "--entrypoint pnpm api exec prisma migrate deploy", "--entrypoint pnpm api exec prisma migrate diff", "up -d --no-build --wait"];
   let previous = -1;
   for (const phase of phases) {
-    const index = commands.findIndex((command) => command.includes(phase));
+    const index = commands.findIndex((command, index) => index > previous && command.includes(phase));
     assert.ok(index > previous, phase);
     previous = index;
   }

@@ -7,7 +7,14 @@ mode="${2:-check}"
 case "$mode" in check|apply) ;; *) echo INVALID_RECOVERY_MODE; exit 1;; esac
 compose=(docker compose --env-file .env -f infra/docker/docker-compose.prod.yml)
 log_file="$(mktemp)"
-trap 'rm -f "$log_file"' EXIT
+rehearsal_db=""
+cleanup() {
+  if [ -n "$rehearsal_db" ]; then
+    "${compose[@]}" exec -T postgres dropdb -U lumio --if-exists "$rehearsal_db" >"$log_file" 2>&1 || echo REHEARSAL_CLEANUP_FAILED
+  fi
+  rm -f "$log_file"
+}
+trap cleanup EXIT
 
 run() {
   local stage="$1"; shift
@@ -51,6 +58,26 @@ fi
 if [ ! -s "$backup_file" ]; then echo BACKUP_EMPTY; exit 1; fi
 run BACKUP_ARCHIVE_INVALID "${compose[@]}" exec -T postgres pg_restore --list <"$backup_file"
 echo SERVER_BACKUP_VERIFIED
+
+# 先把真实备份恢复到本次临时库，验证旧数据能通过所有约束，再动原库。
+# 连接串仅在容器内变更数据库名；备份、迁移日志及数据都不离开服务器。
+candidate_db="lumio_baseline_$(date -u +%Y%m%d%H%M%S)_$RANDOM"
+run REHEARSAL_DATABASE_FAILED "${compose[@]}" exec -T postgres createdb -U lumio "$candidate_db"
+rehearsal_db="$candidate_db"
+run BACKUP_RESTORE_FAILED "${compose[@]}" exec -T postgres pg_restore -U lumio -d "$rehearsal_db" --exit-on-error <"$backup_file"
+echo BACKUP_RESTORED_TO_TEMPORARY_DATABASE
+run REHEARSAL_MIGRATION_FAILED "${compose[@]}" run --rm --no-deps -T \
+  -e "RECOVERY_DB=$rehearsal_db" --entrypoint sh api -c '
+    set -eu
+    DATABASE_URL=$(node -e '\''const u = new URL(process.env.DATABASE_URL); u.pathname = "/" + process.env.RECOVERY_DB; process.stdout.write(u.toString())'\'')
+    export DATABASE_URL
+    pnpm exec prisma migrate resolve --applied 20260818000000_init
+    pnpm exec prisma migrate deploy
+    pnpm exec prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code
+  '
+echo REHEARSAL_MIGRATIONS_VERIFIED
+run REHEARSAL_CLEANUP_FAILED "${compose[@]}" exec -T postgres dropdb -U lumio "$rehearsal_db"
+rehearsal_db=""
 
 run API_STOP_FAILED "${compose[@]}" stop api
 run BASELINE_RECORD_FAILED "${compose[@]}" run --rm --no-deps -T --entrypoint pnpm api \
