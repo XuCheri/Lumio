@@ -35,6 +35,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/lumio-recovery"
           git show 79e8c34da4d6c5c5ce01b2d73568b2bfebfa9774:services/api/prisma/schema.prisma > "$RUNNER_TEMP/lumio-recovery/initial.prisma"
           cp deploy/scripts/recover-legacy-baseline.sh deploy/scripts/diagnose-api.sh "$RUNNER_TEMP/lumio-recovery/"
+          cp services/api/prisma/legacy/v1-to-init.sql "$RUNNER_TEMP/lumio-recovery/"
       - name: Run guarded recovery with server-local backup
         run: |
           test -n "$API_HOST"

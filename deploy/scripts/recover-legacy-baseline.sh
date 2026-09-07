@@ -66,6 +66,7 @@ run REHEARSAL_DATABASE_FAILED "${compose[@]}" exec -T postgres createdb -U lumio
 rehearsal_db="$candidate_db"
 run BACKUP_RESTORE_FAILED "${compose[@]}" exec -T postgres pg_restore -U lumio -d "$rehearsal_db" --exit-on-error <"$backup_file"
 echo BACKUP_RESTORED_TO_TEMPORARY_DATABASE
+run REHEARSAL_LEGACY_CONVERSION_FAILED "${compose[@]}" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U lumio -d "$rehearsal_db" <"$bundle/v1-to-init.sql"
 run REHEARSAL_MIGRATION_FAILED "${compose[@]}" run --rm --no-deps -T \
   -e "RECOVERY_DB=$rehearsal_db" --entrypoint sh api -c '
     set -eu
@@ -80,6 +81,8 @@ run REHEARSAL_CLEANUP_FAILED "${compose[@]}" exec -T postgres dropdb -U lumio "$
 rehearsal_db=""
 
 run API_STOP_FAILED "${compose[@]}" stop api
+run LEGACY_CONVERSION_FAILED "${compose[@]}" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U lumio -d lumio <"$bundle/v1-to-init.sql"
+echo LEGACY_SCHEMA_CONVERTED
 run BASELINE_RECORD_FAILED "${compose[@]}" run --rm --no-deps -T --entrypoint pnpm api \
   exec prisma migrate resolve --applied 20260818000000_init
 echo INITIAL_BASELINE_RECORDED

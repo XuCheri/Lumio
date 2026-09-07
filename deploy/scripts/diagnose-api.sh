@@ -20,6 +20,7 @@ classify() {
     /Nest application successfully started/ { found["NEST_STARTED"] = 1 }
     /API startup aborted/ { found["MIGRATION_RETRIES_EXHAUSTED"] = 1 }
     /Invalid URL/ { found["INVALID_URL"] = 1 }
+    /LEGACY_PASSWORD_IDENTITIES_REQUIRE_REVIEW/ { found["LEGACY_PASSWORD_IDENTITIES_REQUIRE_REVIEW"] = 1 }
     END {
       count = 0
       for (code in found) { print code; count++ }
