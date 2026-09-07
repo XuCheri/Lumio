@@ -1,10 +1,10 @@
 # H5 预发部署说明
 
-更新：2026-09-07，依据[H5 workflow](../.github/workflows/deploy-web.yml)和[初始化脚本](../deploy/scripts/bootstrap-ecs-frontend.sh)静态核对。本轮未连接服务器验证。
+更新：2026-09-08，依据[H5 workflow](../.github/workflows/deploy-web.yml)和[初始化脚本](../deploy/scripts/bootstrap-ecs-frontend.sh)静态核对。本轮未连接服务器验证。
 
 ## 1. 当前流程
 
-main／staging 推送命中 App、shared 或自身 workflow 路径后，执行安装、类型检查、默认测试和 Expo Web 静态导出，产物为 `apps/mobile/dist`。workflow 会上传构建 artifact；配置服务器时再通过 SSH／rsync 发布到 Nginx 目录。
+main／staging 推送命中 App、shared、根依赖／构建配置或 workflow 路径后，先等待同一提交的完整 CI，通过后执行安装和 Expo Web 静态导出，产物为 `apps/mobile/dist`。workflow 会上传构建 artifact；配置服务器时再通过 SSH／rsync 发布到 Nginx 目录。
 
 构建默认设置 `EXPO_PUBLIC_API_BASE=/api`；仓库变量可覆盖。该设置在构建时写入前端，修改后需重新构建。原生 App 的 API 地址需独立配置。
 
@@ -40,7 +40,6 @@ EXPO_PUBLIC_API_BASE=/api pnpm --filter @lumio/mobile build
 
 ## 5. 尚需完成的发布工作
 
-- 对根依赖／lockfile 变更的构建触发进行复核；当前路径过滤没有覆盖它们。
-- 部署依赖同一提交的完整自动化门禁，不能只依赖默认跳过数据库的测试。
+- 根依赖／lockfile／workspace 等触发及同提交完整 CI 门禁已补齐；远端运行证据按本轮发布记录更新。
 - 静态资源原子发布或可恢复回滚、HTTPS 及访问配置需要实测。
 - 页面 200 不代表账号、抽取、水印购买和导出可用；隔离环境运行[功能自动化](testing.md)，生产部署后仅执行只读冒烟。

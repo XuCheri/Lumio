@@ -1,3 +1,5 @@
+import { CREDENTIAL_GROUPS } from "../config/credentials";
+
 /** 集成测试只接受显式指定的专用库，避免沿用开发或生产 DATABASE_URL。 */
 export function requireTestDatabaseUrl(value: string | undefined): string {
   if (!value)
@@ -34,10 +36,18 @@ export function postgresIntegrationEnabled(
   return true;
 }
 
-export function isolatedTestEnvironment(): NodeJS.ProcessEnv {
-  const databaseUrl = requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+export function isolatedTestEnvironment(
+  source: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const databaseUrl = requireTestDatabaseUrl(source.TEST_DATABASE_URL);
+  const disabledCredentials = Object.fromEntries(
+    Object.values(CREDENTIAL_GROUPS).flatMap((group) =>
+      group.keys.map((key) => [key, ""]),
+    ),
+  );
   return {
-    ...process.env,
+    ...source,
+    ...disabledCredentials,
     NODE_ENV: "test",
     DATABASE_URL: databaseUrl,
     TEST_DATABASE_URL: databaseUrl,
@@ -47,6 +57,13 @@ export function isolatedTestEnvironment(): NodeJS.ProcessEnv {
     OTP_SECRET: "lumio-integration-otp-secret-local-only",
     SMS_GATEWAY_URL: "",
     SMS_GATEWAY_TOKEN: "",
+    // 签名是本地运算；独立假配置用于验证权益，不连接真实存储或继承本机凭证。
+    S3_ENDPOINT: "http://127.0.0.1:9",
+    S3_BUCKET: "lumio-test",
+    S3_ACCESS_KEY: "lumio-test-access",
+    S3_SECRET_KEY: "lumio-test-storage-secret-local-only",
+    S3_REGION: "us-east-1",
+    APPLE_IAP_ENVIRONMENT: "sandbox",
     CORS_ORIGINS: "http://127.0.0.1",
     ADMIN_ORIGINS: "http://127.0.0.1:3002",
     PORT: "3001",

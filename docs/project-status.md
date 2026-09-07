@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-08。依据：本地源码、包配置、迁移文件、流水线及本次测试结果。基于提交 `2f87ce8` 和当前未提交改动，包含用户原有资料编辑、测试基础及本轮后台身份实现。未登录线上服务器、未验证真实渠道、未运行真机验收。
+核对日期：2026-09-08。依据：本地源码、包配置、迁移文件、流水线及本次测试结果。基于基线提交 `57a2b2a` 与本轮 T13 部署修复。用户原有资料编辑仍保留在工作区，未混入本轮提交；本轮验证使用独立副本。未登录线上服务器、未验证真实渠道、未运行真机验收。
 
 ## 1. 状态判定
 
@@ -41,17 +41,17 @@
 | R03 | [Payment](../services/api/prisma/schema.prisma)的 externalId 没有唯一约束，Apple 校验路径仅取 productId，未完成渠道交易与购买人／订单的绑定及去重闭环 | T07 |
 | R04 | 微信／支付宝只检查凭证和建立本地订单；未实现实际渠道请求及回调。App 下单后只显示支付提示，未调用购买 SDK | T07 |
 | R05 | [签名下载](../services/api/src/storage/storage.service.ts)未校验权益期限／剩余次数，并允许回退 original_master；尚不满足确认后的打码交付规则 | T09 |
-| R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)没有显式传递支付／S3 环境变量；根目录 env 文件存在不等于容器业务可读取 | T13 |
-| R07 | [Dockerfile](../services/api/Dockerfile)迁移重试用尽后仍会进入启动命令；镜像构建直接复制仓库，缺少 dockerignore 排除本地 env 等文件 | T13 |
+| R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)已显式映射支付／S3／后台变量，配置传递回归通过；实际凭证及云端业务联调仍待验收 | T13 |
+| R07 | [Dockerfile](../services/api/Dockerfile)已改为迁移失败拒绝启动，增加上下文白名单；重试、停止信号及真实 Docker 上下文回归已通过 | T13 |
 | R08 | 流程配方及图片以本地状态保存，素材可能是 data URL；不能支撑多人发布、跨设备购买、正式资产权限和持久化出图 | T04、T06、T08 |
-| R09 | [CI](../.github/workflows/ci.yml)已接入 PostgreSQL 独立 job，本地集成通过但待远端验证；Admin 已有生产构建的 3 条功能旅程及 CI job；App／原生尚无功能自动化工程，部署任务也未依赖统一质量门禁 | T01、T02、T13 |
+| R09 | [CI](../.github/workflows/ci.yml)已包含 PostgreSQL、后台浏览器和部署保护；API／H5 部署依赖同一 SHA 的完整 CI。App／原生功能自动化仍待建，远端执行状态见本轮验证记录 | T01、T02、T13 |
 | R10 | [题材分类](../apps/mobile/src/lib/pool-meta.ts)按 ID 派生模拟标签；真实接口模式下仍有静态榜单、活动和运营占位，不能直接当正式内容上线 | T05、T11、T12 |
 
 `commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
 
 ## 4. 当前自动化验证基线
 
-以下为 2026-09-08 本地 T02 验证；mobile ESLint 沿用 9/7 结果，App 源码本轮未改。远端 CI、真机和真实支付未验证。
+下表为后台基础的验证基线；本轮部署任务从独立副本重新通过根级类型／lint／单元、24 项接口／数据库和 3 条后台旅程，另新增 7 项部署回归。详细环境、修复及远端结果见[T13 验证记录](verification/2026-09-08-t13.md)。真机、真实支付与目标服务器部署未验收。
 
 | 检查 | 结果 | 限制 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@
 
 测试入口：[test-postgres.ts](../services/api/src/scripts/test-postgres.ts)、[Playwright 配置](../playwright.config.ts)。JUnit 分别在 `services/api/test-results/postgres.xml` 和根 `test-results/admin-e2e.xml`；后台截图在 `test-results/admin-dashboard.png`，HTML／失败 trace 在 `playwright-report/`。测试后已确认后台账号／会话／用户／奖池夹具归零，测试服务退出；容器由本任务专门创建并负责清理，不操作原有数据库服务。
 
-本机 Node 为 24.15.0，仓库及 CI 使用 Node 22。本轮增加 Playwright 并执行锁文件安装（`--frozen-lockfile --ignore-scripts`），随后显式生成 Prisma client；没有升级现有框架。本地验证仍使用 `pnpm_config_verify_deps_before_run=false` 绕开本机依赖预检查。不能据此宣称 Node 22、远端 Actions 或完整生产部署通过。
+本机 Node 为 24.15.0，仓库及 CI 使用 Node 22。后台基础阶段加入了 Playwright；T13 使用冻结锁文件在干净副本完整安装（包含 Prisma 生成），并把禁止任务隐式重装依赖的设置固定到 workspace。已建立 Node 22 镜像构建验证；具体结果见本轮记录，不能据此宣称完整生产部署通过。
 
 ## 5. 工作区与文档治理结果
 

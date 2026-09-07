@@ -23,5 +23,6 @@ ENV NODE_ENV=production
 ENV PORT=3001
 EXPOSE 3001
 
-# 启动前按提交的迁移历史升级数据库；带重试等待 Postgres 就绪。
-CMD ["sh", "-c", "for i in 1 2 3 4 5 6 7 8 9 10; do pnpm exec prisma migrate deploy && break; echo 'waiting for db...'; sleep 3; done; node dist/main.js"]
+# 迁移成功才启动 API；耗尽重试时失败退出，保留容器信号处理。
+ENTRYPOINT ["sh", "/repo/deploy/scripts/api-entrypoint.sh"]
+CMD ["node", "dist/main.js"]

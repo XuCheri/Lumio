@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "test:integration": "pnpm --filter @lumio/api test:integration",
     "test:e2e": "pnpm --filter @lumio/api build && playwright test",
+    "test:deploy": "node --test tests/deploy/*.test.mjs",
     "openapi": "pnpm --filter @lumio/api openapi:generate",
     "mobile": "pnpm --filter @lumio/mobile",
     "admin": "pnpm --filter @lumio/admin",
@@ -26,6 +27,7 @@
     "@playwright/test": "^1.63.0",
     "prettier": "^3.3.3",
     "turbo": "^2.3.3",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "yaml": "^2.9.0"
   }
 }

@@ -8,8 +8,10 @@ services:
       dockerfile: services/api/Dockerfile
     restart: unless-stopped
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://lumio:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/lumio?schema=public
       REDIS_URL: redis://redis:6379
@@ -23,8 +25,48 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
       # 留空时后台写请求拒绝；后台部署时设置实际 HTTPS Origin。
       ADMIN_ORIGINS: ${ADMIN_ORIGINS:-}
+      # 以下服务尚未开通时留空；接入后显式传给 API，避免只留在宿主机 .env。
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      APPLE_IAP_BUNDLE_ID: ${APPLE_IAP_BUNDLE_ID:-}
+      APPLE_IAP_ISSUER_ID: ${APPLE_IAP_ISSUER_ID:-}
+      APPLE_IAP_KEY_ID: ${APPLE_IAP_KEY_ID:-}
+      APPLE_IAP_PRIVATE_KEY: ${APPLE_IAP_PRIVATE_KEY:-}
+      APPLE_IAP_ENVIRONMENT: ${APPLE_IAP_ENVIRONMENT:-sandbox}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      WECHATPAY_MCH_ID: ${WECHATPAY_MCH_ID:-}
+      WECHATPAY_SERIAL_NO: ${WECHATPAY_SERIAL_NO:-}
+      WECHATPAY_PRIVATE_KEY: ${WECHATPAY_PRIVATE_KEY:-}
+      WECHATPAY_API_V3_KEY: ${WECHATPAY_API_V3_KEY:-}
+      WECHATPAY_NOTIFY_URL: ${WECHATPAY_NOTIFY_URL:-}
+      ALIPAY_APP_ID: ${ALIPAY_APP_ID:-}
+      ALIPAY_PRIVATE_KEY: ${ALIPAY_PRIVATE_KEY:-}
+      ALIPAY_PUBLIC_KEY: ${ALIPAY_PUBLIC_KEY:-}
+      ALIPAY_NOTIFY_URL: ${ALIPAY_NOTIFY_URL:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+      QQ_APP_ID: ${QQ_APP_ID:-}
+      QQ_APP_KEY: ${QQ_APP_KEY:-}
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
       PORT: "3001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/health', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 6
     ports:
       # 只绑本地回环,由 Nginx 反代 + HTTPS 对外(见 deploy/nginx/lumio-api.conf.example)
       - "127.0.0.1:3001:3001"
@@ -36,6 +78,11 @@ services:
       POSTGRES_USER: lumio
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: lumio
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumio -d lumio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     volumes:
       - pgdata:/var/lib/postgresql/data
 

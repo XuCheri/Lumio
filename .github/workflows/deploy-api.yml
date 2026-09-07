@@ -11,14 +11,30 @@ on:
       - "infra/docker/docker-compose.prod.yml"
       - "deploy/scripts/**"
       - ".github/workflows/deploy-api.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - "tsconfig.base.json"
+      - ".nvmrc"
+      - ".github/workflows/ci.yml"
+      - "tests/deploy/**"
+      - ".dockerignore"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: api-staging
   cancel-in-progress: true
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
     name: Build and deploy NestJS API
     runs-on: ubuntu-latest
 
@@ -33,6 +49,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -45,12 +63,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Test
-        run: pnpm test
 
       - name: Build API (tsc -> services/api/dist)
         run: pnpm --filter @lumio/api build
@@ -72,7 +84,10 @@ jobs:
           rsync -az --delete \
             --exclude '.git' --exclude 'node_modules' --exclude 'dist' \
             --exclude '.next' --exclude 'web-build' \
-            --exclude '.env' --exclude '.env.local' \
+            --exclude '.env' --exclude '.env.*' \
+            --exclude '*.pem' --exclude '*.key' --exclude '*.p8' --exclude '*.p12' \
+            --exclude '*.keystore' --exclude '*.mobileprovision' \
+            --exclude 'test-results' --exclude 'playwright-report' \
             -e "ssh -i ~/.ssh/api_key -p $API_PORT" \
             ./ "${{ secrets.STAGING_USER }}@$API_HOST:$API_DEPLOY_PATH/"
 
@@ -84,7 +99,7 @@ jobs:
           ssh -i ~/.ssh/api_key -p "$API_PORT" \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=120 -o TCPKeepAlive=yes \
             "${{ secrets.STAGING_USER }}@$API_HOST" \
-            "set -euo pipefail; cd '$API_DEPLOY_PATH'; bash deploy/scripts/ensure-prod-env.sh '$API_DEPLOY_PATH'; set -a; . ./.env; set +a; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build; docker image prune -f"
+            "set -euo pipefail; cd '$API_DEPLOY_PATH'; bash deploy/scripts/ensure-prod-env.sh '$API_DEPLOY_PATH'; set -a; . ./.env; set +a; docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build --wait --wait-timeout 120"
 
       - name: Verify health
         if: ${{ env.API_HOST != '' && env.API_HEALTH_URL != '' }}

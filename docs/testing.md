@@ -119,11 +119,11 @@ pnpm test
 pnpm test:integration
 ```
 
-入口构建 shared／API，自动执行 `prisma migrate deploy`，再比较已迁移数据库与 Prisma 模型，存在结构差异即失败，在 `NODE_ENV=test` 下将测试地址传给子进程，并启用数据库用例。不会回退现有 `DATABASE_URL`；不执行生产 seed 或清空已有库。测试账号和作品用独立标识，结束后清理；初始钱包金额有对应账本记录。测试 App 配置不读取 API `.env`；Prisma CLI 即使提示加载该文件，也由显式测试地址覆盖数据库连接。短信网关在测试子进程中关闭，避免向真实手机号发短信。报告位于 `services/api/test-results/postgres.xml`，不提交到 Git。
+入口构建 shared／API，自动执行 `prisma migrate deploy`，再比较已迁移数据库与 Prisma 模型，存在结构差异即失败，在 `NODE_ENV=test` 下将测试地址传给子进程，并启用数据库用例。不会回退现有 `DATABASE_URL`；不执行生产 seed 或清空已有库。测试账号和作品用独立标识，结束后清理；初始钱包金额有对应账本记录。测试 App 配置不读取 API `.env`；Prisma CLI 即使提示加载该文件，也由显式测试地址覆盖数据库连接。支付、短信和第三方登录凭证在测试子进程中清空；存储使用仅供本地签名的独立假配置，避免继承开发机凭证，也避免空配置提前终止权限测试。报告位于 `services/api/test-results/postgres.xml`，不提交到 Git。
 
 默认 API `test` 仍运行单元／契约测试并跳过集成入口，专用 job 负责实际数据库回归；不能只运行默认命令就声称集成通过。缺少数据库、迁移失败、测试失败或报告包含跳过均使专用入口返回失败。
 
-本机曾因 pnpm 依赖状态检查自动尝试安装而受阻；本轮在保留现有依赖的情况下以 `pnpm_config_verify_deps_before_run=false` 前缀运行入口成功。该前缀仅为本机验证，不加入 CI，也不代替干净安装验证。受沙箱本地连接限制的环境需允许连接本次临时测试库和本机测试 HTTP 服务。
+已在 workspace 中设置 `verifyDepsBeforeRun: false`，依赖只在显式安装阶段变更，防止 pnpm 11 在 Turbo 并发任务中隐式重装。CI 仍先运行 `pnpm install --frozen-lockfile`；本轮从不含本机 `.env` 的独立副本完成安装及根级检查，不再依赖临时前缀。受沙箱本地连接限制的环境需允许连接本次临时测试库和本机测试 HTTP 服务。
 
 API 的 test 会编译后执行 Node 测试；shared 使用 Vitest。后台浏览器自动化已接入；App 的 H5 编辑器与 iOS／Android 原生自动化随 T04／T12 实现。
 
@@ -139,3 +139,10 @@ pnpm test:e2e
 测试会构建 API，启动测试 API，再构建和启动 Next 生产包（3411／3412 端口）。每次生成独立管理员账号和真实奖池／抽取夹具，走浏览器和真实接口，无路由 mock。端口已占用时失败，绝不复用或停止用户原有服务；完成后清理测试账号、会话、作品与进程。固定测试口令仅存在测试夹具，不会创建生产默认账号。
 
 覆盖 3 条旅程：匿名／错误密码、所有者登录→统计→刷新→账号列表→退出、只读账号菜单隐藏与直接 URL 越权拒绝。报告在 `test-results/admin-e2e.xml`、截图 `test-results/admin-dashboard.png` 和 `playwright-report/`；失败保留 trace，重试次数为 0。当前只跑 Chromium 后台，不能据此声称移动 App 或完整业务已验收。
+
+
+### 部署回归
+
+`pnpm test:deploy` 运行 7 项 Node 自动化，要求可用 Docker。覆盖迁移成功／重试／失败不启动、exec 参数与退出码、停止信号、Compose 配置传递、CI 依赖和实际 Docker 上下文过滤。只创建带独立标识的测试镜像／容器，并清理自身资源。CI 在此后构建 Node 22 API 生产镜像。
+
+API 与 H5 的部署工作流通过 `needs: checks` 等待同一 SHA 的完整 CI；`codex/**` 推送仅运行 CI。本轮提交前使用独立副本验证，避免把用户尚未提交的其他改动当作提交版本的测试证据。

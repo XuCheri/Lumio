@@ -1,0 +1,204 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import test from "node:test";
+import { parseDocument } from "yaml";
+
+function yaml(file) {
+  const document = parseDocument(readFileSync(file, "utf8"));
+  assert.deepEqual(document.errors, [], `${file} must be valid YAML`);
+  return document.toJS();
+}
+function temporary(t) {
+  const directory = mkdtempSync(join(tmpdir(), "lumio-deploy-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, {
+    encoding: "utf8",
+    timeout: 60_000,
+    maxBuffer: 4 * 1024 * 1024,
+    ...options,
+  });
+  assert.equal(
+    result.status,
+    0,
+    `${command} failed: ${result.error?.message ?? result.stderr}`,
+  );
+  return result.stdout;
+}
+
+test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t) => {
+  const directory = temporary(t);
+  const envFile = join(directory, "empty.env");
+  writeFileSync(envFile, "");
+  const keys = [
+    ...readFileSync("services/api/.env.example", "utf8").matchAll(
+      /^([A-Z][A-Z0-9_]*)=/gm,
+    ),
+  ].map((match) => match[1]);
+  const injected = Object.fromEntries(keys.map((key) => [key, `test-${key}`]));
+  injected.POSTGRES_PASSWORD = "test-only-postgres-password";
+  injected.APPLE_IAP_PRIVATE_KEY =
+    "TEST PRIVATE KEY\nline one\nline two\nEND TEST KEY";
+  const config = JSON.parse(
+    run(
+      "docker",
+      [
+        "compose",
+        "--env-file",
+        envFile,
+        "-f",
+        resolve("infra/docker/docker-compose.prod.yml"),
+        "config",
+        "--format",
+        "json",
+      ],
+      { env: { ...process.env, ...injected } },
+    ),
+  );
+  const values = config.services.api.environment;
+  for (const key of keys.filter(
+    (key) => !["NODE_ENV", "DATABASE_URL", "REDIS_URL", "PORT"].includes(key),
+  ))
+    assert.equal(values[key], injected[key], `${key} must reach API`);
+  assert.equal(values.NODE_ENV, "production");
+  assert.equal(values.PORT, "3001");
+  assert.equal(config.services.api.ports[0].host_ip, "127.0.0.1");
+  assert.equal(
+    config.services.api.depends_on.postgres.condition,
+    "service_healthy",
+  );
+  assert.ok(
+    config.services.api.healthcheck.test.join(" ").includes("/api/health"),
+  );
+});
+
+test("两个部署工作流必须等待同一提交的完整 CI，根配置变更也会触发", () => {
+  const ci = yaml(".github/workflows/ci.yml");
+  assert.ok(Object.hasOwn(ci.on, "workflow_call"));
+  for (const job of [
+    "quality",
+    "postgres-integration",
+    "admin-functional",
+    "deployment-guards",
+  ])
+    assert.ok(ci.jobs[job], `${job} gate required`);
+  for (const name of ["deploy-api", "deploy-web"]) {
+    const workflow = yaml(`.github/workflows/${name}.yml`);
+    assert.equal(workflow.jobs.checks.uses, "./.github/workflows/ci.yml");
+    assert.equal(workflow.jobs.deploy.needs, "checks");
+    assert.equal(
+      workflow.jobs.deploy.if,
+      undefined,
+      "deployment must not bypass failed checks with always()",
+    );
+    assert.deepEqual(workflow.on.push.branches, ["main", "staging"]);
+    for (const path of [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".github/workflows/ci.yml",
+    ])
+      assert.ok(
+        workflow.on.push.paths.includes(path),
+        `${name}: missing trigger ${path}`,
+      );
+    const checkout = workflow.jobs.deploy.steps.find(
+      (step) => step.uses === "actions/checkout@v4",
+    );
+    assert.equal(checkout.with.ref, "${{ github.sha }}");
+  }
+  for (const job of Object.values(ci.jobs))
+    assert.equal(
+      job.steps.find((step) => step.uses === "actions/checkout@v4").with.ref,
+      "${{ github.sha }}",
+    );
+  const deploy = yaml(".github/workflows/deploy-api.yml").jobs.deploy.steps;
+  const start = deploy.find(
+    (step) => step.name === "Build & start containers (compose)",
+  ).run;
+  assert.match(start, /--wait --wait-timeout 120/);
+  assert.doesNotMatch(start, /image prune/);
+  const sync = deploy.find((step) => step.name === "Sync repo to server").run;
+  assert.ok(sync.includes("--exclude '.env.*'"));
+});
+
+test(
+  "Docker 实际构建上下文保留源码并排除配置、私钥和无关目录",
+  { timeout: 120_000 },
+  (t) => {
+    const dockerfile = readFileSync("services/api/Dockerfile", "utf8");
+    const entrypoint = dockerfile.match(/^ENTRYPOINT (.+)$/m);
+    assert.ok(entrypoint, "生产镜像必须连接已验证的迁移启动入口");
+    assert.deepEqual(JSON.parse(entrypoint[1]), [
+      "sh",
+      "/repo/deploy/scripts/api-entrypoint.sh",
+    ]);
+    const directory = temporary(t);
+    const tag = `lumio-context-test:${randomUUID()}`;
+    let container;
+    t.after(() => {
+      if (container)
+        spawnSync("docker", ["rm", "-f", container], { stdio: "ignore" });
+      spawnSync("docker", ["image", "rm", tag], { stdio: "ignore" });
+    });
+    const allowed = [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "tsconfig.base.json",
+      "services/api/package.json",
+      "services/api/src/main.ts",
+      "services/api/prisma/schema.prisma",
+      "services/api/prisma/migrations/example/migration.sql",
+      "packages/shared/src/index.ts",
+      "deploy/scripts/api-entrypoint.sh",
+    ];
+    const denied = [
+      ".env",
+      ".env.production",
+      ".git/config",
+      "services/api/.env",
+      "services/api/src/.env.local",
+      "services/api/src/test.pem",
+      "services/api/src/secret.key",
+      "services/api/src/signing.p8",
+      "services/api/dist/main.js",
+      "node_modules/example/index.js",
+      "apps/mobile/src/private.ts",
+      "docs/internal.md",
+      "test-results/report.xml",
+    ];
+    for (const path of [...allowed, ...denied]) {
+      mkdirSync(dirname(join(directory, path)), { recursive: true });
+      writeFileSync(join(directory, path), "synthetic-test-data");
+    }
+    writeFileSync(
+      join(directory, ".dockerignore"),
+      readFileSync(".dockerignore"),
+    );
+    run("docker", ["build", "-t", tag, "-f", "-", directory], {
+      input: "FROM scratch\nCOPY . /context/\n",
+    });
+    container = run("docker", ["create", tag, "unused-command"]).trim();
+    const archive = run("docker", ["export", container], { encoding: null });
+    const files = new Set(
+      run("tar", ["-tf", "-"], { input: archive }).trim().split("\n"),
+    );
+    for (const path of allowed)
+      assert.ok(files.has(`context/${path}`), `${path} must remain in context`);
+    for (const path of denied)
+      assert.ok(!files.has(`context/${path}`), `${path} must not enter image`);
+  },
+);

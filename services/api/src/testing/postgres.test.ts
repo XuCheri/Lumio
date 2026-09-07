@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { postgresIntegrationEnabled, requireTestDatabaseUrl } from "./postgres";
+import {
+  isolatedTestEnvironment,
+  postgresIntegrationEnabled,
+  requireTestDatabaseUrl,
+} from "./postgres";
 
 const databaseUrl = "postgresql://test:local-only@127.0.0.1:5432/lumio_test_ci";
 
@@ -67,4 +71,27 @@ test("专用测试库及完整显式配置允许执行", () => {
     }),
     true,
   );
+});
+
+test("测试环境不继承本机支付、短信和存储凭证", () => {
+  const env = isolatedTestEnvironment({
+    TEST_DATABASE_URL: databaseUrl,
+    DATABASE_URL: "postgresql://localhost/production",
+    NODE_ENV: "production",
+    SMS_GATEWAY_URL: "https://example.invalid/real-sms",
+    SMS_GATEWAY_TOKEN: "simulated-live-secret",
+    APPLE_IAP_PRIVATE_KEY: "simulated-live-key",
+    WECHATPAY_PRIVATE_KEY: "simulated-live-key",
+    S3_ENDPOINT: "https://example.invalid/real-storage",
+    S3_SECRET_KEY: "simulated-live-key",
+  });
+  assert.equal(env.DATABASE_URL, databaseUrl);
+  assert.equal(env.NODE_ENV, "test");
+  assert.equal(env.SMS_GATEWAY_URL, "");
+  assert.equal(env.SMS_GATEWAY_TOKEN, "");
+  assert.equal(env.APPLE_IAP_PRIVATE_KEY, "");
+  assert.equal(env.WECHATPAY_PRIVATE_KEY, "");
+  assert.equal(env.S3_ENDPOINT, "http://127.0.0.1:9");
+  assert.notEqual(env.S3_SECRET_KEY, "simulated-live-key");
+  assert.ok(env.S3_ACCESS_KEY && env.S3_SECRET_KEY);
 });

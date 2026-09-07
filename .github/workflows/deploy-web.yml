@@ -9,14 +9,29 @@ on:
       - "apps/mobile/**"
       - "packages/shared/**"
       - ".github/workflows/deploy-web.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - "tsconfig.base.json"
+      - ".nvmrc"
+      - ".github/workflows/ci.yml"
+      - "tests/deploy/**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: mobile-web-staging
   cancel-in-progress: true
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
     name: Build and deploy Expo Web
     runs-on: ubuntu-latest
 
@@ -29,6 +44,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -41,12 +58,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Test
-        run: pnpm test
 
       - name: Build Expo Web (static export -> apps/mobile/dist)
         # 让 H5 走真实后端:相对路径 /api(与 H5 同源,经 Nginx 反代到 :3001;换域名也不用改)。

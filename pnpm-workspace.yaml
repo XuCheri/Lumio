@@ -3,6 +3,10 @@ packages:
   - "services/*"
   - "packages/*"
 
+# 依赖由显式 install（CI 使用 --frozen-lockfile）准备。
+# pnpm 11 默认会在运行任务前隐式安装，Turbo 并发任务可能同时重建 node_modules。
+verifyDepsBeforeRun: false
+
 allowBuilds:
   esbuild: true
   unrs-resolver: true
