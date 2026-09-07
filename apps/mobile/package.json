@@ -8,6 +8,7 @@
     "web": "expo start --web",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "prebuild": "pnpm --filter @lumio/shared build",
     "build": "expo export -p web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
