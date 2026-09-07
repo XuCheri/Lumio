@@ -21,8 +21,9 @@ classify() {
     /API startup aborted/ { found["MIGRATION_RETRIES_EXHAUSTED"] = 1 }
     /Invalid URL/ { found["INVALID_URL"] = 1 }
     END {
-      if (!length(found)) print "NO_CLASSIFIED_ERROR"
-      for (code in found) print code
+      count = 0
+      for (code in found) { print code; count++ }
+      if (count == 0) print "NO_CLASSIFIED_ERROR"
     }
   '
 }

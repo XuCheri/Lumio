@@ -1,0 +1,48 @@
+name: Recover legacy API migration baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Check only or back up and apply the verified legacy baseline
+        default: check
+        options: [check, apply]
+
+permissions:
+  contents: read
+
+# 排在正常 API 部署之后，不在服务器构建或迁移期间操作数据库。
+concurrency:
+  group: api-staging
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_HOST: ${{ secrets.STAGING_HOST }}
+      API_PORT: ${{ secrets.STAGING_PORT || '22' }}
+      API_DEPLOY_PATH: ${{ secrets.API_DEPLOY_PATH || '/opt/lumio' }}
+      RECOVERY_MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Prepare pinned historical schema and recovery scripts
+        run: |
+          mkdir -p "$RUNNER_TEMP/lumio-recovery"
+          git show 79e8c34da4d6c5c5ce01b2d73568b2bfebfa9774:services/api/prisma/schema.prisma > "$RUNNER_TEMP/lumio-recovery/initial.prisma"
+          cp deploy/scripts/recover-legacy-baseline.sh deploy/scripts/diagnose-api.sh "$RUNNER_TEMP/lumio-recovery/"
+      - name: Run guarded recovery with server-local backup
+        run: |
+          test -n "$API_HOST"
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.STAGING_SSH_PRIVATE_KEY }}" > ~/.ssh/api_key
+          chmod 600 ~/.ssh/api_key
+          ssh-keyscan -p "$API_PORT" "$API_HOST" >> ~/.ssh/known_hosts
+          tar -C "$RUNNER_TEMP/lumio-recovery" -czf - . | \
+            ssh -i ~/.ssh/api_key -p "$API_PORT" \
+              "${{ secrets.STAGING_USER }}@$API_HOST" \
+              "set -e; task_tmp=\$(mktemp -d); trap 'rm -rf \"\$task_tmp\"' EXIT; tar -xzf - -C \"\$task_tmp\"; cd '$API_DEPLOY_PATH'; bash \"\$task_tmp/recover-legacy-baseline.sh\" \"\$task_tmp\" '$RECOVERY_MODE'"
