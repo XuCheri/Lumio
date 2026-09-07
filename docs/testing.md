@@ -151,6 +151,8 @@ pnpm test:e2e
 
 ### 部署回归
 
-`pnpm test:deploy` 运行 7 项 Node 自动化，要求可用 Docker。覆盖迁移成功／重试／失败不启动、exec 参数与退出码、停止信号、Compose 配置传递、CI 依赖和实际 Docker 上下文过滤。只创建带独立标识的测试镜像／容器，并清理自身资源。CI 在此后构建 Node 22 API 生产镜像。
+`pnpm test:deploy` 运行 18 项 Node 自动化，要求可用 Docker。覆盖迁移成功／重试／失败不启动、exec 参数与退出码、停止信号、Compose 配置传递、CI 依赖和实际 Docker 上下文过滤。只创建带独立标识的测试镜像／容器，并清理自身资源。另覆盖固定类别日志过滤、旧库只读预检、备份与演练失败拒绝写入、临时库清理、兼容转换及启动顺序。CI 先从干净 checkout 构建 H5，再运行保护测试和 Node 22 API 生产镜像构建。
+
+专用 PostgreSQL 回归现有 7 个文件、26 项检查；两个旧库用例分别验证初始化 SQL 基线和更早的真实 v1 模型。真实 v1 的固定模型、转换边界与分类映射见 [legacy 说明](../services/api/prisma/legacy/README.md)。
 
 API 与 H5 的部署工作流通过 `needs: checks` 等待同一 SHA 的完整 CI；`codex/**` 推送仅运行 CI，`main`／`staging` 命中路径才自动部署。服务器配置存在时，API 本机健康检查及 H5 提交版本／深链检查必须执行，不能因为缺少可选外部地址而跳过。本地通过后仍需查看远端每项检查与实际部署步骤的结果。
