@@ -4,6 +4,7 @@ import { requireTestDatabaseUrl } from "./services/api/src/testing/postgres";
 
 requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 process.env.LUMIO_E2E_RUN_ID ??= `e2e-${randomUUID().slice(0, 8)}`;
+process.env.LUMIO_E2E_DRAW_AT ??= new Date().toISOString();
 
 export default defineConfig({
   testDir: "./tests/e2e",

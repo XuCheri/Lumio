@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-08。前轮代码 `a23c7a0` 已通过完整 CI 及 API／H5 部署，见[合作关系验证](verification/2026-09-08-merchant-artist-relations.md)。本轮补入后台容器与自动发布验证，最新状态见[后台部署记录](verification/2026-09-08-admin-deployment.md)；真实渠道与原生真机仍未验收。
+核对日期：2026-09-09。后台功能版本 `c44764b` 已通过完整 CI、实际自动部署和服务器浏览器登录验收，见[后台部署记录](verification/2026-09-08-admin-deployment.md)。跨午夜测试修正随后单独复验；真实渠道、公网 HTTPS 与原生真机仍未验收。
 
 ## 1. 状态判定
 
@@ -29,7 +29,7 @@
 | 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
 | 首页运营 | [目录聚合](../services/api/src/catalog/catalog.service.ts)、[活动配置](../apps/mobile/src/lib/events.ts) | 目录部分真实；广告、活动与部分推荐仍硬编码，无运营后台 | T11 |
-| 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板及所有者账号列表已通过回归；新增商家、画师资料与双向合作面板；后台页面自动部署待接入，其他业务菜单待建 | T02、T03、T05、T06、T07、T11 |
+| 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板、商家／画师及双向合作面板已通过回归；已有 standalone 容器与发布门禁，实际部署见后台部署记录；其他业务菜单待建 | T02、T03、T05、T06、T07、T11 |
 | 收藏／浏览 | [collections](../apps/mobile/src/store/collections.ts) | 本地持久化，无账号级服务端同步 | T12 |
 | 社区／秀图 | [community](../apps/mobile/src/store/community.ts)、[showcase](../apps/mobile/src/store/showcase.ts) | 模拟内存状态；不进入当前一期核心验收 | D09 |
 | 情侣／闺蜜绑定 | [bond](../services/api/src/bond/bond.service.ts) | 服务端已有邀请、接受、解除；首发入口及并发规则仍需确定 | D09 |
@@ -69,7 +69,7 @@
 | 部署保护 | 27 项通过 | 包含真实 Docker 上下文、后台版本／资源、日志过滤及恢复失败保护 |
 | Admin Playwright | 5 条旅程通过，具体耗时见本轮验证记录 | Chromium、真实 API／PostgreSQL、Next 生产包；不是原生 App 或全业务验收 |
 | App H5 资料编辑自动化 | 3 条旅程通过 | 真实登录、昵称保存、刷新、失败重试与游客跳转；不能替代原生或水印业务验收 |
-| 后台初始化命令 | 临时空白库首次创建所有者成功，再次执行拒绝 | 测试账号已清理；没有初始化生产账号 |
+| 后台初始化命令 | 临时空白库首次创建所有者成功，再次执行拒绝；实际服务器首个 owner 已初始化并实测登录 | 真实凭证只保存在本机私有记录，不进入 Git |
 | OpenAPI 导出 | 已重新生成并检查后台 Cookie 安全声明和资料 schema | 仍使用手写前端 client |
 
 合作关系用例验证多商家关联、双向查询、解除恢复、陈旧请求、归档锁等待及审计回滚；浏览器用内存中的真实登录会话验证业务，独立登录／错误密码／退出用例和生产限流保留。

@@ -26,11 +26,25 @@ test("所有者登录、真实统计、刷新保留会话、查看账号及退�
   page,
   context,
 }) => {
+  const dashboardResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/admin/dashboard") &&
+      response.status() === 200,
+  );
   await login(page, "owner");
+  const dashboard = await (await dashboardResponse).json();
+  const fixtureDay = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(process.env.LUMIO_E2E_DRAW_AT!));
   for (const label of ["总用户", "在售奖池", "今日抽取", "已发权益"]) {
     await expect(
       page.getByTestId(`stat-${label}`).locator(".ant-statistic-content-value"),
-    ).toHaveText("1");
+    ).toHaveText(
+      label === "今日抽取" && fixtureDay !== dashboard.day ? "0" : "1",
+    );
   }
   const cookie = (
     await context.cookies("http://127.0.0.1:3412/api/admin")

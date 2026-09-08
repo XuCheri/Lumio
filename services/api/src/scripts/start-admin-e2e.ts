@@ -14,6 +14,9 @@ async function main() {
   const runId = process.env.LUMIO_E2E_RUN_ID;
   if (!runId || !/^[a-z0-9-]{1,40}$/.test(runId))
     throw new Error("缺少合法的 LUMIO_E2E_RUN_ID");
+  const drawAt = new Date(process.env.LUMIO_E2E_DRAW_AT || "");
+  if (!Number.isFinite(drawAt.getTime()))
+    throw new Error("缺少合法的测试抽取时间");
   env.ADMIN_ORIGINS = "http://127.0.0.1:3412";
   env.CORS_ORIGINS = env.ADMIN_ORIGINS;
   Object.assign(process.env, env);
@@ -52,6 +55,11 @@ async function main() {
       poolVersionId: fixture.versionId,
       mode: "single",
       idempotencyKey: `e2e-${runId}`,
+    });
+    // 与浏览器共享明确的夹具时间，构建跨过上海午夜也不会误判今日统计。
+    await prisma.gachaDraw.updateMany({
+      where: { userId: fixture.userId },
+      data: { createdAt: drawAt },
     });
     const { AppModule } = await import("../app.module");
     app = await NestFactory.create(AppModule, {
