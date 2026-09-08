@@ -29,3 +29,10 @@ function detectWebStorage(): StateStorage {
 }
 
 export const appStorage: StateStorage = Platform.OS === "web" ? detectWebStorage() : AsyncStorage;
+
+// Authentication must report storage failures instead of silently claiming persistence.
+export const authStorage: StateStorage = Platform.OS === "web" ? {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: key => localStorage.removeItem(key),
+} : AsyncStorage;

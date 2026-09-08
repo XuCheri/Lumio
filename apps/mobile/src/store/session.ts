@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { api } from "@/lib/api";
+import { api, fromApiUser } from "@/lib/api";
+import { authClient, USE_REAL_API } from "@/lib/http";
+import { SessionChangedError } from "@/lib/auth-client";
 import { accountQueryKeys } from "@/lib/account-query";
 import { queryClient } from "@/lib/query";
 import { appStorage } from "@/lib/storage";
@@ -19,10 +21,23 @@ import type { AuthProvider, User } from "@lumio/shared";
 export type PendingProvider = { provider: AuthProvider; nickname: string };
 
 function clearAccountCache(): void {
+  void queryClient.cancelQueries({ queryKey: accountQueryKeys.root });
   queryClient.removeQueries({ queryKey: accountQueryKeys.root });
 }
 
+let operation = 0;
+let restoration: Promise<void> | null = null;
+const anonymous = { user: null, isAuthed: false, phone: null, pending: null };
+function assertOperation(ticket: number) {
+  if (ticket !== operation) throw new SessionChangedError();
+}
+
 type SessionState = {
+  ready: boolean;
+  restorationError: string;
+  message: string;
+  restore: () => Promise<void>;
+  cancelLogin: () => void;
   user: User | null;
   isAuthed: boolean;
   /** 领域 User 不含手机号，登录/换绑后单独持久化，设置页展示用 */
@@ -36,7 +51,9 @@ type SessionState = {
   loginByOtp: (phone: string, code: string) => Promise<void>;
   register: (phone: string, code: string, password: string) => Promise<void>;
   /** 第三方登录：返回是否需要补绑手机号 */
-  loginByProvider: (provider: Extract<AuthProvider, "wechat" | "qq" | "apple">) => Promise<{ needsBind: boolean }>;
+  loginByProvider: (
+    provider: Extract<AuthProvider, "wechat" | "qq" | "apple">,
+  ) => Promise<{ needsBind: boolean }>;
   bindPhone: (phone: string, code: string) => Promise<void>;
   changePhone: (newPhone: string, code: string) => Promise<void>;
   updateProfile: (nickname: string) => Promise<User>;
@@ -49,6 +66,65 @@ type SessionState = {
 export const useSession = create<SessionState>()(
   persist(
     (set, get) => ({
+      ready: !USE_REAL_API,
+      restorationError: "",
+      message: "",
+      cancelLogin() {
+        operation++;
+        authClient.cancelAuthentication();
+        set({ ready: true });
+      },
+      restore() {
+        if (restoration) return restoration;
+        const ticket = operation;
+        set({ ready: false, restorationError: "" });
+        restoration = (async () => {
+          // Always yield, including preview mode, before clearing the shared promise.
+          await Promise.resolve();
+          try {
+            if (!useSession.persist.hasHydrated())
+              await new Promise<void>((resolve) => {
+                const stop = useSession.persist.onFinishHydration(() => {
+                  stop();
+                  resolve();
+                });
+                if (useSession.persist.hasHydrated()) {
+                  stop();
+                  resolve();
+                }
+              });
+            if (!USE_REAL_API) return;
+            await authClient.hydrate();
+            assertOperation(ticket);
+            if (!authClient.getAccessToken()) {
+              set(anonymous);
+              return;
+            }
+            const profile = await api.getAuthProfile();
+            assertOperation(ticket);
+            set({
+              user: fromApiUser(profile),
+              phone: profile.phone,
+              isAuthed: true,
+              pending: null,
+              message: "",
+            });
+          } catch (error) {
+            if (ticket === operation)
+              set({
+                ...anonymous,
+                restorationError:
+                  error instanceof Error
+                    ? error.message
+                    : "暂时无法确认登录状态",
+              });
+          } finally {
+            if (ticket === operation) set({ ready: true });
+            restoration = null;
+          }
+        })();
+        return restoration;
+      },
       user: null,
       isAuthed: false,
       phone: null,
@@ -59,16 +135,52 @@ export const useSession = create<SessionState>()(
         set({ intended: href });
       },
       async loginByPassword(phone, password) {
+        const ticket = ++operation;
+        set({ ready: true, restorationError: "", message: "" });
         const user = await api.loginByPassword(phone, password);
-        set({ user, isAuthed: true, pending: null, phone });
+        assertOperation(ticket);
+        clearAccountCache();
+        set({
+          user,
+          isAuthed: true,
+          pending: null,
+          phone,
+          ready: true,
+          restorationError: "",
+          message: "",
+        });
       },
       async loginByOtp(phone, code) {
+        const ticket = ++operation;
+        set({ ready: true, restorationError: "", message: "" });
         const user = await api.loginByOtp(phone, code);
-        set({ user, isAuthed: true, pending: null, phone });
+        assertOperation(ticket);
+        clearAccountCache();
+        set({
+          user,
+          isAuthed: true,
+          pending: null,
+          phone,
+          ready: true,
+          restorationError: "",
+          message: "",
+        });
       },
       async register(phone, code, password) {
+        const ticket = ++operation;
+        set({ ready: true, restorationError: "", message: "" });
         const user = await api.register(phone, code, password);
-        set({ user, isAuthed: true, pending: null, phone });
+        assertOperation(ticket);
+        clearAccountCache();
+        set({
+          user,
+          isAuthed: true,
+          pending: null,
+          phone,
+          ready: true,
+          restorationError: "",
+          message: "",
+        });
       },
       async loginByProvider(provider) {
         const { user, needsBind } = await api.loginByProvider(provider);
@@ -81,13 +193,17 @@ export const useSession = create<SessionState>()(
         set({ user, isAuthed: true, pending: null, phone });
       },
       async changePhone(newPhone, code) {
+        const ticket = operation;
         const user = await api.changePhone(newPhone, code);
+        assertOperation(ticket);
         set({ user, phone: newPhone });
       },
       async updateProfile(nickname) {
+        const ticket = operation;
         const currentUser = get().user;
         if (!get().isAuthed || !currentUser) throw new Error("请先登录");
         const user = await api.updateProfile(nickname, currentUser);
+        assertOperation(ticket);
         if (!get().isAuthed || get().user?.id !== currentUser.id) {
           throw new Error("登录状态已变化，请重新进入编辑资料");
         }
@@ -98,31 +214,93 @@ export const useSession = create<SessionState>()(
         await api.bindProvider(provider);
         set((s) =>
           s.user
-            ? { user: { ...s.user, authProviders: Array.from(new Set<AuthProvider>([...s.user.authProviders, provider])) } }
+            ? {
+                user: {
+                  ...s.user,
+                  authProviders: Array.from(
+                    new Set<AuthProvider>([...s.user.authProviders, provider]),
+                  ),
+                },
+              }
             : {},
         );
       },
       async unbindProvider(provider) {
         await api.unbindProvider(provider);
         set((s) =>
-          s.user ? { user: { ...s.user, authProviders: s.user.authProviders.filter((p) => p !== provider) } } : {},
+          s.user
+            ? {
+                user: {
+                  ...s.user,
+                  authProviders: s.user.authProviders.filter(
+                    (p) => p !== provider,
+                  ),
+                },
+              }
+            : {},
         );
       },
       async deleteAccount() {
+        const ticket = operation;
         await api.deleteAccount();
+        assertOperation(ticket);
+        if (USE_REAL_API) authClient.clear();
+        operation++;
         clearAccountCache();
-        set({ user: null, isAuthed: false, pending: null, phone: null });
+        set({
+          ...anonymous,
+          intended: null,
+          ready: true,
+          restorationError: "",
+          message: "",
+        });
       },
       logout() {
+        operation++;
         clearAccountCache();
         void api.logout();
-        set({ user: null, isAuthed: false, pending: null, phone: null });
+        set({
+          ...anonymous,
+          intended: null,
+          ready: true,
+          restorationError: "",
+          message: "",
+        });
       },
     }),
     {
       name: "lumio-session",
-      storage: createJSONStorage(() => appStorage),
-      partialize: (s) => ({ user: s.user, isAuthed: s.isAuthed, phone: s.phone }),
+      storage: createJSONStorage(() =>
+        USE_REAL_API
+          ? {
+              getItem: () => null,
+              setItem: () => {},
+              removeItem: () => {},
+            }
+          : appStorage,
+      ),
+      partialize: (s) => ({
+        user: s.user,
+        isAuthed: s.isAuthed,
+        phone: s.phone,
+      }),
+      // Real-mode identity is restored from /auth/me, never trusted from a stale local profile.
+      merge: (persisted, current) =>
+        USE_REAL_API
+          ? current
+          : { ...current, ...(persisted as Partial<SessionState>) },
     },
   ),
 );
+
+if (USE_REAL_API)
+  authClient.onInvalidated((message) => {
+    operation++;
+    clearAccountCache();
+    useSession.setState({
+      ...anonymous,
+      ready: true,
+      restorationError: "",
+      message,
+    });
+  });

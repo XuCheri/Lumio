@@ -131,7 +131,7 @@ pnpm test:integration
 
 已在 workspace 中设置 `verifyDepsBeforeRun: false`，依赖只在显式安装阶段变更，防止 pnpm 11 在 Turbo 并发任务中隐式重装。CI 仍先运行 `pnpm install --frozen-lockfile`；本轮从不含本机 `.env` 的独立副本完成安装及根级检查，不再依赖临时前缀。受沙箱本地连接限制的环境需允许连接本次临时测试库和本机测试 HTTP 服务。
 
-API 的 test 会编译后执行 Node 测试；shared 使用 Vitest。后台及 H5 资料编辑自动化已接入；H5 水印编辑器与 iOS／Android 原生自动化随 T04／T12 实现。
+API 的 test 会编译后执行 Node 测试；shared 与移动端会话使用 Vitest。后台及 H5 目录、广告、资料和会话自动化已接入；H5 水印编辑器与 iOS／Android 原生自动化随 T04／T12 实现。
 
 ### 后台功能自动化
 
@@ -146,13 +146,17 @@ pnpm test:e2e
 
 后台基础 3 条旅程：匿名／错误密码、所有者登录→统计→刷新→账号列表→退出、只读账号菜单隐藏与直接 URL 越权拒绝。报告在 `test-results/admin-e2e.xml`、截图 `test-results/admin-dashboard.png` 和 `playwright-report/admin/`；失败产物在 `test-results/admin/`，重试次数为 0。
 
-### H5 资料编辑自动化
+### H5 账户与目录自动化
 
 同样设置专用 `TEST_DATABASE_URL`，执行 `pnpm test:e2e:mobile`。测试构建 Expo 生产静态包，强制 `/api` 真实接口并禁用 Expo dotenv；临时服务在 3422 托管页面并代理到 3411 测试 API。与后台测试顺序运行，不复用已有服务。
 
 3 条旅程覆盖游客深链跳转、密码登录后修改昵称→数据库持久化→个人中心→刷新、空昵称和断网失败后保留草稿并成功重试。仅断网分支拦截请求，成功保存使用真实 API／PostgreSQL；夹具只创建和清理自己的账号。签名按账号在本设备持久化，尚未接入服务端。
 
-报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行两组共 10 条旅程；移动视口 Chromium 不代表 iOS／Android 真机验收。
+另有 1 条目录、2 条首页广告及 7 条会话旅程，完整 H5 共 13 条。会话覆盖真实密码登录、刷新轮换、网络恢复、身份失效、迟到退出／刷新、取消登录、不同昵称及余额隔离、拒绝模拟身份。共享代理 IP 的密码登录用例开始前预留限流额度，最多每 62 秒 9 次，保留真实 API 的每分钟 10 次限制，并避免在竞争场景中途等待。
+
+报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png` 和 `test-results/mobile-session-switch.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行后台 11 条、H5 13 条；移动视口 Chromium 不代表 iOS／Android 真机验收。
+
+`pnpm --filter @lumio/mobile test`（也在根 `pnpm test` 中）执行 21 项会话 Vitest 用例，使用确定的异步响应和设备存储替身，专门覆盖旧请求不可改用新账号凭证、刷新单飞、持久化顺序、超时与失败恢复。详情与边界见[会话验证](verification/2026-09-09-mobile-session-lifecycle.md)。
 
 
 ### 部署回归

@@ -118,7 +118,7 @@ jobs:
         run: docker pull minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
       - name: Run real admin journeys against API and PostgreSQL
         run: pnpm test:e2e
-      - name: Run mobile profile journeys against API and PostgreSQL
+      - name: Run mobile account and catalog journeys against API and PostgreSQL
         run: pnpm test:e2e:mobile
       - name: Upload browser reports and failure traces
         if: always()

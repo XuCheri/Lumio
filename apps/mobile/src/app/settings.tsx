@@ -8,11 +8,13 @@ import {
   AuthBackHeader,
   AuthButton,
   AuthScreen,
+  FormMessage,
   PageTitle,
 } from "@/components/auth";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { maskPhone, useAccountAccess } from "@/hooks/use-account";
 import { api } from "@/lib/api";
+import { USE_REAL_API } from "@/lib/http";
 import { useSession } from "@/store/session";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 
@@ -135,6 +137,7 @@ export default function SettingsScreen() {
   }, [profileQuery.data?.phone]);
   const [confirm, setConfirm] = useState<null | "logout" | "delete">(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [pBusy, setPBusy] = useState<string | null>(null);
   const providers = user?.authProviders ?? [];
 
@@ -146,26 +149,35 @@ export default function SettingsScreen() {
   async function toggleProvider(key: "wechat" | "qq" | "apple") {
     if (pBusy) return;
     setPBusy(key);
+    setError("");
     try {
       if (providers.includes(key)) await unbindProvider(key);
       else await bindProvider(key);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "操作失败，请重试");
     } finally {
       setPBusy(null);
     }
   }
 
   async function onConfirm() {
+    if (busy) return;
     setBusy(true);
+    setError("");
     try {
       if (confirm === "delete") await deleteAccount();
       else logout();
       setConfirm(null);
       exitToApp();
+    } catch (error) {
+      setConfirm(null);
+      setError(error instanceof Error ? error.message : "操作失败，请重试");
     } finally {
       setBusy(false);
     }
   }
 
+  if (!account.ready) return <AuthScreen><AuthBackHeader /><ActivityIndicator accessibilityLabel="正在恢复登录" /></AuthScreen>;
   if (!isAuthed) {
     return (
       <AuthScreen>
@@ -182,6 +194,7 @@ export default function SettingsScreen() {
       <PageTitle title="账号与设置" />
 
       <View style={{ gap: 20 }}>
+        {error ? <FormMessage>{error}</FormMessage> : null}
         <Section title="账号">
           <Row first label="手机号" value={maskPhone(phone)} />
           <Row
@@ -194,7 +207,7 @@ export default function SettingsScreen() {
           />
         </Section>
 
-        <Section title="第三方账号">
+        {!USE_REAL_API && <Section title="第三方账号">
           {PROVIDERS.map((p, i) => {
             const bound = providers.includes(p.key);
             return (
@@ -238,7 +251,7 @@ export default function SettingsScreen() {
               />
             );
           })}
-        </Section>
+        </Section>}
 
         <Section title="安全">
           <Row first label="退出登录" onPress={() => setConfirm("logout")} />

@@ -11,7 +11,8 @@
     "prebuild": "pnpm --filter @lumio/shared build",
     "build": "expo export -p web",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run src/lib/auth-client.test.ts"
   },
   "dependencies": {
     "@lumio/shared": "workspace:*",
@@ -50,6 +51,7 @@
     "eslint": "^9.16.0",
     "eslint-config-expo": "~56.0.4",
     "tailwindcss": "^4.3.1",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "vitest": "^2.1.9"
   }
 }

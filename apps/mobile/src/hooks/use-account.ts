@@ -83,9 +83,10 @@ function useTokenHydrated(): { hydrated: boolean; hasAccessToken: boolean } {
 export function useAccountAccess() {
   const userId = useSession((state) => state.user?.id ?? null);
   const isAuthed = useSession((state) => state.isAuthed);
+  const sessionReady = useSession((state) => state.ready);
   const sessionHydrated = useSessionHydrated();
   const token = useTokenHydrated();
-  const ready = !USE_REAL_API || (sessionHydrated && token.hydrated);
+  const ready = !USE_REAL_API || (sessionReady && sessionHydrated && token.hydrated);
   const enabled = USE_REAL_API && ready && isAuthed && Boolean(userId) && token.hasAccessToken;
 
   return { enabled, isRealApi: USE_REAL_API, ready, userId };

@@ -56,7 +56,7 @@ import {
 import { renderFlowToDataURL } from "@/lib/watermark/render-canvas";
 import { withLocalGachaAssets } from "@/lib/gacha-assets";
 
-import { USE_REAL_API, clearTokens, getRefreshToken, http, setTokens } from "./http";
+import { USE_REAL_API, authClient, http } from "./http";
 import { nextIdempotencyKey } from "./account-query";
 
 /**
@@ -68,7 +68,7 @@ import { nextIdempotencyKey } from "./account-query";
 const delay = (ms = 280) => new Promise((r) => setTimeout(r, ms));
 
 // 共享鉴权用户结构 → 移动端领域 User
-function fromApiUser(u: AuthUser): User {
+export function fromApiUser(u: AuthUser): User {
   return {
     id: u.id,
     nickname: u.nickname,
@@ -374,8 +374,7 @@ export const api = {
     assertPhone(phone);
     assertPassword(password);
     if (USE_REAL_API) {
-      const r = await http<AuthSession>("/auth/login", { method: "POST", body: { phone, password } });
-      setTokens(r.accessToken, r.refreshToken);
+      const r = await authClient.authenticate<AuthSession>("/auth/login", { phone, password });
       return fromApiUser(r.user);
     }
     await delay();
@@ -385,8 +384,7 @@ export const api = {
     assertPhone(phone);
     assertCode(code);
     if (USE_REAL_API) {
-      const r = await http<AuthSession>("/auth/otp/login", { method: "POST", body: { phone, code } });
-      setTokens(r.accessToken, r.refreshToken);
+      const r = await authClient.authenticate<AuthSession>("/auth/otp/login", { phone, code });
       return fromApiUser(r.user);
     }
     await delay();
@@ -397,8 +395,7 @@ export const api = {
     assertCode(code);
     assertPassword(password);
     if (USE_REAL_API) {
-      const r = await http<AuthSession>("/auth/register", { method: "POST", body: { phone, code, password } });
-      setTokens(r.accessToken, r.refreshToken);
+      const r = await authClient.authenticate<AuthSession>("/auth/register", { phone, code, password });
       return fromApiUser(r.user);
     }
     await delay();
@@ -420,6 +417,7 @@ export const api = {
   async loginByProvider(
     provider: "wechat" | "qq" | "apple",
   ): Promise<{ user: User; needsBind: boolean }> {
+    if (USE_REAL_API) throw new Error("第三方登录尚未开通，请使用手机号登录");
     await delay(600);
     // mock：微信首登要求补绑手机号；QQ/Apple 直接进
     const needsBind = provider === "wechat";
@@ -427,6 +425,7 @@ export const api = {
     return { user: makeUser({ nickname: providerNickname[provider], authProviders: providers }), needsBind };
   },
   async bindPhone(phone: string, code: string): Promise<User> {
+    if (USE_REAL_API) throw new Error("第三方账号绑定尚未开通，请使用手机号登录");
     assertPhone(phone);
     assertCode(code);
     await delay();
@@ -462,17 +461,18 @@ export const api = {
     return makeUser({ authProviders: ["phone_otp"] });
   },
   async bindProvider(_provider: "wechat" | "qq" | "apple"): Promise<{ ok: true }> {
+    if (USE_REAL_API) throw new Error("第三方账号绑定尚未开通");
     await delay(500);
     return { ok: true };
   },
   async unbindProvider(_provider: "wechat" | "qq" | "apple"): Promise<{ ok: true }> {
+    if (USE_REAL_API) throw new Error("第三方账号解绑尚未开通");
     await delay();
     return { ok: true };
   },
   async deleteAccount(): Promise<{ ok: true }> {
     if (USE_REAL_API) {
       await http("/auth/account", { method: "DELETE", auth: true });
-      clearTokens();
       return { ok: true };
     }
     await delay();
@@ -480,21 +480,7 @@ export const api = {
   },
   /** 登出:清本地 token(真实模式顺带通知后端,失败忽略)。 */
   async logout(): Promise<void> {
-    if (USE_REAL_API) {
-      const refreshToken = getRefreshToken();
-      try {
-        if (refreshToken) {
-          await http("/auth/logout", {
-            method: "POST",
-            body: { refreshToken },
-          });
-        }
-      } catch {
-        /* 忽略:登出以本地清除为准 */
-      } finally {
-        clearTokens();
-      }
-    }
+    if (USE_REAL_API) await authClient.logout();
   },
 };
 

@@ -8,7 +8,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
 
-import { hydrateTokens } from "@/lib/http";
+import { useSession } from "@/store/session";
+import { SessionNotice } from "@/components/session-notice";
 import { queryClient } from "@/lib/query";
 import { useTokens } from "@/theme/tokens";
 
@@ -16,7 +17,7 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   const t = useTokens();
   useEffect(() => {
-    void hydrateTokens();
+    void useSession.getState().restore();
   }, []);
   return (
     <GestureHandlerRootView
@@ -41,6 +42,7 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <QueryClientProvider client={queryClient}>
             <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+            <SessionNotice />
             <Stack
               screenOptions={{
                 headerShown: false,

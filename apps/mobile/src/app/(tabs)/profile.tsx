@@ -20,6 +20,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RechargeSheet } from "@/components/recharge-sheet";
 import { Screen, WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
+import { USE_REAL_API } from "@/lib/http";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import {
   formatDayLabel,
@@ -143,7 +144,7 @@ export default function ProfileScreen() {
                 gap: 15,
               }}
             >
-              <Pressable onPress={() => guard({ to: "/settings" })} hitSlop={9}>
+              <Pressable accessibilityRole="button" accessibilityLabel="账号设置" onPress={() => guard({ to: "/settings" })} hitSlop={9}>
                 <Settings
                   color={imageTextOnLightInk}
                   size={19}
@@ -151,7 +152,7 @@ export default function ProfileScreen() {
                 />
               </Pressable>
               {isAuthed ? (
-                <Pressable onPress={logout} hitSlop={9}>
+                <Pressable accessibilityRole="button" accessibilityLabel="退出登录" onPress={logout} hitSlop={9}>
                   <LogOut
                     color={imageTextOnLightInk}
                     size={18}
@@ -255,7 +256,7 @@ export default function ProfileScreen() {
                   numberOfLines={1}
                 >
                   {isAuthed
-                    ? "已购 32 件 · 关注 18 位 · 收藏 48"
+                    ? USE_REAL_API ? "管理你的资料、收藏与资产" : "已购 32 件 · 关注 18 位 · 收藏 48"
                     : "登录后收藏作品、管理资产与溯源授权"}
                 </Text>
               </View>

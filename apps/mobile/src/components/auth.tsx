@@ -611,6 +611,7 @@ export function FormMessage({
   const color = tone === "error" ? t.danger : t.positive;
   return (
     <View
+      accessibilityRole="alert"
       style={{
         flexDirection: "row",
         alignItems: "center",

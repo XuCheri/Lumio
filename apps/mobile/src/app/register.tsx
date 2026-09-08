@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import {
   Agreement,
@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import { useSession } from "@/store/session";
 
 export default function RegisterScreen() {
+  useFocusEffect(useCallback(() => () => useSession.getState().cancelLogin(), []));
   const router = useRouter();
   const { register } = useSession();
   const [phone, setPhone] = useState("");
@@ -28,6 +29,7 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState("");
   const { left, start } = useCountdown(60);
 
@@ -43,10 +45,12 @@ export default function RegisterScreen() {
   }
 
   async function submit() {
+    if (submitting.current) return;
     if (!agreed) {
       setError("请先阅读并勾选《用户协议》和《隐私政策》");
       return;
     }
+    submitting.current = true;
     setLoading(true);
     setError("");
     try {
@@ -56,6 +60,7 @@ export default function RegisterScreen() {
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }

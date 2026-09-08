@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-09。上一已部署版本 `6cd1529` 已完成发布容量预检与 H5 发布恢复的 CI、API／Admin、H5 验证。本轮新增 T11 首页广告维护与真实展示，验收见[首页广告记录](verification/2026-09-09-home-advertisements.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
+核对日期：2026-09-09。上一已部署版本 `01ffa5e` 已完成首页广告的 CI、API／Admin、H5 验证。本轮 T12a 修复登录恢复、退出、刷新与账号切换，验收见[会话记录](verification/2026-09-09-mobile-session-lifecycle.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
 
 ## 1. 状态判定
 
@@ -15,7 +15,7 @@
 
 | 能力 | 当前证据 | 状态与缺口 | 对应任务 |
 | --- | --- | --- | --- |
-| 手机账号 | [auth](../services/api/src/auth/auth.service.ts)：注册、密码／OTP 登录、刷新轮换、注销、自助改密换号 | 服务端已实现；生产短信及端到端行为待验收，第三方登录仍为前端模拟 | T02、T12 |
+| 手机账号 | [auth](../services/api/src/auth/auth.service.ts)、[App 会话](mobile-session-lifecycle.md) | 服务端已实现；App 已增加启动身份确认、会话隔离、明确失效／断网恢复及自动化，正式模式关闭模拟第三方入口；生产短信、原生及跨标签页仍待验收 | T02、T12a |
 | 奖池目录 | [catalog](../services/api/src/catalog/catalog.service.ts)：首页、奖池、创作者读取 | 服务端已实现；供给仍依赖 seed，缺发布管理 | T03、T05 |
 | 商家／画师 | [独立资料服务](../services/api/src/admin/supply.service.ts)、[署名服务](../services/api/src/admin/attribution.service.ts) | 独立资料、合作、作品多署名、奖池商家归属及 App 展示已接入；旧 Creator 仅保留兼容，实际存量映射、合同授权及旧字段退场待完成 | T03a／T03b／T03c |
 | 作品建档 | [建档服务](../services/api/src/admin/artwork.service.ts)、[后台页面](../apps/admin/src/components/Artworks.tsx) | 图片草稿建档、查询、编辑与归档，含并发／审计和引用保护；历史作品只读；私有母版上传及版本／预览已接入，云端存储与奖池发布仍待完成 | T05a／T05b |

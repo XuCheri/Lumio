@@ -39,12 +39,13 @@ function hasHydrated() {
 export default function EditProfileScreen() {
   const user = useSession((s) => s.user);
   const isAuthed = useSession((s) => s.isAuthed);
+  const ready = useSession((s) => s.ready);
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     hasHydrated,
     () => false,
   );
-  if (!hydrated) return null;
+  if (!hydrated || !ready) return null;
   if (!isAuthed || !user) return <Redirect href="/login" />;
   return <ProfileForm key={user.id} user={user} />;
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 
 import {
   Agreement,
@@ -16,6 +16,7 @@ import {
 } from "@/components/auth";
 import { useCountdown } from "@/hooks/useCountdown";
 import { api } from "@/lib/api";
+import { USE_REAL_API } from "@/lib/http";
 import { useSession } from "@/store/session";
 
 export default function BindPhoneScreen() {
@@ -61,6 +62,7 @@ export default function BindPhoneScreen() {
     }
   }
 
+  if (USE_REAL_API) return <Redirect href="/login" />;
   return (
     <AuthScreen>
       <AuthBackHeader />

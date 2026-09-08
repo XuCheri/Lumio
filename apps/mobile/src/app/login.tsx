@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
 
 import {
   Agreement,
@@ -21,6 +21,7 @@ import {
 import { useCountdown } from "@/hooks/useCountdown";
 import { api } from "@/lib/api";
 import { useSession } from "@/store/session";
+import { USE_REAL_API } from "@/lib/http";
 
 type Mode = "password" | "otp";
 
@@ -31,10 +32,13 @@ export default function LoginScreen() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [hasDevCode, setHasDevCode] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const { left, start } = useCountdown(60);
+  const submitting = useRef(false);
+  useFocusEffect(useCallback(() => () => useSession.getState().cancelLogin(), []));
 
   function exitToApp() {
     if (intended) {
@@ -55,6 +59,7 @@ export default function LoginScreen() {
     setError("");
     try {
       const sent = await api.sendOtp(phone, "login");
+      setHasDevCode(Boolean(sent.devCode));
       if (sent.devCode) setCode(sent.devCode);
       start();
     } catch (e) {
@@ -63,7 +68,9 @@ export default function LoginScreen() {
   }
 
   async function submit() {
+    if (submitting.current) return;
     if (!ensureAgreed()) return;
+    submitting.current = true;
     setLoading(true);
     setError("");
     try {
@@ -73,6 +80,7 @@ export default function LoginScreen() {
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
@@ -115,7 +123,7 @@ export default function LoginScreen() {
           <>
             <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} onSubmitEditing={submit} />
             <Hint>
-              {code && mode === "otp"
+              {hasDevCode
                 ? "开发环境已填入验证码，可直接登录（未注册会自动创建）"
                 : "未注册手机号将自动创建账号"}
             </Hint>
@@ -136,8 +144,7 @@ export default function LoginScreen() {
       </View>
 
       <View style={{ marginTop: 24, gap: 20 }}>
-        <Divider label="其他方式登录" />
-        <SocialRow onProvider={social} />
+        {!USE_REAL_API && <><Divider label="其他方式登录" /><SocialRow onProvider={social} /></>}
         <Agreement checked={agreed} onToggle={() => setAgreed((v) => !v)} />
         <View style={{ alignItems: "center", gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -146,7 +153,11 @@ export default function LoginScreen() {
               去注册
             </LinkText>
           </View>
-          <LinkText onPress={exitToApp} muted>
+          <LinkText onPress={() => {
+            useSession.getState().cancelLogin();
+            setIntended(null);
+            router.replace("/");
+          }} muted>
             游客浏览
           </LinkText>
         </View>

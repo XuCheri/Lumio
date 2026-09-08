@@ -17,6 +17,7 @@
 | 如何启动本地工程？ | [项目 README](../README.md)及各包 README |
 | 如何在后台核对用户、订单与余额？ | [用户与交易查询](admin-customer-queries.md) |
 | 如何维护首页广告、排期和跳转？ | [首页广告管理](home-advertisements.md) |
+| App 如何处理登录恢复、过期和账号切换？ | [App 会话说明](mobile-session-lifecycle.md) |
 | 发布失败、磁盘不足或需要恢复页面？ | [容量保护与 H5 恢复](deployment-recovery.md) |
 | 如何部署现有服务？ | [API 部署](DEPLOY-API.md)、[管理后台部署](DEPLOY-ADMIN.md)、[H5 部署](aliyun-staging-deployment.md) |
 

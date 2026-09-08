@@ -32,6 +32,7 @@ flowchart LR
 
 - App 使用 `EXPO_PUBLIC_API_BASE` 决定已接入业务走真实接口还是模拟。真实模式不代表所有模块都已切真。
 - React Query 存服务端查询结果，受保护数据按账号 ID 分桶；Zustand 保存会话、编辑器及若干模拟业务状态。
+- App 正式身份由 `/auth/me` 或真实登录响应建立，旧持久化 profile 不参与认证；`auth-client` 隔离登录批次、串行写入设备令牌，并在退出／失效时通知 Zustand 与账户缓存。详见[会话生命周期](mobile-session-lifecycle.md)，不等同于服务端 JWT 即时撤销。
 - 后台通过同源反向代理访问独立 `/api/admin` 路由，以数据库会话和 HttpOnly Cookie 鉴权；普通 App JWT 不具备后台身份。`AdminAccount`、`AdminSession`、`AdminAuditLog` 已落地，角色目前为所有者／只读员，商家数据范围随后扩展。
 - API 启用统一校验、JWT 守卫和限流。OTP 存在 PostgreSQL；限流当前没有 Redis 共享存储。
 - 服务端抽卡使用自己的事务实现，共享包里的抽卡函数是前端模拟参考，不能替代服务端判定。

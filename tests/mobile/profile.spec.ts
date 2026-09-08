@@ -1,10 +1,12 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { createProfileFixture } from "../../services/api/src/testing/profile-fixture";
+import { reservePasswordLogins } from "./login-pacing";
 
 const test = base.extend<{
   account: Awaited<ReturnType<typeof createProfileFixture>>;
 }>({
   account: async ({}, use) => {
+    await reservePasswordLogins(1);
     const account = await createProfileFixture();
     try {
       await use(account);

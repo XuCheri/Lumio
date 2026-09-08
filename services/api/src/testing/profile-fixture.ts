@@ -4,7 +4,7 @@ import * as bcrypt from "bcryptjs";
 import { requireTestDatabaseUrl } from "./postgres";
 
 /** 只在显式专用测试库创建账号，昵称更新通过真实 HTTP 验证。 */
-export async function createProfileFixture() {
+export async function createProfileFixture(nickname = "资料测试旅人", diamonds = 0) {
   const prisma = new PrismaClient({
     datasources: {
       db: { url: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) },
@@ -15,9 +15,9 @@ export async function createProfileFixture() {
     const user = await prisma.user.create({
       data: {
         phone: `139${String(randomInt(100_000_000)).padStart(8, "0")}`,
-        nickname: "资料测试旅人",
+        nickname,
         passwordHash: await bcrypt.hash(password, 12),
-        wallet: { create: {} },
+        wallet: { create: { diamonds } },
       },
     });
     return {
