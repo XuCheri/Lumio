@@ -37,6 +37,7 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
         ('credit','legacy-user','buyer_top_up','充值',100,3,'2026-08-01'),
         ('debit','legacy-user','gacha_draw_debit','抽取',-10,0,'2026-08-02');
       INSERT INTO "Creator" (id,"displayName","shopName") VALUES ('creator','画师','店铺');
+      INSERT INTO "Product" (id,title,category,"deliveryType","commercialAllowed") VALUES ('legacy-product','旧作品','avatar','image',false);
       INSERT INTO "Pool" (id,title,"shopName","creatorId") VALUES
         ('pool','奖池','店铺','creator'), ('unversioned','旧奖池','店铺','creator');
       INSERT INTO "PoolVersion" (id,"poolId") VALUES ('version','pool');
@@ -72,7 +73,11 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
     const migrations = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
       'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
     );
-    assert.equal(migrations[0]?.count, 9n);
+    assert.equal(migrations[0]?.count, 10n);
+    const legacyProduct = await prisma.product.findFirstOrThrow();
+    assert.equal(legacyProduct.managementStatus, "legacy");
+    assert.equal(legacyProduct.managementRevision, 1);
+    assert.equal(legacyProduct.adminNotes, "");
     assert.equal(await prisma.productArtist.count(), 0);
     assert.equal(await prisma.pool.count({ where: { merchantId: { not: null } } }), 0);
     assert.equal(await prisma.merchantArtist.count(), 0);

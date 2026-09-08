@@ -464,6 +464,7 @@ export class GachaService {
     const invalidDeliverable = version.items.some(
       (item) =>
         !item.product ||
+        item.product.managementStatus !== "legacy" ||
         item.product.title.trim().length === 0 ||
         item.product.deliveryType.trim().length === 0 ||
         !(

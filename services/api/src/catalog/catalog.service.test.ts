@@ -120,7 +120,7 @@ test("目录 service 给所有公开查询附加状态、有效期和当前版�
   ]);
   assert.deepEqual(
     (fake.creatorFindManyArgs as { where: Record<string, unknown> }).where,
-    { pools: { some: poolWhere } },
+    { id: { in: [fake.record.creatorId] } },
   );
   assert.equal(
     (fake.poolFindFirstArgs as { where: { id: string } }).where.id,

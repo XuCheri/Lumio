@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Alert,
   Button,
@@ -21,8 +21,15 @@ import type {
 import { adminApi } from "@/lib/api";
 import { useAdminProfile } from "./AdminProfileContext";
 
-export function Attributions({ kind }: { kind: AttributionKind }) {
+export function Attributions({
+  kind,
+  initialId,
+}: {
+  kind: AttributionKind;
+  initialId?: string;
+}) {
   const profile = useAdminProfile();
+  const readOnly = profile?.role !== "owner";
   const products = kind === "products";
   const label = products ? "作品署名" : "奖池归属";
   const [query, setQuery] = useState("");
@@ -109,20 +116,38 @@ export function Attributions({ kind }: { kind: AttributionKind }) {
     };
   }, [editing, products, optionSearch]);
 
-  const open = (record: AttributionRecord) => {
-    setEditing(record);
-    setSelected(
-      products
-        ? record.artists.map((a) => a.id)
-        : record.merchant
-          ? [record.merchant.id]
-          : [],
-    );
-    setFormError("");
-    setOptionSearch("");
-    setOptions([]);
-    setKnownOptions([]);
-  };
+  const open = useCallback(
+    (record: AttributionRecord) => {
+      setEditing(record);
+      setSelected(
+        products
+          ? record.artists.map((a) => a.id)
+          : record.merchant
+            ? [record.merchant.id]
+            : [],
+      );
+      setFormError("");
+      setOptionSearch("");
+      setOptions([]);
+      setKnownOptions([]);
+    },
+    [products],
+  );
+  useEffect(() => {
+    if (!initialId) return;
+    let cancelled = false;
+    adminApi
+      .attribution(kind, initialId)
+      .then((record) => {
+        if (!cancelled) open(record);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialId, kind, open]);
   const reload = async () => {
     if (!editing) return;
     setSaving(true);
@@ -135,7 +160,7 @@ export function Attributions({ kind }: { kind: AttributionKind }) {
     }
   };
   const save = async () => {
-    if (!editing) return;
+    if (!editing || readOnly || saving) return;
     setSaving(true);
     setFormError("");
     try {
@@ -271,7 +296,7 @@ export function Attributions({ kind }: { kind: AttributionKind }) {
             type="primary"
             aria-label="保存"
             aria-busy={saving}
-            disabled={saving}
+            disabled={saving || readOnly}
             loading={saving}
             onClick={save}
           >
@@ -307,7 +332,7 @@ export function Attributions({ kind }: { kind: AttributionKind }) {
           allowClear
           filterOption={false}
           loading={optionLoading}
-          disabled={saving}
+          disabled={saving || readOnly}
           placeholder="输入名称搜索资料"
           options={[...choices.values()]}
           onSearch={setOptionSearch}
@@ -338,7 +363,7 @@ export function Attributions({ kind }: { kind: AttributionKind }) {
               </span>
               <Button
                 size="small"
-                disabled={index === 0 || saving}
+                disabled={index === 0 || saving || readOnly}
                 onClick={() => moveUp(index)}
                 aria-label={`上移第 ${index + 1} 位画师`}
               >

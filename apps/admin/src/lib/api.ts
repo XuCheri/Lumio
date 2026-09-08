@@ -1,4 +1,9 @@
 import type {
+  ArtworkPage,
+  ArtworkQuery,
+  ArtworkView,
+  CreateArtworkInput,
+  UpdateArtworkInput,
   AttributionKind,
   AttributionPage,
   AttributionQuery,
@@ -59,6 +64,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const adminApi = {
+  artworks: (query: ArtworkQuery, signal?: AbortSignal) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined && value !== "") search.set(key, String(value));
+    return request<ArtworkPage>(`/artworks?${search}`, { signal });
+  },
+  artwork: (id: string) =>
+    request<ArtworkView>(`/artworks/${encodeURIComponent(id)}`),
+  createArtwork: (input: CreateArtworkInput) =>
+    request<ArtworkView>("/artworks", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateArtwork: (id: string, input: UpdateArtworkInput) =>
+    request<ArtworkView>(`/artworks/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
   attributions: (
     kind: AttributionKind,
     query: AttributionQuery,

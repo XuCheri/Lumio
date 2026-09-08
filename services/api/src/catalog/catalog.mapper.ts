@@ -40,6 +40,7 @@ export type CatalogCreatorRecord = {
 };
 
 export type CatalogProductRecord = {
+  managementStatus?: "legacy" | "draft" | "archived";
   artists?: { artist: { id: string; displayName: string } }[];
   id: string;
   title: string;
@@ -171,7 +172,15 @@ export function mapCatalogPool(pool: CatalogPoolRecord): CatalogPoolDto | null {
   const currentVersion = pool.versions
     .filter((version) => version.isCurrent)
     .sort((left, right) => right.version - left.version)[0];
-  if (!currentVersion) return null;
+  if (
+    !currentVersion ||
+    currentVersion.items.some(
+      (item) =>
+        item.product?.managementStatus &&
+        item.product.managementStatus !== "legacy",
+    )
+  )
+    return null;
 
   return {
     id: pool.id,

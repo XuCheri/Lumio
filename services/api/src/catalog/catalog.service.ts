@@ -61,7 +61,9 @@ export class CatalogService {
       },
       orderBy: [{ soldCount: "desc" }, { createdAt: "desc" }],
     });
-    return pools as unknown as CatalogPoolRecord[];
+    return (pools as unknown as CatalogPoolRecord[]).filter(
+      (pool) => mapCatalogPool(pool) !== null,
+    );
   }
 
   async listPools(now = new Date()): Promise<CatalogPoolDto[]> {
@@ -98,8 +100,9 @@ export class CatalogService {
   }
 
   async listCreators(now = new Date()): Promise<CatalogCreatorDto[]> {
+    const records = await this.loadPoolRecords(now);
     const creators = await this.prisma.creator.findMany({
-      where: { pools: { some: this.activePoolWhere(now) } },
+      where: { id: { in: records.map((pool) => pool.creatorId) } },
       orderBy: [{ followerCount: "desc" }, { createdAt: "desc" }],
     });
     return creators.map(mapCatalogCreator);

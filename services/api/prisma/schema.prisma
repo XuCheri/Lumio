@@ -319,21 +319,33 @@ model Creator {
   pools Pool[]
 }
 
+enum ProductManagementStatus {
+  legacy
+  draft
+  archived
+}
+
 model Product {
-  attributionRevision Int             @default(1)
+  managementStatus    ProductManagementStatus @default(legacy)
+  managementRevision  Int                     @default(1)
+  adminNotes          String                  @default("")
+  updatedAt           DateTime                @default(now()) @updatedAt
+  attributionRevision Int                     @default(1)
   artists             ProductArtist[]
-  id                  String          @id @default(cuid())
+  id                  String                  @id @default(cuid())
   title               String
   category            String
   deliveryType        String
   coverUrl            String?
   priceCny            Int?
-  commercialAllowed   Boolean         @default(false)
-  createdAt           DateTime        @default(now())
+  commercialAllowed   Boolean                 @default(false)
+  createdAt           DateTime                @default(now())
 
   poolItems    PoolItem[]
   variants     FileVariant[]
   entitlements Entitlement[]
+
+  @@index([managementStatus, createdAt])
 }
 
 model Pool {

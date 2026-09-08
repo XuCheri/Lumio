@@ -54,3 +54,4 @@ export * from "./watermark-engine";
 export * from "./mock";
 
 export * from "./attribution-contract";
+export * from "./artwork-contract";
