@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -8,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createPrivateKey, sign } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import {
   commerceSkus,
   diamondsForPack,
@@ -113,6 +115,9 @@ export class CommerceService {
   ): Promise<OrderView> {
     this.requireChannel("apple_iap");
     const order = await this.loadOrder(userId, orderId);
+    if (order.payment?.channel !== "apple_iap") {
+      throw new BadRequestException("订单支付渠道不一致");
+    }
     const sku = findCommerceSku(order.skuId);
     if (!sku) throw new BadRequestException("商品不存在");
     const productId = await this.verifyAppleTransaction(transactionId);
@@ -127,49 +132,109 @@ export class CommerceService {
     externalId: string,
     raw: unknown,
   ): Promise<OrderView> {
-    const sku = findCommerceSku(order.skuId);
-    if (!sku) throw new BadRequestException("商品不存在");
-    if (order.status === "fulfilled" || order.status === "paid") {
-      return this.toView(order, sku);
+    if (!externalId.trim() || externalId.length > 128) {
+      throw new BadRequestException("支付交易号无效");
     }
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.order.update({
-        where: { id: order.id },
-        data: { status: "fulfilled", paidAt: new Date() },
-      });
-      await tx.payment.update({
-        where: { orderId: order.id },
-        data: { externalId, raw: raw as object },
-      });
-    });
-
-    if (sku.kind === "topup") {
-      await this.wallet.creditDiamonds(
-        order.userId,
-        diamondsForPack(sku),
-        `充值 ¥${sku.amountCny}`,
-        "order",
-        order.id,
-      );
-    } else {
-      await this.membership.activatePaid(
-        order.userId,
-        sku.tier,
-        sku.durationDays,
-      );
-      if (sku.bonusDiamonds > 0) {
-        await this.wallet.creditDiamonds(
-          order.userId,
-          sku.bonusDiamonds,
-          `${sku.label}开通赠钻`,
-          "order_bonus",
-          `${order.id}:bonus`,
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // 锁后重读，不能相信校验票据前拿到的订单状态或商品信息。
+        await tx.$queryRaw(
+          Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${order.id} AND "userId" = ${order.userId} FOR UPDATE`,
         );
+        const current = await tx.order.findFirst({
+          where: { id: order.id, userId: order.userId },
+          include: { payment: true },
+        });
+        if (!current) throw new NotFoundException("订单不存在");
+        if (
+          current.skuId !== order.skuId ||
+          current.kind !== order.kind ||
+          current.amountCny !== order.amountCny
+        ) {
+          throw new ConflictException("订单信息已变更，请重新校验支付");
+        }
+        const sku = findCommerceSku(current.skuId);
+        if (!sku) throw new BadRequestException("商品不存在");
+        if (
+          !current.payment ||
+          current.payment.channel !== order.payment?.channel
+        ) {
+          throw new ConflictException("订单支付渠道不一致");
+        }
+        if (
+          current.payment.externalId &&
+          current.payment.externalId !== externalId
+        ) {
+          throw new ConflictException("订单已绑定其他支付交易");
+        }
+        if (current.status === "fulfilled") {
+          if (current.payment.externalId !== externalId) {
+            throw new ConflictException("已完成订单缺少匹配的支付交易");
+          }
+          return this.toView(current, sku);
+        }
+        if (current.status !== "pending" && current.status !== "paid") {
+          throw new ConflictException("当前订单状态不可履约");
+        }
+        if (current.kind !== sku.kind || current.amountCny !== sku.amountCny) {
+          throw new ConflictException("订单商品或金额已变更，无法自动履约");
+        }
+        const user = await tx.user.findUnique({
+          where: { id: current.userId },
+        });
+        if (!user || user.deletedAt) {
+          throw new UnauthorizedException("用户不存在或已注销");
+        }
+        // 渠道交易唯一约束跨订单、跨用户生效，与权益发放一起提交或回滚。
+        await tx.payment.update({
+          where: { orderId: current.id },
+          data: { externalId, raw: raw as Prisma.InputJsonValue },
+        });
+        await this.wallet.lockForUpdate(tx, current.userId);
+        if (sku.kind === "topup") {
+          await this.wallet.creditDiamonds(
+            current.userId,
+            diamondsForPack(sku),
+            `充值 ¥${sku.amountCny}`,
+            "order",
+            current.id,
+            tx,
+          );
+        } else {
+          await this.membership.activatePaid(
+            current.userId,
+            sku.tier,
+            sku.durationDays,
+            tx,
+          );
+          if (sku.bonusDiamonds > 0) {
+            await this.wallet.creditDiamonds(
+              current.userId,
+              sku.bonusDiamonds,
+              `${sku.label}开通赠钻`,
+              "order_bonus",
+              `${current.id}:bonus`,
+              tx,
+            );
+          }
+        }
+        const fulfilled = await tx.order.update({
+          where: { id: current.id },
+          data: { status: "fulfilled", paidAt: current.paidAt ?? new Date() },
+          include: { payment: true },
+        });
+        return this.toView(fulfilled, sku);
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002" &&
+        error.meta?.modelName === "Payment"
+      ) {
+        throw new ConflictException("该支付交易已用于其他订单");
       }
+      throw error;
     }
-
-    return this.toView({ ...order, status: "fulfilled" }, sku);
   }
 
   private requireChannel(channel: PaymentChannel): void {
@@ -232,7 +297,9 @@ export class CommerceService {
     const payload = (await response.json()) as {
       signedTransactionInfo?: string;
     };
-    const productId = decodeJwsPayload(payload.signedTransactionInfo)?.productId;
+    const productId = decodeJwsPayload(
+      payload.signedTransactionInfo,
+    )?.productId;
     if (typeof productId !== "string" || !productId) {
       throw new BadRequestException("Apple 票据缺少 productId");
     }

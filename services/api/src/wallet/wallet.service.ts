@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -94,22 +95,27 @@ export class WalletService {
     title: string,
     referenceType: string,
     referenceId: string,
+    transaction?: Prisma.TransactionClient,
   ): Promise<WalletDto> {
     if (!Number.isSafeInteger(diamonds) || diamonds < 1) {
       throw new BadRequestException("入账数量无效");
     }
 
-    const wallet = await this.prisma.$transaction(async (tx) => {
+    const credit = async (tx: Prisma.TransactionClient) => {
+      await this.lockForUpdate(tx, userId);
       const existing = await tx.ledgerEntry.findFirst({
         where: { userId, referenceType, idempotencyKey: referenceId },
       });
       if (existing) {
+        if (
+          existing.diamonds !== diamonds ||
+          existing.referenceId !== referenceId
+        ) {
+          throw new ConflictException("入账幂等键已用于不同的权益");
+        }
         const next = await tx.wallet.findUniqueOrThrow({ where: { userId } });
         return next;
       }
-      await tx.$queryRaw(
-        Prisma.sql`SELECT "userId" FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE`,
-      );
       await tx.wallet.upsert({
         where: { userId },
         create: { userId, diamonds },
@@ -131,8 +137,24 @@ export class WalletService {
         },
       });
       return next;
-    });
+    };
+    const wallet = transaction
+      ? await credit(transaction)
+      : await this.prisma.$transaction(credit);
 
     return mapWallet(wallet as WalletRecord);
+  }
+
+  /** 与抽取保持钱包→会员的锁顺序；首次入账也必须先创建可锁定的行。 */
+  async lockForUpdate(
+    tx: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<void> {
+    await tx.$executeRaw(
+      Prisma.sql`INSERT INTO "Wallet" ("userId", "updatedAt") VALUES (${userId}, NOW()) ON CONFLICT ("userId") DO NOTHING`,
+    );
+    await tx.$queryRaw(
+      Prisma.sql`SELECT "userId" FROM "Wallet" WHERE "userId" = ${userId} FOR UPDATE`,
+    );
   }
 }

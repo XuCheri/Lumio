@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Inject, Post, UseGuards } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -35,7 +37,9 @@ export class CommerceController {
   @Get("status")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "各支付/存储/登录渠道就绪状态（只返回缺失的环境变量名）" })
+  @ApiOperation({
+    summary: "各支付/存储/登录渠道就绪状态（只返回缺失的环境变量名）",
+  })
   @ApiOkResponse({ type: CommerceStatusDto })
   status(): CommerceStatusDto {
     return this.commerce.status();
@@ -45,7 +49,9 @@ export class CommerceController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: "创建待支付订单；渠道凭证缺失时 503 并列出环境变量名" })
+  @ApiOperation({
+    summary: "创建待支付订单；渠道凭证缺失时 503 并列出环境变量名",
+  })
   @ApiCreatedResponse({ type: OrderViewDto })
   createOrder(
     @CurrentUserId() userId: string,
@@ -59,6 +65,13 @@ export class CommerceController {
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: "校验 App Store transactionId 并履约" })
+  @ApiBadRequestResponse({
+    description: "票据无效，或订单支付渠道不是 Apple IAP",
+  })
+  @ApiConflictResponse({
+    description:
+      "支付交易已绑定其他订单、订单已变更或当前状态不可履约；不重复发放权益",
+  })
   @ApiOkResponse({ type: OrderViewDto })
   confirmApple(
     @CurrentUserId() userId: string,

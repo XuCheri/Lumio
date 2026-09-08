@@ -72,7 +72,7 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
     const migrations = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
       'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
     );
-    assert.equal(migrations[0]?.count, 5n);
+    assert.equal(migrations[0]?.count, 6n);
     await assert.rejects(prisma.wallet.update({ where: { userId: "legacy-user" }, data: { diamonds: -1 } }));
     await assert.rejects(prisma.user.delete({ where: { id: "legacy-user" } }));
   } finally {

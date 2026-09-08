@@ -14,6 +14,11 @@ type MembershipRow = {
 };
 
 class FakePrisma {
+  $executeRaw = async () => 1;
+  $queryRaw = async () => [];
+  async $transaction<T>(fn: (tx: FakePrisma) => Promise<T>): Promise<T> {
+    return fn(this);
+  }
   user = {
     findUnique: async () => ({ deletedAt: null }),
   };
@@ -34,7 +39,11 @@ class FakePrisma {
       dailyDate: "",
       updatedAt: new Date("2026-08-27T00:00:00.000Z"),
     }),
-    update: async ({ data }: { data: Partial<MembershipRow> }): Promise<MembershipRow> => ({
+    update: async ({
+      data,
+    }: {
+      data: Partial<MembershipRow>;
+    }): Promise<MembershipRow> => ({
       userId: "user-1",
       tier: (data.tier as MembershipRow["tier"]) ?? "monthly",
       expiresAt: data.expiresAt ?? new Date("2026-09-26T00:00:00.000Z"),

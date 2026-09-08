@@ -99,6 +99,7 @@ test("账本 service 使用 limit + 1 生成稳定游标分页", async () => {
 });
 
 class GrantPrisma {
+  readonly $executeRaw = async () => 1;
   createdLedger: unknown;
   incremented = false;
 
