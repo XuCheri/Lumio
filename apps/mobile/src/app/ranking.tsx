@@ -166,9 +166,10 @@ export default function RankingScreen() {
     .map((pool) => ({
       name: pool.title,
       stat: `已售 ${fmtCount(pool.soldCount)}`,
-      self:
-        creators.find((creator) => creator.id === pool.creatorId)?.model ===
-        "direct_signed",
+      self: pool.merchant
+        ? pool.merchant.kind === "self_operated"
+        : creators.find((creator) => creator.id === pool.creatorId)?.model ===
+          "direct_signed",
       cover: pool.coverUrl,
     }));
 

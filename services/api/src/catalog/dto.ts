@@ -1,3 +1,8 @@
+import { ApiPropertyOptional as AttributionProperty } from "@nestjs/swagger";
+import {
+  ArtistCreditDto,
+  CatalogMerchantDto,
+} from "../catalog/attribution.dto";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 const CREATOR_MODELS = ["direct_signed", "user_onboarded"] as const;
@@ -62,6 +67,7 @@ export class CatalogCreatorDto {
 }
 
 export class CatalogItemDto {
+  @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];
   @ApiProperty({ type: String })
   id!: string;
 
@@ -116,6 +122,9 @@ export class CatalogPoolVersionDto {
 }
 
 export class CatalogPoolDto {
+  @AttributionProperty({ type: CatalogMerchantDto, nullable: true })
+  merchant?: CatalogMerchantDto | null;
+  @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];
   @ApiProperty({ type: String })
   id!: string;
 
@@ -196,6 +205,7 @@ export class CatalogVariantDto {
 }
 
 export class CatalogProductDto {
+  @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];
   @ApiProperty({ type: String })
   id!: string;
 
@@ -245,6 +255,8 @@ export class CatalogCategoryDto {
 }
 
 export class CatalogHomeDto {
+  @AttributionProperty({ type: [ArtistCreditDto] })
+  freshArtists?: ArtistCreditDto[];
   @ApiProperty({ type: String })
   dailyFreePoolId!: string;
 

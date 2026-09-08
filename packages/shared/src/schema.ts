@@ -1,3 +1,4 @@
+import { ArtistCredit, CatalogMerchant } from "./attribution-contract";
 import { z } from "zod";
 
 /**
@@ -176,6 +177,7 @@ export const FileVariant = z.object({
 });
 
 export const Product = z.object({
+  artists: z.array(ArtistCredit).optional(),
   id: z.string(),
   title: z.string(),
   category: ProductCategory,
@@ -194,6 +196,7 @@ export const Product = z.object({
 // 扭蛋 -------------------------------------------------------------
 
 export const GachaItem = z.object({
+  artists: z.array(ArtistCredit).optional(),
   id: z.string(),
   productId: z.string(),
   name: z.string(),
@@ -218,6 +221,8 @@ export const GachaPoolVersion = z.object({
 });
 
 export const GachaPool = z.object({
+  merchant: CatalogMerchant.nullable().optional(),
+  artists: z.array(ArtistCredit).optional(),
   id: z.string(),
   title: z.string(),
   tier: PoolTier,
@@ -238,6 +243,7 @@ export const GachaPool = z.object({
 });
 
 export const GachaDrawResultItem = z.object({
+  artists: z.array(ArtistCredit).optional(),
   /** 本次抽取结果中的顺序（从 0 开始），用于稳定展示与审计。 */
   position: z.number().int().nonnegative(),
   itemId: z.string(),
@@ -249,6 +255,7 @@ export const GachaDrawResultItem = z.object({
 
 /** 不可篡改抽取记录 */
 export const GachaDraw = z.object({
+  merchant: CatalogMerchant.nullable().optional(),
   id: z.string(),
   poolId: z.string(),
   poolVersionId: z.string(),
@@ -267,6 +274,8 @@ export const GachaDraw = z.object({
 // 订单 / 账本 / 权益 ----------------------------------------------
 
 export const Entitlement = z.object({
+  merchant: CatalogMerchant.nullable().optional(),
+  artists: z.array(ArtistCredit).optional(),
   id: z.string(),
   userId: z.string(),
   productId: z.string(),
@@ -552,6 +561,7 @@ export const CopyrightCase = z.object({
 // ---------------------------------------------------------------------------
 
 export const HomeFeed = z.object({
+  freshArtists: z.array(ArtistCredit).optional(),
   dailyFreePoolId: z.string(),
   featuredPools: z.array(GachaPool),
   categories: z.array(z.object({ category: ProductCategory, label: z.string() })),

@@ -68,6 +68,7 @@ Playwright 支持在 GitHub Actions 中运行并输出报告和 trace，可作�
 | E2E11 · P1 | 不同比例图片套用同一流程，中文文本、透明 Logo、混合与剪贴 | 预览和导出在约定容差内一致，无素材缺失或明显裁切 |
 | E2E12 · 平台条件 | 目标原生包：安装、恢复登录、选图、编辑、保存、购买 | 每个首发平台达到 D01 约定能力；真实购买以渠道沙盒或指定验收环境验证 |
 | E2E13 · P1 | 平台新建商家／画师 → 刷新 → 编辑 → 归档 → 搜索 | 真实资料持久化；创建响应丢失后重试不重复；并发冲突可重新载入；只读角色不显示写入口且 API 拒绝写入 |
+| E2E15 · P0 | 后台维护作品署名顺序与奖池商家 → 刷新 → App 商家／画师目录 | 响应丢失重试不重复，旧版本冲突可重载，viewer 禁止维护；真实 H5 显示多人署名及正确商家，画师入口有参与奖池 |
 | E2E14 · P1 | 两家商家关联同一画师 → 画师端查看 → 解除一家 → 刷新 → 恢复 | 另一家关系不变；响应丢失重试不重复建档；旧请求不覆盖后来变更；列表加载失败可恢复；viewer 可读且页面／API 均拒绝维护 |
 
 Mock 页面测试可以用于快速 UI 回归，但必须单列为 mock 测试，不能替代上述连接真实业务服务的旅程。
@@ -140,7 +141,7 @@ pnpm test:e2e
 
 测试会构建 API，启动测试 API，再构建和启动 Next 生产包（3411／3412 端口）。每次生成独立管理员账号和真实奖池／抽取夹具，走浏览器和真实接口，无路由 mock。端口已占用时失败，绝不复用或停止用户原有服务；完成后清理测试账号、会话、作品与进程。固定测试口令仅存在测试夹具，不会创建生产默认账号。
 
-覆盖 3 条旅程：匿名／错误密码、所有者登录→统计→刷新→账号列表→退出、只读账号菜单隐藏与直接 URL 越权拒绝。报告在 `test-results/admin-e2e.xml`、截图 `test-results/admin-dashboard.png` 和 `playwright-report/admin/`；失败产物在 `test-results/admin/`，重试次数为 0。
+后台基础 3 条旅程：匿名／错误密码、所有者登录→统计→刷新→账号列表→退出、只读账号菜单隐藏与直接 URL 越权拒绝。报告在 `test-results/admin-e2e.xml`、截图 `test-results/admin-dashboard.png` 和 `playwright-report/admin/`；失败产物在 `test-results/admin/`，重试次数为 0。
 
 ### H5 资料编辑自动化
 
@@ -148,17 +149,23 @@ pnpm test:e2e
 
 3 条旅程覆盖游客深链跳转、密码登录后修改昵称→数据库持久化→个人中心→刷新、空昵称和断网失败后保留草稿并成功重试。仅断网分支拦截请求，成功保存使用真实 API／PostgreSQL；夹具只创建和清理自己的账号。签名按账号在本设备持久化，尚未接入服务端。
 
-报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行两组共 6 条旅程；移动视口 Chromium 不代表 iOS／Android 真机验收。
+报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行两组共 10 条旅程；移动视口 Chromium 不代表 iOS／Android 真机验收。
 
 
 ### 部署回归
 
 `pnpm test:deploy` 运行 27 项 Node 自动化，要求可用 Docker。覆盖迁移成功／重试／失败不启动、exec 参数与退出码、停止信号、Compose 配置传递、CI 依赖和 API／Admin 实际 Docker 上下文过滤。另覆盖后台版本／静态资源／代理／匿名保护、固定类别日志过滤、旧库只读预检、备份与演练失败拒绝写入、临时库清理、兼容转换及启动顺序。只创建带独立标识的测试镜像／容器，并清理自身资源。
 
-CI 从干净 checkout 构建 H5、运行保护测试，再构建 Node 22 API 和 Admin 镜像。新增 `pnpm test:admin-deployment` 在独立 Compose 与真实测试库中执行生产 Cookie、初始化防重复、版本与 16 个静态资源、真实浏览器登录／写入刷新／退出；不降低生产鉴权规则。报告、命令和访问边界见[后台部署](DEPLOY-ADMIN.md)。既有 5 条后台与 3 条 H5 业务旅程保持独立。
+CI 从干净 checkout 构建 H5、运行保护测试，再构建 Node 22 API 和 Admin 镜像。新增 `pnpm test:admin-deployment` 在独立 Compose 与真实测试库中执行生产 Cookie、初始化防重复、版本与 16 个静态资源、真实浏览器登录／写入刷新／退出；不降低生产鉴权规则。报告、命令和访问边界见[后台部署](DEPLOY-ADMIN.md)。现有 6 条后台与 4 条 H5 业务旅程保持独立。
 
-专用 PostgreSQL 回归现有 9 个文件、38 项检查；两个旧库用例分别验证初始化 SQL 基线和更早的真实 v1 模型。支付迁移另在独立 schema 中验证重复交易会阻止迁移，历史订单、余额和支付证据保持不变。真实 v1 的固定模型、转换边界与分类映射见 [legacy 说明](../services/api/prisma/legacy/README.md)。
+专用 PostgreSQL 回归现有 12 个文件、63 项检查、9 个迁移；两个旧库用例分别验证初始化 SQL 基线和更早的真实 v1 模型。支付迁移另在独立 schema 中验证重复交易会阻止迁移，历史订单、余额和支付证据保持不变。真实 v1 的固定模型、转换边界与分类映射见 [legacy 说明](../services/api/prisma/legacy/README.md)。
 
 订单履约回归使用真实完整 AppModule、数据库及 HTTP，覆盖同订单并发、跨账号交易复用、会员累计、钱包首次入账、失败回滚、重试恢复、终止状态及陈旧订单拒绝。故障注入在真实账本写入后抛错，随后检查持久状态并重试。Apple 外部查询使用合成响应，不把它作为真实渠道验签、购买人绑定或沙盒验收证据，详见[履约验证记录](verification/2026-09-08-order-fulfillment.md)。
 
 API 与 H5 的部署工作流通过 `needs: checks` 等待同一 SHA 的完整 CI；`codex/**` 推送仅运行 CI，`main`／`staging` 命中路径才自动部署。服务器配置存在时，API 本机健康检查及 H5 提交版本／深链检查必须执行，不能因为缺少可选外部地址而跳过。本地通过后仍需查看远端每项检查与实际部署步骤的结果。
+
+### 作品署名与奖池归属自动化（T03c）
+
+`attribution.integration.test.ts` 使用完整 AppModule 和真实 HTTP／PostgreSQL，验证双商家、多画师有序署名、待补录筛选、分页、角色与来源限制、异常参数／归档拒绝、同版本并发重试、陈旧请求冲突及审计故障回滚。抽取后修改署名、商家及名称，验证目录变化，历史、幂等重放和权益快照不变。旧库基线回归确认新增关系为空且旧金额、藏品、Creator 不变。
+
+后台新增旅程通过真实 UI 选择并排序画师、指定商家；仅故障分支模拟已成功写入但响应丢失，重试访问真实 API。H5 新增旅程从真实后台 API 配置目录，核对奖池多署名、刷新、商家和画师参与奖池页面。两组顺序运行，先清理自身奖池／作品，再清理关联资料。详细证据见[本轮验证记录](verification/2026-09-09-catalog-attribution.md)。

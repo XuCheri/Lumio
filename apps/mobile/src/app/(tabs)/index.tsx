@@ -42,6 +42,7 @@ const USE_NATIVE_DRIVER = Platform.OS !== "web";
 type CreatorCarouselItem = {
   key: string;
   creatorId?: string;
+  artistId?: string;
   image: string;
   title: string;
   meta?: string;
@@ -950,25 +951,40 @@ export default function HomeScreen() {
   const promoHeight = Math.min(52, Math.max(40, contentWidth * 0.116));
   const memberPanelHeight = Math.min(252, Math.max(194, contentWidth * 0.56));
   const wideMemberPanel = contentWidth >= 480;
-  const creatorSlides: CreatorCarouselItem[] = creators.length
-    ? creators.slice(0, 3).map((creator, index) => ({
-        key: creator.id,
-        creatorId: creator.id,
-        image:
-          featured.find((pool) => pool.creatorId === creator.id)?.coverUrl ??
-          creator.avatarUrl ??
-          eventCover ??
-          gachaDetailImages.related[index % gachaDetailImages.related.length],
-        title: creator.displayName,
-        meta: creator.shopName,
-      }))
-    : [
-        {
-          key: "creator-placeholder",
-          image: eventCover,
-          title: "新锐画师",
-        },
-      ];
+  const creatorSlides: CreatorCarouselItem[] =
+    home?.freshArtists !== undefined
+      ? home.freshArtists.map((artist) => ({
+          key: artist.id,
+          artistId: artist.id,
+          image:
+            featured.find((pool) =>
+              pool.artists?.some((a) => a.id === artist.id),
+            )?.coverUrl ?? eventCover,
+          title: artist.displayName,
+          meta: "参与画师",
+        }))
+      : creators.length
+        ? creators.slice(0, 3).map((creator, index) => ({
+            key: creator.id,
+            creatorId: creator.id,
+            image:
+              featured.find((pool) => pool.creatorId === creator.id)
+                ?.coverUrl ??
+              creator.avatarUrl ??
+              eventCover ??
+              gachaDetailImages.related[
+                index % gachaDetailImages.related.length
+              ],
+            title: creator.displayName,
+            meta: creator.shopName,
+          }))
+        : [
+            {
+              key: "creator-placeholder",
+              image: eventCover,
+              title: "新锐画师",
+            },
+          ];
 
   const communityPicks = communityPosts
     .filter((post) => !post.repostOf && post.images[0])
@@ -1315,9 +1331,11 @@ export default function HomeScreen() {
               : router.push("/membership" as Href)
           }
           onCreator={(item) =>
-            item.creatorId
-              ? router.push(`/shop/${item.creatorId}` as Href)
-              : router.push("/mall" as Href)
+            item.artistId
+              ? router.push(`/artist/${item.artistId}` as Href)
+              : item.creatorId
+                ? router.push(`/shop/${item.creatorId}` as Href)
+                : router.push("/mall" as Href)
           }
         />
 

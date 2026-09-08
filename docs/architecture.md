@@ -39,17 +39,23 @@ flowchart LR
 
 ## 3. 供给侧模型：拆分商家与画师
 
-### 当前限制
+### 当前实现与兼容边界
 
-[Prisma schema](../services/api/prisma/schema.prisma)中的 `Creator` 同时包含画师展示名和店铺名；`Pool.creatorId` 只指向一位 Creator，`Pool.shopName` 又重复保存店铺名称。`Product` 没有独立的画师署名关系。模型不能准确表达本次确认的多商家、多画师协作需求。
+旧 `Creator` 同时包含画师展示名和店铺名，`Pool.creatorId` 与 `shopName` 暂保留兼容。现行 [Prisma schema](../services/api/prisma/schema.prisma) 已新增独立商家、画师、多对多合作、有序作品署名和奖池商家归属。旧字段不能作为新署名的证据。
 
 2026-09-08 独立资料工作包：新增 `Merchant`、`Artist` 两张资料表及后台建档／编辑／归档／分页搜索。商家记录自营或入驻类型；画师不要求已经注册 App。平台 owner 可维护、viewer 只读；此处没有授予商家平台后台权限。资料 `revision` 拦截陈旧编辑，创建 ID 在重试中复用，前后值与操作者写入 `AdminAuditLog.details`，审计失败时同事务回滚。归档只是资料整理，不会改变奖池出售状态。
 
 后续合作关系工作包（T03b）新增 `MerchantArtist`：商家／画师组合唯一，支持双向分页搜索、关联、解除和恢复，由平台 owner 维护、viewer 只读。解除保留记录，版本号单调递增；同状态的紧邻重试不重复写审计，更旧的请求返回冲突。事务按商家→画师顺序锁定资料，再检查归档状态，与资料归档串行；审计失败时关联变更回滚。资料归档不删除已有关系，但禁止新增和恢复；关联本身不代表合同或作品授权。
 
-迁移不猜测旧 Creator 的身份和关系，保留已有目录及历史资产；尚未接入 `Pool.merchantId`、作品署名和 App 多画师展示，下图仍含后续待建部分。后台 UI 已有独立页面和合作面板，但现有服务器自动部署只覆盖 API／H5，后台发布链路须在 T13 补齐。验证见[合作关系记录](verification/2026-09-08-merchant-artist-relations.md)。
+T03c 新增可空 `Pool.merchantId`、`ProductArtist(productId, artistId, position)` 和各自的 `attributionRevision`。平台通过 `/admin/attribution/products` 与 `/admin/attribution/pools` 分页查询、筛选待补录、读取详情及 PUT 保存；owner 维护、viewer 只读，保留 Origin、会话、版本与事务审计保护。选择新资料时拒绝已归档主体；归档后的已有署名可保留、重排或解除。作品最多 20 位画师，以数组顺序展示；该上限是一期产品约束，合作关系不自动生成署名或授权。
 
-### 建议模型
+目录输出作品 `artists`、奖池 `merchant` 和聚合的 `artists`，首页新增 `freshArtists`。App 读取新字段展示作品与参与画师；首页画师入口跳到参与奖池列表，商家入口按 `merchant.id` 归集奖池。旧的 `/catalog/creators` 和兼容字段仍保留；商品兼容 `creatorName` 输出全部署名，`creatorId` 仅单人署名时有值，不再从奖池旧 Creator 推断画师。
+
+新抽取在同一事务保存商家和逐结果画师 JSON 快照，并写入权益；历史查询、重放及权益读取这些快照。历史旧行默认为空，不能事后推断；藏品聚合列表使用当前作品信息，不作为历史凭据。目录署名允许纠正，不改变概率、库存、价格或已发权益。资料变更立即作用于下一次目录请求，已打开页面在刷新后读取新数据。
+
+迁移不猜测旧身份，旧奖池保留原店铺文案，未知商家／画师进入待补录。实际存量补录须有可核实资料，仍未完成；删除旧字段、发布审核、合同授权与商家自助权限属于后续工作。T13 已补齐 API、Admin、H5 自动发布和版本验收。实现及验证见[署名与归属记录](verification/2026-09-09-catalog-attribution.md)。
+
+### 供给侧关系
 
 ```mermaid
 erDiagram
@@ -82,7 +88,7 @@ erDiagram
 | 边界 | 当前可复用 | 需要新增或收敛 |
 | --- | --- | --- |
 | 身份与权限 | `auth` | 后台登录、角色、商家成员及数据归属校验 |
-| 商家与画师 | `catalog` 的旧 Creator 读取；`admin/supply` 独立资料管理 | 可核实的旧数据映射、合作关系、作品署名和 App 目录接入 |
+| 商家与画师 | `admin/supply`、`cooperation`、`attribution` 管理；`catalog` 多画师展示 | 真实存量补录、旧字段移除、合同授权与自助入口 |
 | 作品与奖池 | `catalog`、`gacha` | 母版上传、审核发布、版本管理；发布后修改生成新版本 |
 | 钱包与交易 | `wallet`、`commerce`、`membership` | 渠道闭环、交易去重、原子履约、流程 SKU、退款与额度 |
 | 资产与交付 | `assets`、`storage` | 抽取资产到打码任务、交付状态与下载规则 |

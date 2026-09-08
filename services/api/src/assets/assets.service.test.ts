@@ -58,7 +58,20 @@ test("资产 service 限定当前用户并关联 item/product 映射", async () 
 
   assert.deepEqual(fake.findManyArgs, {
     where: { userId: "user-1" },
-    include: { item: { include: { product: true } } },
+    include: {
+      item: {
+        include: {
+          product: {
+            include: {
+              artists: {
+                orderBy: { position: "asc" },
+                include: { artist: true },
+              },
+            },
+          },
+        },
+      },
+    },
     orderBy: [{ acquiredAt: "desc" }, { id: "desc" }],
   });
   assert.equal(assets[0]?.item.productId, "product-1");
@@ -81,6 +94,8 @@ test("授权资产列表按获取时间倒序映射", async () => {
           title: "潮光花影",
           deliveryType: "image",
           license: "personal",
+          artistsSnapshot: [],
+          merchantSnapshot: null,
           thumbUrl: "https://example.com/ent.jpg",
           status: "verified",
           traceId: "trace-1",

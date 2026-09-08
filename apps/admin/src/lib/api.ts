@@ -1,4 +1,10 @@
 import type {
+  AttributionKind,
+  AttributionPage,
+  AttributionQuery,
+  AttributionRecord,
+  SetPoolMerchantInput,
+  SetProductArtistsInput,
   AdminAccountView,
   AdminDashboard,
   AdminLoginInput,
@@ -53,6 +59,31 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const adminApi = {
+  attributions: (
+    kind: AttributionKind,
+    query: AttributionQuery,
+    signal?: AbortSignal,
+  ) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined && value !== "") search.set(key, String(value));
+    return request<AttributionPage>(`/attribution/${kind}?${search}`, {
+      signal,
+    });
+  },
+  attribution: (kind: AttributionKind, id: string) =>
+    request<AttributionRecord>(
+      `/attribution/${kind}/${encodeURIComponent(id)}`,
+    ),
+  setAttribution: (
+    kind: AttributionKind,
+    id: string,
+    input: SetPoolMerchantInput | SetProductArtistsInput,
+  ) =>
+    request<AttributionRecord>(
+      `/attribution/${kind}/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
   login: (input: AdminLoginInput) =>
     request<AdminProfile>("/auth/login", {
       method: "POST",

@@ -1,3 +1,4 @@
+import { productArtistsInclude } from "./attribution";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { PoolStatus, type Prisma } from "@prisma/client";
 
@@ -45,6 +46,7 @@ export class CatalogService {
       where: this.activePoolWhere(now),
       include: {
         creator: true,
+        merchant: true,
         versions: {
           where: { isCurrent: true },
           orderBy: { version: "desc" },
@@ -52,7 +54,7 @@ export class CatalogService {
           include: {
             items: {
               orderBy: { id: "asc" },
-              include: { product: true },
+              include: { product: { include: productArtistsInclude } },
             },
           },
         },
@@ -74,6 +76,7 @@ export class CatalogService {
       where: { id, ...this.activePoolWhere(now) },
       include: {
         creator: true,
+        merchant: true,
         versions: {
           where: { isCurrent: true },
           orderBy: { version: "desc" },
@@ -81,7 +84,7 @@ export class CatalogService {
           include: {
             items: {
               orderBy: { id: "asc" },
-              include: { product: true },
+              include: { product: { include: productArtistsInclude } },
             },
           },
         },
@@ -116,10 +119,7 @@ export class CatalogService {
       for (const version of pool.versions) {
         for (const item of version.items) {
           if (item.product && !productById.has(item.product.id)) {
-            productById.set(
-              item.product.id,
-              mapCatalogProduct(item.product, pool.creator),
-            );
+            productById.set(item.product.id, mapCatalogProduct(item.product));
           }
         }
       }
@@ -131,6 +131,11 @@ export class CatalogService {
       featuredPools: pools.filter((pool) => pool.tier !== "daily_free"),
       categories: CATEGORIES,
       directPicks: [...productById.values()].slice(0, 12),
+      freshArtists: [
+        ...new Map(
+          pools.flatMap((pool) => pool.artists ?? []).map((a) => [a.id, a]),
+        ).values(),
+      ],
       freshCreators: [...creatorById.values()].map(mapCatalogCreator),
     };
   }

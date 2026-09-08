@@ -1,3 +1,5 @@
+import { artistCredits, merchantView } from "./attribution";
+import type { CatalogMerchant } from "@lumio/shared";
 import type {
   CatalogCreatorDto,
   CatalogItemDto,
@@ -38,6 +40,7 @@ export type CatalogCreatorRecord = {
 };
 
 export type CatalogProductRecord = {
+  artists?: { artist: { id: string; displayName: string } }[];
   id: string;
   title: string;
   category: string;
@@ -71,6 +74,7 @@ export type CatalogVersionRecord = {
 };
 
 export type CatalogPoolRecord = {
+  merchant?: CatalogMerchant | null;
   id: string;
   title: string;
   tier: string;
@@ -107,6 +111,7 @@ export function normalizeItemRates(
     id: item.id,
     productId: item.productId ?? item.product?.id ?? "",
     name: item.name,
+    artists: artistCredits(item.product),
     rarity: item.rarity as CatalogItemDto["rarity"],
     rate: totalWeight > 0 ? weights[index]! / totalWeight : 0,
     totalStock: Math.max(0, item.totalStock),
@@ -134,11 +139,11 @@ export function mapCatalogCreator(
 
 export function mapCatalogProduct(
   product: CatalogProductRecord,
-  creator: CatalogCreatorRecord,
 ): CatalogProductDto {
   return {
     id: product.id,
     title: product.title,
+    artists: artistCredits(product),
     category: PRODUCT_CATEGORIES.has(product.category)
       ? (product.category as CatalogProductDto["category"])
       : "illustration",
@@ -146,8 +151,12 @@ export function mapCatalogProduct(
       ? (product.deliveryType as CatalogProductDto["deliveryType"])
       : "image",
     status: "live",
-    creatorId: creator.id,
-    creatorName: creator.displayName,
+    creatorId:
+      artistCredits(product).length === 1 ? artistCredits(product)[0]!.id : "",
+    creatorName:
+      artistCredits(product)
+        .map((a) => a.displayName)
+        .join("、") || "署名待补录",
     coverUrl: product.coverUrl ?? "",
     priceCny: Math.max(0, product.priceCny ?? 0),
     commercialAllowed: product.commercialAllowed,
@@ -168,7 +177,15 @@ export function mapCatalogPool(pool: CatalogPoolRecord): CatalogPoolDto | null {
     id: pool.id,
     title: pool.title,
     tier: pool.tier as CatalogPoolDto["tier"],
-    shopName: pool.shopName,
+    shopName: pool.merchant?.displayName ?? pool.shopName,
+    merchant: merchantView(pool.merchant),
+    artists: [
+      ...new Map(
+        currentVersion.items
+          .flatMap((item) => artistCredits(item.product))
+          .map((a) => [a.id, a]),
+      ).values(),
+    ],
     creatorId: pool.creatorId,
     coverUrl: pool.coverUrl ?? "",
     unitPrice: {

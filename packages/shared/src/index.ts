@@ -52,3 +52,5 @@ export {
 export * from "./gacha-engine";
 export * from "./watermark-engine";
 export * from "./mock";
+
+export * from "./attribution-contract";

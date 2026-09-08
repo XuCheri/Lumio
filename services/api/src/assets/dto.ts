@@ -1,8 +1,14 @@
+import { ApiPropertyOptional as AttributionProperty } from "@nestjs/swagger";
+import {
+  ArtistCreditDto,
+  CatalogMerchantDto,
+} from "../catalog/attribution.dto";
 import { ApiProperty } from "@nestjs/swagger";
 
 const RARITIES = ["normal", "rare", "hidden"] as const;
 
 export class OwnedItemDto {
+  @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];
   @ApiProperty({ type: String })
   id!: string;
 
@@ -68,6 +74,9 @@ const ENTITLEMENT_KINDS = [
 ] as const;
 
 export class EntitlementDto {
+  @AttributionProperty({ type: CatalogMerchantDto, nullable: true })
+  merchant?: CatalogMerchantDto | null;
+  @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];
   @ApiProperty({ type: String })
   id!: string;
 

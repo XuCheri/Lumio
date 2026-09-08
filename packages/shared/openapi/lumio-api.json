@@ -1,6 +1,378 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/attribution/products": {
+      "get": {
+        "operationId": "AttributionController_products",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "unmapped",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "yes"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-attribution"
+        ]
+      }
+    },
+    "/api/admin/attribution/products/{id}": {
+      "get": {
+        "operationId": "AttributionController_getproducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-attribution"
+        ]
+      },
+      "put": {
+        "operationId": "AttributionController_setproducts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductArtistsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-attribution"
+        ]
+      }
+    },
+    "/api/admin/attribution/pools": {
+      "get": {
+        "operationId": "AttributionController_pools",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "unmapped",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "yes"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-attribution"
+        ]
+      }
+    },
+    "/api/admin/attribution/pools/{id}": {
+      "get": {
+        "operationId": "AttributionController_getpools",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-attribution"
+        ]
+      },
+      "put": {
+        "operationId": "AttributionController_setpools",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPoolMerchantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttributionRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-attribution"
+        ]
+      }
+    },
     "/api/admin/auth/login": {
       "post": {
         "operationId": "AdminAuthController_login",
@@ -2009,6 +2381,155 @@
       }
     },
     "schemas": {
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "ArtistCreditDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName"
+        ]
+      },
+      "CatalogMerchantDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "self_operated",
+              "third_party"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "kind"
+        ]
+      },
+      "AttributionRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
+          "merchant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogMerchantDto"
+              }
+            ]
+          },
+          "legacyLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "revision",
+          "artists",
+          "merchant",
+          "legacyLabel"
+        ]
+      },
+      "AttributionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributionRecordDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "SetProductArtistsDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "artistIds": {
+            "maxItems": 20,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "artistIds"
+        ]
+      },
+      "SetPoolMerchantDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "merchantId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "revision",
+          "merchantId"
+        ]
+      },
       "AdminLoginDto": {
         "type": "object",
         "properties": {
@@ -2129,10 +2650,6 @@
           "role",
           "disabledAt"
         ]
-      },
-      "Object": {
-        "type": "object",
-        "properties": {}
       },
       "MerchantProfileDto": {
         "type": "object",
@@ -2866,6 +3383,12 @@
       "CatalogItemDto": {
         "type": "object",
         "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -2956,6 +3479,20 @@
       "CatalogPoolDto": {
         "type": "object",
         "properties": {
+          "merchant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogMerchantDto"
+              }
+            ]
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -3126,6 +3663,12 @@
       "CatalogProductDto": {
         "type": "object",
         "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -3262,6 +3805,12 @@
       "CatalogHomeDto": {
         "type": "object",
         "properties": {
+          "freshArtists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "dailyFreePoolId": {
             "type": "string"
           },
@@ -3412,6 +3961,12 @@
       "OwnedItemDto": {
         "type": "object",
         "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -3490,6 +4045,20 @@
       "EntitlementDto": {
         "type": "object",
         "properties": {
+          "merchant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogMerchantDto"
+              }
+            ]
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "id": {
             "type": "string"
           },
@@ -3627,6 +4196,12 @@
       "DrawResultItemDto": {
         "type": "object",
         "properties": {
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
           "position": {
             "type": "number",
             "example": 0,
@@ -3669,6 +4244,14 @@
       "DrawRecordDto": {
         "type": "object",
         "properties": {
+          "merchant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogMerchantDto"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },

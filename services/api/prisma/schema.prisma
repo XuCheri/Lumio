@@ -130,14 +130,14 @@ enum AdminRole {
 }
 
 model AdminAccount {
-  id           String    @id @default(cuid())
-  username     String    @unique
+  id           String          @id @default(cuid())
+  username     String          @unique
   displayName  String
   passwordHash String
-  role         AdminRole @default(viewer)
+  role         AdminRole       @default(viewer)
   disabledAt   DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
   sessions     AdminSession[]
   auditLogs    AdminAuditLog[]
 }
@@ -260,6 +260,7 @@ enum MerchantArtistStatus {
 }
 
 model Merchant {
+  pools       Pool[]
   id          String              @id @default(uuid())
   displayName String              @db.VarChar(80)
   bio         String              @default("") @db.VarChar(1000)
@@ -274,6 +275,7 @@ model Merchant {
 }
 
 model Artist {
+  products    ProductArtist[]
   id          String              @id @default(uuid())
   displayName String              @db.VarChar(80)
   bio         String              @default("") @db.VarChar(1000)
@@ -318,14 +320,16 @@ model Creator {
 }
 
 model Product {
-  id                String   @id @default(cuid())
-  title             String
-  category          String
-  deliveryType      String
-  coverUrl          String?
-  priceCny          Int?
-  commercialAllowed Boolean  @default(false)
-  createdAt         DateTime @default(now())
+  attributionRevision Int             @default(1)
+  artists             ProductArtist[]
+  id                  String          @id @default(cuid())
+  title               String
+  category            String
+  deliveryType        String
+  coverUrl            String?
+  priceCny            Int?
+  commercialAllowed   Boolean         @default(false)
+  createdAt           DateTime        @default(now())
 
   poolItems    PoolItem[]
   variants     FileVariant[]
@@ -333,27 +337,31 @@ model Product {
 }
 
 model Pool {
-  id              String       @id @default(cuid())
-  title           String
-  tier            PoolTier     @default(standard)
-  shopName        String
-  creatorId       String
-  creator         Creator      @relation(fields: [creatorId], references: [id])
-  coverUrl        String?
-  unitPriceAmount Int          @default(0)
-  unitPriceCcy    CurrencyKind @default(diamond)
-  status          PoolStatus   @default(draft)
-  endsAt          DateTime?
-  collectionTotal Int          @default(0)
-  favoriteCount   Int          @default(0)
-  soldCount       Int          @default(0)
-  boundOnly       Boolean      @default(false)
-  createdAt       DateTime     @default(now())
+  attributionRevision Int          @default(1)
+  merchantId          String?
+  merchant            Merchant?    @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  id                  String       @id @default(cuid())
+  title               String
+  tier                PoolTier     @default(standard)
+  shopName            String
+  creatorId           String
+  creator             Creator      @relation(fields: [creatorId], references: [id])
+  coverUrl            String?
+  unitPriceAmount     Int          @default(0)
+  unitPriceCcy        CurrencyKind @default(diamond)
+  status              PoolStatus   @default(draft)
+  endsAt              DateTime?
+  collectionTotal     Int          @default(0)
+  favoriteCount       Int          @default(0)
+  soldCount           Int          @default(0)
+  boundOnly           Boolean      @default(false)
+  createdAt           DateTime     @default(now())
 
   versions PoolVersion[]
   progress UserPoolProgress[]
   draws    GachaDraw[]
 
+  @@index([merchantId])
   @@index([creatorId])
 }
 
@@ -426,6 +434,7 @@ model LedgerEntry {
 
 // 不可篡改的抽卡请求证据；概率快照和随机种子只保存摘要/发布时快照。
 model GachaDraw {
+  merchantSnapshot        Json?
   id                      String      @id @default(cuid())
   userId                  String
   user                    User        @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -459,6 +468,7 @@ model GachaDraw {
 
 // 抽中时固化展示信息，避免商品或奖项后续编辑改写历史记录。
 model GachaDrawResult {
+  artistsSnapshot  Json      @default("[]")
   id               String    @id @default(cuid())
   drawId           String
   draw             GachaDraw @relation(fields: [drawId], references: [id], onDelete: Restrict)
@@ -507,6 +517,8 @@ model UserPoolProgress {
 
 // 用户获得的交付权；来源抽卡结果是一对一且可选，直购权益没有该来源。
 model Entitlement {
+  merchantSnapshot   Json?
+  artistsSnapshot    Json              @default("[]")
   id                 String            @id @default(cuid())
   userId             String
   user               User              @relation(fields: [userId], references: [id], onDelete: Restrict)
@@ -707,4 +719,17 @@ model WatermarkTrace {
   createdAt DateTime  @default(now())
 
   @@index([userId])
+}
+
+// 署名顺序由平台维护；不代表签约或商业使用授权。
+model ProductArtist {
+  productId String
+  artistId  String
+  position  Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  artist    Artist  @relation(fields: [artistId], references: [id], onDelete: Restrict)
+
+  @@id([productId, artistId])
+  @@unique([productId, position])
+  @@index([artistId])
 }

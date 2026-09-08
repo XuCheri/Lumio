@@ -41,8 +41,8 @@ async function main() {
     (closing ??= (async () => {
       try {
         await app?.close();
-        await admins?.cleanup();
         await fixture?.cleanup();
+        await admins?.cleanup();
       } finally {
         await prisma.$disconnect();
       }

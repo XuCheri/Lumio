@@ -465,7 +465,9 @@ export default function MallScreen() {
     creators.map((c) => [c.id, c.model]),
   );
   const isSelf = (p: GachaPool) =>
-    modelById.get(p.creatorId) === "direct_signed";
+    p.merchant
+      ? p.merchant.kind === "self_operated"
+      : modelById.get(p.creatorId) === "direct_signed";
   const goPool = (id: string) => router.push(`/pool/${id}` as Href);
 
   const hot = [...pools].sort((a, b) => b.soldCount - a.soldCount).slice(0, 4);

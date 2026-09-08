@@ -1,4 +1,10 @@
 import {
+  artistCredits,
+  merchantView,
+  productArtistsInclude,
+} from "../catalog/attribution";
+import { ArtistCredit, CatalogMerchant } from "@lumio/shared";
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -10,12 +16,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { membershipPlans, type MembershipTier } from "@lumio/shared";
-import {
-  createHash,
-  createHmac,
-  randomBytes,
-  randomUUID,
-} from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { type DrawDto, type DrawModeValue } from "./dto";
@@ -234,7 +235,9 @@ type PersistedDrawWithResults = {
   probabilitySnapshotHash: string;
   seedDigest: string;
   createdAt: Date;
+  merchantSnapshot?: Prisma.JsonValue;
   results: Array<{
+    artistsSnapshot?: Prisma.JsonValue;
     position: number;
     itemId: string;
     nameSnapshot: string;
@@ -246,9 +249,7 @@ type PersistedDrawWithResults = {
 
 @Injectable()
 export class GachaService {
-  constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async draw(userId: string, dto: DrawDto): Promise<DrawResponseDto> {
     const hash = requestHash(dto);
@@ -269,10 +270,15 @@ export class GachaService {
         if (knownError?.code === "P2002") {
           // 另一个相同幂等键的事务刚提交时，当前事务会在唯一索引处失败。
           // 使用新的快照读取首次回执，不能把这类合法重放暴露成 500。
-          const replay = await this.replayAfterUniqueConflict(userId, dto, hash);
+          const replay = await this.replayAfterUniqueConflict(
+            userId,
+            dto,
+            hash,
+          );
           if (replay) return replay;
         }
-        if (!knownError || !isRetryableTransactionError(knownError)) throw error;
+        if (!knownError || !isRetryableTransactionError(knownError))
+          throw error;
         if (attempt === MAX_SERIALIZATION_RETRIES) {
           throw new ConflictException("抽取请求并发冲突，请重试");
         }
@@ -412,7 +418,10 @@ export class GachaService {
     );
 
     const now = new Date();
-    const pool = await tx.pool.findUnique({ where: { id: dto.poolId } });
+    const pool = await tx.pool.findUnique({
+      where: { id: dto.poolId },
+      include: { merchant: true },
+    });
     if (!pool) throw new NotFoundException("奖池不存在");
     if (
       !ACTIVE_POOL_STATUSES.has(pool.status) ||
@@ -426,7 +435,7 @@ export class GachaService {
       include: {
         items: {
           orderBy: { id: "asc" },
-          include: { product: true },
+          include: { product: { include: productArtistsInclude } },
         },
       },
     });
@@ -457,8 +466,10 @@ export class GachaService {
         !item.product ||
         item.product.title.trim().length === 0 ||
         item.product.deliveryType.trim().length === 0 ||
-        !((item.thumbUrl?.trim().length ?? 0) > 0 ||
-          (item.product.coverUrl?.trim().length ?? 0) > 0),
+        !(
+          (item.thumbUrl?.trim().length ?? 0) > 0 ||
+          (item.product.coverUrl?.trim().length ?? 0) > 0
+        ),
     );
     if (
       version.items.length === 0 ||
@@ -467,8 +478,7 @@ export class GachaService {
       !Number.isFinite(configuredWeight) ||
       Math.abs(configuredWeight - 1) > 1e-9 ||
       (version.pityEvery !== null &&
-        (!Number.isSafeInteger(version.pityEvery) ||
-          version.pityEvery <= 0))
+        (!Number.isSafeInteger(version.pityEvery) || version.pityEvery <= 0))
     ) {
       throw new UnprocessableEntityException("奖池版本配置未通过发布校验");
     }
@@ -489,9 +499,9 @@ export class GachaService {
     const membership = await tx.membership.findUnique({ where: { userId } });
     const membershipActive = Boolean(
       membership &&
-        membership.tier !== "none" &&
-        membership.expiresAt &&
-        membership.expiresAt > now,
+      membership.tier !== "none" &&
+      membership.expiresAt &&
+      membership.expiresAt > now,
     );
     const membershipTier: MembershipTier = membershipActive
       ? membership!.tier
@@ -524,11 +534,7 @@ export class GachaService {
     const items = version.items.map((item) => ({ ...item }));
     const inStock = items.filter((item) => item.remainingStock > 0);
     const quantity =
-      dto.mode === "single"
-        ? 1
-        : dto.mode === "five"
-          ? 5
-          : inStock.length;
+      dto.mode === "single" ? 1 : dto.mode === "five" ? 5 : inStock.length;
     const totalRemaining = items.reduce(
       (sum, item) => sum + item.remainingStock,
       0,
@@ -551,10 +557,7 @@ export class GachaService {
           wallet,
           membershipTier,
         });
-    if (
-      wallet.diamonds < cost.diamonds ||
-      wallet.gachaTickets < cost.tickets
-    ) {
+    if (wallet.diamonds < cost.diamonds || wallet.gachaTickets < cost.tickets) {
       throw new ForbiddenException("钱包余额不足");
     }
 
@@ -623,9 +626,7 @@ export class GachaService {
         selected.push(picked);
         picked.remainingStock -= 1;
         pity =
-          picked.rarity === "rare" || picked.rarity === "hidden"
-            ? 0
-            : pity + 1;
+          picked.rarity === "rare" || picked.rarity === "hidden" ? 0 : pity + 1;
       }
     }
 
@@ -689,10 +690,9 @@ export class GachaService {
       });
     }
 
-    const probabilitySnapshot = probabilitySteps as unknown as Prisma.InputJsonValue;
-    const probabilitySnapshotHash = sha256(
-      JSON.stringify(probabilitySteps),
-    );
+    const probabilitySnapshot =
+      probabilitySteps as unknown as Prisma.InputJsonValue;
+    const probabilitySnapshotHash = sha256(JSON.stringify(probabilitySteps));
     const remainingStock = Object.fromEntries(
       items.map((item) => [item.id, item.remainingStock]),
     );
@@ -716,11 +716,15 @@ export class GachaService {
         probabilitySnapshot,
         probabilitySnapshotHash,
         seedDigest: sha256(seed),
+        merchantSnapshot: merchantView(pool.merchant) ?? Prisma.DbNull,
         results: {
           create: resultItems.map((result) => ({
             position: result.position,
             itemId: result.itemId,
             nameSnapshot: result.name,
+            artistsSnapshot: artistCredits(
+              items.find((item) => item.id === result.itemId)?.product,
+            ),
             raritySnapshot: result.rarity,
             thumbUrlSnapshot: result.thumbUrl,
             duplicate: result.duplicate,
@@ -739,11 +743,12 @@ export class GachaService {
           userId,
           productId: item.product.id,
           sourceDrawResultId: result.id,
+          artistsSnapshot: result.artistsSnapshot as Prisma.InputJsonValue,
+          merchantSnapshot: merchantView(pool.merchant) ?? Prisma.DbNull,
           title: item.product.title,
           deliveryType: item.product.deliveryType,
           license: "personal_noncommercial",
-          thumbUrl:
-            result.thumbUrlSnapshot ?? item.product.coverUrl ?? "",
+          thumbUrl: result.thumbUrlSnapshot ?? item.product.coverUrl ?? "",
           traceId: `trc_${randomUUID()}`,
         },
       });
@@ -812,6 +817,7 @@ export class GachaService {
   private mapDraw(draw: PersistedDrawWithResults): DrawRecordDto {
     return {
       id: draw.id,
+      merchant: CatalogMerchant.nullable().parse(draw.merchantSnapshot ?? null),
       poolId: draw.poolId,
       poolVersionId: draw.poolVersionId,
       userId: draw.userId,
@@ -824,6 +830,7 @@ export class GachaService {
           position: result.position,
           itemId: result.itemId,
           name: result.nameSnapshot,
+          artists: ArtistCredit.array().parse(result.artistsSnapshot ?? []),
           rarity: result.raritySnapshot,
           thumbUrl: result.thumbUrlSnapshot ?? "",
           duplicate: result.duplicate,

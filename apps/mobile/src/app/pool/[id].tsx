@@ -26,7 +26,11 @@ import { WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { performDraw } from "@/lib/draw-flow";
 import { USE_REAL_API } from "@/lib/http";
-import { usePoolProgress, useWalletBalance, useMembershipStatus } from "@/hooks/use-account";
+import {
+  usePoolProgress,
+  useWalletBalance,
+  useMembershipStatus,
+} from "@/hooks/use-account";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCollections } from "@/store/collections";
 import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
@@ -275,6 +279,9 @@ function PrizeCard({
           >
             {item.name}
           </Text>
+          <Text style={{ color: imageTitleInk, fontSize: 10, flexShrink: 1 }}>
+            {item.artists?.map((a) => a.displayName).join("、") || "署名待补录"}
+          </Text>
           <View
             style={{
               backgroundColor: badgeBg,
@@ -434,7 +441,9 @@ export default function PoolDetailScreen() {
   );
 
   const creator = creators.find((c) => c.id === pool?.creatorId);
-  const self = creator?.model === "direct_signed";
+  const self = pool?.merchant
+    ? pool.merchant.kind === "self_operated"
+    : creator?.model === "direct_signed";
 
   const items = pool?.currentVersion.items ?? [];
   const hidden = items.filter((i) => i.rarity === "hidden");
@@ -465,7 +474,7 @@ export default function PoolDetailScreen() {
 
   const galleryItems: GalleryItem[] = items.map((it) => ({
     thumbUrl: it.thumbUrl,
-    name: it.name,
+    name: `${it.name} · 画师：${it.artists?.map((a) => a.displayName).join("、") || "署名待补录"}`,
     tag:
       it.rarity === "hidden"
         ? "隐藏款"
@@ -555,7 +564,10 @@ export default function PoolDetailScreen() {
               </RoundBtn>
               <Pressable
                 onPress={() =>
-                  pool && router.push(`/shop/${pool.creatorId}` as Href)
+                  pool &&
+                  router.push(
+                    `/shop/${pool.merchant?.id ?? pool.creatorId}` as Href,
+                  )
                 }
                 style={{
                   flexDirection: "row",
@@ -621,7 +633,9 @@ export default function PoolDetailScreen() {
                       marginTop: 1,
                     }}
                   >
-                    查看作品 · 粉丝 {fmtCount(creator?.followerCount ?? 0)}
+                    {pool?.merchant
+                      ? "查看商家奖池"
+                      : `查看作品 · 粉丝 ${fmtCount(creator?.followerCount ?? 0)}`}
                   </Text>
                 </View>
               </Pressable>
@@ -740,6 +754,13 @@ export default function PoolDetailScreen() {
                   }}
                 >
                   {pool.title}
+                </Text>
+                <Text
+                  style={{ color: t.fgMuted, fontSize: 12, marginVertical: 8 }}
+                >
+                  参与画师：
+                  {pool.artists?.map((a) => a.displayName).join("、") ||
+                    "署名待补录"}
                 </Text>
                 <View
                   style={{

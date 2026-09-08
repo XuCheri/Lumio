@@ -1,8 +1,14 @@
+import { ApiPropertyOptional as AttributionProperty } from "@nestjs/swagger";
+import {
+  ArtistCreditDto,
+  CatalogMerchantDto,
+} from "../catalog/attribution.dto";
 import { ApiProperty } from "@nestjs/swagger";
 
 import { DRAW_MODES, type DrawModeValue } from "./dto";
 
 export class DrawResultItemDto {
+  @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];
   @ApiProperty({ type: Number, example: 0, minimum: 0 })
   position!: number;
 
@@ -23,6 +29,8 @@ export class DrawResultItemDto {
 }
 
 export class DrawRecordDto {
+  @AttributionProperty({ type: CatalogMerchantDto, nullable: true })
+  merchant?: CatalogMerchantDto | null;
   @ApiProperty({ type: String })
   id!: string;
 

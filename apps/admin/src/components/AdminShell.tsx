@@ -21,8 +21,9 @@ import { Alert, Button, Drawer, Layout, Menu, Spin } from "antd";
 const { Header, Sider, Content } = Layout;
 
 const MENU = [
+  { key: "products", icon: <PictureOutlined />, label: "作品署名" },
   { key: "dashboard", icon: <DashboardOutlined />, label: "数据看板" },
-  { key: "pools", icon: <AppstoreOutlined />, label: "奖池管理" },
+  { key: "pools", icon: <AppstoreOutlined />, label: "奖池归属" },
   { key: "review", icon: <SafetyOutlined />, label: "内容审核" },
   { key: "merchants", icon: <ShopOutlined />, label: "商家资料" },
   { key: "artists", icon: <PictureOutlined />, label: "画师资料" },
@@ -51,7 +52,13 @@ function Brand({ compact = false }: { compact?: boolean }) {
 export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const selected = ["/accounts", "/merchants", "/artists"].includes(pathname)
+  const selected = [
+    "/accounts",
+    "/merchants",
+    "/artists",
+    "/products",
+    "/pools",
+  ].includes(pathname)
     ? pathname.slice(1)
     : "dashboard";
   const [profile, setProfile] = useState<AdminProfile | null>(null);
@@ -119,7 +126,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
       : []),
     ...MENU.filter((item) => item.key !== "dashboard").map((item) => ({
       ...item,
-      disabled: !["merchants", "artists"].includes(item.key),
+      disabled: !["merchants", "artists", "products", "pools"].includes(
+        item.key,
+      ),
     })),
   ];
   const navigation = (mobile = false) => (

@@ -124,8 +124,14 @@ export default function ShopScreen() {
   });
 
   const creator = creators.find((item) => item.id === id);
-  const self = creator?.model === "direct_signed";
-  const myPools = pools.filter((pool) => pool.creatorId === id);
+  const merchant = pools.find((pool) => pool.merchant?.id === id)?.merchant;
+  const shopName = merchant?.displayName ?? creator?.shopName ?? "店铺";
+  const self = merchant
+    ? merchant.kind === "self_operated"
+    : creator?.model === "direct_signed";
+  const myPools = pools.filter(
+    (pool) => (pool.merchant?.id ?? pool.creatorId) === id,
+  );
   const sales = myPools.reduce((sum, pool) => sum + pool.soldCount, 0);
   const rank =
     [...creators]
@@ -242,7 +248,7 @@ export default function ShopScreen() {
                       <Text
                         style={{ color: t.fg, fontWeight: "900", fontSize: 22 }}
                       >
-                        {creator?.shopName.charAt(0) ?? "店"}
+                        {shopName.charAt(0)}
                       </Text>
                     </View>
                   )}
@@ -276,7 +282,7 @@ export default function ShopScreen() {
                           }}
                           numberOfLines={1}
                         >
-                          {creator?.shopName ?? "店铺"}
+                          {shopName}
                         </Text>
                         <Text
                           style={{
@@ -295,11 +301,13 @@ export default function ShopScreen() {
                           fontWeight: "700",
                           marginTop: 4,
                         }}
-                        numberOfLines={1}
                       >
-                        #{rank || "—"} 人气 ·{" "}
-                        {fmtCount(creator?.followerCount ?? 0)} 粉丝 ·{" "}
-                        {fmtCount(sales)} 销量
+                        {merchant
+                          ? `已售 ${fmtCount(sales)}`
+                          : `#${rank || "—"} 人气 · ${fmtCount(creator?.followerCount ?? 0)} 粉丝 · ${fmtCount(sales)} 销量`}
+                        {merchant
+                          ? ` · 参与画师：${[...new Map(myPools.flatMap((p) => p.artists ?? []).map((a) => [a.id, a])).values()].map((a) => a.displayName).join("、") || "署名待补录"}`
+                          : ""}
                       </Text>
                     </View>
                   </View>

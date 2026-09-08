@@ -1,3 +1,5 @@
+import { productArtistsInclude } from "../catalog/attribution";
+import { ArtistCredit, CatalogMerchant } from "@lumio/shared";
 import { Inject, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../prisma/prisma.service";
@@ -11,7 +13,9 @@ export class AssetsService {
   async listOwned(userId: string): Promise<OwnedAssetDto[]> {
     const owned = await this.prisma.owned.findMany({
       where: { userId },
-      include: { item: { include: { product: true } } },
+      include: {
+        item: { include: { product: { include: productArtistsInclude } } },
+      },
       orderBy: [{ acquiredAt: "desc" }, { id: "desc" }],
     });
     return (owned as OwnedRecord[]).map(mapOwnedAsset);
@@ -27,6 +31,8 @@ export class AssetsService {
       userId: row.userId,
       productId: row.productId,
       title: row.title,
+      artists: ArtistCredit.array().parse(row.artistsSnapshot),
+      merchant: CatalogMerchant.nullable().parse(row.merchantSnapshot),
       deliveryType: asDelivery(row.deliveryType),
       license: row.license,
       thumbUrl: row.thumbUrl,

@@ -51,7 +51,21 @@ const server = createServer(async (req, res) => {
     if (file === root || pathname.endsWith("/"))
       file = resolve(file, "index.html");
     else if (!extname(file)) file += ".html";
-    const body = await readFile(file);
+    let body;
+    try {
+      body = await readFile(file);
+    } catch (error) {
+      // 与部署 Nginx 的 try_files 保持一致；动态 ID 路由由 Expo Router 解析。
+      // 缺失的指纹静态资源仍返回 404，不能把首页伪装成 JS／图片。
+      if (
+        /\.(?:js|css|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2?)$/i.test(
+          pathname,
+        )
+      )
+        throw error;
+      file = resolve(root, "index.html");
+      body = await readFile(file);
+    }
     res.writeHead(200, {
       "Content-Type": types[extname(file)] ?? "application/octet-stream",
     });

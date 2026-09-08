@@ -1,3 +1,5 @@
+import { AttributionController } from "./attribution.controller";
+import { AttributionService } from "./attribution.service";
 import { Module } from "@nestjs/common";
 import { AdminAuthController, AdminController } from "./admin.controller";
 import {
@@ -13,12 +15,14 @@ import { CooperationService } from "./cooperation.service";
 
 @Module({
   controllers: [
+    AttributionController,
     AdminAuthController,
     AdminController,
     SupplyController,
     CooperationController,
   ],
   providers: [
+    AttributionService,
     AdminService,
     SupplyService,
     CooperationService,
