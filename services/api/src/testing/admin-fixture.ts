@@ -14,6 +14,19 @@ export async function createAdminFixture(
       where: { actorId: { in: ids }, action: "artwork.create" },
       select: { targetId: true },
     });
+    const artworkIds = artworkLogs.flatMap((log) =>
+      log.targetId ? [log.targetId] : [],
+    );
+    await prisma.product.updateMany({
+      where: { id: { in: artworkIds } },
+      data: { currentUploadId: null },
+    });
+    await prisma.fileVariant.deleteMany({
+      where: { productId: { in: artworkIds } },
+    });
+    await prisma.artworkUpload.deleteMany({
+      where: { productId: { in: artworkIds } },
+    });
     await prisma.product.deleteMany({
       where: {
         id: {

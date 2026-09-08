@@ -8,6 +8,7 @@ import { configureHttp } from "../http";
 import { createAdminFixture } from "../testing/admin-fixture";
 import { createGachaFixture } from "../testing/gacha-fixture";
 import { isolatedTestEnvironment } from "../testing/postgres";
+import { createObjectStoreFixture } from "../testing/object-store-fixture";
 
 async function main() {
   const env = isolatedTestEnvironment();
@@ -33,6 +34,7 @@ async function main() {
   if (migration.error || migration.status !== 0)
     throw new Error("功能测试迁移失败");
   const prisma = new PrismaClient();
+  let storage: Awaited<ReturnType<typeof createObjectStoreFixture>> | undefined;
   let app: INestApplication | undefined;
   let admins: Awaited<ReturnType<typeof createAdminFixture>> | undefined;
   let fixture: Awaited<ReturnType<typeof createGachaFixture>> | undefined;
@@ -45,9 +47,12 @@ async function main() {
         await admins?.cleanup();
       } finally {
         await prisma.$disconnect();
+        await storage?.cleanup();
       }
     })());
   try {
+    storage = await createObjectStoreFixture();
+    Object.assign(process.env, storage.env);
     admins = await createAdminFixture(prisma, runId);
     fixture = await createGachaFixture(prisma);
     await fixture.service.draw(fixture.userId, {

@@ -1,6 +1,190 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/artworks/{productId}/media": {
+      "get": {
+        "operationId": "ArtworkMediaController_get",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkMediaViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-artwork-media"
+        ]
+      },
+      "post": {
+        "operationId": "ArtworkMediaController_upload",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "revision",
+                  "file"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkUploadViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-artwork-media"
+        ]
+      }
+    },
+    "/api/admin/artworks/{productId}/media/{uploadId}/preview": {
+      "get": {
+        "operationId": "ArtworkMediaController_preview",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "仅后台会话可读的 WebP 预览，不返回母版",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-artwork-media"
+        ]
+      }
+    },
+    "/api/admin/artworks/{productId}/media/{uploadId}": {
+      "delete": {
+        "operationId": "ArtworkMediaController_discard",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtworkUploadViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-artwork-media"
+        ]
+      }
+    },
     "/api/admin/artworks": {
       "get": {
         "operationId": "ArtworkController_list",
@@ -2630,6 +2814,133 @@
       }
     },
     "schemas": {
+      "ArtworkUploadViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "failed",
+              "discarded"
+            ]
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "cleanupComplete": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "previewSha256": {
+            "type": "string"
+          },
+          "previewBytes": {
+            "type": "number"
+          },
+          "previewWidth": {
+            "type": "number"
+          },
+          "previewHeight": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previewUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "current",
+          "cleanupComplete",
+          "error",
+          "fileName",
+          "mime",
+          "bytes",
+          "sha256",
+          "width",
+          "height",
+          "previewSha256",
+          "previewBytes",
+          "previewWidth",
+          "previewHeight",
+          "createdAt",
+          "previewUrl"
+        ]
+      },
+      "ArtworkMediaViewDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "canUpload": {
+            "type": "boolean"
+          },
+          "blockedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "storageConfigured": {
+            "type": "boolean"
+          },
+          "current": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArtworkUploadViewDto"
+              }
+            ]
+          },
+          "uploads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtworkUploadViewDto"
+            }
+          }
+        },
+        "required": [
+          "productId",
+          "revision",
+          "canUpload",
+          "blockedReason",
+          "storageConfigured",
+          "uploads"
+        ]
+      },
       "Object": {
         "type": "object",
         "properties": {}

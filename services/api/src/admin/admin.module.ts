@@ -14,9 +14,17 @@ import { SupplyController } from "./supply.controller";
 import { SupplyService } from "./supply.service";
 import { CooperationController } from "./cooperation.controller";
 import { CooperationService } from "./cooperation.service";
+import {
+  ArtworkMediaController,
+  ArtworkUploadCapacity,
+} from "./artwork-media.controller";
+import { ArtworkMediaService } from "./artwork-media.service";
+import { StorageModule } from "../storage/storage.module";
 
 @Module({
+  imports: [StorageModule],
   controllers: [
+    ArtworkMediaController,
     ArtworkController,
     AttributionController,
     AdminAuthController,
@@ -25,6 +33,8 @@ import { CooperationService } from "./cooperation.service";
     CooperationController,
   ],
   providers: [
+    ArtworkMediaService,
+    ArtworkUploadCapacity,
     ArtworkService,
     AttributionService,
     AdminService,

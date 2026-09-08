@@ -17,6 +17,7 @@ import type { ArtworkQueryDto } from "./artwork.dto";
 
 const include = {
   ...productArtistsInclude,
+  variants: { where: { artworkUploadId: null }, select: { id: true }, take: 1 },
   _count: { select: { poolItems: true, entitlements: true, variants: true } },
 } satisfies Prisma.ProductInclude;
 type Record = Prisma.ProductGetPayload<{ include: typeof include }>;
@@ -28,7 +29,7 @@ function view(record: Record): ArtworkView {
       ? "历史作品保留原数据，请通过后续版本管理调整"
       : record._count.poolItems || record._count.entitlements
         ? "作品已被奖池或权益引用，不能直接编辑或归档"
-        : record._count.variants
+        : record.variants.length
           ? "作品已关联文件，需通过文件版本管理调整"
           : null;
   return {

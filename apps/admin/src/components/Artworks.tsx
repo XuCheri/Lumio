@@ -23,11 +23,13 @@ import {
 } from "@lumio/shared";
 import { adminApi, AdminApiError } from "@/lib/api";
 import { useAdminProfile } from "./AdminProfileContext";
+import { ArtworkMedia } from "./ArtworkMedia";
 
 export function Artworks() {
   const profile = useAdminProfile();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [media, setMedia] = useState<ArtworkView>();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ArtworkStatus>();
   const [page, setPage] = useState(1);
@@ -224,6 +226,9 @@ export function Artworks() {
               title: "操作",
               render: (_, row) => (
                 <Space>
+                  <Button onClick={() => setMedia(row)}>
+                    {profile?.role === "owner" ? "管理母版" : "查看母版"}
+                  </Button>
                   <Button onClick={() => open(row)}>
                     {row.editable && profile?.role === "owner"
                       ? "编辑"
@@ -240,6 +245,16 @@ export function Artworks() {
               ),
             },
           ]}
+        />
+      )}
+      {media && (
+        <ArtworkMedia
+          id={media.id}
+          title={media.title}
+          onClose={() => {
+            setMedia(undefined);
+            setRefresh((n) => n + 1);
+          }}
         />
       )}
       <Modal

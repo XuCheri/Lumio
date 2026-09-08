@@ -130,16 +130,17 @@ enum AdminRole {
 }
 
 model AdminAccount {
-  id           String          @id @default(cuid())
-  username     String          @unique
-  displayName  String
-  passwordHash String
-  role         AdminRole       @default(viewer)
-  disabledAt   DateTime?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  sessions     AdminSession[]
-  auditLogs    AdminAuditLog[]
+  id             String          @id @default(cuid())
+  username       String          @unique
+  displayName    String
+  passwordHash   String
+  role           AdminRole       @default(viewer)
+  disabledAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  sessions       AdminSession[]
+  auditLogs      AdminAuditLog[]
+  artworkUploads ArtworkUpload[]
 }
 
 model AdminSession {
@@ -326,6 +327,10 @@ enum ProductManagementStatus {
 }
 
 model Product {
+  mediaRevision       Int                     @default(0)
+  currentUploadId     String?
+  currentUpload       ArtworkUpload?          @relation("CurrentArtworkUpload", fields: [currentUploadId, id], references: [id, productId], onDelete: Restrict, onUpdate: NoAction)
+  uploads             ArtworkUpload[]         @relation("ArtworkUploads")
   managementStatus    ProductManagementStatus @default(legacy)
   managementRevision  Int                     @default(1)
   adminNotes          String                  @default("")
@@ -345,6 +350,7 @@ model Product {
   variants     FileVariant[]
   entitlements Entitlement[]
 
+  @@unique([currentUploadId, id])
   @@index([managementStatus, createdAt])
 }
 
@@ -560,23 +566,57 @@ model Entitlement {
 
 // 存储对象元数据；干净母版与可交付的溯源版本必须分开保存。
 model FileVariant {
-  id            String          @id @default(cuid())
-  productId     String
-  product       Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  id              String          @id @default(cuid())
+  productId       String
+  product         Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
   // 仅服务端生成并确认可交付的成品绑定权益；母版、预览和旧文件保持空值。
-  entitlementId String?
-  entitlement   Entitlement?    @relation(fields: [entitlementId, productId], references: [id, productId], onDelete: Restrict)
-  kind          FileVariantKind
-  storageKey    String          @unique
-  mime          String
-  bytes         Int
-  width         Int?
-  height        Int?
-  sha256        String?
-  createdAt     DateTime        @default(now())
+  entitlementId   String?
+  entitlement     Entitlement?    @relation(fields: [entitlementId, productId], references: [id, productId], onDelete: Restrict)
+  artworkUploadId String?
+  artworkUpload   ArtworkUpload?  @relation(fields: [artworkUploadId, productId], references: [id, productId], onDelete: Restrict)
+  kind            FileVariantKind
+  storageKey      String          @unique
+  mime            String
+  bytes           Int
+  width           Int?
+  height          Int?
+  sha256          String?
+  createdAt       DateTime        @default(now())
 
   @@index([productId, kind])
   @@index([entitlementId, kind, createdAt])
+  @@index([artworkUploadId])
+}
+
+enum ArtworkUploadStatus {
+  pending
+  ready
+  failed
+  discarded
+}
+
+// Persist the intent before object writes. Failed/expired attempts remain recoverable and traceable.
+model ArtworkUpload {
+  id              String              @id
+  productId       String
+  product         Product             @relation("ArtworkUploads", fields: [productId], references: [id], onDelete: Restrict)
+  currentFor      Product?            @relation("CurrentArtworkUpload")
+  actorId         String
+  actor           AdminAccount        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  requestRevision Int
+  status          ArtworkUploadStatus @default(pending)
+  metadata        Json
+  leaseToken      String?
+  leaseUntil      DateTime?
+  errorCode       String?
+  cleanupComplete Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  files           FileVariant[]
+
+  @@unique([id, productId])
+  @@index([productId, createdAt])
+  @@index([status, leaseUntil])
 }
 
 // ============ membership / bond ============

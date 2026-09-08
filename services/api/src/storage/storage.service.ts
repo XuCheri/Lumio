@@ -15,7 +15,7 @@ import {
   missingKeys,
 } from "../config/credentials";
 import { PrismaService } from "../prisma/prisma.service";
-import { presignGetObject } from "./s3-presign";
+import { ObjectStorage, signObject } from "./object-storage";
 
 // A flow grants application rights, not a downloadable source file or package.
 const DELIVERY_VARIANTS: Readonly<Record<string, FileVariantKind | undefined>> =
@@ -85,16 +85,12 @@ export class StorageService {
       // Calculate after lock waits; the URL must not outlive the entitlement.
       const now = new Date();
       const expiresSeconds = this.assertUsable(entitlement, now);
-      const signed = presignGetObject({
-        endpoint: this.require("S3_ENDPOINT"),
-        region: this.config.get<string>("S3_REGION")?.trim() || "us-east-1",
-        bucket: this.require("S3_BUCKET"),
-        accessKey: this.require("S3_ACCESS_KEY"),
-        secretKey: this.require("S3_SECRET_KEY"),
-        storageKey: variant.storageKey,
+      const signed = await signObject(
+        new ObjectStorage(this.config).settings(true),
+        variant.storageKey,
         expiresSeconds,
         now,
-      });
+      );
       return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
     });
   }
@@ -128,15 +124,5 @@ export class StorageService {
       S3_ACCESS_KEY: this.config.get<string>("S3_ACCESS_KEY"),
       S3_SECRET_KEY: this.config.get<string>("S3_SECRET_KEY"),
     };
-  }
-
-  private require(key: string): string {
-    const value = this.config.get<string>(key)?.trim();
-    if (!value) {
-      throw new ServiceUnavailableException(
-        credentialMessage(CREDENTIAL_GROUPS.storage.label, [key]),
-      );
-    }
-    return value;
   }
 }

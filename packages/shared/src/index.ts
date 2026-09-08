@@ -55,3 +55,4 @@ export * from "./mock";
 
 export * from "./attribution-contract";
 export * from "./artwork-contract";
+export * from "./artwork-media-contract";

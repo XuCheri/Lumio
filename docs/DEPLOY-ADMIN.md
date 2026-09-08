@@ -1,6 +1,6 @@
 # 管理后台部署
 
-更新：2026-09-08。后台与 API 共用生产 Compose 和同一条发布流水线。当前工作包的实测结果见[后台部署验证](verification/2026-09-08-admin-deployment.md)；网站备案与公网 HTTPS 仍需完成，不能把内部部署视为正式双端上线。
+更新：2026-09-09。后台与 API 共用生产 Compose 和同一条发布流水线。当前工作包的实测结果见[后台部署验证](verification/2026-09-08-admin-deployment.md)；网站备案与公网 HTTPS 仍需完成，不能把内部部署视为正式双端上线。
 
 ## 发布链路
 
@@ -61,3 +61,7 @@ pnpm test:admin-deployment
 此测试保留生产 Cookie 与 Origin 规则，不复用开发 API；报告在 `playwright-report/admin-deployment/` 和 `test-results/`。更多业务、权限及并发用例继续由既有 PostgreSQL、后台和 H5 测试负责。
 
 实现参考：[Next.js 14 standalone 与 monorepo 输出](https://nextjs.org/docs/14/app/api-reference/next-config-js/output)、[Dockerfile 独立 ignore 规则](https://docs.docker.com/build/concepts/context/#dockerignore-files)。
+
+## 母版上传
+
+T05b 的存储配置、私有桶要求及开通后验收见[图片母版私有存储](artwork-storage.md)。Nginx 示例允许 24 MiB 请求和 150 秒上游等待，应用上传内容仍限 20 MiB。正式入口必须实际应用这些配置并验证较大图片；修改仓库示例不会自动替换服务器的 root 所有配置。

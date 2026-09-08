@@ -1,4 +1,7 @@
 import type {
+  ArtworkMediaView,
+  ArtworkUploadInput,
+  ArtworkUploadView,
   ArtworkPage,
   ArtworkQuery,
   ArtworkView,
@@ -43,7 +46,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: "same-origin",
     cache: "no-store",
     headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(typeof init?.body === "string"
+        ? { "Content-Type": "application/json" }
+        : {}),
       ...init?.headers,
     },
   });
@@ -64,6 +69,23 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const adminApi = {
+  artworkMedia: (id: string) =>
+    request<ArtworkMediaView>(`/artworks/${encodeURIComponent(id)}/media`),
+  uploadArtwork: (id: string, input: ArtworkUploadInput, file: File) => {
+    const form = new FormData();
+    form.append("requestId", input.requestId);
+    form.append("revision", String(input.revision));
+    form.append("file", file);
+    return request<ArtworkUploadView>(
+      `/artworks/${encodeURIComponent(id)}/media`,
+      { method: "POST", body: form },
+    );
+  },
+  discardArtworkUpload: (id: string, uploadId: string) =>
+    request<ArtworkUploadView>(
+      `/artworks/${encodeURIComponent(id)}/media/${encodeURIComponent(uploadId)}`,
+      { method: "DELETE" },
+    ),
   artworks: (query: ArtworkQuery, signal?: AbortSignal) => {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query))
