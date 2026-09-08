@@ -5,6 +5,7 @@ export * from "./membership";
 export * from "./auth-contract";
 export * from "./admin-contract";
 export * from "./supply-contract";
+export * from "./cooperation-contract";
 export {
   CatalogHome,
   DrawRequest,

@@ -254,6 +254,11 @@ enum MerchantKind {
   third_party
 }
 
+enum MerchantArtistStatus {
+  linked
+  unlinked
+}
+
 model Merchant {
   id          String              @id @default(uuid())
   displayName String              @db.VarChar(80)
@@ -263,6 +268,7 @@ model Merchant {
   revision    Int                 @default(1)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  artists     MerchantArtist[]
 
   @@index([status, createdAt])
 }
@@ -275,8 +281,26 @@ model Artist {
   revision    Int                 @default(1)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  merchants   MerchantArtist[]
 
   @@index([status, createdAt])
+}
+
+// 平台维护的合作关联，不代表法律合同或作品授权；解除后保留记录。
+model MerchantArtist {
+  id         String               @id @default(uuid())
+  merchantId String
+  artistId   String
+  status     MerchantArtistStatus @default(linked)
+  revision   Int                  @default(1)
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  merchant   Merchant             @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  artist     Artist               @relation(fields: [artistId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, artistId])
+  @@index([merchantId, status, createdAt])
+  @@index([artistId, status, createdAt])
 }
 
 model Creator {

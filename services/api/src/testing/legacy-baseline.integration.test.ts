@@ -72,7 +72,8 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
     const migrations = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
       'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
     );
-    assert.equal(migrations[0]?.count, 7n);
+    assert.equal(migrations[0]?.count, 8n);
+    assert.equal(await prisma.merchantArtist.count(), 0);
     assert.equal(await prisma.merchant.count(), 0);
     assert.equal(await prisma.artist.count(), 0);
     assert.equal((await prisma.creator.findUniqueOrThrow({ where: { id: "creator" } })).displayName, "画师");

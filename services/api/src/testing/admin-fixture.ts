@@ -20,6 +20,14 @@ export async function createAdminFixture(
     const profileIds = profiles.flatMap((log) =>
       log.targetId ? [log.targetId] : [],
     );
+    await prisma.merchantArtist.deleteMany({
+      where: {
+        OR: [
+          { merchantId: { in: profileIds } },
+          { artistId: { in: profileIds } },
+        ],
+      },
+    });
     await prisma.merchant.deleteMany({ where: { id: { in: profileIds } } });
     await prisma.artist.deleteMany({ where: { id: { in: profileIds } } });
     await prisma.adminAuditLog.deleteMany({

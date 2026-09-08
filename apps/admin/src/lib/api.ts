@@ -11,6 +11,10 @@ import type {
   CreateMerchantInput,
   UpdateArtistInput,
   UpdateMerchantInput,
+  CooperationPage,
+  CooperationQuery,
+  CooperationView,
+  SetCooperationInput,
 } from "@lumio/shared";
 
 export class AdminApiError extends Error {
@@ -58,6 +62,33 @@ export const adminApi = {
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   dashboard: () => request<AdminDashboard>("/dashboard"),
   accounts: () => request<AdminAccountView[]>("/accounts"),
+  cooperations: (
+    kind: SupplyProfileType,
+    id: string,
+    query: CooperationQuery,
+    signal?: AbortSignal,
+  ) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined && value !== "") search.set(key, String(value));
+    return request<CooperationPage>(
+      `/${kind}/${id}/${kind === "merchants" ? "artists" : "merchants"}?${search}`,
+      { signal },
+    );
+  },
+  cooperation: (merchantId: string, artistId: string) =>
+    request<{ relation: CooperationView | null }>(
+      `/merchants/${merchantId}/artists/${artistId}`,
+    ),
+  setCooperation: (
+    merchantId: string,
+    artistId: string,
+    input: SetCooperationInput,
+  ) =>
+    request<CooperationView>(`/merchants/${merchantId}/artists/${artistId}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
   supply: (
     kind: SupplyProfileType,
     query: SupplyProfileQuery,

@@ -6,7 +6,7 @@ Next.js 14 App Router + Ant Design 5 运营后台。
 
 ## 当前状态
 
-已接入独立后台账号、真实登录／退出、8 小时 HttpOnly Cookie 会话、owner／viewer 角色、真实数据看板及所有者账号列表。普通 App JWT 无法进入管理接口；会话过期、账号停用和角色变更由后端实时检查。登录／退出／初始化记录审计，未实现的业务菜单暂不可操作。商家范围权限及业务管理随 T03 起继续建设。
+已接入独立后台账号、真实登录／退出、8 小时 HttpOnly Cookie 会话、owner／viewer 角色、真实数据看板及所有者账号列表。商家、画师资料可分别建档、编辑、归档和搜索；双方的合作面板支持多对多关联、解除及恢复，保留审计和版本冲突保护。普通 App JWT 无法进入管理接口；会话过期、账号停用和角色变更由后端实时检查。平台 owner 维护资料及合作关系、viewer 只读，未实现的业务菜单暂不可操作。商家自助入口与作品／奖池管理仍待建设。
 
 后台接入顺序：平台登录与权限 → 商家／画师 → 作品／奖池 → 流程管理 → 钱包订单与首页运营，任务见[路线图](../../docs/roadmap.md)。商家工作入口不能直接复用平台管理员权限。
 
@@ -17,7 +17,7 @@ pnpm --filter @lumio/api dev
 pnpm --filter @lumio/admin dev
 ```
 
-后台默认在本机 3002 端口运行，`next.config.mjs` 将 `/api` 转发到后端。页面入口为 `/login`、`/` 和仅所有者可读的 `/accounts`。没有默认账号或公开注册接口。
+后台默认在本机 3002 端口运行，`next.config.mjs` 将 `/api` 转发到后端。页面入口为 `/login`、`/`、`/merchants`、`/artists` 和仅所有者可读的 `/accounts`。从资料行的“合作画师／合作商家”进入双向管理面板。没有默认账号或公开注册接口。
 
 首次运行先对目标开发库执行迁移，再由具备运维权限的人使用 `pnpm --filter @lumio/api admin:bootstrap` 创建首个所有者。凭证通过当前进程环境 `ADMIN_BOOTSTRAP_USERNAME`、`ADMIN_BOOTSTRAP_PASSWORD`、可选 `ADMIN_BOOTSTRAP_NAME` 注入，不提交 Git、不写入命令历史。账号 3–64 位字母／数字／点／下划线／短横线；密码至少 12 个字符且最多 72 个 UTF-8 字节。已有任何后台账号时命令拒绝再次初始化，不会覆盖旧账号。
 

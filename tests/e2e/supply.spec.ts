@@ -1,14 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures";
 
 test("商家、画师建档与刷新持久化；失败重试、归档和并发冲突恢复", async ({
   page,
   context,
 }) => {
   const runId = process.env.LUMIO_E2E_RUN_ID;
-  await page.goto("/login");
-  await page.getByLabel("账号", { exact: true }).fill(`${runId}-owner`);
-  await page.getByLabel("密码", { exact: true }).fill("LumioAdminTest2026!");
-  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: "数据看板" })).toBeVisible();
 
   for (const [path, label] of [

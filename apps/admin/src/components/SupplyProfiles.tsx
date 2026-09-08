@@ -22,6 +22,7 @@ import {
 } from "@lumio/shared";
 import { AdminApiError, adminApi } from "@/lib/api";
 import { useAdminProfile } from "./AdminProfileContext";
+import { Cooperations } from "./Cooperations";
 
 type Fields = {
   displayName: string;
@@ -65,6 +66,8 @@ export function SupplyProfiles({ kind }: { kind: SupplyProfileType }) {
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
   const [draft, setDraft] = useState<Draft>();
+  const [cooperationProfile, setCooperationProfile] =
+    useState<SupplyProfileView>();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const [conflict, setConflict] = useState(false);
@@ -277,18 +280,28 @@ export function SupplyProfiles({ kind }: { kind: SupplyProfileType }) {
                   timeZone: "Asia/Shanghai",
                 }),
             },
-            ...(canEdit
-              ? [
-                  {
-                    title: "操作",
-                    key: "actions",
-                    render: (_: unknown, record: SupplyProfileView) => (
-                      <Button onClick={() => open(record)}>编辑</Button>
-                    ),
-                  },
-                ]
-              : []),
+            {
+              title: "操作",
+              key: "actions",
+              render: (_: unknown, record: SupplyProfileView) => (
+                <Space>
+                  <Button onClick={() => setCooperationProfile(record)}>
+                    {merchant ? "合作画师" : "合作商家"}
+                  </Button>
+                  {canEdit && (
+                    <Button onClick={() => open(record)}>编辑</Button>
+                  )}
+                </Space>
+              ),
+            },
           ]}
+        />
+      )}
+      {cooperationProfile && (
+        <Cooperations
+          kind={kind}
+          profile={cooperationProfile}
+          onClose={() => setCooperationProfile(undefined)}
         />
       )}
       <Modal
