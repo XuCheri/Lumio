@@ -35,6 +35,14 @@ E2E14 在真实 API／PostgreSQL／Next 生产构建上操作双向关系、模�
 
 ## 提交与部署
 
-本地验收已通过，代码提交与远端 CI／API／H5 自动部署证据在推送后补充。
+代码提交 `a23c7a0f7c29daee154d03962116ded682e75662`，已从独立开发分支快进合入 `main` 并推送。
+
+| 远端检查 | 结果 |
+| --- | --- |
+| [主分支 CI](https://github.com/XuCheri/Lumio/actions/runs/34243265765) | 全部通过；Node 22 类型／单元、真实 PostgreSQL、后台／H5 浏览器与生产镜像门禁 |
+| [API 自动部署](https://github.com/XuCheri/Lumio/actions/runs/34243266213) | 成功；服务器 API 容器重建并达到 Healthy，23:23 健康检查通过 |
+| [H5 自动部署](https://github.com/XuCheri/Lumio/actions/runs/34243266002) | 成功；23:21 的发布版本和资料编辑深链检查通过 |
+
+北京时间 23:24 从外部核验：`/api/health` 返回 200、`status: ok`、`db: up`；`/deploy-version.txt` 为完整代码提交 `a23c7a0f7c29daee154d03962116ded682e75662`；商家→画师、画师→商家的新查询路由在未登录时均返回 401“请登录运营后台”。没有写入生产测试资料，也没有初始化生产后台账号。API 更新依据同 SHA 部署日志、容器重建、新路由响应和迁移失败拒绝启动机制确认，未直接查询生产迁移表。
 
 现有流水线只发布 API 和 H5；后台页面自动部署与生产所有者账号初始化仍属于 T13 待办。后台本地生产构建通过不等于后台页面已发布。
