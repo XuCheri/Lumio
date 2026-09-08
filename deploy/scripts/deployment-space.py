@@ -150,18 +150,17 @@ def main():
     path = Path(args.path).resolve()
     if not path.is_dir() or str(path) in ('/', str(Path.home())) or not 2 <= args.required_gib <= 100:
         raise RuntimeError('INVALID_DEPLOYMENT_ARGUMENT')
+    if args.mode == 'build-api' and not re.fullmatch(r'[a-f0-9]{40}', args.revision or ''):
+        raise RuntimeError('INVALID_REVISION')
     with host_lock():
         guard(str(path), args.required_gib * GIB, str(path))
         if args.mode == 'build-api':
-            if not re.fullmatch(r'[a-f0-9]{40}', args.revision or ''):
-                raise RuntimeError('INVALID_REVISION')
             subprocess.check_call(['bash', 'deploy/scripts/ensure-prod-env.sh', str(path)], cwd=str(path))
-            env = os.environ.copy()
-            env['LUMIO_DEPLOY_REVISION'] = args.revision
             command = ('set -euo pipefail; set -a; . ./.env; set +a; '
+                       'export LUMIO_DEPLOY_REVISION="$1"; '
                        'exec docker compose --parallel 1 --env-file .env '
                        '-f infra/docker/docker-compose.prod.yml up -d --build --wait --wait-timeout 120')
-            subprocess.check_call(['bash', '-c', command], cwd=str(path), env=env)
+            subprocess.check_call(['bash', '-c', command, 'lumio-deploy', args.revision], cwd=str(path))
 
 
 if __name__ == '__main__':

@@ -294,6 +294,20 @@ class PublishTests(unittest.TestCase):
 
 
 class DiskTests(unittest.TestCase):
+    def test_build_uses_verified_revision_after_loading_existing_environment(self):
+        with tempfile.TemporaryDirectory(prefix='lumio-revision-test-') as directory:
+            root = Path(directory); project = root / 'project'; project.mkdir()
+            (project / '.env').write_text('LUMIO_DEPLOY_REVISION=stale\n')
+            binary = root / 'docker'
+            binary.write_text('#!/bin/sh\ntest "$LUMIO_DEPLOY_REVISION" = ' + A + '\n')
+            binary.chmod(0o755)
+            real_call = space.subprocess.check_call
+            def call(args, **kwargs):
+                if args[1] == 'deploy/scripts/ensure-prod-env.sh': return 0
+                return real_call(args, **kwargs)
+            with patch.object(Path, 'home', return_value=root), patch.object(space, 'guard'), patch.object(space.subprocess, 'check_call', side_effect=call), patch.dict(os.environ, {'PATH':str(root) + os.pathsep + os.environ['PATH']}), patch.object(sys, 'argv', ['deployment-space.py', 'build-api', str(project), '--revision', A]):
+                space.main()
+
     def image(self, i, tagged=False, project='docker', owned=True, service='api'):
         return {'Id': 'sha256:' + str(i), 'Created': '2026-09-09T0%d:00:00Z' % i,
                 'RepoTags': ['keep:tag'] if tagged else [],
