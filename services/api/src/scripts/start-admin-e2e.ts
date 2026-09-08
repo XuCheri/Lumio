@@ -10,6 +10,7 @@ import { createGachaFixture } from "../testing/gacha-fixture";
 import { isolatedTestEnvironment } from "../testing/postgres";
 import { createObjectStoreFixture } from "../testing/object-store-fixture";
 
+let stage = "configuration";
 async function main() {
   const env = isolatedTestEnvironment();
   const runId = process.env.LUMIO_E2E_RUN_ID;
@@ -21,6 +22,7 @@ async function main() {
   env.ADMIN_ORIGINS = "http://127.0.0.1:3412";
   env.CORS_ORIGINS = env.ADMIN_ORIGINS;
   Object.assign(process.env, env);
+  stage = "migration";
   const migration = spawnSync(
     process.execPath,
     [require.resolve("prisma/build/index.js"), "migrate", "deploy"],
@@ -51,10 +53,14 @@ async function main() {
       }
     })());
   try {
+    stage = "object-storage";
     storage = await createObjectStoreFixture();
     Object.assign(process.env, storage.env);
+    stage = "admin-fixture";
     admins = await createAdminFixture(prisma, runId);
+    stage = "gacha-fixture";
     fixture = await createGachaFixture(prisma);
+    stage = "fixture-draw";
     await fixture.service.draw(fixture.userId, {
       poolId: fixture.poolId,
       poolVersionId: fixture.versionId,
@@ -66,6 +72,7 @@ async function main() {
       where: { userId: fixture.userId },
       data: { createdAt: drawAt },
     });
+    stage = "application";
     const { AppModule } = await import("../app.module");
     app = await NestFactory.create(AppModule, {
       logger: false,
@@ -80,14 +87,27 @@ async function main() {
           () => process.exit(1),
         );
       });
+    stage = "listen";
     await app.listen(3411, "127.0.0.1");
+    stage = "ready";
     console.log("Admin E2E API ready");
   } catch (error) {
     await cleanup();
     throw error;
   }
 }
-void main().catch(() => {
+void main().catch((error) => {
   console.error("后台功能测试服务启动失败，请检查专用测试库、构建和端口");
+  // Do not print raw errors: Prisma/config errors may contain URLs or credentials.
+  console.error(
+    JSON.stringify({
+      stage,
+      errorType: error instanceof Error ? error.name : "unknown",
+      code:
+        typeof error?.code === "string" && /^[A-Z0-9_]+$/.test(error.code)
+          ? error.code
+          : undefined,
+    }),
+  );
   process.exitCode = 1;
 });
