@@ -3,13 +3,21 @@ import { NestFactory } from "@nestjs/core";
 import { AdminLoginInput } from "@lumio/shared";
 import { AppModule } from "../app.module";
 import { AdminService } from "../admin/admin.service";
+import { readBootstrapInput } from "../admin/bootstrap-input";
 
 async function main() {
-  const input = AdminLoginInput.parse({
-    username: process.env.ADMIN_BOOTSTRAP_USERNAME,
-    password: process.env.ADMIN_BOOTSTRAP_PASSWORD,
-  });
-  const displayName = process.env.ADMIN_BOOTSTRAP_NAME?.trim() || "平台所有者";
+  const credentials = process.argv.includes("--stdin")
+    ? await readBootstrapInput(process.stdin)
+    : undefined;
+  const input =
+    credentials?.input ??
+    AdminLoginInput.parse({
+      username: process.env.ADMIN_BOOTSTRAP_USERNAME,
+      password: process.env.ADMIN_BOOTSTRAP_PASSWORD,
+    });
+  const displayName =
+    credentials?.displayName ??
+    (process.env.ADMIN_BOOTSTRAP_NAME?.trim() || "平台所有者");
   if (displayName.length > 64) throw new Error("显示名称不能超过 64 个字符");
   const app = await NestFactory.createApplicationContext(AppModule, {
     logger: false,

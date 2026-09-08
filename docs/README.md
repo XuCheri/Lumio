@@ -15,7 +15,7 @@
 | 接口和用户流程怎样做自动化测试？ | [自动化测试方案](testing.md) |
 | 能否发布？ | [上线验收清单](pre-launch-checklist.md) |
 | 如何启动本地工程？ | [项目 README](../README.md)及各包 README |
-| 如何部署现有服务？ | [API 部署](DEPLOY-API.md)、[H5 部署](aliyun-staging-deployment.md) |
+| 如何部署现有服务？ | [API 部署](DEPLOY-API.md)、[管理后台部署](DEPLOY-ADMIN.md)、[H5 部署](aliyun-staging-deployment.md) |
 
 ## 文档规则
 

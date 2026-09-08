@@ -1,0 +1,24 @@
+# 仅供域名、备案和证书就绪后配置；替换 example.com 与证书路径。
+server {
+    listen 80;
+    server_name admin.example.com;
+    return 301 https://admin.example.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name admin.example.com;
+    ssl_certificate /etc/nginx/ssl/admin.example.com.pem;
+    ssl_certificate_key /etc/nginx/ssl/admin.example.com.key;
+
+    # API_ORIGIN 已在 Next 构建中固定，/api 与页面统一从后台入口访问。
+    location / {
+        proxy_pass http://127.0.0.1:3002;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+}

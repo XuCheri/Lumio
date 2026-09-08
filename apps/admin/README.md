@@ -21,11 +21,11 @@ pnpm --filter @lumio/admin dev
 
 首次运行先对目标开发库执行迁移，再由具备运维权限的人使用 `pnpm --filter @lumio/api admin:bootstrap` 创建首个所有者。凭证通过当前进程环境 `ADMIN_BOOTSTRAP_USERNAME`、`ADMIN_BOOTSTRAP_PASSWORD`、可选 `ADMIN_BOOTSTRAP_NAME` 注入，不提交 Git、不写入命令历史。账号 3–64 位字母／数字／点／下划线／短横线；密码至少 12 个字符且最多 72 个 UTF-8 字节。已有任何后台账号时命令拒绝再次初始化，不会覆盖旧账号。
 
-API 的 `ADMIN_ORIGINS` 必须包含后台实际 Origin（协议、域名、端口），开发默认允许本机 3002。生产必须显式配置 HTTPS 后台来源；未配置时后台写请求拒绝。生产 Cookie 带 Secure，开发 HTTP 不带。`API_ORIGIN` 必须在 Next **构建时**设置，因为 rewrites 随构建固化；默认是 `http://localhost:3001`。
+API 的 `ADMIN_ORIGINS` 必须包含后台实际 Origin（协议、域名、端口），开发默认允许本机 3002。公网生产必须显式配置 HTTPS 后台来源；备案期间可通过仅绑定本机的 SSH 隧道访问，详见[后台部署](../../docs/DEPLOY-ADMIN.md)。未配置时后台写请求拒绝。生产 Cookie 带 Secure，开发 HTTP 不带。`API_ORIGIN` 必须在 Next **构建时**设置，因为 rewrites 随构建固化；默认是 `http://localhost:3001`。
 
 ```bash
 pnpm --filter @lumio/admin typecheck
 pnpm --filter @lumio/admin build
 ```
 
-根目录 `pnpm test:e2e` 运行 Playwright：先准备空白专用测试库并设置 `TEST_DATABASE_URL`，安装 Chromium（`pnpm exec playwright install chromium`）。测试启动隔离 API、构建并启动后台生产包，在 3411／3412 端口执行真实登录、错误密码、统计、刷新、角色拒绝和退出；拒绝复用已占用的服务，结束清理自身夹具与进程。JUnit／截图位于根 `test-results/`，HTML／失败 trace 见 `playwright-report/`。当前没有单独 lint 脚本；原生 App 测试不在此范围，详见[测试方案](../../docs/testing.md)。
+根目录 `pnpm test:e2e` 运行 Playwright：先准备空白专用测试库并设置 `TEST_DATABASE_URL`，安装 Chromium（`pnpm exec playwright install chromium`）。测试启动隔离 API、构建并启动后台生产包，在 3411／3412 端口执行真实登录、错误密码、统计、刷新、角色拒绝和退出；拒绝复用已占用的服务，结束清理自身夹具与进程。JUnit／截图位于根 `test-results/`，HTML／失败 trace 见 `playwright-report/`。另有 `pnpm test:admin-deployment` 对实际 Docker 生产镜像、Secure Cookie、初始化与写入进行验证；流程见[后台部署](../../docs/DEPLOY-ADMIN.md)。当前没有单独 lint 脚本；原生 App 测试不在此范围，详见[测试方案](../../docs/testing.md)。

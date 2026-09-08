@@ -1,7 +1,37 @@
-# 生产:api + postgres + redis。密钥从部署目录 .env 读(见 deploy/scripts/bootstrap-ecs-backend.sh)。
+# 生产:api + admin + postgres + redis。密钥从部署目录 .env 读。
 # 本文件在 infra/docker/ 下，compose 默认不会读仓库根 .env，必须显式传入:
 #   cd /opt/lumio && set -a && . ./.env && set +a && docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build
 services:
+  admin:
+    build:
+      context: ../..
+      dockerfile: apps/admin/Dockerfile
+      args:
+        API_ORIGIN: http://api:3001
+        LUMIO_ADMIN_REVISION: ${LUMIO_DEPLOY_REVISION:-local}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3002"
+      HOSTNAME: 0.0.0.0
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3002/health', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 6
+    ports:
+      - "127.0.0.1:3002:3002"
+
   api:
     build:
       context: ../..

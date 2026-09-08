@@ -17,6 +17,7 @@
     "test:e2e": "pnpm --filter @lumio/api build && playwright test",
     "test:e2e:mobile": "pnpm --filter @lumio/api build && playwright test --config playwright.mobile.config.ts",
     "test:deploy": "node --test tests/deploy/*.test.mjs",
+    "test:admin-deployment": "node scripts/test-admin-deployment.mjs",
     "openapi": "pnpm --filter @lumio/api openapi:generate",
     "mobile": "pnpm --filter @lumio/mobile",
     "admin": "pnpm --filter @lumio/admin",

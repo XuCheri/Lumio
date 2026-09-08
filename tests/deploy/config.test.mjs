@@ -82,6 +82,12 @@ test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t)
   assert.ok(
     config.services.api.healthcheck.test.join(" ").includes("/api/health"),
   );
+  assert.equal(config.services.admin.ports[0].host_ip, "127.0.0.1");
+  assert.equal(
+    config.services.admin.depends_on.api.condition,
+    "service_healthy",
+  );
+  assert.equal(config.services.admin.build.args.API_ORIGIN, "http://api:3001");
 });
 
 test("两个部署工作流必须等待同一提交的完整 CI，根配置变更也会触发", () => {
@@ -135,6 +141,15 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
   const health = deploy.find((step) => step.name === "Verify health");
   assert.equal(health.if, "${{ env.API_HOST != '' }}");
   assert.match(health.run, /127\.0\.0\.1:3001\/api\/health/);
+  assert.ok(
+    yaml(".github/workflows/deploy-api.yml").on.push.paths.includes(
+      "apps/admin/**",
+    ),
+  );
+  assert.match(start, /LUMIO_DEPLOY_REVISION='\$GITHUB_SHA'/);
+  const admin = deploy.find((step) => step.name === "Verify admin deployment");
+  assert.equal(admin.if, "${{ env.API_HOST != '' }}");
+  assert.match(admin.run, /verify-admin-deployment\.mjs '\$GITHUB_SHA'/);
   const web = yaml(".github/workflows/deploy-web.yml").jobs.deploy.steps;
   const verifyWeb = web.find((step) => step.name === "Verify deployment");
   assert.equal(verifyWeb.if, "${{ env.STAGING_HOST != '' }}");
@@ -185,6 +200,9 @@ test(
       "services/api/dist/main.js",
       "node_modules/example/index.js",
       "apps/mobile/src/private.ts",
+      "services/other/src/private.ts",
+      "packages/other/src/private.ts",
+      "deploy/scripts/unrelated.sh",
       "docs/internal.md",
       "test-results/report.xml",
     ];
@@ -206,6 +224,82 @@ test(
     );
     for (const path of allowed)
       assert.ok(files.has(`context/${path}`), `${path} must remain in context`);
+    for (const path of denied)
+      assert.ok(!files.has(`context/${path}`), `${path} must not enter image`);
+  },
+);
+
+test(
+  "后台 Dockerfile 独立上下文不引入 API、个人文件或密钥",
+  { timeout: 120_000 },
+  (t) => {
+    const directory = temporary(t);
+    const tag = `lumio-admin-context-test:${randomUUID()}`;
+    let container;
+    t.after(() => {
+      if (container)
+        spawnSync("docker", ["rm", "-f", container], { stdio: "ignore" });
+      spawnSync("docker", ["image", "rm", tag], { stdio: "ignore" });
+    });
+    const allowed = [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "apps/admin/package.json",
+      "apps/admin/next.config.mjs",
+      "apps/admin/src/app/page.tsx",
+      "apps/admin/public/icon.svg",
+      "packages/shared/src/index.ts",
+      "deploy/scripts/verify-admin-deployment.mjs",
+    ];
+    const denied = [
+      ".env",
+      ".git/config",
+      "out/user-actions/accounts.md",
+      "apps/admin/.env.local",
+      "apps/admin/src/password.key",
+      "apps/admin/src/token.pem",
+      "apps/admin/.next/server.js",
+      "apps/admin/node_modules/test.js",
+      "services/api/src/main.ts",
+      "services/api/.env",
+      "apps/mobile/src/main.ts",
+      "docs/internal.md",
+    ];
+    for (const path of [...allowed, ...denied]) {
+      mkdirSync(dirname(join(directory, path)), { recursive: true });
+      writeFileSync(join(directory, path), "synthetic-test-data");
+    }
+    writeFileSync(
+      join(directory, ".dockerignore"),
+      readFileSync(".dockerignore"),
+    );
+    writeFileSync(
+      join(directory, "apps/admin/Dockerfile.dockerignore"),
+      readFileSync("apps/admin/Dockerfile.dockerignore"),
+    );
+    writeFileSync(
+      join(directory, "apps/admin/Dockerfile"),
+      "FROM scratch\nCOPY . /context/\n",
+    );
+    run("docker", [
+      "build",
+      "-t",
+      tag,
+      "-f",
+      join(directory, "apps/admin/Dockerfile"),
+      directory,
+    ]);
+    container = run("docker", ["create", tag, "unused-command"]).trim();
+    const files = new Set(
+      run("tar", ["-tf", "-"], {
+        input: run("docker", ["export", container], { encoding: null }),
+      })
+        .trim()
+        .split("\n"),
+    );
+    for (const path of allowed)
+      assert.ok(files.has(`context/${path}`), `${path} must remain`);
     for (const path of denied)
       assert.ok(!files.has(`context/${path}`), `${path} must not enter image`);
   },

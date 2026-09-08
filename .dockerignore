@@ -6,7 +6,9 @@
 !tsconfig.base.json
 !turbo.json
 !services/
+services/**
 !services/api/
+services/api/**
 !services/api/package.json
 !services/api/tsconfig*.json
 !services/api/Dockerfile
@@ -15,13 +17,17 @@
 !services/api/prisma/
 !services/api/prisma/**
 !packages/
+packages/**
 !packages/shared/
+packages/shared/**
 !packages/shared/package.json
 !packages/shared/tsconfig*.json
 !packages/shared/src/
 !packages/shared/src/**
 !deploy/
+deploy/**
 !deploy/scripts/
+deploy/scripts/**
 !deploy/scripts/api-entrypoint.sh
 
 # 即使被放入源码目录，也不允许配置、私钥、构建缓存进入上下文。

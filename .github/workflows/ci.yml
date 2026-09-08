@@ -130,7 +130,7 @@ jobs:
   deployment-guards:
     name: Deployment guards
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -149,3 +149,23 @@ jobs:
       - run: pnpm test:deploy
       - name: Build API production image on Node 22
         run: docker build --progress=plain -f services/api/Dockerfile -t lumio-api:ci .
+      - name: Build Admin standalone production image on Node 22
+        run: docker build --progress=plain --build-arg LUMIO_ADMIN_REVISION="$GITHUB_SHA" -f apps/admin/Dockerfile -t lumio-admin:ci .
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Verify production images with real browser and PostgreSQL
+        env:
+          LUMIO_API_TEST_IMAGE: lumio-api:ci
+          LUMIO_ADMIN_TEST_IMAGE: lumio-admin:ci
+          LUMIO_ADMIN_EXPECTED_REVISION: ${{ github.sha }}
+        run: pnpm test:admin-deployment
+      - name: Upload production browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-deployment-results
+          path: |
+            playwright-report/admin-deployment/
+            test-results/admin-deployment/
+            test-results/admin-production.png
+          if-no-files-found: warn
+          retention-days: 14

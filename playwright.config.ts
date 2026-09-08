@@ -35,11 +35,13 @@ export default defineConfig({
     },
     {
       command:
-        "pnpm --filter @lumio/admin build && pnpm --filter @lumio/admin exec next start --hostname 127.0.0.1 -p 3412",
+        "pnpm --filter @lumio/admin build && node scripts/start-admin-standalone.mjs",
       url: "http://127.0.0.1:3412/login",
       env: {
         API_ORIGIN: "http://127.0.0.1:3411",
         NEXT_TELEMETRY_DISABLED: "1",
+        HOSTNAME: "127.0.0.1",
+        PORT: "3412",
       },
       reuseExistingServer: false,
       timeout: 180_000,
