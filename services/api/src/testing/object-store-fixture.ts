@@ -7,6 +7,27 @@ import { postgresIntegrationEnabled } from "./postgres";
 // Fixed official multi-architecture image, used only for disposable synthetic-data tests.
 export const TEST_OBJECT_STORE_IMAGE =
   "minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e";
+export async function initializeTestBucket(
+  create: () => Promise<unknown>,
+  timeoutMs = 20_000,
+) {
+  const deadline = Date.now() + timeoutMs;
+  while (true) {
+    try {
+      await create();
+      return;
+    } catch (error) {
+      // MinIO can report healthy before its S3 subsystem accepts bucket operations.
+      if (
+        !(error instanceof Error) ||
+        error.name !== "XMinioServerNotInitialized" ||
+        Date.now() >= deadline
+      )
+        throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+}
 export async function createObjectStoreFixture() {
   if (!postgresIntegrationEnabled())
     throw new Error("对象存储夹具只允许在专用测试环境运行");
@@ -70,7 +91,9 @@ export async function createObjectStoreFixture() {
     }
     const client = objectClient(config);
     try {
-      await client.send(new CreateBucketCommand({ Bucket: config.bucket }));
+      await initializeTestBucket(() =>
+        client.send(new CreateBucketCommand({ Bucket: config.bucket })),
+      );
     } finally {
       client.destroy();
     }
