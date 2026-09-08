@@ -9,13 +9,18 @@ RUN apt-get update \
   && corepack enable
 
 WORKDIR /repo
-COPY . .
+# 依赖层只随清单和 Prisma 模型变化；业务源码不再触发重复安装。
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json turbo.json ./
+COPY services/api/package.json ./services/api/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
+COPY services/api/prisma/schema.prisma ./services/api/prisma/schema.prisma
 
 # 国内构建走 npmmirror 源,大幅提速(避免拉 npm 包超时/构建过久)
 RUN pnpm config set registry https://registry.npmmirror.com
 
 # 只装 api 及其依赖(排除 mobile/admin 的 RN/Next 依赖);postinstall 会自动 prisma generate
 RUN pnpm install --frozen-lockfile --filter "@lumio/api..."
+COPY . .
 RUN pnpm --filter @lumio/api build
 
 WORKDIR /repo/services/api
@@ -24,5 +29,6 @@ ENV PORT=3001
 EXPOSE 3001
 
 # 迁移成功才启动 API；耗尽重试时失败退出，保留容器信号处理。
+LABEL io.lumio.application="lumio" io.lumio.component="api"
 ENTRYPOINT ["sh", "/repo/deploy/scripts/api-entrypoint.sh"]
 CMD ["node", "dist/main.js"]

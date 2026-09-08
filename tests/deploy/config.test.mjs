@@ -134,7 +134,10 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
   const start = deploy.find(
     (step) => step.name === "Build & start containers (compose)",
   ).run;
-  assert.match(start, /--wait --wait-timeout 120/);
+  assert.match(start, /deployment-space\.py/);
+  const capacity = deploy.find(step => step.name === "Check server deployment capacity");
+  assert.ok(capacity && deploy.indexOf(capacity) < deploy.findIndex(step => step.name === "Sync repo to server"));
+  assert.match(readFileSync("deploy/scripts/deployment-space.py", "utf8"), /--wait --wait-timeout 120/);
   assert.doesNotMatch(start, /image prune/);
   const sync = deploy.find((step) => step.name === "Sync repo to server").run;
   assert.ok(sync.includes("--exclude '.env.*'"));
@@ -146,7 +149,7 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
       "apps/admin/**",
     ),
   );
-  assert.match(start, /LUMIO_DEPLOY_REVISION='\$GITHUB_SHA'/);
+  assert.match(start, /--revision '\$GITHUB_SHA'/);
   const admin = deploy.find((step) => step.name === "Verify admin deployment");
   assert.equal(admin.if, "${{ env.API_HOST != '' }}");
   assert.match(admin.run, /verify-admin-deployment\.mjs '\$GITHUB_SHA'/);

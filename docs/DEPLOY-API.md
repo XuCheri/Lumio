@@ -4,7 +4,7 @@
 
 ## 1. 当前流程
 
-[API workflow](../.github/workflows/deploy-api.yml)在 main／staging 推送且命中路径过滤，或手动触发时执行：先调用同一提交的完整 CI（类型／lint／单元、真实 PostgreSQL、后台浏览器、部署回归及生产镜像构建），通过后再构建；配置服务器后通过 SSH／rsync 同步仓库，运行环境补齐脚本，再构建启动 Compose。
+[API workflow](../.github/workflows/deploy-api.yml)在 main／staging 推送且命中路径过滤，或手动触发时执行：先调用同一提交的完整 CI（类型／lint／单元、真实 PostgreSQL、后台浏览器、部署回归及生产镜像构建），通过后再构建；配置服务器后先运行容量预检，再通过 SSH／rsync 同步仓库，构建前重新预检并运行环境补齐脚本，在主机锁内构建启动 Compose。容量、缓存及镜像保留策略见[发布恢复说明](deployment-recovery.md)。
 
 - 生产 Compose 启动 Admin、API、PostgreSQL 和 Redis；当前 API 尚未使用 Redis。
 - API 绑定服务器回环地址 3001，由 Nginx 转发对外。
@@ -33,12 +33,7 @@
 在已准备好部署目录、正确配置和数据库备份后，现有 Compose 的操作入口为：
 
 ```bash
-cd /opt/lumio
-set -a
-. ./.env
-set +a
-export LUMIO_DEPLOY_REVISION=FULL_VERIFIED_GIT_SHA
-docker compose --parallel 1 --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build --wait --wait-timeout 120
+python3 /opt/lumio/deploy/scripts/deployment-space.py build-api /opt/lumio --revision FULL_VERIFIED_GIT_SHA
 ```
 
 配置细节以[环境校验](../services/api/src/config/env.ts)、[凭证分组](../services/api/src/config/credentials.ts)及[生产 Compose](../infra/docker/docker-compose.prod.yml)为准。保持服务器 env 文件权限受限，避免在日志或报告中输出值。

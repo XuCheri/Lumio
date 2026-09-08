@@ -43,6 +43,7 @@ jobs:
     needs: checks
     name: Build and deploy API and Admin
     runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     env:
       # 复用前端已配好的 STAGING_* SSH secrets(同一台服务器,后端不用重配密钥)。
@@ -82,6 +83,13 @@ jobs:
           chmod 600 ~/.ssh/api_key
           ssh-keyscan -p "$API_PORT" "$API_HOST" >> ~/.ssh/known_hosts
 
+      - name: Check server deployment capacity
+        if: ${{ env.API_HOST != '' }}
+        run: |
+          ssh -i ~/.ssh/api_key -p "$API_PORT" \
+            "${{ secrets.STAGING_USER }}@$API_HOST" \
+            "python3 - check-api '$API_DEPLOY_PATH'" < deploy/scripts/deployment-space.py
+
       - name: Sync repo to server
         if: ${{ env.API_HOST != '' }}
         run: |
@@ -100,12 +108,11 @@ jobs:
       - name: Build & start containers (compose)
         if: ${{ env.API_HOST != '' }}
         run: |
-          # compose 文件在 infra/docker/，默认不会读仓库根的 .env；先 source 再 --env-file。
-          # 构建耗时长,加 SSH 保活防止连接被空闲掐断(Broken pipe)
           ssh -i ~/.ssh/api_key -p "$API_PORT" \
             -o ServerAliveInterval=30 -o ServerAliveCountMax=120 -o TCPKeepAlive=yes \
             "${{ secrets.STAGING_USER }}@$API_HOST" \
-            "set -euo pipefail; cd '$API_DEPLOY_PATH'; bash deploy/scripts/ensure-prod-env.sh '$API_DEPLOY_PATH'; set -a; . ./.env; set +a; export LUMIO_DEPLOY_REVISION='$GITHUB_SHA'; docker compose --parallel 1 --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build --wait --wait-timeout 120"
+            "python3 - build-api '$API_DEPLOY_PATH' --revision '$GITHUB_SHA'" \
+            < deploy/scripts/deployment-space.py
 
       - name: Verify health
         if: ${{ env.API_HOST != '' }}

@@ -4,7 +4,7 @@
 
 ## 1. 当前流程
 
-main／staging 推送命中 App、shared、根依赖／构建配置或 workflow 路径后，先等待同一提交的完整 CI，通过后执行安装和 Expo Web 静态导出，产物为 `apps/mobile/dist`。workflow 会上传构建 artifact；配置服务器时再通过 SSH／rsync 发布到 Nginx 目录。
+main／staging 推送命中 App、shared、根依赖／构建配置或 workflow 路径后，先等待同一提交的完整 CI，通过后执行安装和 Expo Web 静态导出，产物为 `apps/mobile/dist`。workflow 会上传构建 artifact；配置服务器时通过 SSH／rsync 将校验压缩包上传到部署用户的私有暂存目录，再由 Python 发布器安装指纹资源、逐个替换页面并验证 Nginx 响应；失败恢复旧页面。详见[容量保护与恢复](deployment-recovery.md)。
 
 构建产物新增 `deploy-version.txt`，内容为提交 SHA。上传后必须通过服务器本机 Nginx 读到相同 SHA，并成功打开 `/profile/edit`；缺少可选外部 URL 时也不会跳过。
 
