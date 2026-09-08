@@ -14,7 +14,7 @@ async function main() {
   const runId = process.env.LUMIO_E2E_RUN_ID;
   if (!runId || !/^[a-z0-9-]{1,40}$/.test(runId))
     throw new Error("缺少合法的 LUMIO_E2E_RUN_ID");
-  const drawAt = new Date(process.env.LUMIO_E2E_DRAW_AT || "");
+  const drawAt = new Date(process.env.LUMIO_E2E_DRAW_AT ?? Date.now());
   if (!Number.isFinite(drawAt.getTime()))
     throw new Error("缺少合法的测试抽取时间");
   env.ADMIN_ORIGINS = "http://127.0.0.1:3412";
