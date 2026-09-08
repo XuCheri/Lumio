@@ -35,4 +35,15 @@
 
 ## 提交与部署
 
-本地通过后推送功能分支检查 CI，再推进 `main` 触发既有 API／H5 自动部署。远端结果以此工作包提交对应的 Actions 运行记录为准，尚未将本次变更记为服务器已部署。
+代码提交：`48d14848f870e83047820ee917b2b84a3a0a063b`。本地验证后先推送功能分支，通过 CI 后快进 `main`，没有跳过质量门禁。
+
+| 远端检查 | 结果与证据 |
+| --- | --- |
+| [开发分支 CI](https://github.com/XuCheri/Lumio/actions/runs/34230906395) | 全部通过；Node 22、真实 PostgreSQL、后台／H5 浏览器、部署保护及生产镜像构建 |
+| [主分支 CI](https://github.com/XuCheri/Lumio/actions/runs/34231584822) | 全部通过，headSha 与代码提交一致 |
+| [API 自动部署](https://github.com/XuCheri/Lumio/actions/runs/34231585065) | 同提交门禁通过后实际执行 SSH、同步与 Compose；API 容器已重新创建并启动为 Healthy，未走跳过部署分支 |
+| [H5 自动部署](https://github.com/XuCheri/Lumio/actions/runs/34231585213) | 实际上传静态文件；21:31:06（北京时间）确认 Nginx 返回的提交版本及编辑资料深链检查通过 |
+
+API 于 21:31:36（北京时间）通过服务器本机健康检查，返回 `status=ok`、`db=up`。启动入口要求迁移成功后才启动服务；本次新镜像启动及数据库健康已验证，没有在服务器创建测试订单、执行真实支付或补发历史权益。
+
+三条主分支流水线最终均为 `completed / success`，headSha 均为上述代码提交。日志中有既有 Actions Node 20 弃用提示，未引起失败；项目运行时仍按 `.nvmrc` 和生产镜像使用 Node 22。后续仅更新文档的提交不会重新触发 API／H5 发布，实际部署版本以上述代码提交为准。
