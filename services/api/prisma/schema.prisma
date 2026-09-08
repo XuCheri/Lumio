@@ -794,3 +794,44 @@ model ProductArtist {
   @@unique([productId, position])
   @@index([artistId])
 }
+
+// 首页运营广告；目标可见性由公开目录实时校验，历史配置和审计保留。
+enum HomeAdPlacement {
+  hero
+  promo_left
+  promo_right
+  promo_full
+}
+enum HomeAdStatus {
+  draft
+  live
+  archived
+}
+enum HomeAdTarget {
+  none
+  mall
+  watermark
+  membership
+  pool
+  artist
+  merchant
+}
+model HomeAdvertisement {
+  id         String          @id @default(uuid())
+  title      String          @db.VarChar(80)
+  subtitle   String          @default("") @db.VarChar(120)
+  imageUrl   String          @db.VarChar(2048)
+  placement  HomeAdPlacement
+  sortOrder  Int             @default(0)
+  targetKind HomeAdTarget
+  targetId   String?         @db.VarChar(128)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  status     HomeAdStatus     @default(draft)
+  revision   Int             @default(1)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([status, placement, sortOrder, id])
+  @@index([createdAt, id])
+}

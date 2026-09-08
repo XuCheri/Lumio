@@ -1,3 +1,5 @@
+import { HomeAdsModule } from "../home-ads/home-ads.module";
+import { HomeAdsController } from "./home-ads.controller";
 import { CustomerController } from "./customer.controller";
 import { CustomerService } from "./customer.service";
 import { AttributionController } from "./attribution.controller";
@@ -24,8 +26,9 @@ import { ArtworkMediaService } from "./artwork-media.service";
 import { StorageModule } from "../storage/storage.module";
 
 @Module({
-  imports: [StorageModule],
+  imports: [StorageModule, HomeAdsModule],
   controllers: [
+    HomeAdsController,
     CustomerController,
     ArtworkMediaController,
     ArtworkController,

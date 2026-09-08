@@ -1,5 +1,6 @@
 import {
   CatalogHome,
+  PublicHomeAds,
   DrawRequest,
   DrawResponse,
   mockHomeFeed,
@@ -106,6 +107,15 @@ async function getCatalogPool(poolId: string): Promise<GachaPool> {
 }
 
 export const api = {
+  async getHomeAdvertisements(): Promise<
+    PublicHomeAds & { requestStartedAt: number }
+  > {
+    const requestStartedAt = performance.now();
+    const feed = USE_REAL_API
+      ? PublicHomeAds.parse(await http<unknown>("/catalog/home-ads"))
+      : { items: [], serverTime: new Date().toISOString() };
+    return { ...feed, requestStartedAt };
+  },
   async getHomeFeed(): Promise<HomeFeed> {
     if (USE_REAL_API) return getCatalogHome();
     await delay();

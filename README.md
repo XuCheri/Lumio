@@ -2,7 +2,7 @@
 
 原创图片扭蛋与水印流程交易应用。一期聚焦：自营／入驻商家的多画师奖池，用户抽取后打码下载；创作者制作并售卖水印流程，买家一键应用到自己的图片。首页和会员配套，运营后台管理商家、画师、内容与交易。
 
-**当前状态：核心扭蛋和账号已接服务端，H5 水印编辑器已有实现；流程交易、异步出图、后台管理及支付闭环仍待补齐。** 状态核对日期：2026-09-08；不代表已完成线上验收。
+**当前状态：核心扭蛋和账号已接服务端，H5 水印编辑器已有实现；流程交易、异步出图、后台管理及支付闭环仍待补齐。** 状态核对日期：2026-09-09；不代表已完成线上验收。
 
 ## 先读什么
 
@@ -48,7 +48,7 @@ pnpm lint
 pnpm test
 ```
 
-当前测试包括 shared Vitest、API Node runner 和后台 Playwright；默认命令不运行真实 PostgreSQL 集成。配置专用 `TEST_DATABASE_URL` 后运行 `pnpm test:integration`，会执行迁移、数据库／真实 HTTP 回归并输出报告；CI 已加入独立 PostgreSQL job，尚待远端执行验证。空白专用库配置好后，`pnpm test:e2e` 会构建后台生产包并运行真实登录／角色功能测试，已有 3 条旅程本地通过、CI 待远端验证。后续 App／原生测试及测试环境见[测试方案](docs/testing.md)。
+当前测试包括 shared Vitest、API Node runner、真实 PostgreSQL／HTTP、后台与 H5 Playwright，以及部署故障保护。默认 `pnpm test` 不连接数据库；专用 `TEST_DATABASE_URL` 配好后分别运行 `pnpm test:integration`、`pnpm test:e2e` 和 `pnpm test:e2e:mobile`。两个浏览器套件共用 API 端口，应顺序运行。CI 已执行这些检查及实际生产镜像浏览器验证；各工作包的数量、失败修复与部署证据见[测试方案](docs/testing.md)和[现状](docs/project-status.md)。H5 测试不能替代原生真机验收。
 
 修改 API DTO／控制器后运行 `pnpm openapi` 更新共享快照。修改 Prisma 模型时提交迁移并验证存量数据。
 

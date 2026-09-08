@@ -1,4 +1,12 @@
 import type {
+  CreateHomeAdInput,
+  UpdateHomeAdInput,
+  HomeAdPage,
+  HomeAdQuery,
+  HomeAdView,
+  HomeAdTargetOption,
+} from "@lumio/shared";
+import type {
   CustomerAsset,
   CustomerDetail,
   CustomerLedger,
@@ -88,6 +96,29 @@ function customerSearch(query: object) {
   return search.toString();
 }
 export const adminApi = {
+  homeAds: (query: HomeAdQuery, signal?: AbortSignal) =>
+    request<HomeAdPage>(`/home-ads?${customerSearch(query)}`, { signal }),
+  homeAd: (id: string) =>
+    request<HomeAdView>(`/home-ads/${encodeURIComponent(id)}`),
+  homeAdTargets: (
+    kind: "pool" | "artist" | "merchant",
+    q: string,
+    signal?: AbortSignal,
+  ) =>
+    request<HomeAdTargetOption[]>(
+      `/home-ads/targets?${customerSearch({ kind, q })}`,
+      { signal },
+    ),
+  createHomeAd: (input: CreateHomeAdInput) =>
+    request<HomeAdView>("/home-ads", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateHomeAd: (id: string, input: UpdateHomeAdInput) =>
+    request<HomeAdView>(`/home-ads/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
   customers: (query: CustomerQuery, signal?: AbortSignal) =>
     request<CustomerPage<CustomerSummary>>(`/users?${customerSearch(query)}`, {
       signal,

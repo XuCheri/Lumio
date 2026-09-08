@@ -19,7 +19,10 @@ import {
 
 import { GalleryGroup, Screen, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
-import { currentEvent } from "@/lib/events";
+import {
+  HomeAdSlot,
+  useHomeAdvertisements,
+} from "@/components/home-advertisements";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useCommunity } from "@/store/community";
 import { useMembershipStatus } from "@/hooks/use-account";
@@ -316,182 +319,6 @@ function ArtworkTile({
             {title}
           </Text>
         </View>
-      </View>
-    </Pressable>
-  );
-}
-
-function CampaignBannerTile({
-  image,
-  title,
-  subtitle,
-  onPress,
-  style,
-  compact = false,
-  testID,
-}: {
-  image: string;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
-  compact?: boolean;
-  testID?: string;
-}) {
-  const radius = compact ? 13 : 16;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}，${subtitle}`}
-      testID={testID}
-      onPress={onPress}
-      style={({ pressed }) => [
-        {
-          ...imageCardEdge(radius),
-          overflow: "hidden",
-          backgroundColor: "rgba(255,255,255,0.86)",
-          opacity: pressed ? 0.84 : 1,
-        },
-        style,
-      ]}
-    >
-      <Image
-        source={image}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        contentPosition="right"
-        transition={160}
-      />
-      <LinearGradient
-        colors={[
-          "rgba(255,255,255,0.99)",
-          "rgba(255,255,255,0.95)",
-          "rgba(255,255,255,0.66)",
-          "rgba(255,255,255,0)",
-        ]}
-        locations={[0, 0.38, 0.66, 0.86]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <WhiteEdgeWash radius={radius} />
-      <View
-        style={{
-          position: "absolute",
-          left: compact ? 9 : 10,
-          right: compact ? "32%" : "35%",
-          top: 0,
-          bottom: 0,
-          justifyContent: "center",
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            color: "#0C0C0C",
-            fontSize: compact ? 11.5 : 13,
-            lineHeight: compact ? 14 : 16,
-            fontWeight: "900",
-            fontFamily: displayFont,
-            letterSpacing: -0.15,
-          }}
-        >
-          {title}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            color: "rgba(0,0,0,0.66)",
-            fontSize: compact ? 7.25 : 8.5,
-            lineHeight: compact ? 9 : 11,
-            fontWeight: "700",
-            marginTop: 2,
-          }}
-        >
-          {subtitle}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-function WarmupActivityTile({
-  image,
-  onPress,
-  style,
-}: {
-  image: string;
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`预热活动，${currentEvent.title}，立即参加`}
-      testID="home-warmup-activity"
-      onPress={onPress}
-      style={({ pressed }) => [
-        {
-          ...imageCardEdge(13),
-          overflow: "hidden",
-          backgroundColor: "rgba(255,255,255,0.9)",
-          opacity: pressed ? 0.82 : 1,
-        },
-        style,
-      ]}
-    >
-      <Image
-        source={image}
-        style={[StyleSheet.absoluteFill, { opacity: 0.52 }]}
-        contentFit="cover"
-        contentPosition="right"
-        transition={160}
-      />
-      <LinearGradient
-        colors={[
-          "rgba(255,255,255,0.97)",
-          "rgba(255,255,255,0.72)",
-          "rgba(255,255,255,0.24)",
-        ]}
-        locations={[0, 0.6, 1]}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <WhiteEdgeWash radius={13} strength={0.42} />
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          paddingHorizontal: 10,
-          paddingVertical: 4,
-        }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            color: imageTextOnLightInk,
-            fontSize: 15,
-            lineHeight: 17,
-            fontWeight: "900",
-            letterSpacing: -0.6,
-          }}
-        >
-          预热活动
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            alignSelf: "flex-end",
-            color: imageTextOnLightInk,
-            fontSize: 7.5,
-            lineHeight: 9,
-            fontWeight: "800",
-            marginTop: 1,
-          }}
-        >
-          立即参加 ›
-        </Text>
       </View>
     </Pressable>
   );
@@ -925,14 +752,12 @@ export default function HomeScreen() {
     queryFn: api.getWatermarkTemplates,
   });
 
+  const advertisements = useHomeAdvertisements();
+  const hasAd = (placement: string) =>
+    advertisements.some((ad) => ad.placement === placement);
   const featured = home?.featuredPools ?? [];
   const creators = home?.freshCreators ?? [];
   const hero = featured[0];
-  const flowerPromo =
-    featured.find((pool) => pool.id === "pool-mint-candy") ??
-    featured.find((pool) => pool.title === "花影软糖机") ??
-    featured[1] ??
-    hero;
   const lowerPool = featured[4] ?? featured[1] ?? hero;
   const eventCover =
     featured[5]?.coverUrl ??
@@ -1135,183 +960,187 @@ export default function HomeScreen() {
         </View>
 
         {/* 主视觉：分隔信息在上，两个圆形缩略图压住横幅上沿。 */}
-        <View style={{ height: 174 }}>
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 0,
-              borderTopWidth: 1,
-              borderStyle: "dashed",
-              borderColor: "rgba(255,255,255,0.72)",
-            }}
-          />
-          <Text
-            style={{
-              position: "absolute",
-              left: 8,
-              top: 9,
-              color: "rgba(61,104,120,0.52)",
-              fontSize: 8,
-              fontWeight: "800",
-              letterSpacing: 1.5,
-            }}
-          >
-            CURATED / 01
-          </Text>
-          <Pressable
-            onPress={() => router.push("/mall" as Href)}
-            hitSlop={8}
-            style={{ position: "absolute", right: 8, top: 7 }}
-          >
-            <Text
-              style={{
-                color: "rgba(61,104,120,0.56)",
-                fontSize: 9,
-                fontWeight: "800",
-              }}
-            >
-              全部作品
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => goPool(hero?.id)}
-            style={({ pressed }) => ({
-              ...imageCardEdge(20),
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 40,
-              height: 134,
-              overflow: "hidden",
-              backgroundColor: "rgba(255,255,255,0.2)",
-              opacity: pressed ? 0.86 : 1,
-            })}
-          >
-            <Image
-              source={hero?.coverUrl ?? gachaDetailImages.related[1]}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              transition={200}
-            />
-            <LinearGradient
-              colors={imageTitleWashColors}
-              locations={[0.58, 0.82, 1]}
-              style={StyleSheet.absoluteFill}
-            />
-            <WhiteEdgeWash radius={20} />
-            <View
-              style={{
-                position: "absolute",
-                left: 14,
-                right: 14,
-                bottom: 12,
-              }}
-            >
-              <View
-                style={{
-                  ...imageTextBubble,
-                  alignSelf: "flex-start",
-                  maxWidth: "100%",
-                }}
-              >
-                <Text
-                  style={{
-                    color: imageTitleMuted,
-                    fontSize: 8,
-                    fontWeight: "800",
-                    letterSpacing: 1.6,
-                  }}
-                >
-                  FEATURED COLLECTION
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: imageTitleInk,
-                    fontSize: 19,
-                    fontWeight: "900",
-                    fontFamily: displayFont,
-                    marginTop: 2,
-                  }}
-                >
-                  {hero?.title ?? "潮光之盒"}
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-
-          {featured.length > 1 ? (
+        {hasAd("hero") ? (
+          <HomeAdSlot items={advertisements} placement="hero" height={174} />
+        ) : hero ? (
+          <View style={{ height: 174 }}>
             <View
               style={{
                 position: "absolute",
                 left: 0,
                 right: 0,
-                top: 17,
-                zIndex: 4,
-                alignItems: "center",
+                top: 0,
+                borderTopWidth: 1,
+                borderStyle: "dashed",
+                borderColor: "rgba(255,255,255,0.72)",
+              }}
+            />
+            <Text
+              style={{
+                position: "absolute",
+                left: 8,
+                top: 9,
+                color: "rgba(61,104,120,0.52)",
+                fontSize: 8,
+                fontWeight: "800",
+                letterSpacing: 1.5,
               }}
             >
-              <View style={{ flexDirection: "row", gap: 30 }}>
-                {featured.slice(1, 3).map((pool) => (
-                  <Pressable
-                    key={pool.id}
-                    onPress={() => goPool(pool.id)}
-                    style={({ pressed }) => ({
-                      width: 52,
-                      height: 52,
-                      borderRadius: 26,
-                      padding: 3,
-                      backgroundColor: "rgba(255,255,255,0.72)",
-                      opacity: pressed ? 0.72 : 1,
-                    })}
+              CURATED / 01
+            </Text>
+            <Pressable
+              onPress={() => router.push("/mall" as Href)}
+              hitSlop={8}
+              style={{ position: "absolute", right: 8, top: 7 }}
+            >
+              <Text
+                style={{
+                  color: "rgba(61,104,120,0.56)",
+                  fontSize: 9,
+                  fontWeight: "800",
+                }}
+              >
+                全部作品
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => goPool(hero?.id)}
+              style={({ pressed }) => ({
+                ...imageCardEdge(20),
+                position: "absolute",
+                left: 0,
+                right: 0,
+                top: 40,
+                height: 134,
+                overflow: "hidden",
+                backgroundColor: "rgba(255,255,255,0.2)",
+                opacity: pressed ? 0.86 : 1,
+              })}
+            >
+              <Image
+                source={hero.coverUrl}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                transition={200}
+              />
+              <LinearGradient
+                colors={imageTitleWashColors}
+                locations={[0.58, 0.82, 1]}
+                style={StyleSheet.absoluteFill}
+              />
+              <WhiteEdgeWash radius={20} />
+              <View
+                style={{
+                  position: "absolute",
+                  left: 14,
+                  right: 14,
+                  bottom: 12,
+                }}
+              >
+                <View
+                  style={{
+                    ...imageTextBubble,
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: imageTitleMuted,
+                      fontSize: 8,
+                      fontWeight: "800",
+                      letterSpacing: 1.6,
+                    }}
                   >
-                    <Image
-                      source={pool.coverUrl}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        borderRadius: 23,
-                      }}
-                      contentFit="cover"
-                    />
-                  </Pressable>
-                ))}
+                    FEATURED COLLECTION
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      color: imageTitleInk,
+                      fontSize: 19,
+                      fontWeight: "900",
+                      fontFamily: displayFont,
+                      marginTop: 2,
+                    }}
+                  >
+                    {hero.title}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ) : null}
-        </View>
+            </Pressable>
 
-        {/* 第二层：企划条配预热活动，下一行再放一条通栏企划入口。 */}
-        <View
-          style={{ height: promoHeight, flexDirection: "row", gap: GRID_GAP }}
-        >
-          <CampaignBannerTile
-            image={flowerPromo?.coverUrl ?? gachaDetailImages.related[0]}
-            title={`${flowerPromo?.title ?? "花影软糖机"} 企划开启！`}
-            subtitle={`${flowerPromo?.shopName ?? "薄荷小径"}上新中 · 点击前往 ›`}
-            onPress={() => goPool(flowerPromo?.id)}
-            compact
-            testID="home-flower-promo-card"
-            style={{ flex: 1.9, minWidth: 0, height: "100%" }}
-          />
-          <WarmupActivityTile
-            image={flowerPromo?.coverUrl ?? eventCover}
-            onPress={() => router.push(`/event/${currentEvent.id}` as Href)}
-            style={{ flex: 1, minWidth: 0, height: "100%" }}
-          />
-        </View>
+            {featured.length > 1 ? (
+              <View
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: 17,
+                  zIndex: 4,
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ flexDirection: "row", gap: 30 }}>
+                  {featured.slice(1, 3).map((pool) => (
+                    <Pressable
+                      key={pool.id}
+                      onPress={() => goPool(pool.id)}
+                      style={({ pressed }) => ({
+                        width: 52,
+                        height: 52,
+                        borderRadius: 26,
+                        padding: 3,
+                        backgroundColor: "rgba(255,255,255,0.72)",
+                        opacity: pressed ? 0.72 : 1,
+                      })}
+                    >
+                      <Image
+                        source={pool.coverUrl}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          borderRadius: 23,
+                        }}
+                        contentFit="cover"
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
-        <CampaignBannerTile
-          image={flowerPromo?.coverUrl ?? gachaDetailImages.related[0]}
-          title={`${flowerPromo?.title ?? "花影软糖机"} 企划开启！`}
-          subtitle={`${flowerPromo?.shopName ?? "薄荷小径"}上新中 · 点击前往 ›`}
-          onPress={() => goPool(flowerPromo?.id)}
-          compact
-          testID="home-flower-promo-banner"
-          style={{ width: "100%", height: promoHeight }}
+        {(hasAd("promo_left") || hasAd("promo_right")) && (
+          <View
+            style={{ height: promoHeight, flexDirection: "row", gap: GRID_GAP }}
+          >
+            {hasAd("promo_left") && (
+              <View style={{ flex: 1.9, minWidth: 0 }}>
+                <HomeAdSlot
+                  items={advertisements}
+                  placement="promo_left"
+                  height={promoHeight}
+                />
+              </View>
+            )}
+            {hasAd("promo_right") && (
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <HomeAdSlot
+                  items={advertisements}
+                  placement="promo_right"
+                  height={promoHeight}
+                />
+              </View>
+            )}
+          </View>
+        )}
+        <HomeAdSlot
+          items={advertisements}
+          placement="promo_full"
+          height={promoHeight}
         />
 
         {/* 第三层：会员扭蛋，左侧 SSR，右侧 SR 进度与画师轮播。 */}

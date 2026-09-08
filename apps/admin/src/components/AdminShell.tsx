@@ -30,7 +30,7 @@ const MENU = [
   { key: "artists", icon: <PictureOutlined />, label: "画师资料" },
   { key: "orders", icon: <CrownOutlined />, label: "订单查询" },
   { key: "users", icon: <UserOutlined />, label: "用户查询" },
-  { key: "ops", icon: <PictureOutlined />, label: "运营配置" },
+  { key: "ops", icon: <PictureOutlined />, label: "首页广告" },
 ];
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -54,6 +54,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const selected = [
+    "/ops",
     "/users",
     "/orders",
     "/accounts",
@@ -135,6 +136,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ).map((item) => ({
       ...item,
       disabled: ![
+        "ops",
         "users",
         "orders",
         "merchants",

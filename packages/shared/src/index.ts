@@ -58,3 +58,4 @@ export * from "./artwork-contract";
 export * from "./artwork-media-contract";
 
 export * from "./customer-contract";
+export * from "./home-ad-contract";

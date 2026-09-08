@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-09。上一已部署版本 ff8f511 包含后台用户、订单、余额流水与权益查询，CI、API／Admin、H5 已验证。本轮补充 T13 容量预检与 H5 发布恢复，验证见[发布恢复记录](verification/2026-09-09-deployment-recovery.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
+核对日期：2026-09-09。上一已部署版本 `6cd1529` 已完成发布容量预检与 H5 发布恢复的 CI、API／Admin、H5 验证。本轮新增 T11 首页广告维护与真实展示，验收见[首页广告记录](verification/2026-09-09-home-advertisements.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
 
 ## 1. 状态判定
 
@@ -29,7 +29,7 @@
 | 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | 待建设：正式流程商品、版本、审核、订单及授权 | T06、T07 |
 | 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
-| 首页运营 | [目录聚合](../services/api/src/catalog/catalog.service.ts)、[活动配置](../apps/mobile/src/lib/events.ts) | 目录部分真实；广告、活动与部分推荐仍硬编码，无运营后台 | T11 |
+| 首页运营 | [广告服务](../services/api/src/home-ads/home-ads.service.ts)、[维护说明](home-advertisements.md) | 四个广告位、草稿／发布／下架、排序排期、有效目标选择和 App 真实展示已接入；独立图片上传及原生验收待完成，其他榜单与推荐仍需收敛 | T11、T12 |
 | 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板、商家／画师及双向合作面板已通过回归；已有 standalone 容器与发布门禁，实际部署见后台部署记录；已增加 owner 用户、订单、余额流水和权益查询；其余业务菜单待建 | T02、T03、T05、T06、T07、T11 |
 | 收藏／浏览 | [collections](../apps/mobile/src/store/collections.ts) | 本地持久化，无账号级服务端同步 | T12 |
 | 社区／秀图 | [community](../apps/mobile/src/store/community.ts)、[showcase](../apps/mobile/src/store/showcase.ts) | 模拟内存状态；不进入当前一期核心验收 | D09 |

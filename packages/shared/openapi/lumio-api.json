@@ -1,6 +1,324 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/home-ads": {
+      "get": {
+        "operationId": "HomeAdsController_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "placement",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "hero",
+                "promo_left",
+                "promo_right",
+                "promo_full"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "live",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAdPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      },
+      "post": {
+        "operationId": "HomeAdsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHomeAdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAdViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      }
+    },
+    "/api/admin/home-ads/targets": {
+      "get": {
+        "operationId": "HomeAdsController_targets",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pool",
+                "artist",
+                "merchant"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeAdTargetOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      }
+    },
+    "/api/admin/home-ads/{id}": {
+      "get": {
+        "operationId": "HomeAdsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAdViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      },
+      "put": {
+        "operationId": "HomeAdsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHomeAdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAdViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "operationId": "CustomerController_list",
@@ -2118,6 +2436,133 @@
         ]
       }
     },
+    "/api/catalog/home-ads": {
+      "get": {
+        "operationId": "HomeAdsPublicController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicHomeAdsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/home": {
+      "get": {
+        "operationId": "CatalogController_home",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogHomeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "移动端首页目录聚合",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/pools": {
+      "get": {
+        "operationId": "CatalogController_pools",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogPoolDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "当前可用奖池",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/pools/{id}": {
+      "get": {
+        "operationId": "CatalogController_pool",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPoolDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "奖池不存在、已结束或已过期"
+          }
+        },
+        "summary": "当前可用奖池详情",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/creators": {
+      "get": {
+        "operationId": "CatalogController_creators",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogCreatorDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "拥有当前可用奖池的创作者",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/api/auth/otp/send": {
       "post": {
         "operationId": "AuthController_sendOtp",
@@ -2502,112 +2947,6 @@
         "summary": "注销账号（撤销会话并去标识化，保留交易审计）",
         "tags": [
           "auth"
-        ]
-      }
-    },
-    "/api/catalog/home": {
-      "get": {
-        "operationId": "CatalogController_home",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogHomeDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "移动端首页目录聚合",
-        "tags": [
-          "catalog"
-        ]
-      }
-    },
-    "/api/catalog/pools": {
-      "get": {
-        "operationId": "CatalogController_pools",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogPoolDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "当前可用奖池",
-        "tags": [
-          "catalog"
-        ]
-      }
-    },
-    "/api/catalog/pools/{id}": {
-      "get": {
-        "operationId": "CatalogController_pool",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogPoolDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "奖池不存在、已结束或已过期"
-          }
-        },
-        "summary": "当前可用奖池详情",
-        "tags": [
-          "catalog"
-        ]
-      }
-    },
-    "/api/catalog/creators": {
-      "get": {
-        "operationId": "CatalogController_creators",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CatalogCreatorDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "拥有当前可用奖池的创作者",
-        "tags": [
-          "catalog"
         ]
       }
     },
@@ -3271,6 +3610,329 @@
       "Object": {
         "type": "object",
         "properties": {}
+      },
+      "HomeAdViewDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "promo_left",
+              "promo_right",
+              "promo_full"
+            ]
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mall",
+              "watermark",
+              "membership",
+              "pool",
+              "artist",
+              "merchant"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "live",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived",
+              "scheduled",
+              "expired",
+              "unavailable",
+              "visible"
+            ]
+          },
+          "targetLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "imageUrl",
+          "placement",
+          "sortOrder",
+          "targetKind",
+          "targetId",
+          "startsAt",
+          "endsAt",
+          "id",
+          "status",
+          "revision",
+          "createdAt",
+          "updatedAt",
+          "visibility",
+          "targetLabel"
+        ]
+      },
+      "HomeAdPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeAdViewDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "HomeAdTargetOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "imageUrl"
+        ]
+      },
+      "CreateHomeAdDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "promo_left",
+              "promo_right",
+              "promo_full"
+            ]
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mall",
+              "watermark",
+              "membership",
+              "pool",
+              "artist",
+              "merchant"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "imageUrl",
+          "placement",
+          "sortOrder",
+          "targetKind",
+          "targetId",
+          "startsAt",
+          "endsAt",
+          "id"
+        ]
+      },
+      "UpdateHomeAdDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "promo_left",
+              "promo_right",
+              "promo_full"
+            ]
+          },
+          "sortOrder": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mall",
+              "watermark",
+              "membership",
+              "pool",
+              "artist",
+              "merchant"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 128
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "live",
+              "archived"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "imageUrl",
+          "placement",
+          "sortOrder",
+          "targetKind",
+          "targetId",
+          "startsAt",
+          "endsAt",
+          "revision",
+          "status"
+        ]
       },
       "CustomerSummaryDto": {
         "type": "object",
@@ -4739,325 +5401,85 @@
           "revision"
         ]
       },
-      "SendOtpDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13800138000",
-            "minLength": 11,
-            "maxLength": 11,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "scene": {
-            "type": "string",
-            "enum": [
-              "login",
-              "register",
-              "reset",
-              "bind"
-            ],
-            "example": "login"
-          }
-        },
-        "required": [
-          "phone",
-          "scene"
-        ]
-      },
-      "OtpSentDto": {
-        "type": "object",
-        "properties": {
-          "sent": {
-            "type": "boolean",
-            "example": true
-          },
-          "devCode": {
-            "type": "string",
-            "example": "123456",
-            "description": "仅非生产环境返回，便于本地联调"
-          }
-        },
-        "required": [
-          "sent"
-        ]
-      },
-      "RegisterDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13800138000",
-            "minLength": 11,
-            "maxLength": 11,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "code": {
-            "type": "string",
-            "example": "123456",
-            "description": "短信验证码(dev mock)",
-            "minLength": 4,
-            "maxLength": 6,
-            "pattern": "^\\d{4,6}$"
-          },
-          "password": {
-            "type": "string",
-            "example": "Aa123456",
-            "minLength": 8,
-            "maxLength": 20,
-            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$",
-            "description": "8–20 位，至少包含一个字母和一个数字"
-          },
-          "nickname": {
-            "type": "string",
-            "example": "潮汐旅人",
-            "maxLength": 16
-          }
-        },
-        "required": [
-          "phone",
-          "code",
-          "password"
-        ]
-      },
-      "AuthUserDto": {
+      "PublicHomeAdDto": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "example": "clx-user-id"
+            "type": "string"
           },
-          "phone": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "imageUrl": {
             "type": "string",
-            "example": "13800138000",
+            "format": "uri"
+          },
+          "placement": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "promo_left",
+              "promo_right",
+              "promo_full"
+            ]
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "mall",
+              "watermark",
+              "membership",
+              "pool",
+              "artist",
+              "merchant"
+            ]
+          },
+          "targetId": {
+            "type": "string",
             "nullable": true
           },
-          "nickname": {
+          "endsAt": {
             "type": "string",
-            "example": "潮汐旅人"
-          },
-          "avatarUrl": {
-            "type": "string",
-            "example": "https://cdn.example.com/avatar.png",
+            "format": "date-time",
             "nullable": true
-          },
-          "level": {
-            "type": "number",
-            "example": 1,
-            "minimum": 1
-          },
-          "ageVerified": {
-            "type": "boolean",
-            "example": false
-          },
-          "isCreator": {
-            "type": "boolean",
-            "example": false
           }
         },
         "required": [
           "id",
-          "phone",
-          "nickname",
-          "avatarUrl",
-          "level",
-          "ageVerified",
-          "isCreator"
+          "title",
+          "subtitle",
+          "imageUrl",
+          "placement",
+          "sortOrder",
+          "targetKind",
+          "targetId",
+          "endsAt"
         ]
       },
-      "AuthSessionDto": {
+      "PublicHomeAdsDto": {
         "type": "object",
         "properties": {
-          "user": {
-            "$ref": "#/components/schemas/AuthUserDto"
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicHomeAdDto"
+            }
           },
-          "accessToken": {
+          "serverTime": {
             "type": "string",
-            "example": "eyJhbGciOi..."
-          },
-          "refreshToken": {
-            "type": "string",
-            "example": "eyJhbGciOi..."
+            "format": "date-time"
           }
         },
         "required": [
-          "user",
-          "accessToken",
-          "refreshToken"
-        ]
-      },
-      "LoginPasswordDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13800138000",
-            "minLength": 11,
-            "maxLength": 11,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "password": {
-            "type": "string",
-            "example": "Aa123456",
-            "minLength": 8,
-            "maxLength": 20,
-            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$",
-            "description": "8–20 位，至少包含一个字母和一个数字"
-          }
-        },
-        "required": [
-          "phone",
-          "password"
-        ]
-      },
-      "LoginOtpDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13800138000",
-            "minLength": 11,
-            "maxLength": 11,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "code": {
-            "type": "string",
-            "example": "123456",
-            "minLength": 4,
-            "maxLength": 6,
-            "pattern": "^\\d{4,6}$"
-          }
-        },
-        "required": [
-          "phone",
-          "code"
-        ]
-      },
-      "RefreshDto": {
-        "type": "object",
-        "properties": {
-          "refreshToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "refreshToken"
-        ]
-      },
-      "TokenPairDto": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "example": "eyJhbGciOi..."
-          },
-          "refreshToken": {
-            "type": "string",
-            "example": "eyJhbGciOi..."
-          }
-        },
-        "required": [
-          "accessToken",
-          "refreshToken"
-        ]
-      },
-      "UpdateProfileDto": {
-        "type": "object",
-        "properties": {
-          "nickname": {
-            "type": "string",
-            "example": "潮汐旅人",
-            "maxLength": 16
-          }
-        },
-        "required": [
-          "nickname"
-        ]
-      },
-      "ResetPasswordDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13800138000",
-            "minLength": 11,
-            "maxLength": 11,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "code": {
-            "type": "string",
-            "example": "123456",
-            "minLength": 4,
-            "maxLength": 6,
-            "pattern": "^\\d{4,6}$"
-          },
-          "password": {
-            "type": "string",
-            "example": "Aa123456",
-            "minLength": 8,
-            "maxLength": 20,
-            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$"
-          }
-        },
-        "required": [
-          "phone",
-          "code",
-          "password"
-        ]
-      },
-      "ChangePasswordDto": {
-        "type": "object",
-        "properties": {
-          "oldPassword": {
-            "type": "string",
-            "example": "Aa123456"
-          },
-          "newPassword": {
-            "type": "string",
-            "example": "Bb123456",
-            "minLength": 8,
-            "maxLength": 20,
-            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$"
-          }
-        },
-        "required": [
-          "oldPassword",
-          "newPassword"
-        ]
-      },
-      "ChangePhoneDto": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string",
-            "example": "13900139000",
-            "minLength": 11,
-            "maxLength": 11,
-            "pattern": "^1[3-9]\\d{9}$"
-          },
-          "code": {
-            "type": "string",
-            "example": "123456",
-            "minLength": 4,
-            "maxLength": 6,
-            "pattern": "^\\d{4,6}$"
-          }
-        },
-        "required": [
-          "phone",
-          "code"
-        ]
-      },
-      "DeletedDto": {
-        "type": "object",
-        "properties": {
-          "deleted": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": [
-          "deleted"
+          "items",
+          "serverTime"
         ]
       },
       "CatalogItemDto": {
@@ -5525,6 +5947,327 @@
           "categories",
           "directPicks",
           "freshCreators"
+        ]
+      },
+      "SendOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "scene": {
+            "type": "string",
+            "enum": [
+              "login",
+              "register",
+              "reset",
+              "bind"
+            ],
+            "example": "login"
+          }
+        },
+        "required": [
+          "phone",
+          "scene"
+        ]
+      },
+      "OtpSentDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "example": true
+          },
+          "devCode": {
+            "type": "string",
+            "example": "123456",
+            "description": "仅非生产环境返回，便于本地联调"
+          }
+        },
+        "required": [
+          "sent"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "短信验证码(dev mock)",
+            "minLength": 4,
+            "maxLength": 6,
+            "pattern": "^\\d{4,6}$"
+          },
+          "password": {
+            "type": "string",
+            "example": "Aa123456",
+            "minLength": 8,
+            "maxLength": 20,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$",
+            "description": "8–20 位，至少包含一个字母和一个数字"
+          },
+          "nickname": {
+            "type": "string",
+            "example": "潮汐旅人",
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "password"
+        ]
+      },
+      "AuthUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx-user-id"
+          },
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "nullable": true
+          },
+          "nickname": {
+            "type": "string",
+            "example": "潮汐旅人"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "example": "https://cdn.example.com/avatar.png",
+            "nullable": true
+          },
+          "level": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          },
+          "ageVerified": {
+            "type": "boolean",
+            "example": false
+          },
+          "isCreator": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "nickname",
+          "avatarUrl",
+          "level",
+          "ageVerified",
+          "isCreator"
+        ]
+      },
+      "AuthSessionDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUserDto"
+          },
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        },
+        "required": [
+          "user",
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "LoginPasswordDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "password": {
+            "type": "string",
+            "example": "Aa123456",
+            "minLength": 8,
+            "maxLength": 20,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$",
+            "description": "8–20 位，至少包含一个字母和一个数字"
+          }
+        },
+        "required": [
+          "phone",
+          "password"
+        ]
+      },
+      "LoginOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 4,
+            "maxLength": 6,
+            "pattern": "^\\d{4,6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "TokenPairDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "eyJhbGciOi..."
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "example": "潮汐旅人",
+            "maxLength": 16
+          }
+        },
+        "required": [
+          "nickname"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13800138000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 4,
+            "maxLength": 6,
+            "pattern": "^\\d{4,6}$"
+          },
+          "password": {
+            "type": "string",
+            "example": "Aa123456",
+            "minLength": 8,
+            "maxLength": 20,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "password"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "oldPassword": {
+            "type": "string",
+            "example": "Aa123456"
+          },
+          "newPassword": {
+            "type": "string",
+            "example": "Bb123456",
+            "minLength": 8,
+            "maxLength": 20,
+            "pattern": "^(?=.*[A-Za-z])(?=.*\\d).{8,20}$"
+          }
+        },
+        "required": [
+          "oldPassword",
+          "newPassword"
+        ]
+      },
+      "ChangePhoneDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "13900139000",
+            "minLength": 11,
+            "maxLength": 11,
+            "pattern": "^1[3-9]\\d{9}$"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "minLength": 4,
+            "maxLength": 6,
+            "pattern": "^\\d{4,6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "DeletedDto": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "deleted"
         ]
       },
       "WalletDto": {

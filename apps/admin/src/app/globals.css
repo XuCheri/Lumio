@@ -211,6 +211,18 @@ input {
   padding: 0 12px;
 }
 
+.admin-sider .admin-navigation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.admin-sider .admin-brand,
+.admin-sider .admin-nav-caption,
+.admin-sider .admin-sider-note {
+  flex-shrink: 0;
+}
+
 .admin-navigation .ant-menu-item {
   width: auto;
   height: 46px;
