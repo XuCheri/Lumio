@@ -34,4 +34,24 @@ Node 24.15.0、pnpm 11.8.0、PostgreSQL 16、Prisma 6.19.3。本轮独立容器 
 
 ## 提交与发布
 
-本地验收完成后提交、推送，并检查同一 SHA 的 CI、API／Admin 和 H5 实际部署。未取得远端结果前不记为已发布。
+代码 `b95e2371c5f0ac687b65d8f100edd31568d673a8` 已合入 main 并部署：
+
+- [主分支 CI](https://github.com/XuCheri/Lumio/actions/runs/34256061500)：全部通过。
+- [API／Admin 发布](https://github.com/XuCheri/Lumio/actions/runs/34256062222)：实际构建、容器启动、健康和后台版本检查均成功。
+- [H5 发布](https://github.com/XuCheri/Lumio/actions/runs/34256061999)：实际上传及版本检查成功。
+
+服务器第 9 份迁移完成于北京时间 2026-09-09 01:27:34。只读核验 `ProductArtist`、奖池商家归属和公开目录字段成功；该测试服务器当前作品、奖池与独立资料均为 0，未创建业务测试数据。实际后台登录、作品／奖池待补录查询、页面刷新与退出通过，Secure／HttpOnly Cookie 保持启用。
+
+## H5 动态路由补修与外部操作
+
+实际公网浏览器发现 Nginx 将 `/artist/<id>` 回退到首页 HTML，客户端可恢复显示，但产生 React 418 初始页面不匹配错误。补修将 artist／pool／shop 三类路径匹配到各自的 `[id].html`；缺失模板或指纹静态资源仍返回 404。测试托管与初始化 Nginx 模板同步修改，H5 旅程加入 `pageerror` 断言：4 条旅程通过，22.1 秒，零运行错误。部署保护增至 29 项，均通过。
+
+已在服务器独立 Nginx 预览中使用实际导出文件验证新规则，画师空目录深链与刷新无运行错误。此预览不改变正式入口；生产配置为 root 所有，deploy 没有 sudo 权限，仍需管理员执行：
+
+```sh
+python3 /opt/lumio/deploy/scripts/install-h5-route-templates.py
+```
+
+应在服务器 root 终端执行。安装器保留现有站点配置，只增加动态路由块；先备份、运行 `nginx -t` 再重载，失败恢复原文件，重复运行不重复插入。配置备份、权限保留、幂等及失败恢复均有自动化测试。正式入口应用后还需重新进行公网零错误验收，不能将独立预览当成已正式生效。
+
+验收数据：`out/verification/catalog-attribution/server-proof.json`、`live-admin.json`、`run-*.json`。该目录的截图与日志不提交。

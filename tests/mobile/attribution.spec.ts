@@ -8,6 +8,8 @@ test("真实目录展示商家和多画师，画师参与奖池与商家页面�
   expect(
     (await page.request.get("/_expo/static/missing-attribution.js")).status(),
   ).toBe(404);
+  const runtimeErrors: string[] = [];
+  page.on("pageerror", (error) => runtimeErrors.push(error.message));
   const admin = await playwright.request.newContext({
     baseURL: "http://127.0.0.1:3411/api/",
     extraHTTPHeaders: { origin: "http://127.0.0.1:3412" },
@@ -101,6 +103,7 @@ test("真实目录展示商家和多画师，画师参与奖池与商家页面�
     await expect(page).toHaveURL(/\/artist\//);
     await page.reload();
     await expect(page.getByText(pool.title, { exact: true })).toBeVisible();
+    expect(runtimeErrors).toEqual([]);
   } finally {
     await admin.dispose();
   }

@@ -63,7 +63,10 @@ const server = createServer(async (req, res) => {
         )
       )
         throw error;
-      file = resolve(root, "index.html");
+      const detail = pathname.match(/^\/(artist|pool|shop)\/[^/.]+\/?$/);
+      file = detail
+        ? resolve(root, detail[1], "[id].html")
+        : resolve(root, "index.html");
       body = await readFile(file);
     }
     res.writeHead(200, {
