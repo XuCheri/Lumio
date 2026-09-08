@@ -22,7 +22,7 @@
 | 扭蛋引擎 | [gacha](../services/api/src/gacha/gacha.service.ts)：事务、行锁、保底、库存、权益、幂等回执 | 服务端及本地数据库／HTTP 主线回归通过；仍需业务规则定稿及管理发布 | T01、T05 |
 | 钱包／流水 | [wallet](../services/api/src/wallet/wallet.service.ts) | 读取、开发入账已实现；真实支付、退款和后台账务操作未闭环 | T07 |
 | 个人作品资产 | [assets](../services/api/src/assets/assets.service.ts)：Owned、Entitlement | 服务端列表已实现；未打通资产→打码→下载 | T09 |
-| 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按用户权益找文件并签名 | 部分实现；缺母版上传管理及打码产物管线，存在原始母版回退 | T05、T09 |
+| 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；母版上传、打码产物管线与真实存储交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
 | 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
 | 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | 本地保存配方、替换槽位、Canvas 输出；不是流程购买或服务端执行 | T04、T06、T08 |
@@ -43,7 +43,7 @@
 | R02 | 本轮已修复：订单、支付交易、钱包账本、会员及赠钻同事务提交；失败回滚，重试与并发不重复发放。历史完成态订单不自动补发，需核账 | T07 履约基础已验证 |
 | R03 | 本轮已增加渠道＋externalId 唯一约束及订单渠道校验；Apple 校验路径仍仅提取 productId，完整验签及应用／环境／购买人绑定尚未完成 | T07 部分修复 |
 | R04 | 微信／支付宝只检查凭证和建立本地订单；未实现实际渠道请求及回调。App 下单后只显示支付提示，未调用购买 SDK | T07 |
-| R05 | [签名下载](../services/api/src/storage/storage.service.ts)未校验权益期限／剩余次数，并允许回退 original_master；尚不满足确认后的打码交付规则 | T09 |
+| R05 | [签名下载](../services/api/src/storage/storage.service.ts)已限制为有效权益的专属成品；旧文件未自动绑定，缺成品时拒绝下载。尚缺可信打码生成、产物确认与实际文件验收，不能声称已完成强制打码交付 | T08、T09 后续 |
 | R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)已显式映射支付／S3／后台变量，配置传递回归通过；实际凭证及云端业务联调仍待验收 | T13 |
 | R07 | [Dockerfile](../services/api/Dockerfile)已改为迁移失败拒绝启动，增加上下文白名单；重试、停止信号及真实 Docker 上下文回归已通过 | T13 |
 | R08 | 流程配方及图片以本地状态保存，素材可能是 data URL；不能支撑多人发布、跨设备购买、正式资产权限和持久化出图 | T04、T06、T08 |

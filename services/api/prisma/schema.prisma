@@ -551,26 +551,32 @@ model Entitlement {
   flowVersionId      String?
   acquiredAt         DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
+  deliveryFiles      FileVariant[]
 
+  @@unique([id, productId])
   @@index([userId, acquiredAt])
   @@index([productId])
 }
 
 // 存储对象元数据；干净母版与可交付的溯源版本必须分开保存。
 model FileVariant {
-  id         String          @id @default(cuid())
-  productId  String
-  product    Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  kind       FileVariantKind
-  storageKey String          @unique
-  mime       String
-  bytes      Int
-  width      Int?
-  height     Int?
-  sha256     String?
-  createdAt  DateTime        @default(now())
+  id            String          @id @default(cuid())
+  productId     String
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  // 仅服务端生成并确认可交付的成品绑定权益；母版、预览和旧文件保持空值。
+  entitlementId String?
+  entitlement   Entitlement?    @relation(fields: [entitlementId, productId], references: [id, productId], onDelete: Restrict)
+  kind          FileVariantKind
+  storageKey    String          @unique
+  mime          String
+  bytes         Int
+  width         Int?
+  height        Int?
+  sha256        String?
+  createdAt     DateTime        @default(now())
 
   @@index([productId, kind])
+  @@index([entitlementId, kind, createdAt])
 }
 
 // ============ membership / bond ============

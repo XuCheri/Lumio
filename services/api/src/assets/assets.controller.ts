@@ -1,8 +1,16 @@
-import { Controller, Get, Inject, Param, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Param,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
 
@@ -38,16 +46,25 @@ export class AssetsController {
   }
 
   @Get("entitlements/:id/download")
-  @ApiOperation({ summary: "签名下载；缺 S3 密钥时 503 并列出环境变量名" })
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary: "按有效权益签名专属交付成品；不提供母版或未打码文件",
+  })
+  @ApiResponse({ status: 403, description: "权益已失效、到期或次数不足" })
+  @ApiResponse({ status: 404, description: "无该权益或专属交付成品尚未就绪" })
+  @ApiResponse({ status: 422, description: "该权益类型不支持文件下载" })
+  @ApiResponse({ status: 503, description: "对象存储配置缺失" })
   @ApiOkResponse({ type: EntitlementDownloadDto })
   download(
     @CurrentUserId() userId: string,
     @Param("id") entitlementId: string,
   ): Promise<EntitlementDownloadDto> {
-    return this.storage.signEntitlementDownload(userId, entitlementId).then((signed) => ({
-      entitlementId,
-      url: signed.url,
-      expiresAt: signed.expiresAt,
-    }));
+    return this.storage
+      .signEntitlementDownload(userId, entitlementId)
+      .then((signed) => ({
+        entitlementId,
+        url: signed.url,
+        expiresAt: signed.expiresAt,
+      }));
   }
 }

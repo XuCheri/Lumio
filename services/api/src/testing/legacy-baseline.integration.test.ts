@@ -52,6 +52,14 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
     );
     assert.equal(history[0]?.count, 0n);
     cli(["migrate", "resolve", "--applied", "20260818000000_init"]);
+    cli(["db", "execute", "--url", databaseUrl, "--file", "prisma/migrations/20260818010000_gacha_core/migration.sql"]);
+    cli(["migrate", "resolve", "--applied", "20260818010000_gacha_core"]);
+    cli(["db", "execute", "--url", databaseUrl, "--stdin"], `
+      INSERT INTO "Entitlement" (id,"userId","productId",title,"deliveryType",license,"thumbUrl","traceId","updatedAt")
+        VALUES ('legacy-ent','legacy-user','legacy-product','旧作品','image','旧授权','','legacy-trace',NOW());
+      INSERT INTO "FileVariant" (id,"productId",kind,"storageKey",mime,bytes)
+        VALUES ('legacy-file','legacy-product','traced_original','legacy/traced.png','image/png',123);
+    `);
     cli(["migrate", "deploy"]);
     cli(["migrate", "diff", "--from-url", databaseUrl, "--to-schema-datamodel", "prisma/schema.prisma", "--exit-code"]);
 
@@ -73,7 +81,11 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
     const migrations = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
       'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
     );
-    assert.equal(migrations[0]?.count, 10n);
+    assert.equal(migrations[0]?.count, 11n);
+    const legacyFile = await prisma.fileVariant.findUniqueOrThrow({ where: { id: "legacy-file" } });
+    assert.deepEqual([legacyFile.entitlementId, legacyFile.kind, legacyFile.storageKey, legacyFile.bytes],
+      [null, "traced_original", "legacy/traced.png", 123]);
+    assert.equal((await prisma.entitlement.findUniqueOrThrow({ where: { id: "legacy-ent" } })).traceId, "legacy-trace");
     const legacyProduct = await prisma.product.findFirstOrThrow();
     assert.equal(legacyProduct.managementStatus, "legacy");
     assert.equal(legacyProduct.managementRevision, 1);

@@ -10,13 +10,13 @@ function config(values: Record<string, string | undefined>): ConfigService {
   return { get: (key: string) => values[key] } as ConfigService;
 }
 
-test("对象存储密钥缺失时拒绝签名并列出变量名", async () => {
+test("对象存储预检只列出缺失变量名", () => {
   const service = new StorageService(
-    config({}),
+    config({ S3_ENDPOINT: "http://127.0.0.1:9", S3_BUCKET: "test" }),
     {} as PrismaService,
   );
-  await assert.rejects(
-    () => service.signEntitlementDownload("user-1", "ent-1"),
-    /S3_ACCESS_KEY/,
-  );
+  assert.deepEqual(service.missingStorageKeys(), [
+    "S3_ACCESS_KEY",
+    "S3_SECRET_KEY",
+  ]);
 });
