@@ -1,10 +1,10 @@
 # 开发现状与差距
 
-核对日期：2026-09-08。基于基线 `57a2b2a`、部署保护 `240cd8f` 与本轮资料编辑修复。前两轮已通过[远端 CI](https://github.com/XuCheri/Lumio/actions/runs/34144737571)。用户已要求纳入原有 5 个资料编辑文件，本轮补齐 H5 功能回归和部署后检查，见[验证记录](verification/2026-09-08-profile.md)。本轮已完成 H5 实际部署、服务器旧库备份恢复演练与迁移，API 恢复健康；证据见验证记录。本地、CI 与实际服务器部署分开记录；真实渠道和真机仍未验收。
+核对日期：2026-09-08。现有履约修复 `48d1484` 已通过 CI 并实际部署，见[履约验证](verification/2026-09-08-order-fulfillment.md)。本轮基于 `e909222` 增加商家与画师独立资料管理，验证及部署状态见[资料管理验证](verification/2026-09-08-supply-profiles.md)。本地、CI、API／H5 发布和后台页面发布分别记录；真实渠道与原生真机仍未验收。
 
 ## 1. 状态判定
 
-2026-09-08 晚更新：本轮在 `1c91539` 基础上修复订单原子履约、交易去重及钱包／会员并发。最新本地数据库／HTTP 为 38 项检查，新增故障回滚、重试、跨账号交易复用和重复记录迁移保护。代码提交 `48d1484` 已通过开发分支及主分支 CI，API／H5 均实际部署成功，服务器 API 与数据库健康，详见[履约验证记录](verification/2026-09-08-order-fulfillment.md)。真实支付渠道与原生真机仍未验收。
+已部署基线 `48d1484` 修复订单原子履约、交易去重及钱包／会员并发，远端证据见[履约验证](verification/2026-09-08-order-fulfillment.md)。本轮新增商家和画师独立资料管理，数据库／HTTP 扩展至 46 项，后台 4 条及 H5 3 条旅程通过；本轮提交和实际发布结果见[资料管理验证](verification/2026-09-08-supply-profiles.md)。合作关系、作品署名与 App 目录接入仍待建设，真实支付渠道和原生真机仍未验收。
 
 - **服务端已实现**：有真实 API／数据库逻辑；不自动表示已上线验收。
 - **部分实现**：已有基础模块，关键业务步骤或安全一致性仍未闭环。
@@ -17,7 +17,7 @@
 | --- | --- | --- | --- |
 | 手机账号 | [auth](../services/api/src/auth/auth.service.ts)：注册、密码／OTP 登录、刷新轮换、注销、自助改密换号 | 服务端已实现；生产短信及端到端行为待验收，第三方登录仍为前端模拟 | T02、T12 |
 | 奖池目录 | [catalog](../services/api/src/catalog/catalog.service.ts)：首页、奖池、创作者读取 | 服务端已实现；供给仍依赖 seed，缺发布管理 | T03、T05 |
-| 商家／画师 | [schema](../services/api/prisma/schema.prisma)：Creator + Pool.creatorId | 部分实现；商家与画师混合，奖池不能准确表达多画师 | T03 |
+| 商家／画师 | [独立资料服务](../services/api/src/admin/supply.service.ts)、[后台页面](../apps/admin/src/components/SupplyProfiles.tsx) | 已实现独立建档、编辑、归档、搜索、权限、审计和并发保护；奖池仍读旧 Creator，合作、署名与目录接入待建 | T03a；T03 未完成 |
 | 扭蛋引擎 | [gacha](../services/api/src/gacha/gacha.service.ts)：事务、行锁、保底、库存、权益、幂等回执 | 服务端及本地数据库／HTTP 主线回归通过；仍需业务规则定稿及管理发布 | T01、T05 |
 | 钱包／流水 | [wallet](../services/api/src/wallet/wallet.service.ts) | 读取、开发入账已实现；真实支付、退款和后台账务操作未闭环 | T07 |
 | 个人作品资产 | [assets](../services/api/src/assets/assets.service.ts)：Owned、Entitlement | 服务端列表已实现；未打通资产→打码→下载 | T09 |
@@ -29,7 +29,7 @@
 | 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
 | 首页运营 | [目录聚合](../services/api/src/catalog/catalog.service.ts)、[活动配置](../apps/mobile/src/lib/events.ts) | 目录部分真实；广告、活动与部分推荐仍硬编码，无运营后台 | T11 |
-| 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板及所有者账号列表已通过本地接口与浏览器回归；其他业务菜单待建 | T02、T03、T05、T06、T07、T11 |
+| 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板及所有者账号列表已通过回归；新增商家和画师资料菜单；后台页面自动部署待接入，其他业务菜单待建 | T02、T03、T05、T06、T07、T11 |
 | 收藏／浏览 | [collections](../apps/mobile/src/store/collections.ts) | 本地持久化，无账号级服务端同步 | T12 |
 | 社区／秀图 | [community](../apps/mobile/src/store/community.ts)、[showcase](../apps/mobile/src/store/showcase.ts) | 模拟内存状态；不进入当前一期核心验收 | D09 |
 | 情侣／闺蜜绑定 | [bond](../services/api/src/bond/bond.service.ts) | 服务端已有邀请、接受、解除；首发入口及并发规则仍需确定 | D09 |
@@ -38,7 +38,7 @@
 
 | 编号 | 已观察到的问题及影响 | 处理归属 |
 | --- | --- | --- |
-| R01 | 商家与画师未拆分；单 Creator 关系会阻碍多画师供稿、署名和权限 | T03 |
+| R01 | 商家与画师已能独立建档，但奖池仍使用单 Creator 关系；多画师供稿、署名和商家权限仍待接入 | T03 后续 |
 | R02 | 本轮已修复：订单、支付交易、钱包账本、会员及赠钻同事务提交；失败回滚，重试与并发不重复发放。历史完成态订单不自动补发，需核账 | T07 履约基础已验证 |
 | R03 | 本轮已增加渠道＋externalId 唯一约束及订单渠道校验；Apple 校验路径仍仅提取 productId，完整验签及应用／环境／购买人绑定尚未完成 | T07 部分修复 |
 | R04 | 微信／支付宝只检查凭证和建立本地订单；未实现实际渠道请求及回调。App 下单后只显示支付提示，未调用购买 SDK | T07 |
@@ -48,12 +48,13 @@
 | R08 | 流程配方及图片以本地状态保存，素材可能是 data URL；不能支撑多人发布、跨设备购买、正式资产权限和持久化出图 | T04、T06、T08 |
 | R09 | [CI](../.github/workflows/ci.yml)已包含 PostgreSQL、后台浏览器和部署保护；API／H5 部署依赖同一 SHA 的完整 CI。H5 资料编辑自动化已接入，原生及其余业务功能自动化仍待建，远端执行状态见本轮验证记录 | T01、T02、T13 |
 | R10 | [题材分类](../apps/mobile/src/lib/pool-meta.ts)按 ID 派生模拟标签；真实接口模式下仍有静态榜单、活动和运营占位，不能直接当正式内容上线 | T05、T11、T12 |
+| R11 | 当前仅有 API／H5 自动部署，生产 Compose 无 admin 服务；后台生产构建通过不代表后台页面已发布 | T13 后台部署 |
 
 `commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
 
 ## 4. 当前自动化验证基线
 
-下表包含本轮资料编辑和部署修复的验证结果：根级类型／lint／单元、26 项接口／数据库、后台及 H5 共 6 条浏览器旅程、18 项部署回归。服务器已通过备份恢复演练、旧模型转换和 API 健康检查；H5 已通过上传后的版本与深链检查。详见[本轮验证记录](verification/2026-09-08-profile.md)。真机和真实支付仍未验收。
+本轮已通过类型／lint／单元与 46 项数据库／HTTP 检查。后台、H5 与部署保护的本轮结果见[资料管理验证](verification/2026-09-08-supply-profiles.md)，本轮后台 4 条、H5 3 条旅程已通过。服务器既有备份恢复演练、旧模型转换和 API／H5 发布证据见前轮验证记录；真机和真实支付仍未验收。
 
 | 检查 | 结果 | 限制 |
 | --- | --- | --- |
@@ -61,12 +62,12 @@
 | mobile 类型检查 | 通过 | 未构建／运行原生包 |
 | admin 类型检查与 Next 生产构建 | 通过 | 浏览器测试实际使用生产构建，不是只运行开发服务器 |
 | mobile ESLint | 本轮通过 | 其他包未配置 lint |
-| shared Vitest | 9 个文件、54 个用例通过 | 新增后台登录权限注入及密码字节边界契约 |
-| API Node test runner | 76 个通过，14 个集成入口跳过，0 失败 | 默认命令不连数据库；真实集成另用专用入口验收 |
-| PostgreSQL／真实 HTTP 集成 | 9 个文件、38 项检查通过，0 失败、0 跳过 | 临时 PostgreSQL 16；含父测试及其子场景，不等于 38 个独立端点 |
-| 数据库迁移及模型一致性 | 本地 6 份迁移、空白库、两种旧模型及支付重复记录保护回归通过，Prisma diff 无差异 | 前轮服务器备份恢复及 5 份迁移已通过；第 6 份迁移的实际部署见履约验证记录 |
+| shared Vitest | 10 个文件、56 个用例通过 | 包含后台登录、权限注入、资料字段与版本边界契约 |
+| API Node test runner | 76 个通过，15 个集成入口跳过，0 失败 | 默认命令不连数据库；真实集成另用专用入口验收 |
+| PostgreSQL／真实 HTTP 集成 | 10 个文件、46 项检查通过，0 失败、0 跳过 | 临时 PostgreSQL 16；含父测试及其子场景，不等于 46 个独立端点 |
+| 数据库迁移及模型一致性 | 本地 7 份迁移、空白库、两种旧模型及支付重复记录保护回归通过，Prisma diff 无差异 | 前轮服务器备份恢复及履约迁移已通过；第 7 份迁移的发布结果见资料管理验证记录 |
 | 部署保护 | 18 项通过 | 包含真实 Docker 上下文、日志过滤及恢复失败保护 |
-| Admin Playwright | 3 条旅程通过，33.3 秒（含准备） | Chromium、真实 API／PostgreSQL、Next 生产包；不是原生 App 或全业务验收 |
+| Admin Playwright | 4 条旅程通过，具体耗时见本轮验证记录 | Chromium、真实 API／PostgreSQL、Next 生产包；不是原生 App 或全业务验收 |
 | App H5 资料编辑自动化 | 3 条旅程通过 | 真实登录、昵称保存、刷新、失败重试与游客跳转；不能替代原生或水印业务验收 |
 | 后台初始化命令 | 临时空白库首次创建所有者成功，再次执行拒绝 | 测试账号已清理；没有初始化生产账号 |
 | OpenAPI 导出 | 已重新生成并检查后台 Cookie 安全声明和资料 schema | 仍使用手写前端 client |

@@ -43,6 +43,10 @@ flowchart LR
 
 [Prisma schema](../services/api/prisma/schema.prisma)中的 `Creator` 同时包含画师展示名和店铺名；`Pool.creatorId` 只指向一位 Creator，`Pool.shopName` 又重复保存店铺名称。`Product` 没有独立的画师署名关系。模型不能准确表达本次确认的多商家、多画师协作需求。
 
+2026-09-08 独立资料工作包：新增 `Merchant`、`Artist` 两张资料表及后台建档／编辑／归档／分页搜索。商家记录自营或入驻类型；画师不要求已经注册 App。平台 owner 可维护、viewer 只读；此处没有授予商家平台后台权限。资料 `revision` 拦截陈旧编辑，创建 ID 在重试中复用，前后值与操作者写入 `AdminAuditLog.details`，审计失败时同事务回滚。归档只是资料整理，不会改变奖池出售状态。
+
+本轮迁移不猜测旧 Creator 的身份和关系，保留已有目录及历史资产；尚未接入 `Pool.merchantId`、作品署名、合作关系和 App 多画师展示，下图仍是后续完整模型。后台 UI 已有独立页面，但现有服务器自动部署只覆盖 API／H5，后台发布链路须在 T13 补齐。
+
 ### 建议模型
 
 ```mermaid
@@ -76,7 +80,7 @@ erDiagram
 | 边界 | 当前可复用 | 需要新增或收敛 |
 | --- | --- | --- |
 | 身份与权限 | `auth` | 后台登录、角色、商家成员及数据归属校验 |
-| 商家与画师 | `catalog` 的旧 Creator 读取 | 独立资料、合作关系、作品署名和管理 API |
+| 商家与画师 | `catalog` 的旧 Creator 读取；`admin/supply` 独立资料管理 | 可核实的旧数据映射、合作关系、作品署名和 App 目录接入 |
 | 作品与奖池 | `catalog`、`gacha` | 母版上传、审核发布、版本管理；发布后修改生成新版本 |
 | 钱包与交易 | `wallet`、`commerce`、`membership` | 渠道闭环、交易去重、原子履约、流程 SKU、退款与额度 |
 | 资产与交付 | `assets`、`storage` | 抽取资产到打码任务、交付状态与下载规则 |

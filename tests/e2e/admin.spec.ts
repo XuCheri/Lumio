@@ -63,6 +63,21 @@ test("只读账号隐藏受限菜单，直接访问受限地址仍被拒绝", as
     page.getByRole("alert").filter({ hasText: "当前账号没有此操作权限" }),
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
+  for (const [path, label] of [
+    ["merchants", "商家"],
+    ["artists", "画师"],
+  ]) {
+    await page.goto(`/${path}`);
+    await expect(
+      page.getByRole("heading", { name: `${label}资料` }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `新建${label}` }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /^编\s*辑$/, exact: true }),
+    ).toHaveCount(0);
+  }
   await page.getByRole("button", { name: "退出登录" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });

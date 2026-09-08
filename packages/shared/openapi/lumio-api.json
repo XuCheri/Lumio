@@ -134,6 +134,454 @@
         ]
       }
     },
+    "/api/admin/merchants": {
+      "get": {
+        "operationId": "SupplyController_merchants",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      },
+      "post": {
+        "operationId": "SupplyController_createMerchant",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMerchantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      }
+    },
+    "/api/admin/artists": {
+      "get": {
+        "operationId": "SupplyController_artists",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "active",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      },
+      "post": {
+        "operationId": "SupplyController_createArtist",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateArtistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      }
+    },
+    "/api/admin/merchants/{id}": {
+      "get": {
+        "operationId": "SupplyController_merchant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      },
+      "put": {
+        "operationId": "SupplyController_updateMerchant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMerchantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MerchantProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      }
+    },
+    "/api/admin/artists/{id}": {
+      "get": {
+        "operationId": "SupplyController_artist",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      },
+      "put": {
+        "operationId": "SupplyController_updateArtist",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateArtistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArtistProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或包含额外字段"
+          },
+          "401": {
+            "description": "后台会话失效"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-supply"
+        ]
+      }
+    },
     "/api/auth/otp/send": {
       "post": {
         "operationId": "AuthController_sendOtp",
@@ -1391,6 +1839,302 @@
           "displayName",
           "role",
           "disabledAt"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "MerchantProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "self_operated",
+              "third_party"
+            ]
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "status",
+          "id",
+          "revision",
+          "createdAt",
+          "updatedAt",
+          "kind"
+        ]
+      },
+      "MerchantPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerchantProfileDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items"
+        ]
+      },
+      "ArtistProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "status",
+          "id",
+          "revision",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ArtistPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistProfileDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items"
+        ]
+      },
+      "CreateMerchantDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "self_operated",
+              "third_party"
+            ]
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "status",
+          "id",
+          "kind"
+        ]
+      },
+      "CreateArtistDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "status",
+          "id"
+        ]
+      },
+      "UpdateMerchantDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "self_operated",
+              "third_party"
+            ]
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "status",
+          "revision",
+          "kind"
+        ]
+      },
+      "UpdateArtistDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "status",
+          "revision"
         ]
       },
       "SendOtpDto": {

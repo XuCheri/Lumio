@@ -3,6 +3,14 @@ import type {
   AdminDashboard,
   AdminLoginInput,
   AdminProfile,
+  SupplyProfileType,
+  SupplyProfileQuery,
+  SupplyProfilePage,
+  SupplyProfileView,
+  CreateArtistInput,
+  CreateMerchantInput,
+  UpdateArtistInput,
+  UpdateMerchantInput,
 } from "@lumio/shared";
 
 export class AdminApiError extends Error {
@@ -50,4 +58,33 @@ export const adminApi = {
   logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
   dashboard: () => request<AdminDashboard>("/dashboard"),
   accounts: () => request<AdminAccountView[]>("/accounts"),
+  supply: (
+    kind: SupplyProfileType,
+    query: SupplyProfileQuery,
+    signal?: AbortSignal,
+  ) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined && value !== "") search.set(key, String(value));
+    return request<SupplyProfilePage>(`/${kind}?${search}`, { signal });
+  },
+  supplyProfile: (kind: SupplyProfileType, id: string) =>
+    request<SupplyProfileView>(`/${kind}/${encodeURIComponent(id)}`),
+  createSupply: (
+    kind: SupplyProfileType,
+    input: CreateArtistInput | CreateMerchantInput,
+  ) =>
+    request<SupplyProfileView>(`/${kind}`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateSupply: (
+    kind: SupplyProfileType,
+    id: string,
+    input: UpdateArtistInput | UpdateMerchantInput,
+  ) =>
+    request<SupplyProfileView>(`/${kind}/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
 };

@@ -160,6 +160,7 @@ model AdminAuditLog {
   actorId   String?
   actor     AdminAccount? @relation(fields: [actorId], references: [id], onDelete: SetNull)
   action    String
+  details   Json?
   targetId  String?
   createdAt DateTime      @default(now())
 
@@ -242,6 +243,42 @@ model OtpChallenge {
 }
 
 // ============ catalog ============
+// 平台维护的独立资料；合作、署名和旧 Creator 映射在确认后增量接入。
+enum SupplyProfileStatus {
+  active
+  archived
+}
+
+enum MerchantKind {
+  self_operated
+  third_party
+}
+
+model Merchant {
+  id          String              @id @default(uuid())
+  displayName String              @db.VarChar(80)
+  bio         String              @default("") @db.VarChar(1000)
+  kind        MerchantKind
+  status      SupplyProfileStatus @default(active)
+  revision    Int                 @default(1)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Artist {
+  id          String              @id @default(uuid())
+  displayName String              @db.VarChar(80)
+  bio         String              @default("") @db.VarChar(1000)
+  status      SupplyProfileStatus @default(active)
+  revision    Int                 @default(1)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}
+
 model Creator {
   id            String       @id @default(cuid())
   displayName   String

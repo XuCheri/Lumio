@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { AdminProfile } from "@lumio/shared";
 import { AdminApiError, adminApi } from "@/lib/api";
+import { AdminProfileContext } from "./AdminProfileContext";
 import {
   AppstoreOutlined,
   CrownOutlined,
@@ -23,7 +24,8 @@ const MENU = [
   { key: "dashboard", icon: <DashboardOutlined />, label: "数据看板" },
   { key: "pools", icon: <AppstoreOutlined />, label: "奖池管理" },
   { key: "review", icon: <SafetyOutlined />, label: "内容审核" },
-  { key: "creators", icon: <ShopOutlined />, label: "画师 / 店铺" },
+  { key: "merchants", icon: <ShopOutlined />, label: "商家资料" },
+  { key: "artists", icon: <PictureOutlined />, label: "画师资料" },
   { key: "members", icon: <CrownOutlined />, label: "会员 / 订单" },
   { key: "users", icon: <UserOutlined />, label: "用户管理" },
   { key: "ops", icon: <PictureOutlined />, label: "运营配置" },
@@ -49,7 +51,9 @@ function Brand({ compact = false }: { compact?: boolean }) {
 export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const selected = pathname === "/accounts" ? "accounts" : "dashboard";
+  const selected = ["/accounts", "/merchants", "/artists"].includes(pathname)
+    ? pathname.slice(1)
+    : "dashboard";
   const [profile, setProfile] = useState<AdminProfile | null>(null);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
@@ -115,7 +119,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       : []),
     ...MENU.filter((item) => item.key !== "dashboard").map((item) => ({
       ...item,
-      disabled: true,
+      disabled: !["merchants", "artists"].includes(item.key),
     })),
   ];
   const navigation = (mobile = false) => (
@@ -125,7 +129,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       selectedKeys={[selected]}
       items={menu}
       onClick={({ key }) => {
-        router.push(key === "accounts" ? "/accounts" : "/");
+        router.push(key === "dashboard" ? "/" : `/${key}`);
         if (mobile) setMobileMenuOpen(false);
       }}
     />
@@ -187,7 +191,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="admin-content-glow admin-content-glow--two" />
           <div className="admin-content-inner">
             {error && <Alert type="error" message={error} showIcon />}
-            {children}
+            <AdminProfileContext.Provider value={profile}>
+              {children}
+            </AdminProfileContext.Provider>
           </div>
         </Content>
       </Layout>
