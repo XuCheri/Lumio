@@ -1,4 +1,17 @@
 import type {
+  CustomerAsset,
+  CustomerDetail,
+  CustomerLedger,
+  CustomerLedgerQuery,
+  CustomerOrder,
+  CustomerOrderDetail,
+  CustomerOrderQuery,
+  CustomerPage,
+  CustomerPageQuery,
+  CustomerQuery,
+  CustomerSummary,
+} from "@lumio/shared";
+import type {
   ArtworkMediaView,
   ArtworkUploadInput,
   ArtworkUploadView,
@@ -68,7 +81,45 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function customerSearch(query: object) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(query))
+    if (value !== undefined && value !== "") search.set(key, String(value));
+  return search.toString();
+}
 export const adminApi = {
+  customers: (query: CustomerQuery, signal?: AbortSignal) =>
+    request<CustomerPage<CustomerSummary>>(`/users?${customerSearch(query)}`, {
+      signal,
+    }),
+  customer: (id: string, signal?: AbortSignal) =>
+    request<CustomerDetail>(`/users/${encodeURIComponent(id)}`, { signal }),
+  customerOrders: (query: CustomerOrderQuery, signal?: AbortSignal) =>
+    request<CustomerPage<CustomerOrder>>(`/orders?${customerSearch(query)}`, {
+      signal,
+    }),
+  customerOrder: (id: string, signal?: AbortSignal) =>
+    request<CustomerOrderDetail>(`/orders/${encodeURIComponent(id)}`, {
+      signal,
+    }),
+  customerLedger: (
+    id: string,
+    query: CustomerLedgerQuery,
+    signal?: AbortSignal,
+  ) =>
+    request<CustomerPage<CustomerLedger>>(
+      `/users/${encodeURIComponent(id)}/ledger?${customerSearch(query)}`,
+      { signal },
+    ),
+  customerAssets: (
+    id: string,
+    query: CustomerPageQuery,
+    signal?: AbortSignal,
+  ) =>
+    request<CustomerPage<CustomerAsset>>(
+      `/users/${encodeURIComponent(id)}/assets?${customerSearch(query)}`,
+      { signal },
+    ),
   artworkMedia: (id: string) =>
     request<ArtworkMediaView>(`/artworks/${encodeURIComponent(id)}/media`),
   uploadArtwork: (id: string, input: ArtworkUploadInput, file: File) => {

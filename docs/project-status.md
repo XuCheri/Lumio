@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-09。上一已部署版本 9f0bcf2 包含作品建档和 T09a 权益专属下载保护，CI、API／Admin、H5 及服务器迁移已验证。当前 T05b 新增私有母版上传，验证与发布记录见[母版上传记录](verification/2026-09-09-artwork-upload.md)。H5 动态路由代码已发布，正式 Nginx 配置仍待 root 应用，见[路由记录](verification/2026-09-09-catalog-attribution.md)。真实渠道、公网 HTTPS、OSS 与原生真机仍未验收。
+核对日期：2026-09-09。上一已部署版本 896efe2 包含私有母版上传、版本与恢复，CI、API／Admin、H5 及服务器迁移已验证。本轮新增 T07 后台用户、订单、余额流水与权益查询，验证与发布状态见[查询记录](verification/2026-09-09-customer-queries.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
 
 ## 1. 状态判定
 
@@ -20,7 +20,7 @@
 | 商家／画师 | [独立资料服务](../services/api/src/admin/supply.service.ts)、[署名服务](../services/api/src/admin/attribution.service.ts) | 独立资料、合作、作品多署名、奖池商家归属及 App 展示已接入；旧 Creator 仅保留兼容，实际存量映射、合同授权及旧字段退场待完成 | T03a／T03b／T03c |
 | 作品建档 | [建档服务](../services/api/src/admin/artwork.service.ts)、[后台页面](../apps/admin/src/components/Artworks.tsx) | 图片草稿建档、查询、编辑与归档，含并发／审计和引用保护；历史作品只读；私有母版上传及版本／预览已接入，云端存储与奖池发布仍待完成 | T05a／T05b |
 | 扭蛋引擎 | [gacha](../services/api/src/gacha/gacha.service.ts)：事务、行锁、保底、库存、权益、幂等回执 | 服务端及本地数据库／HTTP 主线回归通过；仍需业务规则定稿及管理发布 | T01、T05 |
-| 钱包／流水 | [wallet](../services/api/src/wallet/wallet.service.ts) | 读取、开发入账已实现；真实支付、退款和后台账务操作未闭环 | T07 |
+| 钱包／流水 | [wallet](../services/api/src/wallet/wallet.service.ts) | 读取、开发入账与 owner 后台用户／订单／流水核账入口已实现；真实支付、退款和余额调整未闭环 | T07 |
 | 个人作品资产 | [assets](../services/api/src/assets/assets.service.ts)：Owned、Entitlement | 服务端列表已实现；未打通资产→打码→下载 | T09 |
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
@@ -30,7 +30,7 @@
 | 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
 | 首页运营 | [目录聚合](../services/api/src/catalog/catalog.service.ts)、[活动配置](../apps/mobile/src/lib/events.ts) | 目录部分真实；广告、活动与部分推荐仍硬编码，无运营后台 | T11 |
-| 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板、商家／画师及双向合作面板已通过回归；已有 standalone 容器与发布门禁，实际部署见后台部署记录；其他业务菜单待建 | T02、T03、T05、T06、T07、T11 |
+| 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板、商家／画师及双向合作面板已通过回归；已有 standalone 容器与发布门禁，实际部署见后台部署记录；已增加 owner 用户、订单、余额流水和权益查询；其余业务菜单待建 | T02、T03、T05、T06、T07、T11 |
 | 收藏／浏览 | [collections](../apps/mobile/src/store/collections.ts) | 本地持久化，无账号级服务端同步 | T12 |
 | 社区／秀图 | [community](../apps/mobile/src/store/community.ts)、[showcase](../apps/mobile/src/store/showcase.ts) | 模拟内存状态；不进入当前一期核心验收 | D09 |
 | 情侣／闺蜜绑定 | [bond](../services/api/src/bond/bond.service.ts) | 服务端已有邀请、接受、解除；首发入口及并发规则仍需确定 | D09 |

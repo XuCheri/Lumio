@@ -1,3 +1,5 @@
+import { CustomerController } from "./customer.controller";
+import { CustomerService } from "./customer.service";
 import { AttributionController } from "./attribution.controller";
 import { ArtworkController } from "./artwork.controller";
 import { ArtworkService } from "./artwork.service";
@@ -24,6 +26,7 @@ import { StorageModule } from "../storage/storage.module";
 @Module({
   imports: [StorageModule],
   controllers: [
+    CustomerController,
     ArtworkMediaController,
     ArtworkController,
     AttributionController,
@@ -33,6 +36,7 @@ import { StorageModule } from "../storage/storage.module";
     CooperationController,
   ],
   providers: [
+    CustomerService,
     ArtworkMediaService,
     ArtworkUploadCapacity,
     ArtworkService,

@@ -8,6 +8,7 @@ import { configureHttp } from "../http";
 import { createAdminFixture } from "../testing/admin-fixture";
 import { createGachaFixture } from "../testing/gacha-fixture";
 import { isolatedTestEnvironment } from "../testing/postgres";
+import { createCustomerFixture } from "../testing/customer-fixture";
 import { createObjectStoreFixture } from "../testing/object-store-fixture";
 
 let stage = "configuration";
@@ -40,11 +41,13 @@ async function main() {
   let app: INestApplication | undefined;
   let admins: Awaited<ReturnType<typeof createAdminFixture>> | undefined;
   let fixture: Awaited<ReturnType<typeof createGachaFixture>> | undefined;
+  let customer: Awaited<ReturnType<typeof createCustomerFixture>> | undefined;
   let closing: Promise<void> | undefined;
   const cleanup = () =>
     (closing ??= (async () => {
       try {
         await app?.close();
+        await customer?.cleanup();
         await fixture?.cleanup();
         await admins?.cleanup();
       } finally {
@@ -72,6 +75,8 @@ async function main() {
       where: { userId: fixture.userId },
       data: { createdAt: drawAt },
     });
+    stage = "customer-fixture";
+    customer = await createCustomerFixture(prisma, fixture.userId, runId);
     stage = "application";
     const { AppModule } = await import("../app.module");
     app = await NestFactory.create(AppModule, {

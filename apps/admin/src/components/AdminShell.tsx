@@ -28,8 +28,8 @@ const MENU = [
   { key: "review", icon: <SafetyOutlined />, label: "内容审核" },
   { key: "merchants", icon: <ShopOutlined />, label: "商家资料" },
   { key: "artists", icon: <PictureOutlined />, label: "画师资料" },
-  { key: "members", icon: <CrownOutlined />, label: "会员 / 订单" },
-  { key: "users", icon: <UserOutlined />, label: "用户管理" },
+  { key: "orders", icon: <CrownOutlined />, label: "订单查询" },
+  { key: "users", icon: <UserOutlined />, label: "用户查询" },
   { key: "ops", icon: <PictureOutlined />, label: "运营配置" },
 ];
 
@@ -54,6 +54,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const selected = [
+    "/users",
+    "/orders",
     "/accounts",
     "/artworks",
     "/merchants",
@@ -126,9 +128,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ...(profile.role === "owner"
       ? [{ key: "accounts", icon: <UserOutlined />, label: "后台账号" }]
       : []),
-    ...MENU.filter((item) => item.key !== "dashboard").map((item) => ({
+    ...MENU.filter(
+      (item) =>
+        item.key !== "dashboard" &&
+        (profile.role === "owner" || !["users", "orders"].includes(item.key)),
+    ).map((item) => ({
       ...item,
       disabled: ![
+        "users",
+        "orders",
         "merchants",
         "artists",
         "products",

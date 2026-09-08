@@ -202,6 +202,8 @@ model User {
   refreshSessions RefreshSession[]
   draws           GachaDraw[]
   entitlements    Entitlement[]
+
+  @@index([createdAt, id])
 }
 
 model AuthIdentity {
@@ -659,7 +661,8 @@ model Order {
 
   payment Payment?
 
-  @@index([userId])
+  @@index([userId, createdAt, id])
+  @@index([createdAt, id])
   @@index([skuId])
 }
 

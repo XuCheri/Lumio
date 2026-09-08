@@ -192,3 +192,7 @@ H5 动态详情不能只验收 HTML 返回 200：Nginx 必须返回对应的 `[i
 artwork-media.spec.ts 经 Next 生产代理上传真实大图，验证成功响应丢失后的同编号重试、非法文件、换版、历史预览、刷新与 viewer 只读；断言浏览器图片实际解码尺寸。已有建档、署名、合作和身份旅程继续回归。MinIO 使用合成账号及回环随机端口，每次测试独立创建并在结束清理；本地需 Docker，CI 预拉固定镜像以避免启动阶段下载超时。不能以 MinIO 测试代替生产 OSS、实际 Nginx 和双端真机验收。
 
 本包结果与执行环境见[母版上传记录](verification/2026-09-09-artwork-upload.md)。
+
+## T07 后台核账查询（2026-09-09）
+
+新增 `customer.integration.test.ts`：真实 HTTP 身份隔离、DTO 校验、脱敏、空钱包不写入、注销用户、金额单位、时间边界、稳定排序分页、订单及会员赠钻追踪、跨用户错误引用和权益字段边界。`customers.spec.ts` 使用真实 API／PostgreSQL／Next 生产构建，覆盖用户→订单→流水→权益、筛选、刷新、单次 503 故障恢复与 viewer 拒绝。既有旧库升级用例随第 13 份索引迁移继续运行。实际结果见[本包验证](verification/2026-09-09-customer-queries.md)。
