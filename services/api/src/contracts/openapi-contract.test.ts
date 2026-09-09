@@ -81,6 +81,15 @@ test("OpenAPI auth contract stays aligned with Shared", async () => {
       registerResponse.content?.["application/json"]?.schema;
     assert.ok(responseSchema && "$ref" in responseSchema);
     assert.equal(responseSchema.$ref, "#/components/schemas/AuthSessionDto");
+
+    for (const path of ["password/change", "phone/change"]) {
+      const responses = document.paths[`/api/auth/${path}`]?.post?.responses;
+      assert.ok(responses?.["201"], `${path} publishes the actual POST status`);
+      assert.equal(responses?.["200"], undefined);
+      assert.ok(responses?.["400"], `${path} distinguishes invalid input`);
+      assert.ok(responses?.["401"], `${path} distinguishes invalid sessions`);
+    }
+    assert.ok(document.paths["/api/auth/phone/change"]?.post?.responses?.["409"]);
   } finally {
     await app.close();
   }

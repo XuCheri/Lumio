@@ -10,10 +10,13 @@ import {
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 
@@ -128,7 +131,9 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "登录态下修改密码" })
-  @ApiOkResponse({ type: OkDto })
+  @ApiCreatedResponse({ type: OkDto })
+  @ApiBadRequestResponse({ description: "原密码错误、新旧密码相同或参数无效；保留登录态" })
+  @ApiUnauthorizedResponse({ description: "未登录、令牌失效或账号已注销" })
   changePassword(
     @CurrentUserId() userId: string,
     @Body() dto: ChangePasswordDto,
@@ -140,7 +145,10 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "换绑手机号（验证码发到新号）" })
-  @ApiOkResponse({ type: AuthUserDto })
+  @ApiCreatedResponse({ type: AuthUserDto })
+  @ApiBadRequestResponse({ description: "验证码错误或过期、号码未改变或参数无效；保留登录态" })
+  @ApiConflictResponse({ description: "手机号已被其他账号绑定；保留登录态" })
+  @ApiUnauthorizedResponse({ description: "未登录、令牌失效或账号已注销" })
   changePhone(
     @CurrentUserId() userId: string,
     @Body() dto: ChangePhoneDto,

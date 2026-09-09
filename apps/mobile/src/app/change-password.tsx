@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import {
   AuthBackHeader,
@@ -12,8 +12,17 @@ import {
   PasswordField,
 } from "@/components/auth";
 import { api } from "@/lib/api";
+import { AccountRequired } from "@/components/account-required";
 
 export default function ChangePasswordScreen() {
+  return (
+    <AccountRequired>
+      <ChangePasswordForm />
+    </AccountRequired>
+  );
+}
+
+function ChangePasswordForm() {
   const router = useRouter();
   const [oldPw, setOldPw] = useState("");
   const [pw, setPw] = useState("");
@@ -23,35 +32,44 @@ export default function ChangePasswordScreen() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitting = useRef(false);
+  const focused = useRef(true);
   const mismatch = pw2.length > 0 && pw !== pw2;
 
-  useEffect(
-    () => () => {
-      if (navTimer.current) clearTimeout(navTimer.current);
-    },
-    [],
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+        if (navTimer.current) clearTimeout(navTimer.current);
+      };
+    }, []),
   );
 
   async function submit() {
-    if (loading || done) return;
+    if (submitting.current || done) return;
     setError("");
     setNotice("");
     if (pw !== pw2) {
       setError("两次输入的新密码不一致");
       return;
     }
+    submitting.current = true;
     setLoading(true);
     try {
       await api.changePassword(oldPw, pw);
+      if (!focused.current) return;
       setDone(true);
       setNotice("密码已修改");
       navTimer.current = setTimeout(
-        () => (router.canGoBack() ? router.back() : router.replace("/settings")),
+        () =>
+          router.canGoBack() ? router.back() : router.replace("/settings"),
         900,
       );
     } catch (e) {
-      setError((e as Error).message);
+      if (focused.current) setError((e as Error).message);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
@@ -61,10 +79,26 @@ export default function ChangePasswordScreen() {
       <AuthBackHeader />
       <PageTitle title="修改密码" subtitle="为账号设置新的登录密码" />
       <View style={{ gap: 14 }}>
-        <PasswordField value={oldPw} onChangeText={setOldPw} placeholder="请输入原密码" eye />
-        <PasswordField value={pw} onChangeText={setPw} placeholder="设置新密码" />
+        <PasswordField
+          value={oldPw}
+          onChangeText={setOldPw}
+          placeholder="请输入原密码"
+          eye
+        />
+        <PasswordField
+          value={pw}
+          onChangeText={setPw}
+          placeholder="设置新密码"
+        />
         <Hint>8–20 位，字母 + 数字</Hint>
-        <PasswordField value={pw2} onChangeText={setPw2} placeholder="确认新密码" error={mismatch} returnKeyType="go" onSubmitEditing={submit} />
+        <PasswordField
+          value={pw2}
+          onChangeText={setPw2}
+          placeholder="确认新密码"
+          error={mismatch}
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
         {mismatch ? <FormMessage>两次输入的新密码不一致</FormMessage> : null}
         {error && !mismatch ? <FormMessage>{error}</FormMessage> : null}
         {notice ? (
@@ -72,7 +106,12 @@ export default function ChangePasswordScreen() {
             {notice}
           </FormMessage>
         ) : null}
-        <AuthButton label="保存" onPress={submit} loading={loading} disabled={done} />
+        <AuthButton
+          label="保存"
+          onPress={submit}
+          loading={loading}
+          disabled={done}
+        />
       </View>
     </AuthScreen>
   );

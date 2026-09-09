@@ -3,7 +3,7 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import type { User } from "@prisma/client";
@@ -346,7 +346,7 @@ test("修改密码校验原密码，无密码账号被拒绝", async () => {
   current.passwordHash = await bcrypt.hash("Oldpass12", 4);
   await assert.rejects(
     () => auth.changePassword("user-1", "Wrongpass1", "Newpass12"),
-    UnauthorizedException,
+    BadRequestException,
   );
   assert.deepEqual(await auth.changePassword("user-1", "Oldpass12", "Newpass12"), {
     ok: true,

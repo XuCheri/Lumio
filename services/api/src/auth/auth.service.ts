@@ -376,7 +376,7 @@ export class AuthService {
       throw new BadRequestException("该账号尚未设置密码，请使用找回密码");
     }
     const ok = await bcrypt.compare(oldPassword, user.passwordHash);
-    if (!ok) throw new UnauthorizedException("原密码不正确");
+    if (!ok) throw new BadRequestException("原密码不正确");
     if (oldPassword === newPassword) {
       throw new BadRequestException("新密码不能与原密码相同");
     }
@@ -392,12 +392,12 @@ export class AuthService {
     phone: string,
     code: string,
   ): Promise<AuthUser> {
-    if (!(await this.otp.verify(phone, "bind", code))) {
-      throw new UnauthorizedException("验证码错误或已过期");
-    }
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.deletedAt) {
       throw new UnauthorizedException("用户不存在或已注销");
+    }
+    if (!(await this.otp.verify(phone, "bind", code))) {
+      throw new BadRequestException("验证码错误或已过期");
     }
     if (user.phone === phone) {
       throw new BadRequestException("新手机号与当前绑定一致");

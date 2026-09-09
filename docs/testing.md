@@ -152,9 +152,9 @@ pnpm test:e2e
 
 3 条旅程覆盖游客深链跳转、密码登录后修改昵称→数据库持久化→个人中心→刷新、空昵称和断网失败后保留草稿并成功重试。仅断网分支拦截请求，成功保存使用真实 API／PostgreSQL；夹具只创建和清理自己的账号。签名按账号在本设备持久化，尚未接入服务端。
 
-另有 1 条目录、2 条首页广告及 7 条会话旅程，完整 H5 共 13 条。会话覆盖真实密码登录、刷新轮换、网络恢复、身份失效、迟到退出／刷新、取消登录、不同昵称及余额隔离、拒绝模拟身份。共享代理 IP 的密码登录用例开始前预留限流额度，最多每 62 秒 9 次，保留真实 API 的每分钟 10 次限制，并避免在竞争场景中途等待。
+另有 1 条目录、2 条首页广告、7 条会话及 5 条账号操作旅程，完整 H5 共 18 条。会话覆盖真实密码登录、刷新轮换、网络恢复、身份失效、迟到退出／刷新、取消登录、不同昵称及余额隔离、拒绝模拟身份。账号操作覆盖游客改密／换号深链、输入错误后修正和重新登录、刷新后业务校验、迟到改密响应不影响当前页面。共享代理 IP 的密码登录用例开始前预留限流额度，最多每 62 秒 9 次，保留真实 API 的每分钟 10 次限制，并避免在竞争场景中途等待。
 
-报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png` 和 `test-results/mobile-session-switch.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行后台 11 条、H5 13 条；移动视口 Chromium 不代表 iOS／Android 真机验收。
+报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`、`test-results/mobile-session-switch.png` 和 `test-results/mobile-account-password-error.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行后台 11 条、H5 18 条；移动视口 Chromium 不代表 iOS／Android 真机验收。
 
 `pnpm --filter @lumio/mobile test`（也在根 `pnpm test` 中）执行 21 项会话 Vitest 用例，使用确定的异步响应和设备存储替身，专门覆盖旧请求不可改用新账号凭证、刷新单飞、持久化顺序、超时与失败恢复。详情与边界见[会话验证](verification/2026-09-09-mobile-session-lifecycle.md)。
 

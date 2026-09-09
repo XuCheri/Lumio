@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-09。上一已部署版本 `01ffa5e` 已完成首页广告的 CI、API／Admin、H5 验证。本轮 T12a 修复登录恢复、退出、刷新与账号切换，验收见[会话记录](verification/2026-09-09-mobile-session-lifecycle.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
+核对日期：2026-09-09。上一已部署版本 `8e60020` 已完成 App 会话的 CI、API／Admin、H5 验证。本轮 T12b 修正改密、换号的输入错误处理及页面登录检查，验收见[账号操作记录](verification/2026-09-09-account-management.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
 
 ## 1. 状态判定
 

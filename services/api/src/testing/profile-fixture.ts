@@ -24,6 +24,12 @@ export async function createProfileFixture(nickname = "资料测试旅人", diam
       user,
       password,
       readUser: () => prisma.user.findUniqueOrThrow({ where: { id: user.id } }),
+      async passwordMatches(candidate: string) {
+        const current = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+        return current.passwordHash ? bcrypt.compare(candidate, current.passwordHash) : false;
+      },
+      clearChallenges: (phones: string[]) =>
+        prisma.otpChallenge.deleteMany({ where: { phone: { in: phones } } }),
       async cleanup() {
         try {
           await prisma.user.delete({ where: { id: user.id } });

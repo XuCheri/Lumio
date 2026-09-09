@@ -123,6 +123,8 @@ export function AuthBackHeader() {
   const router = useRouter();
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="返回"
       onPress={() =>
         router.canGoBack() ? router.back() : router.replace("/(tabs)")
       }
@@ -534,6 +536,10 @@ export function AuthButton({
   const off = !!disabled || !!loading;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: off, busy: !!loading }}
+      disabled={off}
       onPress={off ? undefined : onPress}
       style={[
         {

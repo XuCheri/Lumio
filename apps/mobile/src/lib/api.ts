@@ -432,7 +432,7 @@ export const api = {
     return makeUser({ authProviders: ["wechat", "phone_otp"] });
   },
 
-  // --- 账号管理（mock）---------------------------------------------------
+  // --- 账号管理（正式 API / 本地预览）------------------------------------
   async changePassword(oldPassword: string, newPassword: string): Promise<{ ok: true }> {
     if (!oldPassword) throw new Error("请输入原密码");
     assertPassword(newPassword);

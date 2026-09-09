@@ -2864,7 +2864,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -2873,6 +2873,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "原密码错误、新旧密码相同或参数无效；保留登录态"
+          },
+          "401": {
+            "description": "未登录、令牌失效或账号已注销"
           }
         },
         "security": [
@@ -2901,7 +2907,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -2910,6 +2916,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "验证码错误或过期、号码未改变或参数无效；保留登录态"
+          },
+          "401": {
+            "description": "未登录、令牌失效或账号已注销"
+          },
+          "409": {
+            "description": "手机号已被其他账号绑定；保留登录态"
           }
         },
         "security": [
