@@ -4,6 +4,8 @@
 
 T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付和抽取后打码下载；T08a 本人草稿服务端出图已接入，商业授权与生产验收仍待完成；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
 
+T12d 已接入原生选图归一化、正确格式上传、成品预览、相册保存与系统分享，见[双端文件说明](native-watermark-files.md)。已建立原生文件逻辑测试和双平台 CNG／Hermes 门禁；本机缺少完整 Xcode、Android SDK／JDK，不能将字节码生成记为原生设备通过。
+
 ## 1. 状态判定
 
 平台已能维护商家、画师、多对多合作、作品有序署名和奖池商家归属，App 目录及画师／商家入口已接入新关系，抽取及权益保留来源快照。订单原子履约、交易去重与钱包／会员并发修复继续保留。作品建档及私有母版版本已接入，正式发布本轮接通，云存储配置和交易交付仍需继续闭环；所有工作包的测试与发布证据分别记录，不能用某次绿色流水线证明整个一期完成。
@@ -27,7 +29,7 @@ T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
 | 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
-| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 已接入账号私有云端草稿、素材上传、保存版本、跨设备重开、归档恢复；自己的草稿已接云端任务，H5 保留预览；商品购买和原生保存待接 | T04、T06、T08 |
+| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 云端草稿、素材上传、版本及跨设备重开已接入；自己的草稿已接云端任务，H5 保留预览；T12d 已接原生选图／上传及成品预览、相册保存与分享，原生设备仍待验收，商品购买待建设 | T04、T06、T08、T12d |
 | 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | T06b1 已实现固定版本提交／撤回、后台内容审核与作者结果查询；正式商品、上架版本、订单及购买授权仍待建设 | T06、T07 |
 | 图像 Worker | [出图任务](watermark-render-jobs.md)及独立进程 | T08a 本人草稿出图、持久状态、重试／取消及私有成品已接入；本地接口／H5／Linux ARM64 镜像通过，购买授权、扭蛋及目标服务器待验收 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
@@ -56,6 +58,8 @@ T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的
 `commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
 
 ## 4. 当前自动化验证基线
+
+T12d：移动端单元 43 项通过（新增原生文件边界 15 项，系统模块为 mock），类型／lint、部署保护 32 项及双平台 CNG／Hermes 构建通过。H5 完整执行 26 条通过，预览定位修正后完整水印旅程定向复验 1 条通过；实际成品解码、下载及截图已核对，见[本包验证](verification/2026-09-10-native-watermark-files.md)。原生系统权限、相册、分享和 Activity 回收尚未经过设备验收。
 
 T08a 出图包：PostgreSQL／HTTP／MinIO 与独立 Worker **24 文件、182 项检查**（包含父级计数），H5 完整 **27 条**、后台完整 **15 条**通过；截图检查发现的后台裁切已修复，位置断言和最终完整 15 条回归通过。19 份迁移、旧库保留、类型检查、OpenAPI 和单元回归通过；共享契约 75、API 单元 84、App 单元 28、Worker 3、部署保护 32 项。本地 Linux ARM64 / Node 22 在非 root、只读、无网络容器中的真实渲染 3 项通过，不代表目标服务器、原生或支付已验收。详情见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。
 

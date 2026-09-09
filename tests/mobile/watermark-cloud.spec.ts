@@ -167,6 +167,36 @@ test("私有水印流程：真实图片上传、跨设备重开、冲突保护�
       exact: true,
     });
     await expect(downloadButton).toBeEnabled({ timeout: 30000 });
+    await second
+      .getByRole("button", { name: `查看「${title}-新版」成品`, exact: true })
+      .click();
+    await expect(
+      second.getByText(`成品预览 · ${title}-新版`, { exact: true }),
+    ).toBeVisible();
+    const preview = second.getByRole("img", {
+      name: `「${title}-新版」成品预览`,
+      exact: true,
+    });
+    await expect(preview).toBeVisible();
+    await expect
+      .poll(() =>
+        preview.evaluate((node) => {
+          const image = node as HTMLImageElement;
+          return {
+            width: image.naturalWidth,
+            height: image.naturalHeight,
+            loaded: image.complete,
+          };
+        }),
+      )
+      .toEqual({ width: 160, height: 240, loaded: true });
+    await second.screenshot({
+      path: "test-results/mobile-watermark-result-preview.png",
+      fullPage: true,
+    });
+    await second
+      .getByRole("button", { name: "关闭成品预览", exact: true })
+      .click();
     await second.screenshot({
       path: "test-results/mobile-watermark-renders.png",
       fullPage: true,

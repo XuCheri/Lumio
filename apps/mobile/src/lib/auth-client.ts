@@ -229,6 +229,8 @@ export function createAuthClient(options: {
       }
       try {
         const data = await send<T>(path, opts, access);
+        if (scope !== epoch && opts.responseType === "blob")
+          (data as { close?: () => void })?.close?.();
         assertCurrent(scope);
         return data;
       } catch (error) {

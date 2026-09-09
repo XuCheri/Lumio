@@ -103,6 +103,9 @@ function ApplyFlowBody() {
   const [logos, setLogos] = useState<Record<string, string>>({});
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+  const [picking, setPicking] = useState(false);
+  const pickingRef = useRef(false);
   const [exporting, setExporting] = useState(false);
   const [saveUrl, setSaveUrl] = useState<string | null>(null);
   const uploadIds = useRef(new Map<string, string>());
@@ -134,6 +137,8 @@ function ApplyFlowBody() {
     if (!flow || !img || Platform.OS !== "web") return;
     let alive = true;
     const timer = setTimeout(async () => {
+      setPreviewUrl(null);
+      setPreviewError("");
       setRendering(true);
       try {
         const long = 900;
@@ -145,7 +150,10 @@ function ApplyFlowBody() {
         });
         if (alive) setPreviewUrl(r.url);
       } catch {
-        if (alive) setPreviewUrl(null);
+        if (alive) {
+          setPreviewUrl(null);
+          setPreviewError("预览暂不可用，可以提交出图后查看成品");
+        }
       } finally {
         if (alive) setRendering(false);
       }
@@ -157,21 +165,49 @@ function ApplyFlowBody() {
   }, [flow, img, texts, logos]);
 
   async function onPick() {
+    if (pickingRef.current || exportBusy.current) return;
     const epoch = authClient.getEpoch();
-    const picked = await pickImage();
-    if (mounted.current && authClient.getEpoch() === epoch && picked)
-      setImg(picked);
+    pickingRef.current = true;
+    setPicking(true);
+    try {
+      const picked = await pickImage();
+      if (mounted.current && authClient.getEpoch() === epoch && picked)
+        setImg(picked);
+    } catch (error) {
+      if (mounted.current && authClient.getEpoch() === epoch)
+        notify(
+          "选图失败",
+          error instanceof Error ? error.message : "请重新选择图片",
+        );
+    } finally {
+      pickingRef.current = false;
+      if (mounted.current) setPicking(false);
+    }
   }
 
   async function onPickLogo(slotId: string) {
+    if (pickingRef.current || exportBusy.current) return;
     const epoch = authClient.getEpoch();
-    const picked = await pickImage({ maxLong: 1024 });
-    if (mounted.current && authClient.getEpoch() === epoch && picked)
-      setLogos((m) => ({ ...m, [slotId]: picked.uri }));
+    pickingRef.current = true;
+    setPicking(true);
+    try {
+      const picked = await pickImage({ maxLong: 1024 });
+      if (mounted.current && authClient.getEpoch() === epoch && picked)
+        setLogos((m) => ({ ...m, [slotId]: picked.uri }));
+    } catch (error) {
+      if (mounted.current && authClient.getEpoch() === epoch)
+        notify(
+          "选图失败",
+          error instanceof Error ? error.message : "请重新选择图片",
+        );
+    } finally {
+      pickingRef.current = false;
+      if (mounted.current) setPicking(false);
+    }
   }
 
   async function onExport() {
-    if (!flow || !img || exportBusy.current) return;
+    if (!flow || !img || exportBusy.current || pickingRef.current) return;
     if (missingRequired.length) {
       notify("还差一步", `该流程需要先上传：${missingRequired.join("、")}`);
       return;
@@ -338,6 +374,9 @@ function ApplyFlowBody() {
           {/* 预览 */}
           <Pressable
             onPress={onPick}
+            accessibilityRole="button"
+            accessibilityLabel={img ? "更换套用图片" : "选择套用图片"}
+            disabled={picking || exporting}
             style={({ pressed }) => [
               {
                 overflow: "hidden",
@@ -350,14 +389,12 @@ function ApplyFlowBody() {
               softCardEdge(21),
             ]}
           >
-            {previewUrl ? (
+            {previewUrl || img ? (
               <Image
-                source={{ uri: previewUrl }}
+                source={{ uri: previewUrl ?? img!.uri }}
                 style={{ width: "100%", height: "100%" }}
                 contentFit="contain"
               />
-            ) : img ? (
-              <ActivityIndicator color={t.aqua} />
             ) : (
               <View style={{ alignItems: "center", gap: 10, padding: 26 }}>
                 <ImagePlus color={t.fgMuted} size={40} strokeWidth={1.6} />
@@ -402,6 +439,19 @@ function ApplyFlowBody() {
               </View>
             ) : null}
           </Pressable>
+          {picking ? (
+            <Text style={{ color: t.fgMuted }}>正在读取所选图片…</Text>
+          ) : null}
+          {img && Platform.OS !== "web" ? (
+            <Text style={{ color: t.fgMuted }}>
+              上方是所选原图。提交后可在「我的云端出图」查看结果并保存成品。
+            </Text>
+          ) : null}
+          {previewError ? (
+            <Text accessibilityRole="alert" style={{ color: t.fgMuted }}>
+              {previewError}
+            </Text>
+          ) : null}
 
           {!img ? (
             <Text
@@ -443,6 +493,7 @@ function ApplyFlowBody() {
                 <Pressable
                   key={s.id}
                   onPress={() => onPickLogo(s.id)}
+                  disabled={picking || exporting}
                   style={{
                     flexDirection: "row",
                     alignItems: "center",

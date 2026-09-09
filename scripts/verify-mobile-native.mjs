@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, resolve, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// CNG configuration and Hermes bundles are pre-device gates, not APK/IPA or device acceptance.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const output = resolve(root, "out/verification/mobile-native-build");
+const env = {
+  ...process.env,
+  EXPO_NO_DOTENV: "1",
+  CI: "1",
+  EXPO_PUBLIC_API_BASE: "https://native-check.invalid/api",
+};
+await mkdir(output, { recursive: true });
+await rm(resolve(output, "result.json"), { force: true });
+async function expo(args, capture = false) {
+  return new Promise((resolveRun, reject) => {
+    const child = spawn(
+      "pnpm",
+      ["--filter", "@lumio/mobile", "exec", "expo", ...args],
+      {
+        cwd: root,
+        env,
+        stdio: ["ignore", capture ? "pipe" : "inherit", "inherit"],
+      },
+    );
+    const abort = () => child.kill("SIGTERM");
+    process.once("SIGINT", abort);
+    process.once("SIGTERM", abort);
+    let result = "";
+    child.stdout?.on("data", (chunk) => {
+      result += chunk;
+    });
+    child.once("error", reject);
+    child.once("close", (code) => {
+      process.removeListener("SIGINT", abort);
+      process.removeListener("SIGTERM", abort);
+      if (code === 0) resolveRun(result);
+      else reject(new Error(`Expo ${args[0]} failed (${code})`));
+    });
+  });
+}
+
+const config = JSON.parse(
+  await expo(["config", "--type", "introspect", "--json"], true),
+);
+const mods = config._internal?.modResults;
+const info = mods?.ios?.infoPlist;
+assert.ok(
+  info?.NSPhotoLibraryAddUsageDescription?.includes("保存"),
+  "Missing iOS save-photo permission message",
+);
+assert.ok(
+  info?.NSPhotoLibraryUsageDescription?.includes("选择"),
+  "Missing iOS selected-photo permission message",
+);
+assert.equal(
+  info.NSCameraUsageDescription,
+  undefined,
+  "Unexpected camera permission",
+);
+assert.equal(
+  info.NSMicrophoneUsageDescription,
+  undefined,
+  "Unexpected microphone permission",
+);
+const permissions =
+  mods?.android?.manifest?.manifest?.["uses-permission"]?.map((row) => row.$) ??
+  [];
+const blocked = [
+  "CAMERA",
+  "RECORD_AUDIO",
+  "READ_MEDIA_IMAGES",
+  "READ_MEDIA_VIDEO",
+  "READ_MEDIA_AUDIO",
+  "READ_MEDIA_VISUAL_USER_SELECTED",
+  "ACCESS_MEDIA_LOCATION",
+  "READ_EXTERNAL_STORAGE",
+];
+for (const permission of blocked) {
+  const rows = permissions.filter(
+    (row) => row["android:name"] === `android.permission.${permission}`,
+  );
+  assert.ok(
+    rows.length > 0 && rows.every((row) => row["tools:node"] === "remove"),
+    `Unexpected Android permission: ${permission}`,
+  );
+}
+const writePermission = permissions.find(
+  (row) => row["android:name"] === "android.permission.WRITE_EXTERNAL_STORAGE",
+);
+assert.ok(
+  writePermission && Number(writePermission["android:maxSdkVersion"]) <= 32,
+  "Legacy write permission must be version bounded",
+);
+await writeFile(
+  resolve(output, "permissions.json"),
+  JSON.stringify(
+    {
+      ios: {
+        read: info.NSPhotoLibraryUsageDescription,
+        add: info.NSPhotoLibraryAddUsageDescription,
+      },
+      android: permissions,
+    },
+    null,
+    2,
+  ) + "\n",
+);
+
+const bundleDir = resolve(output, "bundles");
+await expo([
+  "export",
+  "--platform",
+  "ios",
+  "--platform",
+  "android",
+  "--output-dir",
+  bundleDir,
+  "--dump-assetmap",
+]);
+const metadata = JSON.parse(
+  await readFile(resolve(bundleDir, "metadata.json"), "utf8"),
+);
+const bundles = [];
+for (const platform of ["ios", "android"]) {
+  const entry = metadata.fileMetadata?.[platform];
+  assert.ok(
+    entry?.bundle?.endsWith(".hbc"),
+    `${platform} must compile to Hermes bytecode`,
+  );
+  const filename = resolve(bundleDir, entry.bundle);
+  assert.ok(
+    !relative(bundleDir, filename).startsWith(".."),
+    "Bundle escaped output directory",
+  );
+  const bundle = await stat(filename);
+  assert.ok(bundle.size > 1024, `${platform} bytecode is empty`);
+  for (const asset of entry.assets) await stat(resolve(bundleDir, asset.path));
+  bundles.push({ platform, bytes: bundle.size, assets: entry.assets.length });
+}
+await writeFile(
+  resolve(output, "result.json"),
+  JSON.stringify(
+    {
+      status: "passed",
+      scope:
+        "CNG permissions and Hermes bundles only; no native device or store package acceptance",
+      bundles,
+    },
+    null,
+    2,
+  ) + "\n",
+);
+console.log(
+  "iOS / Android permissions and Hermes bundles passed. Device tests are still required.",
+);

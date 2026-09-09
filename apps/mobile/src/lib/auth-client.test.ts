@@ -77,10 +77,15 @@ describe("private material transport", () => {
     });
     await Promise.resolve();
     client.clear();
-    download.resolve(
-      new Response(new Blob(["private image"], { type: "image/webp" })),
+    const close = vi.fn();
+    const response = new Response(
+      new Blob(["private image"], { type: "image/webp" }),
     );
+    const blob = Object.assign(await response.blob(), { close });
+    response.blob = async () => blob;
+    download.resolve(response);
     await expect(pending).rejects.toBeInstanceOf(SessionChangedError);
+    expect(close).toHaveBeenCalledOnce();
   });
   it("keeps HTTP errors readable in binary requests", async () => {
     const { client } = setup(() => json({ message: "素材不存在" }, 404));

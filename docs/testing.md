@@ -1,5 +1,7 @@
 # 自动化测试方案与覆盖矩阵
 
+2026-09-10 T12d 增加原生文件边界单元测试、私有 Blob 释放检查、iOS／Android CNG 权限与 Hermes 构建门禁。运行 `pnpm test:mobile-native`；这是原生设备测试前的检查，不能代替 APK／IPA、模拟器或真机。见[双端文件验证](verification/2026-09-10-native-watermark-files.md)。
+
 2026-09-10 T06b1 增加提交版本固化、提审／撤回与审核并发、私有素材范围、权限变化与审计回滚，以及后台真实图片多尺寸预览、审核重试和作者提审旅程。见[水印审核验证](verification/2026-09-10-watermark-review.md)。
 
 2026-09-10 T06a 新增云端水印草稿、真实私有素材、所有权／版本冲突／失败回滚／租约重试接口测试，以及独立浏览器跨设备编辑、实际 PNG 像素验证和换号隔离。具体结果见[水印草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。

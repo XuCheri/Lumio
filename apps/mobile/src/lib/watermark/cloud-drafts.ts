@@ -5,12 +5,13 @@ import {
   WatermarkRecipe,
   mapWatermarkAssets,
   watermarkAssetRefs,
-  WATERMARK_ASSET_MAX_BYTES,
   type WatermarkFlow,
   type SaveWatermarkDraftInput,
 } from "@lumio/shared";
 import { authClient, http } from "../http";
 import { SessionChangedError } from "../auth-client";
+import { createImageUpload } from "./image-file";
+import { readBlobDataUrl, releaseBlob } from "./image-data";
 
 export function watermarkRequestId(): string {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -54,14 +55,6 @@ export const cloudDraftApi = {
     );
   },
 };
-function asDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("素材读取失败，请重试"));
-    reader.readAsDataURL(blob);
-  });
-}
 export async function loadCloudDraft(id: string) {
   const epoch = authClient.getEpoch();
   const draft = await cloudDraftApi.get(id);
@@ -74,7 +67,12 @@ export async function loadCloudDraft(id: string) {
       `/me/watermark/materials/${encodeURIComponent(ref.slice(9))}/content`,
       { auth: true, responseType: "blob" },
     );
-    const source = await asDataUrl(blob);
+    let source: string;
+    try {
+      source = await readBlobDataUrl(blob);
+    } finally {
+      releaseBlob(blob);
+    }
     assertWatermarkSession(epoch);
     sourceToRef.set(source, ref);
     refToSource.set(ref, source);
@@ -111,25 +109,23 @@ export async function prepareCloudSave(options: {
       )
     )
       throw new Error("请重新选择这张素材后保存，不能直接保存外部图片地址");
-    const response = await fetch(source);
-    if (!response.ok) throw new Error("本地素材已失效，请重新选择图片");
-    const blob = await response.blob();
-    if (blob.size > WATERMARK_ASSET_MAX_BYTES)
-      throw new Error("素材不能超过 8 MB");
-    assertWatermarkSession(epoch);
     const uploadId = uploadIds.get(source) ?? watermarkRequestId();
     uploadIds.set(source, uploadId);
-    const formData = new FormData();
-    formData.append("file", blob, "watermark-material");
-    const result = WatermarkMaterialView.parse(
-      await authClient.request(`/me/watermark/materials/${uploadId}`, {
-        method: "PUT",
-        auth: true,
-        formData,
-      }),
-    );
-    assertWatermarkSession(epoch);
-    sourceToRef.set(source, result.ref);
+    const upload = await createImageUpload(source);
+    try {
+      assertWatermarkSession(epoch);
+      const result = WatermarkMaterialView.parse(
+        await authClient.request(`/me/watermark/materials/${uploadId}`, {
+          method: "PUT",
+          auth: true,
+          formData: upload.formData,
+        }),
+      );
+      assertWatermarkSession(epoch);
+      sourceToRef.set(source, result.ref);
+    } finally {
+      upload.dispose();
+    }
   }
   const parsed = WatermarkRecipe.safeParse(
     mapWatermarkAssets(options.recipe, (source) =>

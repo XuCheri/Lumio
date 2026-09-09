@@ -878,15 +878,25 @@ function WatermarkEditorBody() {
 
   async function onPickBase() {
     const epoch = authClient.getEpoch();
-    const img = await pickImage();
-    if (!mounted.current || authClient.getEpoch() !== epoch) return;
-    if (img) setSource(img);
+    try {
+      const img = await pickImage();
+      if (!mounted.current || authClient.getEpoch() !== epoch) return;
+      if (img) setSource(img);
+    } catch (error) {
+      if (mounted.current && authClient.getEpoch() === epoch)
+        notify("选图失败", error instanceof Error ? error.message : "请重新选择图片");
+    }
   }
   async function onAddImage() {
     const epoch = authClient.getEpoch();
-    const img = await pickImage({ maxLong: 1024 }); // 水印素材（logo/签名）不需要大图
-    if (!mounted.current || authClient.getEpoch() !== epoch) return;
-    if (img) addImage(img);
+    try {
+      const img = await pickImage({ maxLong: 1024 }); // 水印素材（logo/签名）不需要大图
+      if (!mounted.current || authClient.getEpoch() !== epoch) return;
+      if (img) addImage(img);
+    } catch (error) {
+      if (mounted.current && authClient.getEpoch() === epoch)
+        notify("选图失败", error instanceof Error ? error.message : "请重新选择图片");
+    }
   }
   async function onExport() {
     if (Platform.OS !== "web") {

@@ -1,4 +1,3 @@
-import { Platform } from "react-native";
 import {
   WatermarkMaterialView,
   WatermarkRenderPage,
@@ -8,6 +7,7 @@ import {
 } from "@lumio/shared";
 import { authClient, http } from "../http";
 import { assertWatermarkSession, watermarkRequestId } from "./cloud-drafts";
+import { createImageUpload } from "./image-file";
 
 export const renderQueryKey = (userId: string) =>
   ["account", "watermark-renders", userId] as const;
@@ -58,27 +58,19 @@ export async function uploadRenderImage(
   assertWatermarkSession(epoch);
   const id = ids.get(uri) ?? watermarkRequestId();
   ids.set(uri, id);
-  const form = new FormData();
-  if (Platform.OS === "web") {
-    const response = await fetch(uri);
-    if (!response.ok) throw new Error("所选图片已失效");
-    const blob = await response.blob();
-    if (blob.size > 8 * 1024 * 1024) throw new Error("输入图片不能超过 8 MB");
-    form.append("file", blob, "render-input");
-  } else
-    form.append("file", {
-      uri,
-      name: "render-input.png",
-      type: "image/png",
-    } as unknown as Blob);
-  assertWatermarkSession(epoch);
-  const result = WatermarkMaterialView.parse(
-    await authClient.request(`/me/watermark/materials/${id}`, {
-      auth: true,
-      method: "PUT",
-      formData: form,
-    }),
-  );
-  assertWatermarkSession(epoch);
-  return result.id;
+  const upload = await createImageUpload(uri);
+  try {
+    assertWatermarkSession(epoch);
+    const result = WatermarkMaterialView.parse(
+      await authClient.request(`/me/watermark/materials/${id}`, {
+        auth: true,
+        method: "PUT",
+        formData: upload.formData,
+      }),
+    );
+    assertWatermarkSession(epoch);
+    return result.id;
+  } finally {
+    upload.dispose();
+  }
 }
