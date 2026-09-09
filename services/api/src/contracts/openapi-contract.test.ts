@@ -97,7 +97,7 @@ test("OpenAPI auth contract stays aligned with Shared", async () => {
   }
 });
 
-test("OpenAPI pool drafts publish numeric pagination and protected draft-only operations", async () => {
+test("OpenAPI pool drafts publish numeric pagination and protected publishing operations", async () => {
   const app = await NestFactory.create(AppModule, { logger: false });
   try {
     app.setGlobalPrefix("api");
@@ -120,9 +120,17 @@ test("OpenAPI pool drafts publish numeric pagination and protected draft-only op
     const detail = document.paths["/api/admin/pool-drafts/{id}"]!;
     assert.ok(detail.put?.responses["409"]);
     assert.equal(detail.delete, undefined);
-    assert.equal(
-      document.paths["/api/admin/pool-drafts/{id}/publish"],
-      undefined,
+    const publish =
+      document.paths["/api/admin/pool-drafts/{id}/publish"]!.post!;
+    assert.deepEqual(publish.security, [{ adminSession: [] }]);
+    assert.ok(publish.responses["201"]);
+    assert.ok(publish.responses["409"]);
+    assert.deepEqual(
+      document.paths["/api/admin/pool-drafts/{id}/availability"]!.put!.security,
+      [{ adminSession: [] }],
+    );
+    assert.ok(
+      document.paths["/api/catalog/items/{id}/preview"]!.get!.responses["200"],
     );
   } finally {
     await app.close();

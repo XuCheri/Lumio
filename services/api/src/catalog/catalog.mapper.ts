@@ -1,4 +1,5 @@
 import { artistCredits, merchantView } from "./attribution";
+import { itemPublication, PoolPublication } from "./publication";
 import type { CatalogMerchant } from "@lumio/shared";
 import type {
   CatalogCreatorDto,
@@ -52,6 +53,8 @@ export type CatalogProductRecord = {
 };
 
 export type CatalogItemRecord = {
+  publication?: unknown;
+  artworkUploadId?: string | null;
   id: string;
   productId: string | null;
   name: string;
@@ -64,6 +67,7 @@ export type CatalogItemRecord = {
 };
 
 export type CatalogVersionRecord = {
+  publication?: unknown;
   id: string;
   poolId: string;
   version: number;
@@ -75,13 +79,14 @@ export type CatalogVersionRecord = {
 };
 
 export type CatalogPoolRecord = {
+  sourceDraftId?: string | null;
   merchant?: CatalogMerchant | null;
   id: string;
   title: string;
   tier: string;
   shopName: string;
-  creatorId: string;
-  creator: CatalogCreatorRecord;
+  creatorId: string | null;
+  creator: CatalogCreatorRecord | null;
   coverUrl: string | null;
   unitPriceAmount: number;
   unitPriceCcy: string;
@@ -112,7 +117,7 @@ export function normalizeItemRates(
     id: item.id,
     productId: item.productId ?? item.product?.id ?? "",
     name: item.name,
-    artists: artistCredits(item.product),
+    artists: itemPublication(item)?.artists ?? artistCredits(item.product),
     rarity: item.rarity as CatalogItemDto["rarity"],
     rate: totalWeight > 0 ? weights[index]! / totalWeight : 0,
     totalStock: Math.max(0, item.totalStock),
@@ -135,6 +140,24 @@ export function mapCatalogCreator(
     ...(creator.rating === null
       ? {}
       : { rating: Math.min(5, Math.max(0, creator.rating)) }),
+  };
+}
+
+export function catalogItemProduct(
+  item: CatalogItemRecord,
+): CatalogProductRecord | null {
+  const snapshot = itemPublication(item);
+  if (item.publication != null && !snapshot) return null;
+  if (!snapshot) return item.product ?? null;
+  return {
+    id: snapshot.productId,
+    title: snapshot.title,
+    category: snapshot.category,
+    deliveryType: snapshot.deliveryType,
+    coverUrl: item.thumbUrl,
+    priceCny: null,
+    commercialAllowed: snapshot.commercialAllowed,
+    artists: snapshot.artists.map((artist) => ({ artist })),
   };
 }
 
@@ -172,8 +195,18 @@ export function mapCatalogPool(pool: CatalogPoolRecord): CatalogPoolDto | null {
   const currentVersion = pool.versions
     .filter((version) => version.isCurrent)
     .sort((left, right) => right.version - left.version)[0];
+  if (!currentVersion) return null;
+  const parsed = PoolPublication.safeParse(currentVersion.publication);
+  const publication = pool.sourceDraftId && parsed.success ? parsed.data : null;
   if (
-    !currentVersion ||
+    pool.sourceDraftId &&
+    (!publication ||
+      !currentVersion.items.length ||
+      currentVersion.items.some((item) => !itemPublication(item)))
+  )
+    return null;
+  if (
+    !pool.sourceDraftId &&
     currentVersion.items.some(
       (item) =>
         item.product?.managementStatus &&
@@ -184,22 +217,31 @@ export function mapCatalogPool(pool: CatalogPoolRecord): CatalogPoolDto | null {
 
   return {
     id: pool.id,
-    title: pool.title,
-    tier: pool.tier as CatalogPoolDto["tier"],
-    shopName: pool.merchant?.displayName ?? pool.shopName,
-    merchant: merchantView(pool.merchant),
+    title: publication?.title ?? pool.title,
+    tier: publication?.tier ?? (pool.tier as CatalogPoolDto["tier"]),
+    themes: publication?.themes ?? [],
+    shopName:
+      publication?.merchant.displayName ??
+      pool.merchant?.displayName ??
+      pool.shopName,
+    merchant: publication?.merchant ?? merchantView(pool.merchant),
     artists: [
       ...new Map(
         currentVersion.items
-          .flatMap((item) => artistCredits(item.product))
+          .flatMap(
+            (item) =>
+              itemPublication(item)?.artists ?? artistCredits(item.product),
+          )
           .map((a) => [a.id, a]),
       ).values(),
     ],
-    creatorId: pool.creatorId,
+    creatorId: pool.creatorId ?? "",
     coverUrl: pool.coverUrl ?? "",
     unitPrice: {
-      amount: Math.max(0, pool.unitPriceAmount),
-      currency: pool.unitPriceCcy as CatalogPoolDto["unitPrice"]["currency"],
+      amount: publication?.unitPriceAmount ?? Math.max(0, pool.unitPriceAmount),
+      currency:
+        publication?.currency ??
+        (pool.unitPriceCcy as CatalogPoolDto["unitPrice"]["currency"]),
     },
     status: pool.status as CatalogPoolDto["status"],
     ...(pool.endsAt ? { endsAt: pool.endsAt.toISOString() } : {}),

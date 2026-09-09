@@ -4,6 +4,7 @@ import {
   productArtistsInclude,
 } from "../catalog/attribution";
 import { ArtistCredit, CatalogMerchant } from "@lumio/shared";
+import { itemPublication, PoolPublication } from "../catalog/publication";
 import {
   BadRequestException,
   ConflictException,
@@ -425,6 +426,7 @@ export class GachaService {
     if (!pool) throw new NotFoundException("奖池不存在");
     if (
       !ACTIVE_POOL_STATUSES.has(pool.status) ||
+      (pool.startsAt !== null && pool.startsAt > now) ||
       (pool.endsAt !== null && pool.endsAt <= now)
     ) {
       throw new ConflictException("奖池当前不可抽取");
@@ -445,6 +447,25 @@ export class GachaService {
     if (!version.isCurrent) {
       throw new ConflictException("奖池版本已更新，请刷新后重试");
     }
+    const parsedPublication = PoolPublication.safeParse(version.publication);
+    if (pool.sourceDraftId && !parsedPublication.success)
+      throw new UnprocessableEntityException("奖池发布快照无效");
+    const publication =
+      pool.sourceDraftId && parsedPublication.success
+        ? parsedPublication.data
+        : null;
+    if (publication) {
+      if (
+        (publication.startsAt && new Date(publication.startsAt) > now) ||
+        (publication.endsAt && new Date(publication.endsAt) <= now)
+      )
+        throw new ConflictException("奖池当前不可抽取");
+      pool.title = publication.title;
+      pool.tier = publication.tier;
+      pool.unitPriceAmount = publication.unitPriceAmount;
+      pool.unitPriceCcy = publication.currency;
+    }
+    const drawMerchant = publication?.merchant ?? merchantView(pool.merchant);
 
     const configuredWeight = version.items.reduce(
       (sum, item) => sum + item.rate,
@@ -461,16 +482,17 @@ export class GachaService {
         item.remainingStock < 0 ||
         item.remainingStock > item.totalStock,
     );
-    const invalidDeliverable = version.items.some(
-      (item) =>
-        !item.product ||
-        item.product.managementStatus !== "legacy" ||
-        item.product.title.trim().length === 0 ||
-        item.product.deliveryType.trim().length === 0 ||
-        !(
-          (item.thumbUrl?.trim().length ?? 0) > 0 ||
-          (item.product.coverUrl?.trim().length ?? 0) > 0
-        ),
+    const invalidDeliverable = version.items.some((item) =>
+      publication
+        ? !itemPublication(item)
+        : !item.product ||
+          item.product.managementStatus !== "legacy" ||
+          item.product.title.trim().length === 0 ||
+          item.product.deliveryType.trim().length === 0 ||
+          !(
+            (item.thumbUrl?.trim().length ?? 0) > 0 ||
+            (item.product.coverUrl?.trim().length ?? 0) > 0
+          ),
     );
     if (
       version.items.length === 0 ||
@@ -717,15 +739,18 @@ export class GachaService {
         probabilitySnapshot,
         probabilitySnapshotHash,
         seedDigest: sha256(seed),
-        merchantSnapshot: merchantView(pool.merchant) ?? Prisma.DbNull,
+        merchantSnapshot: drawMerchant ?? Prisma.DbNull,
         results: {
           create: resultItems.map((result) => ({
             position: result.position,
             itemId: result.itemId,
             nameSnapshot: result.name,
-            artistsSnapshot: artistCredits(
-              items.find((item) => item.id === result.itemId)?.product,
-            ),
+            artistsSnapshot:
+              itemPublication(items.find((item) => item.id === result.itemId)!)
+                ?.artists ??
+              artistCredits(
+                items.find((item) => item.id === result.itemId)?.product,
+              ),
             raritySnapshot: result.rarity,
             thumbUrlSnapshot: result.thumbUrl,
             duplicate: result.duplicate,
@@ -739,15 +764,18 @@ export class GachaService {
     for (const result of created.results) {
       const item = selectedById.get(result.itemId);
       if (!item?.product) continue;
+      const publishedItem = itemPublication(item);
       await tx.entitlement.create({
         data: {
           userId,
           productId: item.product.id,
+          artworkUploadId: publishedItem?.uploadId ?? null,
           sourceDrawResultId: result.id,
           artistsSnapshot: result.artistsSnapshot as Prisma.InputJsonValue,
-          merchantSnapshot: merchantView(pool.merchant) ?? Prisma.DbNull,
-          title: item.product.title,
-          deliveryType: item.product.deliveryType,
+          merchantSnapshot: drawMerchant ?? Prisma.DbNull,
+          title: publishedItem?.title ?? item.product.title,
+          deliveryType:
+            publishedItem?.deliveryType ?? item.product.deliveryType,
           license: "personal_noncommercial",
           thumbUrl: result.thumbUrlSnapshot ?? item.product.coverUrl ?? "",
           traceId: `trc_${randomUUID()}`,

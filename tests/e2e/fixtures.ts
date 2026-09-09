@@ -21,7 +21,14 @@ async function authenticate(
       .getByLabel("账号", { exact: true })
       .fill(`${process.env.LUMIO_E2E_RUN_ID}-${role}`);
     await page.getByLabel("密码", { exact: true }).fill("LumioAdminTest2026!");
+    const loginResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/auth/login") &&
+        response.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "登录", exact: true }).click();
+    const response = await loginResponse;
+    expect(response.status(), await response.text()).toBe(200);
     await expect(page.getByRole("heading", { name: "数据看板" })).toBeVisible();
     return await context.storageState();
   } finally {

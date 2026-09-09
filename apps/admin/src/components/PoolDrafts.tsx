@@ -23,6 +23,7 @@ import {
 } from "@lumio/shared";
 import { adminApi, AdminApiError } from "@/lib/api";
 import { useAdminProfile } from "./AdminProfileContext";
+import { PoolPublishing } from "./PoolPublishing";
 
 const emptyConfig = (): PoolDraftConfig => ({
   merchantId: null,
@@ -175,6 +176,8 @@ export function PoolDrafts() {
   const [canReload, setCanReload] = useState(false);
   const generation = useRef(0);
   const saveLock = useRef(false);
+  const publicationLock = useRef(false);
+  const [publishing, setPublishing] = useState(false);
   useEffect(
     () => () => {
       generation.current++;
@@ -281,12 +284,13 @@ export function PoolDrafts() {
       if (generation.current === request) setSaving(false);
     }
   };
-  const disabled = !writable || saving || opening || canReload;
+  const disabled = !writable || saving || opening || canReload || publishing;
   return (
     <section>
       <Typography.Title level={2}>奖池筹备</Typography.Title>
       <Typography.Paragraph>
-        整理各期商家、作品、价格、库存和初始权重，保存后查看准备缺项。草稿仅后台可见，正式发布功能正在接入。
+        整理各期商家、作品、价格、库存和初始权重，检查缺项后发布到
+        App。草稿仅后台可见，发布后的修改通过新版本生效。
       </Typography.Paragraph>
       <Space wrap style={{ marginBottom: 20 }}>
         <Input.Search
@@ -374,7 +378,7 @@ export function PoolDrafts() {
         maskClosable={false}
         destroyOnClose
         onCancel={() => {
-          if (!saveLock.current) {
+          if (!saveLock.current && !publicationLock.current) {
             generation.current++;
             setEditing(undefined);
           }
@@ -659,9 +663,31 @@ export function PoolDrafts() {
                       ))}
                     </ul>
                   ) : (
-                    "当前未发现资料缺项。草稿尚未发布，发布时仍须重新核验。"
+                    "当前未发现资料缺项。发布时仍会重新核验素材和合作关系。"
                   )
                 }
+              />
+            )}
+            {editing?.record && (
+              <PoolPublishing
+                key={editing.id}
+                record={editing.record}
+                disabled={disabled}
+                unsaved={
+                  title !== editing.record.title ||
+                  draftStatus !== editing.record.status ||
+                  JSON.stringify(config) !==
+                    JSON.stringify(editing.record.config)
+                }
+                onBusy={(value) => {
+                  publicationLock.current = value;
+                  setPublishing(value);
+                }}
+                onConflict={() => setCanReload(true)}
+                onUpdated={(record) => {
+                  fill(record);
+                  setRefresh((v) => v + 1);
+                }}
               />
             )}
           </Space>

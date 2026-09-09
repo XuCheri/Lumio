@@ -358,18 +358,23 @@ model Product {
 
 // 后台筹备数据与公开奖池隔离；发布时重新核验依赖并创建不可变版本。
 model PoolDraft {
-  id        String   @id @db.Uuid
-  title     String   @db.VarChar(80)
-  config    Json
-  archived  Boolean  @default(false)
-  revision  Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  publishedPool Pool?
+  id            String   @id @db.Uuid
+  title         String   @db.VarChar(80)
+  config        Json
+  archived      Boolean  @default(false)
+  revision      Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@index([archived, createdAt, id])
 }
 
 model Pool {
+  sourceDraftId       String?      @unique @db.Uuid
+  sourceDraft         PoolDraft?   @relation(fields: [sourceDraftId], references: [id], onDelete: Restrict)
+  releaseRevision     Int          @default(0)
+  startsAt            DateTime?
   attributionRevision Int          @default(1)
   merchantId          String?
   merchant            Merchant?    @relation(fields: [merchantId], references: [id], onDelete: Restrict)
@@ -377,8 +382,8 @@ model Pool {
   title               String
   tier                PoolTier     @default(standard)
   shopName            String
-  creatorId           String
-  creator             Creator      @relation(fields: [creatorId], references: [id])
+  creatorId           String?
+  creator             Creator?     @relation(fields: [creatorId], references: [id], onDelete: Restrict)
   coverUrl            String?
   unitPriceAmount     Int          @default(0)
   unitPriceCcy        CurrencyKind @default(diamond)
@@ -399,6 +404,8 @@ model Pool {
 }
 
 model PoolVersion {
+  publication     Json?
+  draftRevision   Int?
   id              String   @id @default(cuid())
   poolId          String
   pool            Pool     @relation(fields: [poolId], references: [id], onDelete: Cascade)
@@ -414,26 +421,31 @@ model PoolVersion {
 
   @@unique([poolId, version])
   @@unique([id, poolId])
+  @@unique([poolId, draftRevision])
 }
 
 model PoolItem {
-  id             String      @id @default(cuid())
-  versionId      String
-  version        PoolVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  productId      String?
-  product        Product?    @relation(fields: [productId], references: [id])
-  name           String
-  rarity         Rarity      @default(normal)
-  rate           Float
-  totalStock     Int
-  remainingStock Int
-  thumbUrl       String?
+  publication     Json?
+  artworkUploadId String?
+  artworkUpload   ArtworkUpload? @relation(fields: [artworkUploadId, productId], references: [id, productId], onDelete: Restrict)
+  id              String         @id @default(cuid())
+  versionId       String
+  version         PoolVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  productId       String?
+  product         Product?       @relation(fields: [productId], references: [id])
+  name            String
+  rarity          Rarity         @default(normal)
+  rate            Float
+  totalStock      Int
+  remainingStock  Int
+  thumbUrl        String?
 
   owned       Owned[]
   watermarks  WatermarkTrace[]
   drawResults GachaDrawResult[]
 
   @@index([versionId])
+  @@index([artworkUploadId])
 }
 
 // ============ gacha / ledger ============
@@ -550,6 +562,8 @@ model UserPoolProgress {
 
 // 用户获得的交付权；来源抽卡结果是一对一且可选，直购权益没有该来源。
 model Entitlement {
+  artworkUploadId    String?
+  artworkUpload      ArtworkUpload?    @relation(fields: [artworkUploadId, productId], references: [id, productId], onDelete: Restrict)
   merchantSnapshot   Json?
   artistsSnapshot    Json              @default("[]")
   id                 String            @id @default(cuid())
@@ -577,6 +591,7 @@ model Entitlement {
   @@unique([id, productId])
   @@index([userId, acquiredAt])
   @@index([productId])
+  @@index([artworkUploadId])
 }
 
 // 存储对象元数据；干净母版与可交付的溯源版本必须分开保存。
@@ -612,6 +627,8 @@ enum ArtworkUploadStatus {
 
 // Persist the intent before object writes. Failed/expired attempts remain recoverable and traceable.
 model ArtworkUpload {
+  poolItems       PoolItem[]
+  entitlements    Entitlement[]
   id              String              @id
   productId       String
   product         Product             @relation("ArtworkUploads", fields: [productId], references: [id], onDelete: Restrict)
@@ -815,11 +832,13 @@ enum HomeAdPlacement {
   promo_right
   promo_full
 }
+
 enum HomeAdStatus {
   draft
   live
   archived
 }
+
 enum HomeAdTarget {
   none
   mall
@@ -829,6 +848,7 @@ enum HomeAdTarget {
   artist
   merchant
 }
+
 model HomeAdvertisement {
   id         String          @id @default(uuid())
   title      String          @db.VarChar(80)
@@ -840,7 +860,7 @@ model HomeAdvertisement {
   targetId   String?         @db.VarChar(128)
   startsAt   DateTime?
   endsAt     DateTime?
-  status     HomeAdStatus     @default(draft)
+  status     HomeAdStatus    @default(draft)
   revision   Int             @default(1)
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt

@@ -4,7 +4,10 @@ import * as bcrypt from "bcryptjs";
 import { requireTestDatabaseUrl } from "./postgres";
 
 /** 只在显式专用测试库创建账号，昵称更新通过真实 HTTP 验证。 */
-export async function createProfileFixture(nickname = "资料测试旅人", diamonds = 0) {
+export async function createProfileFixture(
+  nickname = "资料测试旅人",
+  diamonds = 0,
+) {
   const prisma = new PrismaClient({
     datasources: {
       db: { url: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) },
@@ -25,13 +28,23 @@ export async function createProfileFixture(nickname = "资料测试旅人", diam
       password,
       readUser: () => prisma.user.findUniqueOrThrow({ where: { id: user.id } }),
       async passwordMatches(candidate: string) {
-        const current = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-        return current.passwordHash ? bcrypt.compare(candidate, current.passwordHash) : false;
+        const current = await prisma.user.findUniqueOrThrow({
+          where: { id: user.id },
+        });
+        return current.passwordHash
+          ? bcrypt.compare(candidate, current.passwordHash)
+          : false;
       },
       clearChallenges: (phones: string[]) =>
         prisma.otpChallenge.deleteMany({ where: { phone: { in: phones } } }),
       async cleanup() {
         try {
+          await prisma.entitlement.deleteMany({ where: { userId: user.id } });
+          await prisma.gachaDrawResult.deleteMany({
+            where: { draw: { userId: user.id } },
+          });
+          await prisma.gachaDraw.deleteMany({ where: { userId: user.id } });
+          await prisma.ledgerEntry.deleteMany({ where: { userId: user.id } });
           await prisma.user.delete({ where: { id: user.id } });
         } finally {
           await prisma.$disconnect();

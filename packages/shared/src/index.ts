@@ -60,3 +60,5 @@ export * from "./artwork-media-contract";
 export * from "./customer-contract";
 export * from "./home-ad-contract";
 export * from "./pool-draft-contract";
+
+export * from "./pool-publication-snapshot";

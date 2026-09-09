@@ -122,6 +122,8 @@ export class CatalogPoolVersionDto {
 }
 
 export class CatalogPoolDto {
+  @ApiProperty({ type: [String], description: "后台发布时保存的真实题材标签" })
+  themes!: string[];
   @AttributionProperty({ type: CatalogMerchantDto, nullable: true })
   merchant?: CatalogMerchantDto | null;
   @AttributionProperty({ type: [ArtistCreditDto] }) artists?: ArtistCreditDto[];

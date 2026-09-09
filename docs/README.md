@@ -18,6 +18,7 @@
 | 如何在后台核对用户、订单与余额？ | [用户与交易查询](admin-customer-queries.md) |
 | 如何维护首页广告、排期和跳转？ | [首页广告管理](home-advertisements.md) |
 | 如何准备各期奖池、整理作品并检查缺项？ | [奖池筹备](pool-drafts.md) |
+| 怎样正式发布奖池、换版和停售？ | [奖池发布与历史版本](pool-publishing.md) |
 | App 如何处理登录恢复、过期和账号切换？ | [App 会话说明](mobile-session-lifecycle.md) |
 | 改密、换号填错为何保留登录，怎样验证？ | [账号操作说明](account-management.md) |
 | 注册失败怎样重试，找回密码后旧会话怎样失效？ | [注册与密码恢复](registration-recovery.md) |

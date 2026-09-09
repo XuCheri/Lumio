@@ -109,9 +109,15 @@ test("奖池筹备：真实保存、响应丢失重试、缺项检查、冲突�
   await dialog
     .getByRole("button", { name: "保存草稿并检查", exact: true })
     .click();
-  await expect(dialog.getByRole("alert")).toContainText("已保存修订 1");
-  await expect(dialog.getByRole("alert")).toContainText("母版及预览上传");
-  await expect(dialog.getByRole("alert")).toContainText("画师署名");
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "的准备检查" }),
+  ).toContainText("已保存修订 1");
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "的准备检查" }),
+  ).toContainText("母版及预览上传");
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "的准备检查" }),
+  ).toContainText("画师署名");
   const listed = await (
     await context.request.get(
       `/api/admin/pool-drafts?q=${encodeURIComponent(title)}`,
@@ -165,7 +171,9 @@ test("奖池筹备：真实保存、响应丢失重试、缺项检查、冲突�
   await dialog
     .getByRole("button", { name: "保存草稿并检查", exact: true })
     .click();
-  await expect(dialog.getByRole("alert")).toContainText("已保存修订 3");
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "的准备检查" }),
+  ).toContainText("已保存修订 3");
   await dialog.getByRole("button", { name: /^关\s*闭$/ }).click();
   await page.reload();
   const row = page.getByRole("row").filter({ hasText: title });
@@ -185,7 +193,9 @@ test("奖池筹备：真实保存、响应丢失重试、缺项检查、冲突�
   await dialog
     .getByRole("button", { name: "保存草稿并检查", exact: true })
     .click();
-  await expect(dialog.getByRole("alert")).toContainText("已保存修订 4");
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "的准备检查" }),
+  ).toContainText("已保存修订 4");
   await expect(page.locator(".ant-select-dropdown:visible")).toHaveCount(0);
   await page.screenshot({
     path: "test-results/admin-pool-drafts.png",

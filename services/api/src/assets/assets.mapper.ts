@@ -1,4 +1,5 @@
 import { artistCredits } from "../catalog/attribution";
+import { itemPublication } from "../catalog/publication";
 import type { OwnedAssetDto } from "./dto";
 
 export type OwnedRecord = {
@@ -7,6 +8,8 @@ export type OwnedRecord = {
   count: number;
   acquiredAt: Date;
   item: {
+    publication?: unknown;
+    artworkUploadId?: string | null;
     id: string;
     productId: string | null;
     name: string;
@@ -39,7 +42,7 @@ export function mapOwnedAsset(owned: OwnedRecord): OwnedAssetDto {
       id: owned.item.id,
       productId: owned.item.productId ?? product?.id ?? "",
       name: owned.item.name,
-      artists: artistCredits(product),
+      artists: itemPublication(owned.item)?.artists ?? artistCredits(product),
       rarity: owned.item.rarity as OwnedAssetDto["item"]["rarity"],
       rate:
         Number.isFinite(owned.item.rate) && owned.item.rate > 0

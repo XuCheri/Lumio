@@ -314,7 +314,7 @@ function SingleBigCard({
       >
         <Text style={{ fontSize: 11, color: "#fff" }}>🔍</Text>
         <Text style={{ fontSize: 10, color: "#fff", fontWeight: "800" }}>
-          原图
+          预览
         </Text>
       </View>
       <LinearGradient
@@ -667,6 +667,7 @@ export default function DrawScreen() {
             style={{
               flex: 1,
               justifyContent: "center",
+              alignItems: "center",
               paddingHorizontal: 22,
               paddingBottom: 16,
             }}

@@ -7,6 +7,7 @@ import {
   mapCatalogCreator,
   mapCatalogPool,
   mapCatalogProduct,
+  catalogItemProduct,
   type CatalogPoolRecord,
 } from "./catalog.mapper";
 import type {
@@ -36,6 +37,7 @@ export class CatalogService {
       status: { in: ACTIVE_STATUSES },
       AND: [
         { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
         { versions: { some: { isCurrent: true } } },
       ],
     };
@@ -102,7 +104,13 @@ export class CatalogService {
   async listCreators(now = new Date()): Promise<CatalogCreatorDto[]> {
     const records = await this.loadPoolRecords(now);
     const creators = await this.prisma.creator.findMany({
-      where: { id: { in: records.map((pool) => pool.creatorId) } },
+      where: {
+        id: {
+          in: records.flatMap((pool) =>
+            pool.creatorId ? [pool.creatorId] : [],
+          ),
+        },
+      },
       orderBy: [{ followerCount: "desc" }, { createdAt: "desc" }],
     });
     return creators.map(mapCatalogCreator);
@@ -115,14 +123,17 @@ export class CatalogService {
       .filter((pool): pool is CatalogPoolDto => pool !== null);
 
     const creatorById = new Map(
-      records.map((pool) => [pool.creator.id, pool.creator]),
+      records.flatMap((pool) =>
+        pool.creator ? [[pool.creator.id, pool.creator] as const] : [],
+      ),
     );
     const productById = new Map<string, CatalogProductDto>();
     for (const pool of records) {
       for (const version of pool.versions) {
         for (const item of version.items) {
-          if (item.product && !productById.has(item.product.id)) {
-            productById.set(item.product.id, mapCatalogProduct(item.product));
+          const product = catalogItemProduct(item);
+          if (product && !productById.has(product.id)) {
+            productById.set(product.id, mapCatalogProduct(product));
           }
         }
       }

@@ -8,6 +8,7 @@ import { ConfigService } from "@nestjs/config";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   GetBucketAclCommand,
   PutObjectCommand,
   S3Client,
@@ -211,6 +212,19 @@ export class ObjectStorage {
       )
         throw new Error("preview mismatch");
       return buffer;
+    });
+  }
+  async assertObject(
+    key: string,
+    bytes: number,
+    sha256: string,
+  ): Promise<void> {
+    await this.withClient(async (client, Bucket) => {
+      const object = await client.send(
+        new HeadObjectCommand({ Bucket, Key: key }),
+      );
+      if (object.ContentLength !== bytes || object.Metadata?.sha256 !== sha256)
+        throw new Error("object metadata mismatch");
     });
   }
   async remove(key: string): Promise<void> {

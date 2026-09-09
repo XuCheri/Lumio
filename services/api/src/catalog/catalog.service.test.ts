@@ -116,6 +116,7 @@ test("目录 service 给所有公开查询附加状态、有效期和当前版�
   assert.deepEqual(poolWhere.status, { in: ["live", "ending_soon"] });
   assert.deepEqual(poolWhere.AND, [
     { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
+    { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
     { versions: { some: { isCurrent: true } } },
   ]);
   assert.deepEqual(

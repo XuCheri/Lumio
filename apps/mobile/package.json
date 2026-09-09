@@ -12,7 +12,7 @@
     "build": "expo export -p web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/lib/auth-client.test.ts"
+    "test": "vitest run src/lib/auth-client.test.ts src/lib/api-media.test.ts"
   },
   "dependencies": {
     "@lumio/shared": "workspace:*",

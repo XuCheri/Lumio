@@ -674,7 +674,7 @@ export default function PoolDetailScreen() {
 
         {pool ? (
           <>
-            <WinnerBroadcast />
+            {!USE_REAL_API && <WinnerBroadcast />}
             <View style={{ paddingTop: 6 }}>
               <PoolGallery items={galleryItems} />
             </View>
@@ -916,236 +916,257 @@ export default function PoolDetailScreen() {
                 ) : (
                   <View />
                 )}
-                <Pressable
-                  onPress={() => router.push("/watermark-series" as Href)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 5,
-                    flexShrink: 0,
-                    paddingVertical: 4,
-                  }}
-                >
-                  <Stamp size={14} color={t.aqua} strokeWidth={2.3} />
-                  <Text
-                    style={{ fontWeight: "800", fontSize: 12.5, color: t.aqua }}
-                  >
-                    官配水印
-                  </Text>
-                  <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
-                </Pressable>
-              </View>
-
-              {/* 秀图福利入口 */}
-              <Pressable
-                onPress={() => router.push("/showcase" as Href)}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  borderTopWidth: 0.7,
-                  borderStyle: "dashed",
-                  borderColor: t.glassBorder,
-                  paddingHorizontal: 0,
-                  paddingVertical: 12,
-                }}
-              >
-                <View
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 10,
-                    backgroundColor: "transparent",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Gift size={17} color={t.aqua} strokeWidth={2.2} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{ fontWeight: "800", fontSize: 14, color: t.fg }}
-                  >
-                    秀图福利 · 领福利图与赠钻
-                  </Text>
-                  <Text
+                {!USE_REAL_API && (
+                  <Pressable
+                    onPress={() => router.push("/watermark-series" as Href)}
                     style={{
-                      fontSize: 11,
-                      color: t.fgMuted,
-                      fontWeight: "600",
-                      marginTop: 1,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                      flexShrink: 0,
+                      paddingVertical: 4,
                     }}
                   >
-                    秀出已购头像即可领取
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={t.fgMuted} strokeWidth={2.2} />
-              </Pressable>
-
-              {/* 相关推荐 */}
-              <RelatedRow />
-
-              {/* 该套头像赠品 */}
-              <View style={{ gap: 10 }}>
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-                >
-                  <Text style={{ fontSize: 16 }}>🎁</Text>
-                  <Text
-                    style={{
-                      fontWeight: "800",
-                      fontSize: 16,
-                      fontFamily: displayFont,
-                      color: t.fg,
-                    }}
-                  >
-                    该套头像赠品（{SET_GIFTS.length}）
-                  </Text>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 10 }}
-                >
-                  {SET_GIFTS.map((g, i) => (
-                    <View
-                      key={i}
+                    <Stamp size={14} color={t.aqua} strokeWidth={2.3} />
+                    <Text
                       style={{
-                        width: 78,
-                        height: 98,
-                        overflow: "hidden",
-                        ...imageCardEdge(12),
+                        fontWeight: "800",
+                        fontSize: 12.5,
+                        color: t.aqua,
                       }}
                     >
-                      <Image
-                        source={g.img}
-                        style={{ width: "100%", height: "100%" }}
-                        contentFit="cover"
-                        transition={140}
-                      />
-                      <LinearGradient
-                        colors={imageTitleWashColors}
-                        locations={[0.56, 0.8, 1]}
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          justifyContent: "flex-end",
-                          padding: 7,
-                        }}
-                      >
-                        <WhiteEdgeWash radius={12} />
-                        <View
-                          style={{
-                            alignSelf: "flex-start",
-                            maxWidth: "100%",
-                            ...imageTextBubbleCompact,
-                            paddingHorizontal: 3,
-                            paddingVertical: 2,
-                          }}
-                        >
-                          <Text
-                            style={{
-                              fontSize: 9.5,
-                              color: imageTitleInk,
-                              fontWeight: "800",
-                              textAlign: "center",
-                            }}
-                            numberOfLines={1}
-                          >
-                            {g.label}
-                          </Text>
-                        </View>
-                      </LinearGradient>
-                    </View>
-                  ))}
-                </ScrollView>
-                <Text
-                  style={{
-                    fontSize: 11.5,
-                    color: t.fgMuted,
-                    fontWeight: "600",
-                  }}
-                >
-                  购买全套 / 抱盒赠送以上奖励，秀图另赠「秀图赠」福利图。
-                </Text>
+                      官配水印
+                    </Text>
+                    <ChevronRight size={15} color={t.aqua} strokeWidth={2.3} />
+                  </Pressable>
+                )}
               </View>
 
-              {/* 该套头像贴纸 */}
-              <View style={{ gap: 10 }}>
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
-                >
-                  <Text style={{ fontSize: 16 }}>🧷</Text>
-                  <Text
+              {!USE_REAL_API && (
+                <>
+                  {/* 秀图福利入口 */}
+                  <Pressable
+                    onPress={() => router.push("/showcase" as Href)}
                     style={{
-                      fontWeight: "800",
-                      fontSize: 16,
-                      fontFamily: displayFont,
-                      color: t.fg,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      borderTopWidth: 0.7,
+                      borderStyle: "dashed",
+                      borderColor: t.glassBorder,
+                      paddingHorizontal: 0,
+                      paddingVertical: 12,
                     }}
                   >
-                    该套头像贴纸
-                  </Text>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 10 }}
-                >
-                  {SET_STICKERS.map((s, i) => (
                     <View
-                      key={i}
                       style={{
-                        width: 78,
-                        height: 78,
-                        overflow: "hidden",
-                        ...imageCardEdge(12),
+                        width: 28,
+                        height: 28,
+                        borderRadius: 10,
+                        backgroundColor: "transparent",
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
                     >
-                      <Image
-                        source={s.img}
-                        style={{ width: "100%", height: "100%" }}
-                        contentFit="cover"
-                        transition={140}
-                      />
-                      <LinearGradient
-                        colors={imageTitleWashColors}
-                        locations={[0.56, 0.8, 1]}
+                      <Gift size={17} color={t.aqua} strokeWidth={2.2} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={{ fontWeight: "800", fontSize: 14, color: t.fg }}
+                      >
+                        秀图福利 · 领福利图与赠钻
+                      </Text>
+                      <Text
                         style={{
-                          position: "absolute",
-                          inset: 0,
-                          justifyContent: "flex-end",
-                          padding: 7,
+                          fontSize: 11,
+                          color: t.fgMuted,
+                          fontWeight: "600",
+                          marginTop: 1,
                         }}
                       >
-                        <WhiteEdgeWash radius={12} />
+                        秀出已购头像即可领取
+                      </Text>
+                    </View>
+                    <ChevronRight
+                      size={18}
+                      color={t.fgMuted}
+                      strokeWidth={2.2}
+                    />
+                  </Pressable>
+
+                  {/* 相关推荐 */}
+                  <RelatedRow />
+
+                  {/* 该套头像赠品 */}
+                  <View style={{ gap: 10 }}>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Text style={{ fontSize: 16 }}>🎁</Text>
+                      <Text
+                        style={{
+                          fontWeight: "800",
+                          fontSize: 16,
+                          fontFamily: displayFont,
+                          color: t.fg,
+                        }}
+                      >
+                        该套头像赠品（{SET_GIFTS.length}）
+                      </Text>
+                    </View>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 10 }}
+                    >
+                      {SET_GIFTS.map((g, i) => (
                         <View
+                          key={i}
                           style={{
-                            alignSelf: "flex-start",
-                            maxWidth: "100%",
-                            ...imageTextBubbleCompact,
-                            paddingHorizontal: 3,
-                            paddingVertical: 2,
+                            width: 78,
+                            height: 98,
+                            overflow: "hidden",
+                            ...imageCardEdge(12),
                           }}
                         >
-                          <Text
+                          <Image
+                            source={g.img}
+                            style={{ width: "100%", height: "100%" }}
+                            contentFit="cover"
+                            transition={140}
+                          />
+                          <LinearGradient
+                            colors={imageTitleWashColors}
+                            locations={[0.56, 0.8, 1]}
                             style={{
-                              fontSize: 9.5,
-                              color: imageTitleInk,
-                              fontWeight: "800",
-                              textAlign: "center",
+                              position: "absolute",
+                              inset: 0,
+                              justifyContent: "flex-end",
+                              padding: 7,
                             }}
-                            numberOfLines={1}
                           >
-                            {s.label}
-                          </Text>
+                            <WhiteEdgeWash radius={12} />
+                            <View
+                              style={{
+                                alignSelf: "flex-start",
+                                maxWidth: "100%",
+                                ...imageTextBubbleCompact,
+                                paddingHorizontal: 3,
+                                paddingVertical: 2,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 9.5,
+                                  color: imageTitleInk,
+                                  fontWeight: "800",
+                                  textAlign: "center",
+                                }}
+                                numberOfLines={1}
+                              >
+                                {g.label}
+                              </Text>
+                            </View>
+                          </LinearGradient>
                         </View>
-                      </LinearGradient>
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
+                      ))}
+                    </ScrollView>
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        color: t.fgMuted,
+                        fontWeight: "600",
+                      }}
+                    >
+                      购买全套 / 抱盒赠送以上奖励，秀图另赠「秀图赠」福利图。
+                    </Text>
+                  </View>
 
+                  {/* 该套头像贴纸 */}
+                  <View style={{ gap: 10 }}>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <Text style={{ fontSize: 16 }}>🧷</Text>
+                      <Text
+                        style={{
+                          fontWeight: "800",
+                          fontSize: 16,
+                          fontFamily: displayFont,
+                          color: t.fg,
+                        }}
+                      >
+                        该套头像贴纸
+                      </Text>
+                    </View>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 10 }}
+                    >
+                      {SET_STICKERS.map((s, i) => (
+                        <View
+                          key={i}
+                          style={{
+                            width: 78,
+                            height: 78,
+                            overflow: "hidden",
+                            ...imageCardEdge(12),
+                          }}
+                        >
+                          <Image
+                            source={s.img}
+                            style={{ width: "100%", height: "100%" }}
+                            contentFit="cover"
+                            transition={140}
+                          />
+                          <LinearGradient
+                            colors={imageTitleWashColors}
+                            locations={[0.56, 0.8, 1]}
+                            style={{
+                              position: "absolute",
+                              inset: 0,
+                              justifyContent: "flex-end",
+                              padding: 7,
+                            }}
+                          >
+                            <WhiteEdgeWash radius={12} />
+                            <View
+                              style={{
+                                alignSelf: "flex-start",
+                                maxWidth: "100%",
+                                ...imageTextBubbleCompact,
+                                paddingHorizontal: 3,
+                                paddingVertical: 2,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 9.5,
+                                  color: imageTitleInk,
+                                  fontWeight: "800",
+                                  textAlign: "center",
+                                }}
+                                numberOfLines={1}
+                              >
+                                {s.label}
+                              </Text>
+                            </View>
+                          </LinearGradient>
+                        </View>
+                      ))}
+                    </ScrollView>
+                  </View>
+                </>
+              )}
               {/* 奖品一览 */}
               <View
                 style={{

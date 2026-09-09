@@ -164,6 +164,12 @@ export class AttributionService {
       if (input.merchantId)
         await tx.$queryRaw`SELECT id FROM "Merchant" WHERE id = ${input.merchantId} FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM "Pool" WHERE id = ${id} FOR UPDATE`;
+      const managed = await tx.pool.findUnique({
+        where: { id },
+        select: { sourceDraftId: true },
+      });
+      if (managed?.sourceDraftId)
+        throw new ConflictException("请在奖池筹备中修改商家并发布新版本");
       const before = await this.get("pools", id, tx);
       const same = (before.merchant?.id ?? null) === input.merchantId;
       if (before.revision !== input.revision) {

@@ -221,6 +221,7 @@ export const GachaPoolVersion = z.object({
 });
 
 export const GachaPool = z.object({
+  themes: z.array(z.string()).optional(),
   merchant: CatalogMerchant.nullable().optional(),
   artists: z.array(ArtistCredit).optional(),
   id: z.string(),

@@ -1,4 +1,7 @@
 import type {
+  PublishPoolInput,
+  SetPoolAvailabilityInput,
+  PoolPublicationHistory,
   CreatePoolDraftInput,
   UpdatePoolDraftInput,
   PoolDraftView,
@@ -101,6 +104,21 @@ function customerSearch(query: object) {
   return search.toString();
 }
 export const adminApi = {
+  publishPool: (id: string, input: PublishPoolInput) =>
+    request<PoolDraftView>(`/pool-drafts/${encodeURIComponent(id)}/publish`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  setPoolAvailability: (id: string, input: SetPoolAvailabilityInput) =>
+    request<PoolDraftView>(
+      `/pool-drafts/${encodeURIComponent(id)}/availability`,
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
+  poolPublications: (id: string, signal?: AbortSignal) =>
+    request<PoolPublicationHistory>(
+      `/pool-drafts/${encodeURIComponent(id)}/publications`,
+      { signal },
+    ),
   poolDrafts: (query: PoolDraftQuery, signal?: AbortSignal) =>
     request<PoolDraftPage>(`/pool-drafts?${customerSearch(query)}`, { signal }),
   poolDraft: (id: string, signal?: AbortSignal) =>

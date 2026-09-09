@@ -58,7 +58,8 @@ export class PoolDraftService {
     );
   }
 
-  async get(id: string): Promise<PoolDraftView> {
+  async get(id: string, tx?: Prisma.TransactionClient): Promise<PoolDraftView> {
+    if (tx) return this.detail(await this.record(id, tx), tx);
     return this.prisma.$transaction(
       async (tx) => this.detail(await this.record(id, tx), tx),
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
@@ -83,6 +84,17 @@ export class PoolDraftService {
     tx: Prisma.TransactionClient,
   ): Promise<PoolDraftView> {
     const config = PoolDraftConfig.parse(record.config);
+    const pool = await tx.pool.findUnique({
+      where: { sourceDraftId: record.id },
+      include: {
+        versions: {
+          where: { isCurrent: true },
+          orderBy: { version: "desc" },
+          take: 1,
+        },
+      },
+    });
+    const version = pool?.versions[0];
     const merchant = config.merchantId
       ? await tx.merchant.findUnique({
           where: { id: config.merchantId },
@@ -162,6 +174,20 @@ export class PoolDraftService {
     }
     return {
       ...summary(record),
+      publication:
+        pool && version
+          ? {
+              poolId: pool.id,
+              revision: pool.releaseRevision,
+              status: pool.status === "ended" ? "ended" : "live",
+              startsAt: pool.startsAt?.toISOString() ?? null,
+              endsAt: pool.endsAt?.toISOString() ?? null,
+              versionId: version.id,
+              version: version.version,
+              draftRevision: version.draftRevision!,
+              publishedAt: version.publishedAt.toISOString(),
+            }
+          : null,
       config,
       merchantName: merchant?.displayName ?? null,
       artworks: config.items.flatMap(({ productId }) => {

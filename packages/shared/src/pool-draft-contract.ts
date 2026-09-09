@@ -85,11 +85,50 @@ export type PoolDraftSummary = {
   updatedAt: string;
 };
 export type PoolDraftView = PoolDraftSummary & {
+  publication: PoolPublicationView | null;
   config: PoolDraftConfig;
   merchantName: string | null;
   artworks: { id: string; title: string; artistNames: string[] }[];
   preparationIssues: string[];
 };
+export const PublishPoolInput = z
+  .object({
+    requestId: z.string().uuid(),
+    draftRevision: z.number().int().min(1).max(2147483646),
+    poolRevision: z.number().int().min(0).max(2147483646),
+  })
+  .strict();
+export const SetPoolAvailabilityInput = z
+  .object({
+    poolRevision: z.number().int().min(1).max(2147483646),
+    status: z.enum(["live", "ended"]),
+  })
+  .strict();
+export type PublishPoolInput = z.infer<typeof PublishPoolInput>;
+export type SetPoolAvailabilityInput = z.infer<typeof SetPoolAvailabilityInput>;
+export type PoolPublicationView = {
+  poolId: string;
+  revision: number;
+  status: "live" | "ended";
+  startsAt: string | null;
+  endsAt: string | null;
+  versionId: string;
+  version: number;
+  draftRevision: number;
+  publishedAt: string;
+};
+export type PoolPublicationHistory = {
+  id: string;
+  version: number;
+  title: string;
+  draftRevision: number;
+  publishedAt: string;
+  current: boolean;
+  unitPriceAmount: number;
+  currency: "diamond" | "gacha_ticket";
+  totalStock: number;
+  remainingStock: number;
+}[];
 export type PoolDraftPage = {
   items: PoolDraftSummary[];
   total: number;

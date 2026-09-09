@@ -113,6 +113,8 @@ class PoolDraftArtworkDto {
   @ApiProperty({ type: [String] }) artistNames!: string[];
 }
 export class PoolDraftViewDto extends PoolDraftSummaryDto {
+  @ApiProperty({ type: () => PoolPublicationDto, nullable: true })
+  publication!: PoolPublicationDto | null;
   @ApiProperty({ type: PoolDraftConfigDto }) config!: PoolDraftConfigDto;
   @ApiProperty({ type: String, nullable: true }) merchantName!: string | null;
   @ApiProperty({ type: [PoolDraftArtworkDto] })
@@ -128,4 +130,53 @@ export class PoolDraftPageDto {
   @ApiProperty() total!: number;
   @ApiProperty() page!: number;
   @ApiProperty() pageSize!: number;
+}
+export class PublishPoolDto {
+  @ApiProperty({ format: "uuid" }) @IsUUID() requestId!: string;
+  @ApiProperty({ minimum: 1, maximum: 2147483646 })
+  @IsInt()
+  @Min(1)
+  @Max(2147483646)
+  draftRevision!: number;
+  @ApiProperty({ minimum: 0, maximum: 2147483646 })
+  @IsInt()
+  @Min(0)
+  @Max(2147483646)
+  poolRevision!: number;
+}
+export class SetPoolAvailabilityDto {
+  @ApiProperty({ minimum: 1, maximum: 2147483646 })
+  @IsInt()
+  @Min(1)
+  @Max(2147483646)
+  poolRevision!: number;
+  @ApiProperty({ enum: ["live", "ended"] }) @IsIn(["live", "ended"]) status!:
+    | "live"
+    | "ended";
+}
+export class PoolPublicationDto {
+  @ApiProperty() poolId!: string;
+  @ApiProperty() revision!: number;
+  @ApiProperty({ enum: ["live", "ended"] }) status!: string;
+  @ApiProperty({ type: String, nullable: true, format: "date-time" })
+  startsAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: "date-time" }) endsAt!:
+    | string
+    | null;
+  @ApiProperty() versionId!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() draftRevision!: number;
+  @ApiProperty({ format: "date-time" }) publishedAt!: string;
+}
+export class PoolPublicationHistoryDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() title!: string;
+  @ApiProperty() draftRevision!: number;
+  @ApiProperty({ format: "date-time" }) publishedAt!: string;
+  @ApiProperty() current!: boolean;
+  @ApiProperty() unitPriceAmount!: number;
+  @ApiProperty({ enum: ["diamond", "gacha_ticket"] }) currency!: string;
+  @ApiProperty() totalStock!: number;
+  @ApiProperty() remainingStock!: number;
 }
