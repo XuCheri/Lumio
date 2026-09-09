@@ -221,3 +221,11 @@ artwork-media.spec.ts 经 Next 生产代理上传真实大图，验证成功响�
 H5 从上传本人底图到任务记录、响应丢失重试、刷新与实际下载；后台覆盖取消、重试、事务后丢响应和 viewer 拒绝。数据库入口现在先构建 Worker，CI 安装匹配版本的 Chromium。
 
 `pnpm test:worker-deployment` 运行构建镜像中的真实图片测试，启用非 root、沙箱、只读文件系统和无网络。测试是否完成以本包报告为准；本机进程测试不替代 Linux 容器及原生验收。
+
+## T12e Android 原生功能回归
+
+`pnpm test:android-native` 在专用 Android 模拟器内安装实际 debug APK，通过 ADB／UIAutomator 执行真实界面操作，并连接隔离 API、PostgreSQL、MinIO 和 Worker。覆盖登录与深链、照片选择／取消、归一化上传、服务端出图、私有预览、相册保存、分享取消、冷启动及第二账号隔离；最后从系统相册拉取 PNG，逐字节比对服务端成品并解码验证水印像素。详情见[运行说明](android-native-testing.md)和[实际结果](verification/2026-09-10-android-native.md)。
+
+只接受名称为 `lumio_native_*` 的模拟器及显式测试库，拒绝实体设备；自动清理自建服务、合成账号、测试图片及反向映射。模拟器与数据库本身由调用者关闭。不得与占用 3411 端口的后台／H5 套件并行运行；本机也应避免同时进行重型 Hermes 构建导致 ADB 超时。
+
+CI 新增 `android-functional` 使用 Linux x86_64；本地已通过的环境为 macOS ARM64，两者不能互相替代。iOS、实体设备、商店签名、Activity 回收及磁盘不足仍需独立验收。系统模块 mock、Hermes 构建、APK 构建和模拟器结果分别报告，不合并成一个“原生通过”数字。

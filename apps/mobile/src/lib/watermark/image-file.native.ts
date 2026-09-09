@@ -46,11 +46,8 @@ export async function createImageUpload(source: string): Promise<ImageUpload> {
     file.create();
     file.write(image.base64, { encoding: "base64" });
     const formData = new FormData();
-    formData.append("file", {
-      uri: file.uri,
-      name: `watermark-image.${image.extension}`,
-      type: image.mime,
-    } as unknown as Blob);
+    // Expo fetch reads File.bytes(); a React Native URI descriptor is not serializable here.
+    formData.append("file", file);
     return { formData, dispose: () => remove(file) };
   } catch (error) {
     remove(file);

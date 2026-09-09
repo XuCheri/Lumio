@@ -111,6 +111,78 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  android-functional:
+    name: Android APK · emulator functional
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lumio_test
+          POSTGRES_PASSWORD: lumio_test
+          POSTGRES_DB: lumio_test_android
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumio_test -d lumio_test_android"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://lumio_test:lumio_test@127.0.0.1:5432/lumio_test_android
+      LUMIO_ANDROID_SERIAL: emulator-5570
+      LUMIO_ANDROID_ABI: x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Prepare native toolchain and disposable storage
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" "ndk;27.1.12297006" "cmake;3.22.1" "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+          docker pull minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+      - name: Start dedicated emulator
+        run: |
+          sudo chmod a+rw /dev/kvm
+          mkdir -p out/verification/android-native
+          printf 'no\n' | avdmanager create avd -n lumio_native_ci -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+          "$ANDROID_HOME/emulator/emulator" -avd lumio_native_ci -port 5570 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 -cores 2 > out/verification/android-native/emulator.log 2>&1 &
+          timeout 120 adb -s "$LUMIO_ANDROID_SERIAL" wait-for-device
+          for attempt in $(seq 1 90); do
+            if [ "$(adb -s "$LUMIO_ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Build APK and verify native image journey
+        run: pnpm test:android-native
+      - name: Stop dedicated emulator
+        if: always()
+        run: |
+          if [ "$(adb -s "$LUMIO_ANDROID_SERIAL" shell getprop ro.boot.qemu.avd_name 2>/dev/null | tr -d '\r')" = "lumio_native_ci" ]; then
+            adb -s "$LUMIO_ANDROID_SERIAL" emu kill
+          fi
+      - name: Upload native functional evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-native-results
+          path: |
+            out/verification/android-native/
+            !out/verification/android-native/journey/fixture.json
+          if-no-files-found: warn
+          retention-days: 14
+
   admin-functional:
     name: Admin & Mobile · browser functional
     runs-on: ubuntu-latest

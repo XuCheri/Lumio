@@ -48,7 +48,7 @@ pnpm lint
 pnpm test
 ```
 
-当前测试包括 shared Vitest、API Node runner、真实 PostgreSQL／HTTP、后台与 H5 Playwright，以及部署故障保护。默认 `pnpm test` 不连接数据库；专用 `TEST_DATABASE_URL` 配好后分别运行 `pnpm test:integration`、`pnpm test:e2e` 和 `pnpm test:e2e:mobile`。两个浏览器套件共用 API 端口，应顺序运行。CI 已执行这些检查及实际生产镜像浏览器验证；各工作包的数量、失败修复与部署证据见[测试方案](docs/testing.md)和[现状](docs/project-status.md)。H5 测试不能替代原生真机验收。
+当前测试包括 shared Vitest、API Node runner、真实 PostgreSQL／HTTP、后台与 H5 Playwright、Android APK／模拟器，以及部署故障保护。默认 `pnpm test` 不连接数据库；专用 `TEST_DATABASE_URL` 配好后分别运行 `pnpm test:integration`、`pnpm test:e2e` 和 `pnpm test:e2e:mobile`。`pnpm test:mobile-native` 检查双平台 CNG／Hermes；`pnpm test:android-native` 运行[Android 实际安装和系统图片流程](docs/android-native-testing.md)。浏览器与 Android 套件共用 API 端口，应顺序执行。CI 已接入这些检查及生产镜像验证，是否实际执行须核对对应提交；各包证据见[测试方案](docs/testing.md)和[现状](docs/project-status.md)。模拟器测试不能替代双端实体手机及商店验收。
 
 修改 API DTO／控制器后运行 `pnpm openapi` 更新共享快照。修改 Prisma 模型时提交迁移并验证存量数据。
 

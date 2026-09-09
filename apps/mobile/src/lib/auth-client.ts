@@ -1,3 +1,5 @@
+import { readResponseBlob } from "./response-blob";
+
 /** Platform-independent HTTP/session state machine. Credentials never cross a login boundary. */
 export type TokenPair = { accessToken: string; refreshToken: string };
 type Storage = {
@@ -130,7 +132,7 @@ export function createAuthClient(options: {
         signal: controller.signal,
       });
       if (response.ok && opts.responseType === "blob")
-        return (await response.blob()) as T;
+        return (await readResponseBlob(response)) as T;
       const text = await response.text();
       let data: unknown;
       try {

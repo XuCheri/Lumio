@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "expo start",
     "web": "expo start --web",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "prebuild": "pnpm --filter @lumio/shared build",
     "build": "expo export -p web",
     "lint": "eslint .",
@@ -15,6 +15,7 @@
     "test": "vitest run src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts"
   },
   "dependencies": {
+    "@expo/metro-runtime": "56.0.15",
     "@lumio/shared": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@tanstack/react-query": "^5.62.7",
@@ -44,7 +45,7 @@
     "react-native-reanimated": "~4.3.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.25.2",
-    "react-native-svg": "^15.15.5",
+    "react-native-svg": "15.15.4",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.8.3",
     "zustand": "^5.0.2"
@@ -52,6 +53,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.1",
     "@types/react": "~19.2.2",
+    "babel-preset-expo": "56.0.15",
     "eslint": "^9.16.0",
     "eslint-config-expo": "~56.0.4",
     "tailwindcss": "^4.3.1",

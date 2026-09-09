@@ -53,6 +53,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#DBEEF5",
+          "android": {
+            "drawable": { "icon": "./assets/splashscreen.xml" }
+          },
           "dark": { "backgroundColor": "#0F202B" }
         }
       ]

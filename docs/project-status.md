@@ -4,7 +4,7 @@
 
 T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付和抽取后打码下载；T08a 本人草稿服务端出图已接入，商业授权与生产验收仍待完成；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
 
-T12d 已接入原生选图归一化、正确格式上传、成品预览、相册保存与系统分享，见[双端文件说明](native-watermark-files.md)。已建立原生文件逻辑测试和双平台 CNG／Hermes 门禁；本机缺少完整 Xcode、Android SDK／JDK，不能将字节码生成记为原生设备通过。
+T12e 已补齐本机 Android 工具链，实际构建并安装 debug APK，在 Android 16 ARM64 模拟器通过登录、选图、真实上传出图、私有预览、相册保存、分享取消、冷启动和账号隔离共 8 个检查点；实际相册 PNG 与 Worker 成品逐字节一致。发现并修复了此前逻辑 mock／Hermes 检查未暴露的启动、上传和下载兼容问题，见[Android 验证](verification/2026-09-10-android-native.md)。iOS 安装、实体手机、商店签名及完整原生编辑器仍待验收。
 
 ## 1. 状态判定
 
@@ -29,7 +29,7 @@ T12d 已接入原生选图归一化、正确格式上传、成品预览、相册
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
 | 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
-| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 云端草稿、素材上传、版本及跨设备重开已接入；自己的草稿已接云端任务，H5 保留预览；T12d 已接原生选图／上传及成品预览、相册保存与分享，原生设备仍待验收，商品购买待建设 | T04、T06、T08、T12d |
+| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 私有草稿／素材及跨设备重开、T08a 本人草稿云端任务已接入；T12e Android 模拟器已实际完成选图→上传→出图→预览→相册／分享并核对成品。iOS、实体设备与商品购买仍待完成 | T04、T06、T08、T12e |
 | 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | T06b1 已实现固定版本提交／撤回、后台内容审核与作者结果查询；正式商品、上架版本、订单及购买授权仍待建设 | T06、T07 |
 | 图像 Worker | [出图任务](watermark-render-jobs.md)及独立进程 | T08a 本人草稿出图、持久状态、重试／取消及私有成品已接入；本地接口／H5／Linux ARM64 镜像通过，购买授权、扭蛋及目标服务器待验收 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
@@ -58,6 +58,8 @@ T12d 已接入原生选图归一化、正确格式上传、成品预览、相册
 `commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
 
 ## 4. 当前自动化验证基线
+
+T12e：Android 实际 debug APK 与专用模拟器 **8 个功能检查点及相册 PNG 字节／像素核对通过**；完整 H5 **27 条**、移动端单元 **45 项**、部署保护 **32 项**、全工作区类型／lint、双平台 CNG／Hermes 构建与冻结安装通过。各测试环境见[本包验证](verification/2026-09-10-android-native.md)。不代表 iOS、实体设备、商店包或支付验收。此前推送的 `295a8cb` CI 经本轮复核仍因 GitHub 账单／支出限额未开始执行。
 
 T12d：移动端单元 43 项通过（新增原生文件边界 15 项，系统模块为 mock），类型／lint、部署保护 32 项及双平台 CNG／Hermes 构建通过。H5 完整执行 26 条通过，预览定位修正后完整水印旅程定向复验 1 条通过；实际成品解码、下载及截图已核对，见[本包验证](verification/2026-09-10-native-watermark-files.md)。原生系统权限、相册、分享和 Activity 回收尚未经过设备验收。
 

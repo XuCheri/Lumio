@@ -23,6 +23,7 @@
 | 怎样提交水印审核、预览固定版本并查看审核结果？ | [水印内容审核](watermark-review.md) |
 | 怎样提交云端出图、重试与查看私有成品？ | [云端出图任务](watermark-render-jobs.md) |
 | iOS／Android 怎样选图、保存到相册或文件，哪些还没验收？ | [双端水印文件接入](native-watermark-files.md) |
+| 怎样构建 Android APK 并执行真实系统选图／保存测试？ | [Android 原生功能测试](android-native-testing.md) |
 | App 如何处理登录恢复、过期和账号切换？ | [App 会话说明](mobile-session-lifecycle.md) |
 | 改密、换号填错为何保留登录，怎样验证？ | [账号操作说明](account-management.md) |
 | 注册失败怎样重试，找回密码后旧会话怎样失效？ | [注册与密码恢复](registration-recovery.md) |

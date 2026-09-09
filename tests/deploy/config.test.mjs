@@ -191,6 +191,7 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
     "admin-functional",
     "deployment-guards",
     "native-bundles",
+    "android-functional",
   ])
     assert.ok(ci.jobs[job], `${job} gate required`);
   for (const name of ["deploy-api", "deploy-web"]) {

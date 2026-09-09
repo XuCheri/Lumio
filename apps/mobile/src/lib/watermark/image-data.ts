@@ -90,6 +90,10 @@ export function parseImageDataUrl(
 }
 
 export function readBlobDataUrl(blob: Blob): Promise<string> {
+  // Native private responses are owned Expo Files; RN FileReader accepts only RN Blobs.
+  const file = blob as Blob & { base64?: () => Promise<string> };
+  if (typeof file.base64 === "function")
+    return file.base64().then((data) => `data:${file.type};base64,${data}`);
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () =>

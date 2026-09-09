@@ -483,7 +483,14 @@ export function Agreement({
   const router = useRouter();
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
-      <Pressable onPress={onToggle} hitSlop={6} style={{ marginTop: 1 }}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel="同意用户协议和隐私政策"
+        accessibilityState={{ checked }}
+        onPress={onToggle}
+        hitSlop={6}
+        style={{ marginTop: 1 }}
+      >
         <View
           style={{
             width: 20,

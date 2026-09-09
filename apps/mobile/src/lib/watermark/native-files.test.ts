@@ -1,11 +1,13 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { createImageUpload, saveRenderedImage } from "./image-file.native";
 import { pickImage } from "./pick-image.native";
+import { readResponseBlob } from "../response-blob.native";
 import {
   fitImage,
   parseImageDataUrl,
   PhotoPermissionError,
   readRenderData,
+  releaseBlob,
 } from "./image-data";
 
 const native = vi.hoisted(() => ({
@@ -42,12 +44,23 @@ vi.mock("expo-file-system", () => ({
     get type() {
       return this.uri.endsWith(".jpg") ? "image/jpeg" : "image/png";
     }
+    get name() {
+      return this.uri.split("/").at(-1)!;
+    }
+    async bytes() {
+      if (!this.exists) throw new Error("File does not exist");
+      return new Uint8Array(Buffer.from(native.files.get(this.uri)!, "base64"));
+    }
     create() {
       if (this.exists) throw new Error("File already exists");
       native.files.set(this.uri, "");
     }
-    write(data: string, options: { encoding: string }) {
-      expect(options.encoding).toBe("base64");
+    write(data: string | Uint8Array, options?: { encoding: string }) {
+      if (data instanceof Uint8Array) {
+        native.files.set(this.uri, Buffer.from(data).toString("base64"));
+        return;
+      }
+      expect(options?.encoding).toBe("base64");
       native.files.set(this.uri, data);
     }
     delete() {
@@ -248,14 +261,23 @@ describe("native image picker and upload boundaries", () => {
       uri: string;
       name: string;
       type: string;
+      bytes: () => Promise<Uint8Array>;
     };
     expect(file).toMatchObject({
       type: "image/jpeg",
-      name: "watermark-image.jpg",
+      name: expect.stringMatching(/^lumio-image-.*\.jpg$/),
     });
+    // The multipart body must expose readable bytes, not only a native URI descriptor.
+    expect(await file.bytes()).toEqual(
+      new Uint8Array(Buffer.from(JPEG, "base64")),
+    );
+    expect(await file.bytes()).toEqual(
+      new Uint8Array(Buffer.from(JPEG, "base64")),
+    );
     expect(native.files.get(file.uri)).toBe(JPEG);
     upload.dispose();
     expect(native.files.size).toBe(0);
+    await expect(file.bytes()).rejects.toThrow("File does not exist");
   });
   it("copies legacy local inputs without deleting the original, rejects remote and oversized input", async () => {
     native.files.set("file:///old.jpg", JPEG);
@@ -282,6 +304,43 @@ describe("native image picker and upload boundaries", () => {
 });
 
 describe("native private render saving", () => {
+  it("reads an Expo response without the unsupported RN Blob constructor and releases its owned file", async () => {
+    const response = new Response(Buffer.from(PNG, "base64"), {
+      headers: { "Content-Type": "image/png" },
+    });
+    const unsupportedBlob = vi
+      .spyOn(response, "blob")
+      .mockRejectedValue(new Error("RN Blob cannot accept ArrayBuffer"));
+    const file = await readResponseBlob(response);
+    expect(unsupportedBlob).not.toHaveBeenCalled();
+    expect(file.type).toBe("image/png");
+    expect((await readRenderData(file, { width: 1, height: 1 })).base64).toBe(
+      PNG,
+    );
+    await saveRenderedImage(file, options());
+    expect(native.files.size).toBe(1);
+    releaseBlob(file);
+    releaseBlob(file);
+    expect(native.files.size).toBe(0);
+  });
+  it("rejects invalid private image responses before creating native files", async () => {
+    await expect(
+      readResponseBlob(
+        new Response("bad", { headers: { "Content-Type": "text/html" } }),
+      ),
+    ).rejects.toThrow("格式");
+    const oversized = new Response("bad", {
+      headers: { "Content-Type": "image/png", "Content-Length": "20971521" },
+    });
+    await expect(readResponseBlob(oversized)).rejects.toThrow("大小");
+    expect(oversized.bodyUsed).toBe(false);
+    await expect(
+      readResponseBlob(
+        new Response(null, { headers: { "Content-Type": "image/png" } }),
+      ),
+    ).rejects.toThrow("大小");
+    expect(native.files.size).toBe(0);
+  });
   it("requests iOS add-only permission on explicit save and saves the PNG before removing its temporary file", async () => {
     native.permission.mockResolvedValue({ granted: false, canAskAgain: true });
     const result = await saveRenderedImage(pngBlob(), options());

@@ -1,0 +1,51 @@
+# Android 安装与系统图片流程测试
+
+T12e，2026-09-10。`pnpm test:android-native` 构建并安装 Android debug APK，在专用模拟器内通过真实界面执行操作，连接独立 PostgreSQL、API、MinIO 和出图 Worker。调试 JavaScript 来自当前 checkout 的 Metro；这不是商店签名包，也不代表 iOS 或真机验收。
+
+## 工具与启动
+
+需要 JDK 17、Android SDK 36、Build Tools 35／36、NDK 27.1.12297006、CMake 3.22.1、platform-tools、Android Emulator，以及 API 36 的 Google APIs 系统镜像。通过 `JAVA_HOME`、`ANDROID_HOME` 指定已安装的工具链；本机也支持项目 `out/toolchains/` 下的隔离工具。系统镜像架构必须与 `LUMIO_ANDROID_ABI` 一致：Apple Silicon 使用 `arm64-v8a`，Linux CI 使用 `x86_64`。
+
+先启动专用模拟器，名称必须以 `lumio_native_` 开头。本测试会清除该模拟器中 `com.lumio.app` 的测试数据，因此不能使用日常开发设备。脚本拒绝物理设备或其他名称的模拟器。测试库名称必须是 `lumio_test` 或 `lumio_test_*`，不会回退到开发机的 `DATABASE_URL`。
+
+```bash
+export JAVA_HOME=/path/to/jdk17
+export ANDROID_HOME=/path/to/android-sdk
+export LUMIO_ANDROID_SERIAL=emulator-5570
+export LUMIO_ANDROID_ABI=arm64-v8a
+export TEST_DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:PORT/lumio_test_android
+pnpm test:android-native
+```
+
+使用独立 ADB server 时另设 `LUMIO_ANDROID_ADB_PORT`，默认 5037。启动好的模拟器及数据库由调用者负责关闭；测试脚本管理它自己启动的 API、存储、Worker、Metro 和合成账号，结束清理进程、素材、媒体库测试图片和端口反向映射。3411／8081 已占用会直接失败，不复用或停止用户原有服务。
+
+只构建 APK 可执行 `pnpm build:android:debug`。只有 JavaScript／测试脚本变化、且已确认原生依赖与 APK 一致时，可执行 `node scripts/test-android-native.mjs` 定向复验；最终工作包应使用完整入口。首次 Gradle 构建会下载官方依赖，工具链、缓存、原生生成工程及 APK 均不提交 Git。
+
+## 检查范围
+
+完整旅程包含以下八个检查点，任一步失败均返回非零退出码：
+
+1. 私有流程深链要求真实登录，成功后回到原流程。
+2. 打开系统照片选择器并取消，导出按钮保持不可用，仍可重新选图。
+3. 选择 3000×2000 JPEG，经 App 缩放为 2560×1707，真实上传并由独立 Worker 完成出图。
+4. 在原生 App 打开私有成品预览。
+5. 点击相册保存，查询 Android MediaStore，拉取实际新增的 PNG。
+6. 打开系统分享并取消，不误报保存成功，也不额外生成相册文件。
+7. 强制关闭并重启 App，恢复当前账号及服务端出图历史。
+8. 退出后登录第二个真实测试账号，不能看到前一账号的任务或套用其私有草稿。
+
+最后逐字节比较相册 PNG 与 Worker 私有成品，并使用 Sharp 解码检查尺寸、原图背景及水印像素。仅出现成功提示不能算通过。截图和失败 logcat 保存在 `out/verification/android-native/journey/`；`result.json` 只在全部通过后生成，包含源码提交、是否有未提交改动、APK SHA-256 及图像核对结果。夹具口令文件会清理，报告、APK 和截图均留在 Git 忽略目录。
+
+## 原生兼容修复
+
+- 明确安装 Expo 56 对应的 Metro Runtime 和 Babel preset，修复旧版 runtime 导致的启动崩溃；SVG 版本与当前 Expo 原生依赖清单对齐。
+- Android 启动画面补齐透明 drawable，修复实际 Gradle 打包时缺少 `splashscreen_logo` 的错误。
+- Expo fetch 上传使用拥有 `bytes()` 的 File，不能传只有 `uri/name/type` 的对象。
+- 私有图片响应通过 `arrayBuffer()` 写入自有缓存 File，保留正确类型并在读取／保存／迟到账号响应后释放；避免 Expo `Response.blob()` 调用 RN 不支持的二进制构造函数。
+- 选择页明确展示处理尺寸，移除尚未实现的盲水印说明；登录协议和导出操作增加明确的无障碍角色及状态。
+
+CI 已加入独立 `android-functional` job，使用相同完整入口并纳入同提交部署门禁。远端实际执行情况以本包[验证记录](verification/2026-09-10-android-native.md)为准。
+
+## 尚未覆盖
+
+iOS 原生安装、真实 iPhone／Android 手机、商店签名包、真实支付、HEIC 方向和透明 Logo 的设备验证、拒绝权限后的设置恢复、选图时 Activity 回收、磁盘不足及完整原生创作工具仍需后续验收。当前测试只应用自己的私有草稿，不授予购买授权，也不等于扭蛋打码交付已完成。

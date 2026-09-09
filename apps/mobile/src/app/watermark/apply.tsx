@@ -444,7 +444,7 @@ function ApplyFlowBody() {
           ) : null}
           {img && Platform.OS !== "web" ? (
             <Text style={{ color: t.fgMuted }}>
-              上方是所选原图。提交后可在「我的云端出图」查看结果并保存成品。
+              待处理图片：{img.width}×{img.height} 像素。提交后可在「我的云端出图」查看结果并保存成品。
             </Text>
           ) : null}
           {previewError ? (
@@ -613,6 +613,12 @@ function ApplyFlowBody() {
           ) : null}
           <Pressable
             onPress={onExport}
+            accessibilityRole="button"
+            accessibilityLabel="导出高清成品"
+            accessibilityState={{
+              disabled: !img || exporting || missingRequired.length > 0,
+              busy: exporting,
+            }}
             disabled={!img || exporting || missingRequired.length > 0}
             style={[
               {
@@ -645,7 +651,8 @@ function ApplyFlowBody() {
               textAlign: "center",
             }}
           >
-            成品按你的原图分辨率生成 · 正式版由服务端渲染并嵌入隐形溯源水印
+            成品尺寸以选入后的图片为准
+            {USE_REAL_API ? " · 云端出图完成后可预览并保存" : " · 当前使用本地流程预览"}
           </Text>
         </ScrollView>
       </SafeAreaView>
