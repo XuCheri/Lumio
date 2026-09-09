@@ -30,7 +30,7 @@ Playwright 支持在 GitHub Actions 中运行并输出报告和 trace，可作�
 
 | 编号 | 场景 | 必须验证的结果 | 归属 |
 | --- | --- | --- | --- |
-| API01 · P0 | 注册、密码／OTP 登录、刷新、注销 | 真实路由校验；验证码一次性；刷新重放拒绝；注销后旧凭证不可访问账户 | T01、T02 |
+| API01 · P0 | 注册、密码／OTP 登录、找回密码、刷新、注销 | 真实路由校验；验证码一次性及尝试计数；注册／恢复故障完整回滚；旧刷新会话与并发撤销 | T01、T02、T12 |
 | API02 · P0 | 非法参数、游客、过期凭证、冒用其他用户 | 返回符合契约的错误；无越权数据、无持久化副作用 | 所有受保护 API |
 | API03 · P0 | 后台角色和商家数据隔离 | 商家不能操作其他商家奖池；普通用户不能调用管理 API | T02、T03 |
 | API04 · P0 | 商家、画师、合作关系和作品署名 | 同池多画师正确返回；关联不串数据；迁移前后旧资产可追溯 | T03 |
@@ -152,9 +152,9 @@ pnpm test:e2e
 
 3 条旅程覆盖游客深链跳转、密码登录后修改昵称→数据库持久化→个人中心→刷新、空昵称和断网失败后保留草稿并成功重试。仅断网分支拦截请求，成功保存使用真实 API／PostgreSQL；夹具只创建和清理自己的账号。签名按账号在本设备持久化，尚未接入服务端。
 
-另有 1 条目录、2 条首页广告、7 条会话及 5 条账号操作旅程，完整 H5 共 18 条。会话覆盖真实密码登录、刷新轮换、网络恢复、身份失效、迟到退出／刷新、取消登录、不同昵称及余额隔离、拒绝模拟身份。账号操作覆盖游客改密／换号深链、输入错误后修正和重新登录、刷新后业务校验、迟到改密响应不影响当前页面。共享代理 IP 的密码登录用例开始前预留限流额度，最多每 62 秒 9 次，保留真实 API 的每分钟 10 次限制，并避免在竞争场景中途等待。
+另有 1 条目录、2 条首页广告、7 条会话及 5 条账号操作旅程，新增注册／恢复 6 条后，完整 H5 共 24 条。会话覆盖真实密码登录、刷新轮换、网络恢复、身份失效、迟到退出／刷新、取消登录、不同昵称及余额隔离、拒绝模拟身份。账号操作覆盖游客改密／换号深链、输入错误后修正和重新登录、刷新后业务校验、迟到改密响应不影响当前页面。共享代理 IP 的密码登录用例开始前预留限流额度，密码登录最多每 62 秒 9 次、验证码发送最多 4 次，保留真实 API 的每分钟 10／5 次限制，并避免在竞争场景中途等待。新增旅程覆盖注册协议与修正、原目标页面、密码恢复、离开后迟到响应、取消注册、验证码发送失败／切换号码以及自动注册。
 
-报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`、`test-results/mobile-session-switch.png` 和 `test-results/mobile-account-password-error.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行后台 11 条、H5 18 条；移动视口 Chromium 不代表 iOS／Android 真机验收。
+报告为 `test-results/mobile-e2e.xml`、`playwright-report/mobile/`，失败产物在 `test-results/mobile/`，成功截图为 `test-results/profile-edit.png`、`test-results/mobile-session-switch.png`、`test-results/mobile-account-password-error.png`、`test-results/mobile-registration-error.png` 和 `test-results/mobile-otp-sending.png`。后台与 H5 分目录保存，避免互相清除。CI 的浏览器 job 依次执行后台 11 条、H5 24 条；移动视口 Chromium 不代表 iOS／Android 真机验收。
 
 `pnpm --filter @lumio/mobile test`（也在根 `pnpm test` 中）执行 21 项会话 Vitest 用例，使用确定的异步响应和设备存储替身，专门覆盖旧请求不可改用新账号凭证、刷新单飞、持久化顺序、超时与失败恢复。详情与边界见[会话验证](verification/2026-09-09-mobile-session-lifecycle.md)。
 
@@ -163,9 +163,9 @@ pnpm test:e2e
 
 `pnpm test:deploy` 运行 29 项 Node 自动化，要求可用 Docker。覆盖迁移成功／重试／失败不启动、exec 参数与退出码、停止信号、Compose 配置传递、CI 依赖和 API／Admin 实际 Docker 上下文过滤。另覆盖后台版本／静态资源／代理／匿名保护、固定类别日志过滤、旧库只读预检、备份与演练失败拒绝写入、临时库清理、兼容转换及启动顺序。只创建带独立标识的测试镜像／容器，并清理自身资源。
 
-CI 从干净 checkout 构建 H5、运行保护测试，再构建 Node 22 API 和 Admin 镜像。新增 `pnpm test:admin-deployment` 在独立 Compose 与真实测试库中执行生产 Cookie、初始化防重复、版本与 16 个静态资源、真实浏览器登录／写入刷新／退出；不降低生产鉴权规则。报告、命令和访问边界见[后台部署](DEPLOY-ADMIN.md)。现有 6 条后台与 4 条 H5 业务旅程保持独立。
+CI 从干净 checkout 构建 H5、运行保护测试，再构建 Node 22 API 和 Admin 镜像。新增 `pnpm test:admin-deployment` 在独立 Compose 与真实测试库中执行生产 Cookie、初始化防重复、版本与 16 个静态资源、真实浏览器登录／写入刷新／退出；不降低生产鉴权规则。报告、命令和访问边界见[后台部署](DEPLOY-ADMIN.md)。后台与 H5 业务旅程保持独立，当前数量见上述浏览器段落。
 
-专用 PostgreSQL 回归现有 12 个文件、63 项检查、9 个迁移；两个旧库用例分别验证初始化 SQL 基线和更早的真实 v1 模型。支付迁移另在独立 schema 中验证重复交易会阻止迁移，历史订单、余额和支付证据保持不变。真实 v1 的固定模型、转换边界与分类映射见 [legacy 说明](../services/api/prisma/legacy/README.md)。
+专用 PostgreSQL 回归持续扩展，当前数量见各工作包验证记录；两个旧库用例分别验证初始化 SQL 基线和更早的真实 v1 模型。支付迁移另在独立 schema 中验证重复交易会阻止迁移，历史订单、余额和支付证据保持不变。真实 v1 的固定模型、转换边界与分类映射见 [legacy 说明](../services/api/prisma/legacy/README.md)。
 
 订单履约回归使用真实完整 AppModule、数据库及 HTTP，覆盖同订单并发、跨账号交易复用、会员累计、钱包首次入账、失败回滚、重试恢复、终止状态及陈旧订单拒绝。故障注入在真实账本写入后抛错，随后检查持久状态并重试。Apple 外部查询使用合成响应，不把它作为真实渠道验签、购买人绑定或沙盒验收证据，详见[履约验证记录](verification/2026-09-08-order-fulfillment.md)。
 
@@ -202,3 +202,5 @@ artwork-media.spec.ts 经 Next 生产代理上传真实大图，验证成功响�
 ## T07 后台核账查询（2026-09-09）
 
 新增 `customer.integration.test.ts`：真实 HTTP 身份隔离、DTO 校验、脱敏、空钱包不写入、注销用户、金额单位、时间边界、稳定排序分页、订单及会员赠钻追踪、跨用户错误引用和权益字段边界。`customers.spec.ts` 使用真实 API／PostgreSQL／Next 生产构建，覆盖用户→订单→流水→权益、筛选、刷新、单次 503 故障恢复与 viewer 拒绝。既有旧库升级用例随第 13 份索引迁移继续运行。实际结果见[本包验证](verification/2026-09-09-customer-queries.md)。
+
+同一专用测试库的 PostgreSQL 全量套件、后台和 H5 应顺序执行，避免共有夹具互相干扰。独立并行作业必须使用各自数据库；失败残留时只重建该次创建的临时库，禁止清理用户原有库。

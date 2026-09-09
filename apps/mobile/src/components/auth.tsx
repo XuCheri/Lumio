@@ -350,6 +350,7 @@ export function CodeField({
   error,
   placeholder = "请输入验证码",
   onSubmitEditing,
+  sending = false,
 }: {
   value: string;
   onChangeText: (v: string) => void;
@@ -358,6 +359,7 @@ export function CodeField({
   error?: boolean;
   placeholder?: string;
   onSubmitEditing?: () => void;
+  sending?: boolean;
 }) {
   const t = useTokens();
   const counting = countdownLeft > 0;
@@ -390,6 +392,10 @@ export function CodeField({
           </View>
         ) : (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="获取验证码"
+            accessibilityState={{ disabled: sending, busy: sending }}
+            disabled={sending}
             onPress={onSend}
             style={{
               height: 42,
@@ -401,7 +407,7 @@ export function CodeField({
             }}
           >
             <Text style={{ color: t.aqua, fontWeight: "800", fontSize: 13 }}>
-              获取验证码
+              {sending ? "发送中…" : "获取验证码"}
             </Text>
           </Pressable>
         )

@@ -12,8 +12,7 @@ import {
   PageTitle,
   PhoneField,
 } from "@/components/auth";
-import { useCountdown } from "@/hooks/useCountdown";
-import { api } from "@/lib/api";
+import { useOtpCode } from "@/hooks/use-otp-code";
 import { useSession } from "@/store/session";
 import { AccountRequired } from "@/components/account-required";
 
@@ -29,11 +28,9 @@ function ChangePhoneForm() {
   const router = useRouter();
   const { changePhone } = useSession();
   const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
-  const sendingCode = useRef(false);
   const focused = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -43,22 +40,12 @@ function ChangePhoneForm() {
       };
     }, []),
   );
-  const { left, start } = useCountdown(60);
+  const otp = useOtpCode(phone, "bind");
+  const { code, setCode, left } = otp;
 
-  async function sendCode() {
-    if (sendingCode.current) return;
-    sendingCode.current = true;
+  function sendCode() {
     setError("");
-    try {
-      const sent = await api.sendOtp(phone, "bind");
-      if (!focused.current) return;
-      if (sent.devCode) setCode(sent.devCode);
-      start();
-    } catch (e) {
-      if (focused.current) setError((e as Error).message);
-    } finally {
-      sendingCode.current = false;
-    }
+    void otp.send();
   }
 
   async function submit() {
@@ -66,6 +53,7 @@ function ChangePhoneForm() {
     submitting.current = true;
     setLoading(true);
     setError("");
+    otp.clearError();
     try {
       await changePhone(phone, code);
       if (!focused.current) return;
@@ -92,12 +80,12 @@ function ChangePhoneForm() {
         <CodeField
           value={code}
           onChangeText={setCode}
-          onSend={sendCode}
+          onSend={sendCode} sending={otp.sending}
           countdownLeft={left}
           onSubmitEditing={submit}
         />
         <Hint>换绑后可用新手机号登录</Hint>
-        {error ? <FormMessage>{error}</FormMessage> : null}
+        {error || otp.error ? <FormMessage>{error || otp.error}</FormMessage> : null}
         <AuthButton label="确认换绑" onPress={submit} loading={loading} />
       </View>
     </AuthScreen>

@@ -121,8 +121,10 @@ export class AuthController {
 
   @Post("password/reset")
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({ summary: "用验证码重置登录密码并撤销全部会话" })
-  @ApiOkResponse({ type: OkDto })
+  @ApiOperation({ summary: "用验证码重置登录密码并撤销全部刷新会话" })
+  @ApiCreatedResponse({ type: OkDto })
+  @ApiBadRequestResponse({ description: "手机号、验证码或新密码格式无效" })
+  @ApiUnauthorizedResponse({ description: "验证码错误、过期或账号不可用" })
   resetPassword(@Body() dto: ResetPasswordDto): Promise<{ ok: true }> {
     return this.auth.resetPassword(dto.phone, dto.code, dto.password);
   }

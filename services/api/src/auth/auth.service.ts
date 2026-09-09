@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
-import type { User } from "@prisma/client";
+import type { Prisma, User } from "@prisma/client";
 import type { AuthSession, AuthUser, OtpScene } from "@lumio/shared";
 import * as bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -108,10 +108,10 @@ export class AuthService {
     };
   }
 
-  private async result(u: User): Promise<AuthSession> {
+  private async result(u: User, tx: Prisma.TransactionClient): Promise<AuthSession> {
     if (u.deletedAt) throw new UnauthorizedException("用户已注销");
     const issued = this.issueTokens(u.id);
-    await this.prisma.refreshSession.create({
+    await tx.refreshSession.create({
       data: {
         ...issued.session,
         userId: u.id,
@@ -168,49 +168,69 @@ export class AuthService {
     password: string,
     nickname?: string,
   ): Promise<AuthSession> {
-    if (!(await this.otp.verify(phone, "register", code)))
-      throw new UnauthorizedException("验证码错误或已过期");
-    const existing = await this.prisma.user.findUnique({ where: { phone } });
-    if (existing) throw new ConflictException("该手机号已注册");
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await this.prisma.user.create({
-      data: {
-        phone,
-        passwordHash,
-        nickname: nickname?.trim() || `旅人${phone.slice(-4)}`,
-        wallet: { create: {} },
-        membership: { create: {} },
-      },
+    const outcome = await this.otp.consume(phone, "register", code, async (tx) => {
+      const existing = await tx.user.findUnique({ where: { phone } });
+      if (existing) throw new ConflictException("该手机号已注册");
+      const passwordHash = await bcrypt.hash(password, 10);
+      const user = await tx.user.create({
+        data: {
+          phone,
+          passwordHash,
+          nickname: nickname?.trim() || `旅人${phone.slice(-4)}`,
+          wallet: { create: {} },
+          membership: { create: {} },
+        },
+      });
+      return this.result(user, tx);
     });
-    return this.result(user);
+    if (!outcome.valid) throw new UnauthorizedException("验证码错误或已过期");
+    return outcome.value;
+  }
+
+  private async lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    // Serialize credential checks / refresh issuance with password recovery.
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
   }
 
   async loginPassword(phone: string, password: string): Promise<AuthSession> {
     const user = await this.prisma.user.findUnique({ where: { phone } });
     if (!user?.passwordHash || user.deletedAt)
       throw new UnauthorizedException("账号或密码错误");
-    const ok = await bcrypt.compare(password, user.passwordHash);
+    const checkedHash = user.passwordHash;
+    const ok = await bcrypt.compare(password, checkedHash);
     if (!ok) throw new UnauthorizedException("账号或密码错误");
-    return this.result(user);
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockUser(tx, user.id);
+      const current = await tx.user.findUnique({ where: { id: user.id } });
+      if (!current || current.deletedAt || current.phone !== phone || current.passwordHash !== checkedHash)
+        throw new UnauthorizedException("账号或密码错误");
+      return this.result(current, tx);
+    });
   }
 
   /** OTP 登录:未注册则自动创建(免密新用户)。 */
   async loginOtp(phone: string, code: string): Promise<AuthSession> {
-    if (!(await this.otp.verify(phone, "login", code)))
-      throw new UnauthorizedException("验证码错误或已过期");
-    let user = await this.prisma.user.findUnique({ where: { phone } });
-    if (user?.deletedAt) user = null;
-    if (!user) {
-      user = await this.prisma.user.create({
-        data: {
-          phone,
-          nickname: `旅人${phone.slice(-4)}`,
-          wallet: { create: {} },
-          membership: { create: {} },
-        },
-      });
-    }
-    return this.result(user);
+    const outcome = await this.otp.consume(phone, "login", code, async (tx) => {
+      let user = await tx.user.findUnique({ where: { phone } });
+      if (user) {
+        await this.lockUser(tx, user.id);
+        user = await tx.user.findUnique({ where: { id: user.id } });
+        if (!user || user.deletedAt || user.phone !== phone)
+          throw new UnauthorizedException("账号不可用，请重新获取验证码");
+      } else {
+        user = await tx.user.create({
+          data: {
+            phone,
+            nickname: `旅人${phone.slice(-4)}`,
+            wallet: { create: {} },
+            membership: { create: {} },
+          },
+        });
+      }
+      return this.result(user, tx);
+    });
+    if (!outcome.valid) throw new UnauthorizedException("验证码错误或已过期");
+    return outcome.value;
   }
 
   async refresh(refreshToken: string): Promise<TokenPair> {
@@ -220,6 +240,7 @@ export class AuthService {
     const now = new Date();
 
     const outcome = await this.prisma.$transaction(async (tx) => {
+      await this.lockUser(tx, payload.sub);
       const current = await tx.refreshSession.findUnique({
         where: { id: payload.sid },
       });
@@ -317,6 +338,7 @@ export class AuthService {
   async deleteAccount(userId: string): Promise<{ deleted: true }> {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
+      await this.lockUser(tx, userId);
       await tx.refreshSession.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: now },
@@ -344,23 +366,24 @@ export class AuthService {
     code: string,
     password: string,
   ): Promise<{ ok: true }> {
-    if (!(await this.otp.verify(phone, "reset", code))) {
-      throw new UnauthorizedException("验证码错误或已过期");
-    }
-    const user = await this.prisma.user.findUnique({ where: { phone } });
-    if (!user || user.deletedAt) {
-      throw new UnauthorizedException("账号不存在");
-    }
-    const passwordHash = await bcrypt.hash(password, 10);
-    const now = new Date();
-    await this.prisma.$transaction(async (tx) => {
+    const outcome = await this.otp.consume(phone, "reset", code, async (tx) => {
+      const found = await tx.user.findUnique({ where: { phone } });
+      if (!found) throw new UnauthorizedException("账号不存在");
+      await this.lockUser(tx, found.id);
+      const user = await tx.user.findUnique({ where: { id: found.id } });
+      if (!user || user.deletedAt || user.phone !== phone)
+        throw new UnauthorizedException("账号不存在");
+      const passwordHash = await bcrypt.hash(password, 10);
+      const now = new Date();
       await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
       await tx.refreshSession.updateMany({
         where: { userId: user.id, revokedAt: null },
         data: { revokedAt: now },
       });
+      return { ok: true } as const;
     });
-    return { ok: true };
+    if (!outcome.valid) throw new UnauthorizedException("验证码错误或已过期");
+    return outcome.value;
   }
 
   async changePassword(

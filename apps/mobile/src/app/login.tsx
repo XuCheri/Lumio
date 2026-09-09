@@ -18,8 +18,7 @@ import {
   Segmented,
   SocialRow,
 } from "@/components/auth";
-import { useCountdown } from "@/hooks/useCountdown";
-import { api } from "@/lib/api";
+import { useOtpCode } from "@/hooks/use-otp-code";
 import { useSession } from "@/store/session";
 import { USE_REAL_API } from "@/lib/http";
 
@@ -31,12 +30,11 @@ export default function LoginScreen() {
   const [mode, setMode] = useState<Mode>("password");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [hasDevCode, setHasDevCode] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const { left, start } = useCountdown(60);
+  const otp = useOtpCode(phone, "login");
+  const { code, setCode, left } = otp;
   const submitting = useRef(false);
   useFocusEffect(useCallback(() => () => useSession.getState().cancelLogin(), []));
 
@@ -55,16 +53,9 @@ export default function LoginScreen() {
     return false;
   }
 
-  async function sendCode() {
+  function sendCode() {
     setError("");
-    try {
-      const sent = await api.sendOtp(phone, "login");
-      setHasDevCode(Boolean(sent.devCode));
-      if (sent.devCode) setCode(sent.devCode);
-      start();
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    void otp.send();
   }
 
   async function submit() {
@@ -73,6 +64,7 @@ export default function LoginScreen() {
     submitting.current = true;
     setLoading(true);
     setError("");
+    otp.clearError();
     try {
       if (mode === "password") await loginByPassword(phone, password);
       else await loginByOtp(phone, code);
@@ -89,6 +81,7 @@ export default function LoginScreen() {
     if (!ensureAgreed()) return;
     setLoading(true);
     setError("");
+    otp.clearError();
     try {
       const { needsBind } = await loginByProvider(p);
       if (needsBind) router.push("/bind-phone");
@@ -121,15 +114,15 @@ export default function LoginScreen() {
           <PasswordField value={password} onChangeText={setPassword} eye returnKeyType="go" onSubmitEditing={submit} />
         ) : (
           <>
-            <CodeField value={code} onChangeText={setCode} onSend={sendCode} countdownLeft={left} onSubmitEditing={submit} />
+            <CodeField value={code} onChangeText={setCode} onSend={sendCode} sending={otp.sending} countdownLeft={left} onSubmitEditing={submit} />
             <Hint>
-              {hasDevCode
+              {otp.hasDevCode
                 ? "开发环境已填入验证码，可直接登录（未注册会自动创建）"
                 : "未注册手机号将自动创建账号"}
             </Hint>
           </>
         )}
-        {error ? <FormMessage>{error}</FormMessage> : null}
+        {error || otp.error ? <FormMessage>{error || otp.error}</FormMessage> : null}
         <AuthButton
           label={mode === "password" ? "登录" : "登录 / 注册"}
           onPress={submit}

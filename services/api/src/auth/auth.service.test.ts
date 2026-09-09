@@ -136,6 +136,10 @@ class FakePrisma {
   async $transaction<T>(work: (tx: FakePrisma) => Promise<T>): Promise<T> {
     return work(this);
   }
+
+  async $queryRaw(_query: TemplateStringsArray, id: string) {
+    return this.users.has(id) ? [{ id }] : [];
+  }
 }
 
 function user(id = "user-1"): User {
@@ -169,6 +173,7 @@ function fixture(): {
   const otp = {
     issue: async () => "123456",
     verify: async () => true,
+    consume: async (_phone: string, _scene: string, _code: string, work: (tx: FakePrisma) => Promise<unknown>) => ({ valid: true, value: await work(prisma) }),
     discard: async () => undefined,
   } as unknown as OtpStore;
   const sms = {
@@ -332,6 +337,21 @@ test("重置密码写入新哈希并撤销全部会话", async () => {
   assert.ok(current.passwordHash);
   assert.ok(await bcrypt.compare("Newpass12", current.passwordHash));
   assert.ok([...prisma.sessions.values()].every((session) => session.revokedAt));
+});
+
+test("密码校验与会话写入之间密码已更新，旧密码不能创建会话", async () => {
+  const { auth, prisma } = fixture();
+  const current = prisma.users.get("user-1")!;
+  current.passwordHash = await bcrypt.hash("Oldpass12", 4);
+  const changedHash = await bcrypt.hash("Newpass12", 4);
+  const transaction = prisma.$transaction.bind(prisma);
+  prisma.$transaction = async (work) => {
+    // A different request commits a recovery after the password comparison.
+    current.passwordHash = changedHash;
+    return transaction(work);
+  };
+  await assert.rejects(() => auth.loginPassword(current.phone!, "Oldpass12"), UnauthorizedException);
+  assert.equal(prisma.sessions.size, 0);
 });
 
 test("修改密码校验原密码，无密码账号被拒绝", async () => {

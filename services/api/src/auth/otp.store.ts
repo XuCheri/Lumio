@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { OtpScene } from "@lumio/shared";
+import type { Prisma } from "@prisma/client";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
 import { PrismaService } from "../prisma/prisma.service";
@@ -120,13 +121,36 @@ export class OtpStore {
   }
 
   async verify(phone: string, scene: OtpScene, code: string): Promise<boolean> {
-    const challenge = await this.challenges.findUnique({
+    return this.verifyWith(this.challenges, phone, scene, code);
+  }
+
+  /** Commit invalid-attempt counters, but roll valid consumption back if the business write fails. */
+  async consume<T>(
+    phone: string,
+    scene: OtpScene,
+    code: string,
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<{ valid: false } | { valid: true; value: T }> {
+    return this.prisma.$transaction(async (tx) => {
+      if (!(await this.verifyWith(tx.otpChallenge, phone, scene, code)))
+        return { valid: false } as const;
+      return { valid: true, value: await work(tx) } as const;
+    });
+  }
+
+  private async verifyWith(
+    challenges: OtpChallengeDelegate,
+    phone: string,
+    scene: OtpScene,
+    code: string,
+  ): Promise<boolean> {
+    const challenge = await challenges.findUnique({
       where: { phone_scene: { phone, scene } },
     });
     if (!challenge) return false;
 
     if (challenge.expiresAt.getTime() <= Date.now()) {
-      await this.challenges.deleteMany({ where: { id: challenge.id } });
+      await challenges.deleteMany({ where: { id: challenge.id } });
       return false;
     }
 
@@ -134,19 +158,19 @@ export class OtpStore {
     if (this.matchesHash(candidateHash, challenge.codeHash)) {
       // The hash predicate makes consumption atomic: concurrent verifications
       // cannot both report success for the same challenge.
-      const consumed = await this.challenges.deleteMany({
+      const consumed = await challenges.deleteMany({
         where: { id: challenge.id, codeHash: challenge.codeHash },
       });
       return consumed.count === 1;
     }
 
     try {
-      const updated = await this.challenges.update({
+      const updated = await challenges.update({
         where: { id: challenge.id },
         data: { attemptCount: { increment: 1 } },
       });
       if (updated.attemptCount >= OTP_MAX_ATTEMPTS) {
-        await this.challenges.deleteMany({
+        await challenges.deleteMany({
           where: {
             id: challenge.id,
             attemptCount: { gte: OTP_MAX_ATTEMPTS },

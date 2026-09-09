@@ -1,15 +1,20 @@
 import { randomInt } from "node:crypto";
 import { expect, test as base, type Page } from "@playwright/test";
 import { createProfileFixture } from "../../services/api/src/testing/profile-fixture";
-import { reservePasswordLogins } from "./login-pacing";
+import { reserveAuthRequests } from "./login-pacing";
 
 type Account = Awaited<ReturnType<typeof createProfileFixture>>;
-const test = base.extend<{ account: Account; newPhone: string }>({
+const test = base.extend<{
+  account: Account;
+  newPhone: string;
+  otpSends: number;
+}>({
+  otpSends: [0, { option: true }],
   newPhone: async ({}, use) => {
     await use(`198${String(randomInt(100_000_000)).padStart(8, "0")}`);
   },
-  account: async ({ newPhone }, use) => {
-    await reservePasswordLogins(3);
+  account: async ({ newPhone, otpSends }, use) => {
+    await reserveAuthRequests(3, otpSends);
     const account = await createProfileFixture("账号操作测试", 111);
     try {
       await use(account);
@@ -135,57 +140,63 @@ test("原密码填错保留会话，修正后成功，新密码能登录原账�
   });
 });
 
-test("验证码填错保留会话，修正后换号并用新手机号登录原账号", async ({
-  page,
-  account,
-  newPhone,
-}) => {
-  await login(page, account);
-  const tokens = await storedTokens(page);
-  const refreshes = countRefreshes(page);
-  await page.getByText("换绑手机号", { exact: true }).click();
-  await page.getByPlaceholder("请输入新手机号").fill(newPhone);
-  const sent = page.waitForResponse((r) =>
-    r.url().endsWith("/api/auth/otp/send"),
-  );
-  await page.getByText("获取验证码", { exact: true }).click();
-  const response = await sent;
-  expect(response.status()).toBe(201);
-  const code = (await response.json()).devCode as string;
-  expect(code).toMatch(/^\d{6}$/);
-  await page
-    .getByPlaceholder("请输入验证码")
-    .fill(code === "000000" ? "111111" : "000000");
-  expect((await submit(page, "phone/change", "确认换绑")).status()).toBe(400);
-  await expect(page.getByRole("alert")).toContainText("验证码错误或已过期");
-  await expect(page).toHaveURL(/\/change-phone$/);
-  await expect(page.getByPlaceholder("请输入新手机号")).toHaveValue(newPhone);
-  expect(refreshes()).toBe(0);
-  expect((await storedTokens(page)) === tokens).toBe(true);
-  expect((await account.readUser()).phone).toBe(account.user.phone);
-  expect(await identity(page)).toEqual({
-    id: account.user.id,
-    phone: account.user.phone,
-  });
-  await page.getByPlaceholder("请输入验证码").fill(code);
-  expect((await submit(page, "phone/change", "确认换绑")).status()).toBe(201);
-  await expect(page).toHaveURL(/\/settings$/);
-  await page.reload();
-  await expect(
-    page.getByText(`${newPhone.slice(0, 3)}****${newPhone.slice(-4)}`, {
-      exact: true,
-    }),
-  ).toBeVisible();
-  expect(await identity(page)).toEqual({
-    id: account.user.id,
-    phone: newPhone,
-  });
-  expect((await account.readUser()).phone).toBe(newPhone);
-  await logout(page);
-  await login(page, { ...account, user: { ...account.user, phone: newPhone } });
-  expect(await identity(page)).toEqual({
-    id: account.user.id,
-    phone: newPhone,
+test.describe("换号验证码", () => {
+  test.use({ otpSends: 1 });
+  test("验证码填错保留会话，修正后换号并用新手机号登录原账号", async ({
+    page,
+    account,
+    newPhone,
+  }) => {
+    await login(page, account);
+    const tokens = await storedTokens(page);
+    const refreshes = countRefreshes(page);
+    await page.getByText("换绑手机号", { exact: true }).click();
+    await page.getByPlaceholder("请输入新手机号").fill(newPhone);
+    const sent = page.waitForResponse((r) =>
+      r.url().endsWith("/api/auth/otp/send"),
+    );
+    await page.getByText("获取验证码", { exact: true }).click();
+    const response = await sent;
+    expect(response.status()).toBe(201);
+    const code = (await response.json()).devCode as string;
+    expect(code).toMatch(/^\d{6}$/);
+    await page
+      .getByPlaceholder("请输入验证码")
+      .fill(code === "000000" ? "111111" : "000000");
+    expect((await submit(page, "phone/change", "确认换绑")).status()).toBe(400);
+    await expect(page.getByRole("alert")).toContainText("验证码错误或已过期");
+    await expect(page).toHaveURL(/\/change-phone$/);
+    await expect(page.getByPlaceholder("请输入新手机号")).toHaveValue(newPhone);
+    expect(refreshes()).toBe(0);
+    expect((await storedTokens(page)) === tokens).toBe(true);
+    expect((await account.readUser()).phone).toBe(account.user.phone);
+    expect(await identity(page)).toEqual({
+      id: account.user.id,
+      phone: account.user.phone,
+    });
+    await page.getByPlaceholder("请输入验证码").fill(code);
+    expect((await submit(page, "phone/change", "确认换绑")).status()).toBe(201);
+    await expect(page).toHaveURL(/\/settings$/);
+    await page.reload();
+    await expect(
+      page.getByText(`${newPhone.slice(0, 3)}****${newPhone.slice(-4)}`, {
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(await identity(page)).toEqual({
+      id: account.user.id,
+      phone: newPhone,
+    });
+    expect((await account.readUser()).phone).toBe(newPhone);
+    await logout(page);
+    await login(page, {
+      ...account,
+      user: { ...account.user, phone: newPhone },
+    });
+    expect(await identity(page)).toEqual({
+      id: account.user.id,
+      phone: newPhone,
+    });
   });
 });
 
