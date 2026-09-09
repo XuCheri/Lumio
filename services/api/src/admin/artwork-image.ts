@@ -29,9 +29,10 @@ function hasAnimation(buffer: Buffer): boolean {
 }
 export async function prepareArtworkImage(
   file: Pick<Express.Multer.File, "buffer" | "originalname">,
+  limits?: { maxBytes: number; maxPixels: number; maxSide: number },
 ) {
   const buffer = file.buffer;
-  if (!buffer.length || buffer.length > ARTWORK_MAX_BYTES)
+  if (!buffer.length || buffer.length > (limits?.maxBytes ?? ARTWORK_MAX_BYTES))
     throw new BadRequestException("图片大小需为 1 字节至 20 MB");
   const png = buffer
     .subarray(0, 8)
@@ -45,15 +46,15 @@ export async function prepareArtworkImage(
   try {
     const input = sharp(buffer, {
       failOn: "warning",
-      limitInputPixels: ARTWORK_MAX_PIXELS,
+      limitInputPixels: limits?.maxPixels ?? ARTWORK_MAX_PIXELS,
     });
     const metadata = await input.metadata();
     if (
       !metadata.width ||
       !metadata.height ||
-      metadata.width > ARTWORK_MAX_SIDE ||
-      metadata.height > ARTWORK_MAX_SIDE ||
-      metadata.width * metadata.height > ARTWORK_MAX_PIXELS ||
+      metadata.width > (limits?.maxSide ?? ARTWORK_MAX_SIDE) ||
+      metadata.height > (limits?.maxSide ?? ARTWORK_MAX_SIDE) ||
+      metadata.width * metadata.height > (limits?.maxPixels ?? ARTWORK_MAX_PIXELS) ||
       (metadata.pages ?? 1) !== 1 ||
       !["png", "jpeg", "webp"].includes(metadata.format)
     )
@@ -100,7 +101,7 @@ export async function prepareArtworkImage(
     return { metadata: view, original: buffer, preview };
   } catch {
     throw new BadRequestException(
-      "图片无法完整解码，或超过 12000 像素单边／4000 万像素限制",
+      limits ? `图片无法完整解码，或超过 ${limits.maxSide} 像素单边限制` : "图片无法完整解码，或超过 12000 像素单边／4000 万像素限制",
     );
   }
 }

@@ -39,6 +39,18 @@ export async function createProfileFixture(
         prisma.otpChallenge.deleteMany({ where: { phone: { in: phones } } }),
       async cleanup() {
         try {
+          await prisma.watermarkDraftMaterial.deleteMany({
+            where: { userId: user.id },
+          });
+          await prisma.watermarkDraftRevision.deleteMany({
+            where: { userId: user.id },
+          });
+          await prisma.watermarkDraft.deleteMany({
+            where: { userId: user.id },
+          });
+          await prisma.watermarkMaterial.deleteMany({
+            where: { userId: user.id },
+          });
           await prisma.entitlement.deleteMany({ where: { userId: user.id } });
           await prisma.gachaDrawResult.deleteMany({
             where: { draw: { userId: user.id } },

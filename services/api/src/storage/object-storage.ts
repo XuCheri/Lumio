@@ -201,11 +201,43 @@ export class ObjectStorage {
     bytes: number,
     sha256: string,
   ): Promise<Buffer> {
+    return this.readPrivate(key, bytes, sha256, 2 * 1024 * 1024);
+  }
+  /** Bounded, integrity-checked private reads; callers must check ownership first. */
+  async readPrivate(
+    key: string,
+    bytes: number,
+    sha256: string,
+    maxBytes: number,
+  ): Promise<Buffer> {
+    if (
+      !Number.isInteger(bytes) ||
+      bytes < 1 ||
+      bytes > maxBytes ||
+      maxBytes > 20 * 1024 * 1024
+    )
+      throw new ServiceUnavailableException("素材大小校验失败");
     return this.withClient(async (client, Bucket) => {
       const object = await client.send(
-        new GetObjectCommand({ Bucket, Key: key, Range: "bytes=0-2097151" }),
+        new GetObjectCommand({
+          Bucket,
+          Key: key,
+          Range: `bytes=0-${maxBytes - 1}`,
+        }),
       );
-      const buffer = Buffer.from(await object.Body!.transformToByteArray());
+      const chunks: Buffer[] = [];
+      let received = 0;
+      for await (const chunk of object.Body as AsyncIterable<Uint8Array>) {
+        received += chunk.length;
+        if (
+          received > bytes ||
+          received > maxBytes ||
+          (object.ContentRange && !object.ContentRange.endsWith(`/${bytes}`))
+        )
+          throw new Error("oversized private object");
+        chunks.push(Buffer.from(chunk));
+      }
+      const buffer = Buffer.concat(chunks);
       if (
         buffer.length !== bytes ||
         createHash("sha256").update(buffer).digest("hex") !== sha256

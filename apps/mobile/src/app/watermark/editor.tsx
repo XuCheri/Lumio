@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutChangeEvent,
   Platform,
@@ -48,7 +48,18 @@ import {
 import { SaveImageSheet } from "@/components/watermark/save-sheet";
 import { PaintSurface } from "@/components/watermark/paint-surface";
 import { E } from "@/components/watermark/theme";
-import { api } from "@/lib/api";
+import { authClient, USE_REAL_API } from "@/lib/http";
+import { useSession } from "@/store/session";
+import { queryClient } from "@/lib/query";
+import {
+  assertWatermarkSession,
+  cloudDraftApi,
+  cloudDraftKey,
+  loadCloudDraft,
+  prepareCloudSave,
+  watermarkRequestId,
+  type DraftSaveAttempt,
+} from "@/lib/watermark/cloud-drafts";
 import { fontFamily } from "@/lib/watermark/fonts";
 import { pickImage } from "@/lib/watermark/pick-image";
 import { isWeChat, notify } from "@/lib/watermark/notify";
@@ -57,7 +68,11 @@ import {
   exportDocToBlob,
 } from "@/lib/watermark/render-canvas";
 import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
-import { findLayer, useEditor } from "@/store/watermark-editor";
+import {
+  findLayer,
+  useEditor,
+  useEditorAccount,
+} from "@/store/watermark-editor";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import { softCardEdge } from "@/theme/tokens";
 import {
@@ -69,6 +84,9 @@ import {
   type ResolvedLayer,
   type ResolvedSize,
   type WatermarkDoc,
+  type WatermarkDraftView,
+  type WatermarkRecipe,
+  type WatermarkSlot,
 } from "@lumio/shared";
 
 const BASE_ID = "l-base";
@@ -638,6 +656,11 @@ function RailBtn({
 type Sheet = null | "style" | "color" | "canvas" | "layers";
 
 export default function WatermarkEditorScreen() {
+  const accountId = useSession((s) => s.user?.id ?? "guest");
+  const { fresh } = useLocalSearchParams<{ fresh?: string }>();
+  return <WatermarkEditorBody key={`${accountId}:${fresh ?? "draft"}`} />;
+}
+function WatermarkEditorBody() {
   const router = useRouter();
   const {
     doc,
@@ -674,6 +697,7 @@ export default function WatermarkEditorScreen() {
   const [painting, setPainting] = useState<{
     layerId?: string;
     seedUrl?: string;
+    epoch: number;
   } | null>(null);
   const [showSaveFlow, setShowSaveFlow] = useState(false);
   const [saveUrl, setSaveUrl] = useState<string | null>(null);
@@ -681,25 +705,114 @@ export default function WatermarkEditorScreen() {
   const [flowName, setFlowName] = useState("");
   const { saveFlow } = useWatermarkFlows();
 
-  // 消费水印坊入口参数（审查 bug：模板卡/文字·LOGO 入口传了 flowId/kind 但编辑器从不读）
-  const params = useLocalSearchParams<{ flowId?: string; kind?: string }>();
+  const session = useSession();
+  const userId = session.user?.id;
+  const editorAccount = useEditorAccount();
+  const [cloudDraft, setCloudDraft] = useState<WatermarkDraftView | null>(null);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudMessage, setCloudMessage] = useState("");
+  const [cloudSaving, setCloudSaving] = useState(false);
+  const saving = useRef(false);
+  const mounted = useRef(true);
   useEffect(() => {
-    const fid = typeof params.flowId === "string" ? params.flowId : undefined;
-    if (fid) {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const loadedKey = useRef("");
+  const newDraftId = useRef(watermarkRequestId());
+  const sourceToRef = useRef(new Map<string, string>());
+  const uploadIds = useRef(new Map<string, string>());
+  const saveAttempt = useRef<DraftSaveAttempt | null>(null);
+  const authoredSlots = useRef<WatermarkSlot[]>([]);
+  const params = useLocalSearchParams<{
+    flowId?: string;
+    draftId?: string;
+    kind?: string;
+    fresh?: string;
+  }>();
+  useEffect(() => {
+    if (!USE_REAL_API) {
       const f =
-        useWatermarkFlows.getState().myFlows.find((x) => x.id === fid) ??
-        mockWatermarkFlows.find((x) => x.id === fid);
+        useWatermarkFlows
+          .getState()
+          .myFlows.find((x) => x.id === params.flowId) ??
+        mockWatermarkFlows.find((x) => x.id === params.flowId);
       if (f) loadDoc(f.doc);
+      else if (
+        params.kind === "text" &&
+        !useEditor.getState().doc.layers.some((l) => l.id !== BASE_ID)
+      )
+        addText();
       return;
     }
-    // kind=text：空画布时预置一个文字层，让「文字水印」入口所见即所得
-    if (
-      params.kind === "text" &&
-      !useEditor.getState().doc.layers.some((l) => l.id !== BASE_ID)
-    )
-      addText();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!session.ready) return;
+    if (!session.isAuthed || !userId) {
+      useSession
+        .getState()
+        .setIntended(
+          `/watermark/editor${params.draftId ? `?draftId=${encodeURIComponent(params.draftId)}` : ""}`,
+        );
+      router.replace("/login");
+      return;
+    }
+    if (!editorAccount.ready || editorAccount.userId !== userId) return;
+    const key = `${userId}:${params.draftId ?? params.fresh ?? "new"}`;
+    if (loadedKey.current === key) return;
+    loadedKey.current = key;
+    sourceToRef.current = new Map();
+    uploadIds.current = new Map();
+    saveAttempt.current = null;
+    authoredSlots.current = [];
+    newDraftId.current = watermarkRequestId();
+    if (!params.draftId) {
+      if (params.fresh) useEditor.getState().reset();
+      if (
+        params.kind === "text" &&
+        !useEditor.getState().doc.layers.some((l) => l.id !== BASE_ID)
+      )
+        addText();
+      return;
+    }
+    let alive = true;
+    loadCloudDraft(params.draftId)
+      .then((result) => {
+        if (!alive) return;
+        useEditor.getState().reset();
+        loadDoc(result.recipe.doc);
+        useEditor.getState().setCanvasSize(result.recipe.canvasSize);
+        sourceToRef.current = result.sourceToRef;
+        authoredSlots.current = result.recipe.slots;
+        setCloudDraft(result.draft);
+        setFlowName(result.draft.title);
+      })
+      .catch((error) => {
+        if (alive)
+          setCloudMessage(
+            error instanceof Error ? error.message : "云端流程读取失败",
+          );
+      })
+      .finally(() => {
+        if (alive) setCloudLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [
+    params.draftId,
+    params.flowId,
+    params.fresh,
+    params.kind,
+    session.ready,
+    session.isAuthed,
+    userId,
+    editorAccount.ready,
+    editorAccount.userId,
+    loadDoc,
+    addText,
+    router,
+  ]);
   // 框选走 shared values（审查 perf：之前每个 pointermove setState 整树重渲）
   const mqOn = useSharedValue(0);
   const mqX0 = useSharedValue(0);
@@ -764,20 +877,20 @@ export default function WatermarkEditorScreen() {
   );
 
   async function onPickBase() {
+    const epoch = authClient.getEpoch();
     const img = await pickImage();
+    if (!mounted.current || authClient.getEpoch() !== epoch) return;
     if (img) setSource(img);
-    else if (Platform.OS !== "web")
-      notify("选图", "MVP 暂仅 H5 支持选图，原生端稍后接入。");
   }
   async function onAddImage() {
+    const epoch = authClient.getEpoch();
     const img = await pickImage({ maxLong: 1024 }); // 水印素材（logo/签名）不需要大图
+    if (!mounted.current || authClient.getEpoch() !== epoch) return;
     if (img) addImage(img);
-    else if (Platform.OS !== "web")
-      notify("加图片", "MVP 暂仅 H5 支持，原生端稍后接入。");
   }
   async function onExport() {
     if (Platform.OS !== "web") {
-      notify("导出", "MVP 高清导出仅 H5；原生端走服务端渲染（见方案三期）。");
+      notify("导出", "当前支持网页端导出，原生端导出仍在开发。");
       return;
     }
     if (!source) {
@@ -787,8 +900,10 @@ export default function WatermarkEditorScreen() {
     const exportSize = canvasSize
       ? { width: canvasSize.w, height: canvasSize.h }
       : { width: source.width, height: source.height };
+    const epoch = authClient.getEpoch();
     try {
       const { blob } = await exportDocToBlob(doc, {}, exportSize);
+      if (!mounted.current || authClient.getEpoch() !== epoch) return;
       const url = URL.createObjectURL(blob);
       if (isWeChat()) {
         setSaveUrl(url); // 微信屏蔽 a[download]：改为长按图片保存
@@ -808,43 +923,84 @@ export default function WatermarkEditorScreen() {
   // 否则会在渲染阶段触发别组件更新，报 "Cannot update a component while rendering"。
   // 存为流程：doc 固化为声明式配方（目标图→base 槽位、文字→可替换槽位），落「我的流程」
   async function onSaveFlow() {
+    if (saving.current) return;
     const hasLayers = doc.layers.some((l) => l.id !== BASE_ID);
     if (!hasLayers) {
-      notify("存为流程", "先加至少一个水印图层再存流程。");
+      setCloudMessage("先加至少一个水印图层再存流程。");
       return;
     }
-    const id = `flow-${Date.now().toString(36)}`;
     const title = flowName.trim() || "我的水印流程";
-    let compiled = compileFlow(doc, {
-      id,
-      title,
-      sellerId: "u-self",
-      sellerName: "我",
-      coverUrl: "",
-      baseLayerId: BASE_ID,
-    });
-    // 封面：用当前目标图小尺寸重放一张预览（H5）；失败则留空
-    if (Platform.OS === "web" && source) {
-      try {
-        const long = 480;
-        const scale = Math.min(1, long / Math.max(source.width, source.height));
-        const r = await api.applyWatermarkFlow(
-          compiled,
-          { base: source.uri },
-          {
-            width: Math.round(source.width * scale),
-            height: Math.round(source.height * scale),
-          },
-        );
-        compiled = { ...compiled, meta: { ...compiled.meta, coverUrl: r.url } };
-      } catch {
-        /* 无封面也可保存 */
+    const id = USE_REAL_API
+      ? (cloudDraft?.id ?? newDraftId.current)
+      : `flow-${Date.now().toString(36)}`;
+    const epoch = authClient.getEpoch();
+    if (
+      USE_REAL_API &&
+      (!session.isAuthed ||
+        !editorAccount.ready ||
+        cloudLoading ||
+        (params.draftId && cloudDraft?.id !== params.draftId))
+    )
+      return;
+    saving.current = true;
+    setCloudSaving(true);
+    setCloudMessage("");
+    try {
+      const compiled = compileFlow(doc, {
+        id,
+        title,
+        sellerId: session.user?.id ?? "u-self",
+        sellerName: session.user?.nickname ?? "我",
+        coverUrl: "",
+        baseLayerId: BASE_ID,
+        slots: authoredSlots.current,
+      });
+      if (USE_REAL_API) {
+        const recipe: WatermarkRecipe = {
+          editorVersion: compiled.editorVersion,
+          doc: compiled.doc,
+          slots: compiled.slots,
+          standardTestSizes: compiled.standardTestSizes,
+          canvasSize,
+        };
+        const attempt = await prepareCloudSave({
+          recipe,
+          title,
+          revision: cloudDraft?.revision ?? 0,
+          epoch,
+          sourceToRef: sourceToRef.current,
+          uploadIds: uploadIds.current,
+          previous: saveAttempt.current,
+        });
+        saveAttempt.current = attempt;
+        assertWatermarkSession(epoch);
+        const result = await cloudDraftApi.save(id, attempt.input);
+        assertWatermarkSession(epoch);
+        if (!mounted.current) return;
+        setCloudDraft(result);
+        setFlowName(result.title);
+        saveAttempt.current = null;
+        authoredSlots.current = compiled.slots;
+        loadedKey.current = `${session.user!.id}:${result.id}`;
+        router.setParams({ draftId: result.id });
+        void queryClient.invalidateQueries({
+          queryKey: cloudDraftKey(session.user!.id),
+        });
+        setCloudMessage(`已保存到云端 · 第 ${result.revision} 版`);
+      } else {
+        saveFlow(compiled);
+        setCloudMessage("已保存到本设备");
       }
+      setShowSaveFlow(false);
+    } catch (error) {
+      if (mounted.current && authClient.getEpoch() === epoch)
+        setCloudMessage(
+          error instanceof Error ? error.message : "保存失败，请重试",
+        );
+    } finally {
+      saving.current = false;
+      if (mounted.current) setCloudSaving(false);
     }
-    saveFlow(compiled);
-    setShowSaveFlow(false);
-    setFlowName("");
-    notify("流程已保存", "去水印坊即可一键套用到其他图片。");
   }
 
   const onPaint = () => {
@@ -853,8 +1009,12 @@ export default function WatermarkEditorScreen() {
       return;
     }
     if (selected && selected.content?.kind === "raster")
-      setPainting({ layerId: selected.id, seedUrl: selected.content.assetRef });
-    else setPainting({});
+      setPainting({
+        layerId: selected.id,
+        seedUrl: selected.content.assetRef,
+        epoch: authClient.getEpoch(),
+      });
+    else setPainting({ epoch: authClient.getEpoch() });
   };
 
   const endMarqueeWith = (ax: number, ay: number, bx: number, by: number) => {
@@ -977,6 +1137,38 @@ export default function WatermarkEditorScreen() {
 
   const empty = !source && doc.layers.length === 0;
 
+  if (
+    USE_REAL_API &&
+    (!session.ready ||
+      !session.isAuthed ||
+      !editorAccount.ready ||
+      cloudLoading ||
+      (params.draftId && cloudDraft?.id !== params.draftId))
+  ) {
+    return (
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: E.screen,
+          padding: 24,
+          justifyContent: "center",
+          gap: 16,
+        }}
+      >
+        <Text style={{ color: E.text }}>
+          {cloudMessage || "正在读取你的流程…"}
+        </Text>
+        {cloudMessage ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.replace("/watermark")}
+          >
+            <Text style={{ color: E.accent }}>返回水印坊重新打开</Text>
+          </Pressable>
+        ) : null}
+      </SafeAreaView>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: E.screen }}>
       <SafeAreaView
@@ -1026,7 +1218,11 @@ export default function WatermarkEditorScreen() {
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setShowSaveFlow(true)}
+              onPress={() => {
+                setCloudMessage("");
+                setShowSaveFlow(true);
+              }}
+              disabled={cloudSaving}
               hitSlop={8}
               style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
             >
@@ -1351,6 +1547,20 @@ export default function WatermarkEditorScreen() {
           </View>
         ) : null}
 
+        {cloudMessage ? (
+          <Text
+            accessibilityRole="alert"
+            style={{
+              color: E.text,
+              backgroundColor: E.chrome,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              fontSize: 12,
+            }}
+          >
+            {cloudMessage}
+          </Text>
+        ) : null}
         <View
           style={{
             backgroundColor: E.chrome,
@@ -1427,10 +1637,20 @@ export default function WatermarkEditorScreen() {
                 lineHeight: 18,
               }}
             >
-              保存后：目标图变成「可替换」，文字内容可改，位置/样式/混合模式等全部锁定。在水印坊可一键套用到任何图片。
+              {USE_REAL_API
+                ? "保存到当前账号的私有云端草稿，换设备也可继续编辑和套用。目标图不会随流程上传。"
+                : "保存到本设备后，可在水印坊替换目标图片和文字，一键套用。"}
             </Text>
+            {cloudMessage ? (
+              <Text accessibilityRole="alert" style={{ color: E.text }}>
+                {cloudMessage}
+              </Text>
+            ) : null}
             <Pressable
               onPress={onSaveFlow}
+              accessibilityRole="button"
+              accessibilityLabel="保存流程"
+              disabled={cloudSaving}
               style={{
                 alignItems: "center",
                 paddingVertical: 13,
@@ -1439,7 +1659,7 @@ export default function WatermarkEditorScreen() {
               }}
             >
               <Text style={{ color: "#fff", fontSize: 15, fontWeight: "900" }}>
-                保存流程
+                {cloudSaving ? "正在保存…" : "保存流程"}
               </Text>
             </Pressable>
           </View>
@@ -1465,6 +1685,8 @@ export default function WatermarkEditorScreen() {
           boxW={preview.w}
           boxH={preview.h}
           onDone={(url) => {
+            if (!mounted.current || authClient.getEpoch() !== painting.epoch)
+              return;
             if (url) {
               if (painting.layerId) updateRaster(painting.layerId, url);
               else addRasterLayer(url, paintW, paintH);

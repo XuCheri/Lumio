@@ -157,10 +157,12 @@ export const api = {
     return mockRelationship;
   },
   async getWatermarkTemplates(): Promise<WatermarkTemplate[]> {
+    if (USE_REAL_API) return [];
     await delay();
     return mockWatermarkTemplates;
   },
   async getWatermarkFlows(): Promise<WatermarkFlow[]> {
+    if (USE_REAL_API) return [];
     await delay();
     return mockWatermarkFlows;
   },

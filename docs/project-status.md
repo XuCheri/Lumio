@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-10。最近已部署奖池筹备版本为 `0d950e1`。本轮 T05c2 已接入正式发布、停售／重开、不可变版本和公开预览，本地接口及后台／H5 功能回归通过；本轮提交和实际部署状态以[发布验证](verification/2026-09-10-pool-publishing.md)及其交付记录为准。真实支付、云端 OSS、公网 HTTPS 与原生真机仍待验收。
+核对日期：2026-09-10。最近已部署奖池筹备版本为 `0d950e1`。本轮 T05c2 已接入正式发布、停售／重开、不可变版本和公开预览，本地接口及后台／H5 功能回归通过；本轮提交和实际部署状态以[发布验证](verification/2026-09-10-pool-publishing.md)及其交付记录为准。T06a 本轮接入私有水印云端草稿、素材归属和跨设备编辑／套用，具体执行与交付状态见[水印草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。真实支付、云端 OSS、公网 HTTPS 与原生真机仍待验收。
 
 ## 1. 状态判定
 
@@ -25,7 +25,7 @@
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
 | 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
-| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | 本地保存配方、替换槽位、Canvas 输出；不是流程购买或服务端执行 | T04、T06、T08 |
+| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 已接入账号私有云端草稿、素材上传、保存版本、跨设备重开、归档恢复；自己的草稿仍由 H5 Canvas 套用输出，商品购买及 Worker 未接通 | T04、T06、T08 |
 | 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | 待建设：正式流程商品、版本、审核、订单及授权 | T06、T07 |
 | 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
@@ -46,7 +46,7 @@
 | R05 | [签名下载](../services/api/src/storage/storage.service.ts)已限制为有效权益的专属成品；旧文件未自动绑定，缺成品时拒绝下载。尚缺可信打码生成、产物确认与实际文件验收，不能声称已完成强制打码交付 | T08、T09 后续 |
 | R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)已显式映射支付／S3／后台变量，配置传递回归通过；实际凭证及云端业务联调仍待验收 | T13 |
 | R07 | [Dockerfile](../services/api/Dockerfile)已改为迁移失败拒绝启动，增加上下文白名单；重试、停止信号及真实 Docker 上下文回归已通过 | T13 |
-| R08 | 流程配方及图片以本地状态保存，素材可能是 data URL；不能支撑多人发布、跨设备购买、正式资产权限和持久化出图 | T04、T06、T08 |
+| R08 | T06a 已将真实账号私有草稿和素材接入服务端，限制素材归属并保留保存版本；商品发布／购买权益及 Worker 出图仍待建设 | T04、T06、T08 |
 | R09 | [CI](../.github/workflows/ci.yml)已包含 PostgreSQL、后台浏览器和部署保护；API／H5 部署依赖同一 SHA 的完整 CI。H5 资料编辑自动化已接入，原生及其余业务功能自动化仍待建，远端执行状态见本轮验证记录 | T01、T02、T13 |
 | R10 | [题材分类](../apps/mobile/src/lib/pool-meta.ts)已使用后台真实题材；真实奖池详情关闭模拟中奖播报与福利区；其余页面仍有静态榜单、活动和运营占位，不能直接当正式内容上线 | T05、T11、T12 |
 | R11 | 已新增 admin 容器、同提交 CI、版本／资源／代理验收及生产镜像浏览器测试；公网 HTTPS 仍待备案及证书，当前访问方式见后台部署记录 | T13 后台部署 |

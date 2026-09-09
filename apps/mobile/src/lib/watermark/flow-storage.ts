@@ -14,7 +14,8 @@ function notifyQuota(): void {
   const now = Date.now();
   if (now - lastWarnAt < 30_000) return; // 节流：30s 最多提示一次
   lastWarnAt = now;
-  const msg = "本地存储空间不足，最新改动可能不会在刷新后保留。建议尽快导出成品或保存流程。";
+  const msg =
+    "本地存储空间不足，最新改动可能不会在刷新后保留。建议尽快导出成品或保存流程。";
   if (Platform.OS === "web" && typeof window !== "undefined") window.alert(msg);
   else Alert.alert("存储空间不足", msg);
 }
@@ -23,7 +24,12 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export const debouncedSafeStorage: StateStorage = {
   getItem: (k) => appStorage.getItem(k),
-  removeItem: (k) => appStorage.removeItem(k),
+  removeItem: (k) => {
+    const timer = timers.get(k);
+    if (timer) clearTimeout(timer);
+    timers.delete(k);
+    return appStorage.removeItem(k);
+  },
   setItem: (k, v) => {
     const t = timers.get(k);
     if (t) clearTimeout(t);

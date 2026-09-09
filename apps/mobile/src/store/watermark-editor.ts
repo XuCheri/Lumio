@@ -4,6 +4,9 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { WatermarkBlendMode, WatermarkDoc, WatermarkLayer, WatermarkLayerEffect } from "@lumio/shared";
 
 import { debouncedSafeStorage } from "@/lib/watermark/flow-storage";
+import { accountEditorStorage, restoreAccountEditor } from "@/lib/watermark/account-editor-storage";
+import { USE_REAL_API } from "@/lib/http";
+import { schema } from "@lumio/shared";
 import type { PickedImage } from "@/lib/watermark/pick-image";
 
 export type EffectType = "stroke" | "dropShadow" | "outerGlow";
@@ -16,10 +19,10 @@ const DEFAULT_EFFECTS: Record<EffectType, WatermarkLayerEffect> = {
 };
 
 /**
- * 水印编辑器有状态数据层（MVP，纯内存）。
+ * 水印编辑器有状态数据层；正式模式的编辑备份按已确认账号隔离。
  * doc = 声明式图层树（归一化坐标）；预览/导出都对它跑 solve()。
  * 撤销/重做用 doc 快照栈；手势结束才提交一条历史（非每帧）。
- * 草稿持久化留后续（blob: URL 刷新即失效，需先接 OSS 上传）。
+ * 正式云端保存由 cloud-drafts 完成；这里保留当前设备的编辑备份与撤销历史。
  */
 
 const HISTORY_MAX = 50;
@@ -609,8 +612,45 @@ export const useEditor = create<EditorState>()(
     {
       name: "lumio-wm-editor",
       version: 1,
-      storage: createJSONStorage(() => debouncedSafeStorage),
+      storage: createJSONStorage(() => USE_REAL_API ? accountEditorStorage : debouncedSafeStorage),
+      skipHydration: USE_REAL_API,
       partialize: (s) => ({ doc: s.doc, source: s.source, selectedId: s.selectedId, canvasSize: s.canvasSize }),
     },
   ),
 );
+
+export const useEditorAccount = create<{
+  userId: string | null;
+  ready: boolean;
+}>(() => ({ userId: null, ready: !USE_REAL_API }));
+export async function bindEditorAccount(userId: string | null) {
+  useEditorAccount.setState({ userId, ready: false });
+  await restoreAccountEditor(
+    userId,
+    () => useEditor.getState().reset(),
+    (value) => {
+      if (!value || typeof value !== "object") return;
+      const saved = value as Pick<EditorState, "doc" | "source" | "canvasSize">;
+      const parsed = schema.WatermarkDoc.safeParse(saved.doc);
+      if (!parsed.success) return;
+      const source =
+        saved.source &&
+        typeof saved.source.uri === "string" &&
+        /^(data:image\/|file:|content:)/.test(saved.source.uri) &&
+        Number.isFinite(saved.source.width) &&
+        Number.isFinite(saved.source.height)
+          ? saved.source
+          : null;
+      const canvasSize =
+        saved.canvasSize &&
+        saved.canvasSize.w > 0 &&
+        saved.canvasSize.h > 0 &&
+        saved.canvasSize.w <= 12000 &&
+        saved.canvasSize.h <= 12000
+          ? saved.canvasSize
+          : null;
+      useEditor.setState({ doc: parsed.data, source, canvasSize });
+    },
+    () => useEditorAccount.setState({ ready: true }),
+  );
+}

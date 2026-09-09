@@ -15,6 +15,7 @@ import { BondModule } from "./bond/bond.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { WalletModule } from "./wallet/wallet.module";
 import { AdminModule } from "./admin/admin.module";
+import { WatermarkModule } from "./watermark/watermark.module";
 
 /** 根模块。后续限界上下文(identity/catalog/gacha/order-ledger/social/watermark)在此挂载。 */
 @Module({
@@ -28,6 +29,7 @@ import { AdminModule } from "./admin/admin.module";
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     PrismaModule,
     AdminModule,
+    WatermarkModule,
     AuthModule,
     CatalogModule,
     WalletModule,

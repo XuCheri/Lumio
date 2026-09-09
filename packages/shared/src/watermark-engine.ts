@@ -332,22 +332,41 @@ export interface CompileFlowMeta {
   /** 编辑器里作为「目标图」的图层 id；该层会绑定到买家 baseImage 槽位 */
   baseLayerId?: string;
   editorVersion?: string;
+  /** Preserve authored replacement slots when reopening a private cloud draft. */
+  slots?: WatermarkSlot[];
 }
 
-export function compileFlow(doc: WatermarkDoc, meta: CompileFlowMeta): WatermarkFlow {
+export function compileFlow(
+  doc: WatermarkDoc,
+  meta: CompileFlowMeta,
+): WatermarkFlow {
   const baseId = meta.baseLayerId ?? "l-base";
-  const slots: WatermarkSlot[] = [{ id: "base", kind: "baseImage", label: "你的图片", required: true }];
-  const seen = new Set<string>(["base"]);
+  const slots: WatermarkSlot[] = [
+    { id: "base", kind: "baseImage", label: "你的图片", required: true },
+    ...(meta.slots ?? [])
+      .filter((s) => s.id !== "base" && s.kind !== "baseImage")
+      .map((s) => ({ ...s })),
+  ];
+  const seen = new Set<string>(slots.map((s) => s.id));
   let seq = 0;
   let foundBase = false;
 
-  const bindText = <T extends { text: string; textSlotId?: string }>(c: T): T => {
-    const id = c.textSlotId ?? `text-${++seq}`;
+  const bindText = <T extends { text: string; textSlotId?: string }>(
+    c: T,
+  ): T => {
+    let id = c.textSlotId;
+    if (!id) {
+      do {
+        id = `text-${++seq}`;
+      } while (seen.has(id));
+    }
     if (!seen.has(id)) {
       seen.add(id);
       const label = c.text.trim().slice(0, 10) || "文字";
       slots.push({ id, kind: "text", label, required: false, default: c.text });
     }
+    const slot = slots.find((s) => s.id === id);
+    if (slot?.kind === "text") slot.default = c.text;
     return { ...c, textSlotId: id };
   };
 
@@ -363,7 +382,12 @@ export function compileFlow(doc: WatermarkDoc, meta: CompileFlowMeta): Watermark
         content = { ...content, unit: bindText(content.unit) };
       }
     }
-    return { ...l, content, locked: l.id === baseId ? true : l.locked, children: l.children?.map(walk) };
+    return {
+      ...l,
+      content,
+      locked: l.id === baseId ? true : l.locked,
+      children: l.children?.map(walk),
+    };
   };
 
   const layers = doc.layers.map(walk);
@@ -372,7 +396,14 @@ export function compileFlow(doc: WatermarkDoc, meta: CompileFlowMeta): Watermark
     layers.unshift({
       id: baseId,
       name: "目标图",
-      transform: { parentAnchor: { x: 0, y: 0 }, selfAnchor: { x: 0, y: 0 }, offset: { x: 0, y: 0 }, sizeMode: "fit_base", sizeRatio: 1, rotation: 0 },
+      transform: {
+        parentAnchor: { x: 0, y: 0 },
+        selfAnchor: { x: 0, y: 0 },
+        offset: { x: 0, y: 0 },
+        sizeMode: "fit_base",
+        sizeRatio: 1,
+        rotation: 0,
+      },
       opacity: 1,
       blendMode: "normal",
       effects: [],
@@ -387,7 +418,7 @@ export function compileFlow(doc: WatermarkDoc, meta: CompileFlowMeta): Watermark
     id: meta.id,
     schemaVersion: 1,
     editorVersion: meta.editorVersion ?? "1.0.0",
-    status: "live",
+    status: "draft",
     doc: { schemaVersion: 1, canvas: doc.canvas ?? {}, layers },
     slots,
     standardTestSizes: DEFAULT_TEST_SIZES,

@@ -8,6 +8,7 @@ import { accountQueryKeys } from "@/lib/account-query";
 import { queryClient } from "@/lib/query";
 import { appStorage } from "@/lib/storage";
 import type { AuthProvider, User } from "@lumio/shared";
+import { bindEditorAccount } from "./watermark-editor";
 
 /**
  * 登录会话的当前用户来源。
@@ -304,3 +305,14 @@ if (USE_REAL_API)
       message,
     });
   });
+
+if (USE_REAL_API) {
+  let boundAccount: string | null | undefined;
+  useSession.subscribe((state) => {
+    if (!state.ready) return;
+    const userId = state.isAuthed ? (state.user?.id ?? null) : null;
+    if (userId === boundAccount) return;
+    boundAccount = userId;
+    void bindEditorAccount(userId);
+  });
+}

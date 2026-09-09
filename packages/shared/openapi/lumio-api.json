@@ -3019,6 +3019,331 @@
         ]
       }
     },
+    "/api/me/watermark/drafts": {
+      "get": {
+        "operationId": "WatermarkDraftController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Object"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "draft",
+              "enum": [
+                "draft",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或素材引用无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "资源不存在或不属于当前账号"
+          },
+          "409": {
+            "description": "版本冲突或请求标识已用于不同内容"
+          },
+          "422": {
+            "description": "草稿或素材空间上限"
+          },
+          "503": {
+            "description": "私有存储未配置或校验失败"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-drafts"
+        ]
+      }
+    },
+    "/api/me/watermark/drafts/{id}": {
+      "get": {
+        "operationId": "WatermarkDraftController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或素材引用无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "资源不存在或不属于当前账号"
+          },
+          "409": {
+            "description": "版本冲突或请求标识已用于不同内容"
+          },
+          "422": {
+            "description": "草稿或素材空间上限"
+          },
+          "503": {
+            "description": "私有存储未配置或校验失败"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-drafts"
+        ]
+      },
+      "put": {
+        "operationId": "WatermarkDraftController_save",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或素材引用无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "资源不存在或不属于当前账号"
+          },
+          "409": {
+            "description": "版本冲突或请求标识已用于不同内容"
+          },
+          "422": {
+            "description": "草稿或素材空间上限"
+          },
+          "503": {
+            "description": "私有存储未配置或校验失败"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "保存当前用户的私有流程草稿，幂等且校验版本；不发布商品",
+        "tags": [
+          "watermark-drafts"
+        ]
+      }
+    },
+    "/api/me/watermark/materials/{id}": {
+      "put": {
+        "operationId": "WatermarkDraftController_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PNG/JPEG/静态 WebP，最大8MB、单边4096px；归一化为无损WebP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或素材引用无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "资源不存在或不属于当前账号"
+          },
+          "409": {
+            "description": "版本冲突或请求标识已用于不同内容"
+          },
+          "422": {
+            "description": "草稿或素材空间上限"
+          },
+          "503": {
+            "description": "私有存储未配置或校验失败"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-drafts"
+        ]
+      }
+    },
+    "/api/me/watermark/materials/{id}/content": {
+      "get": {
+        "operationId": "WatermarkDraftController_content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前用户私有素材；需 Bearer，不接受 URL 令牌",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或素材引用无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "资源不存在或不属于当前账号"
+          },
+          "409": {
+            "description": "版本冲突或请求标识已用于不同内容"
+          },
+          "422": {
+            "description": "草稿或素材空间上限"
+          },
+          "503": {
+            "description": "私有存储未配置或校验失败"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-drafts"
+        ]
+      }
+    },
     "/api/auth/otp/send": {
       "post": {
         "operationId": "AuthController_sendOtp",
@@ -6910,6 +7235,197 @@
           "categories",
           "directPicks",
           "freshCreators"
+        ]
+      },
+      "DraftSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "layerCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "revision",
+          "layerCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DraftPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DraftSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "DraftViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "layerCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recipe": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "revision",
+          "layerCount",
+          "createdAt",
+          "updatedAt",
+          "recipe"
+        ]
+      },
+      "SaveDraftDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483646,
+            "description": "0 为新草稿；更新必须带读取时的版本"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "recipe": {
+            "type": "object",
+            "description": "WatermarkRecipe：editorVersion、doc（schemaVersion=1，最多120层/8级）、slots、standardTestSizes、canvasSize。图像仅允许 wm-asset:UUID 引用；完整严格契约见共享 watermark-draft-contract.ts。"
+          }
+        },
+        "required": [
+          "requestId",
+          "revision",
+          "title",
+          "status",
+          "recipe"
+        ]
+      },
+      "MaterialViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "type": "string",
+            "description": "wm-asset:UUID"
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/webp"
+            ]
+          },
+          "bytes": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ref",
+          "mime",
+          "bytes",
+          "width",
+          "height",
+          "sha256"
         ]
       },
       "SendOtpDto": {

@@ -7,6 +7,9 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { GalleryGroup, Screen, WhiteEdgeWash } from "@/components/ui";
 import { api } from "@/lib/api";
+import { USE_REAL_API } from "@/lib/http";
+import { CloudDraftList } from "@/components/watermark/cloud-draft-list";
+import { watermarkRequestId } from "@/lib/watermark/cloud-drafts";
 import { gachaDetailImages } from "@/lib/gacha-assets";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import {
@@ -36,7 +39,15 @@ export default function WatermarkScreen() {
   const { myFlows } = useWatermarkFlows();
   // as Href：expo-router 类型化路由在 dev server 启动时才为新路由生成类型；运行时正常。
   const openEditor = (params?: Record<string, string>) =>
-    router.push({ pathname: "/watermark/editor", params } as unknown as Href);
+    router.push({
+      pathname: "/watermark/editor",
+      params: {
+        ...params,
+        ...(USE_REAL_API && !params?.draftId
+          ? { fresh: watermarkRequestId() }
+          : {}),
+      },
+    } as unknown as Href);
   const openApply = (flowId: string) =>
     router.push({
       pathname: "/watermark/apply",
@@ -44,7 +55,7 @@ export default function WatermarkScreen() {
     } as unknown as Href);
 
   const flowCards = [
-    ...myFlows.map((f) => ({ f, mine: true })),
+    ...(!USE_REAL_API ? myFlows : []).map((f) => ({ f, mine: true })),
     ...(shopFlows ?? []).map((f) => ({ f, mine: false })),
   ];
   const templateCards = templates ?? [];
@@ -89,10 +100,12 @@ export default function WatermarkScreen() {
         <ShieldCheck color={t.aqua} size={19} strokeWidth={2.1} />
         <View style={{ flex: 1 }}>
           <Text className="text-[14px] font-black text-fg">
-            双层防盗 · 隐形溯源
+            {USE_REAL_API ? "创作水印 · 保存与复用" : "双层防盗 · 隐形溯源"}
           </Text>
           <Text className="text-[11px] font-bold text-fg-muted">
-            显性展示保护 + 买家盲水印，可反查溯源 ID
+            {USE_REAL_API
+              ? "把文字、图片和绘画组合成自己的水印流程"
+              : "显性展示保护 + 买家盲水印，可反查溯源 ID"}
           </Text>
         </View>
       </View>
@@ -181,104 +194,108 @@ export default function WatermarkScreen() {
       </View>
 
       {/* 水印流程：编辑器「存流程」的成果 + 官方示例；点开一键套用到自己的图 */}
-      <GalleryGroup>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ height: 188 }}
-          contentContainerStyle={{ gap: 10, paddingRight: 4 }}
-        >
-          {flowCards.map(({ f }, index) => (
-            <Pressable
-              key={f.id}
-              onPress={() => openApply(f.id)}
-              className="overflow-hidden active:opacity-90"
-              style={{
-                width: index === 0 ? 170 : 138,
-                height: index === 0 ? 188 : 156,
-                marginTop: index === 0 ? 0 : 32,
-                ...imageCardEdge(18),
-              }}
-            >
-              <View className="h-full items-center justify-center bg-surface-muted">
-                {f.meta.coverUrl ? (
-                  <Image
-                    source={
-                      gachaDetailImages.gifts[
-                        index % gachaDetailImages.gifts.length
-                      ] ?? f.meta.coverUrl
-                    }
-                    style={{ width: "100%", height: "100%" }}
-                    contentFit="cover"
-                    transition={160}
-                  />
-                ) : (
-                  <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
-                )}
-                <LinearGradient
-                  colors={imageTitleWashColors}
-                  locations={[0.56, 0.8, 1]}
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    justifyContent: "flex-end",
-                    padding: 11,
-                  }}
-                >
-                  <WhiteEdgeWash radius={18} />
-                  <View
-                    style={{
-                      ...imageTextBubbleCompact,
-                      alignSelf: "flex-start",
-                      maxWidth: "100%",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: imageTitleInk,
-                        fontSize: 13,
-                        fontWeight: "900",
-                      }}
-                      numberOfLines={1}
-                    >
-                      {f.meta.title}
-                    </Text>
-                  </View>
-                </LinearGradient>
-                {index === 0 ? (
-                  <View
-                    pointerEvents="none"
+      {USE_REAL_API ? (
+        <CloudDraftList />
+      ) : (
+        <GalleryGroup>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ height: 188 }}
+            contentContainerStyle={{ gap: 10, paddingRight: 4 }}
+          >
+            {flowCards.map(({ f }, index) => (
+              <Pressable
+                key={f.id}
+                onPress={() => openApply(f.id)}
+                className="overflow-hidden active:opacity-90"
+                style={{
+                  width: index === 0 ? 170 : 138,
+                  height: index === 0 ? 188 : 156,
+                  marginTop: index === 0 ? 0 : 32,
+                  ...imageCardEdge(18),
+                }}
+              >
+                <View className="h-full items-center justify-center bg-surface-muted">
+                  {f.meta.coverUrl ? (
+                    <Image
+                      source={
+                        gachaDetailImages.gifts[
+                          index % gachaDetailImages.gifts.length
+                        ] ?? f.meta.coverUrl
+                      }
+                      style={{ width: "100%", height: "100%" }}
+                      contentFit="cover"
+                      transition={160}
+                    />
+                  ) : (
+                    <Wand2 color={t.fgMuted} size={26} strokeWidth={1.8} />
+                  )}
+                  <LinearGradient
+                    colors={imageTitleWashColors}
+                    locations={[0.56, 0.8, 1]}
                     style={{
                       position: "absolute",
-                      top: 13,
-                      left: 13,
-                      ...imageTextBubbleCompact,
+                      inset: 0,
+                      justifyContent: "flex-end",
+                      padding: 11,
                     }}
                   >
-                    <Text
+                    <WhiteEdgeWash radius={18} />
+                    <View
                       style={{
-                        color: imageTitleInk,
-                        fontSize: 15,
-                        fontWeight: "900",
-                        fontFamily: displayFont,
+                        ...imageTextBubbleCompact,
+                        alignSelf: "flex-start",
+                        maxWidth: "100%",
                       }}
                     >
-                      水印流程
-                    </Text>
-                  </View>
-                ) : null}
+                      <Text
+                        style={{
+                          color: imageTitleInk,
+                          fontSize: 13,
+                          fontWeight: "900",
+                        }}
+                        numberOfLines={1}
+                      >
+                        {f.meta.title}
+                      </Text>
+                    </View>
+                  </LinearGradient>
+                  {index === 0 ? (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: "absolute",
+                        top: 13,
+                        left: 13,
+                        ...imageTextBubbleCompact,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: imageTitleInk,
+                          fontSize: 15,
+                          fontWeight: "900",
+                          fontFamily: displayFont,
+                        }}
+                      >
+                        水印流程
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </Pressable>
+            ))}
+            {!flowCards.length ? (
+              <View className="bg-white/20 px-4 py-6" style={softCardEdge(12)}>
+                <Text className="text-[12px] font-bold text-fg-muted">
+                  在编辑器里点「存流程」，你的打水印流程会出现在这里
+                </Text>
               </View>
-            </Pressable>
-          ))}
-          {!flowCards.length ? (
-            <View className="bg-white/20 px-4 py-6" style={softCardEdge(12)}>
-              <Text className="text-[12px] font-bold text-fg-muted">
-                在编辑器里点「存流程」，你的打水印流程会出现在这里
-              </Text>
-            </View>
-          ) : null}
-        </ScrollView>
-      </GalleryGroup>
+            ) : null}
+          </ScrollView>
+        </GalleryGroup>
+      )}
 
       <View className="flex-row" style={{ gap: 10 }}>
         {[0, 1].map((column) => (

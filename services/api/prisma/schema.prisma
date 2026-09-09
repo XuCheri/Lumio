@@ -183,27 +183,99 @@ model User {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  wallet          Wallet?
-  membership      Membership?
-  identities      AuthIdentity[]
-  owned           Owned[]
-  ledger          LedgerEntry[]
-  progress        UserPoolProgress[]
-  orders          Order[]
-  posts           Post[]
-  comments        Comment[]
-  likes           PostLike[]
-  collects        PostCollect[]
-  following       Follow[]           @relation("follower")
-  followers       Follow[]           @relation("followee")
-  bondsInitiated  Bond[]             @relation("bondSelf")
-  bondsReceived   Bond[]             @relation("bondPartner")
-  watermarks      WatermarkTrace[]
-  refreshSessions RefreshSession[]
-  draws           GachaDraw[]
-  entitlements    Entitlement[]
+  wallet             Wallet?
+  membership         Membership?
+  identities         AuthIdentity[]
+  owned              Owned[]
+  ledger             LedgerEntry[]
+  progress           UserPoolProgress[]
+  orders             Order[]
+  posts              Post[]
+  comments           Comment[]
+  likes              PostLike[]
+  collects           PostCollect[]
+  following          Follow[]            @relation("follower")
+  followers          Follow[]            @relation("followee")
+  bondsInitiated     Bond[]              @relation("bondSelf")
+  bondsReceived      Bond[]              @relation("bondPartner")
+  watermarks         WatermarkTrace[]
+  refreshSessions    RefreshSession[]
+  draws              GachaDraw[]
+  entitlements       Entitlement[]
+  watermarkDrafts    WatermarkDraft[]
+  watermarkMaterials WatermarkMaterial[]
 
   @@index([createdAt, id])
+}
+
+// Private creator drafts. Saving a revision does not publish or grant purchase rights.
+model WatermarkDraft {
+  id         String                   @id
+  userId     String
+  user       User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  title      String
+  status     String                   @default("draft")
+  revision   Int                      @default(1)
+  recipe     Json
+  layerCount Int
+  createdAt  DateTime                 @default(now())
+  updatedAt  DateTime                 @updatedAt
+  versions   WatermarkDraftRevision[]
+
+  @@unique([id, userId])
+  @@index([userId, status, updatedAt, id])
+}
+
+model WatermarkDraftRevision {
+  id          String                   @id @default(uuid())
+  draftId     String
+  userId      String
+  draft       WatermarkDraft           @relation(fields: [draftId, userId], references: [id, userId], onDelete: Restrict)
+  revision    Int
+  requestId   String
+  requestHash String
+  title       String
+  status      String
+  recipe      Json
+  createdAt   DateTime                 @default(now())
+  materials   WatermarkDraftMaterial[]
+
+  @@unique([id, userId])
+  @@unique([draftId, revision])
+  @@unique([userId, requestId])
+}
+
+model WatermarkMaterial {
+  id          String                   @id
+  userId      String
+  user        User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status      String                   @default("pending")
+  inputSha256 String
+  sha256      String
+  bytes       Int
+  width       Int
+  height      Int
+  objectKey   String                   @unique
+  leaseToken  String?
+  leaseUntil  DateTime?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  references  WatermarkDraftMaterial[]
+
+  @@unique([id, userId])
+  @@index([userId, createdAt])
+  @@index([status, leaseUntil])
+}
+
+model WatermarkDraftMaterial {
+  revisionId String
+  materialId String
+  userId     String
+  revision   WatermarkDraftRevision @relation(fields: [revisionId, userId], references: [id, userId], onDelete: Restrict)
+  material   WatermarkMaterial      @relation(fields: [materialId, userId], references: [id, userId], onDelete: Restrict)
+
+  @@id([revisionId, materialId])
+  @@index([materialId, userId])
 }
 
 model AuthIdentity {

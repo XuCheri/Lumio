@@ -27,6 +27,7 @@ import {
 
 import { ColorPicker } from "@/components/watermark/color-picker";
 import { E } from "@/components/watermark/theme";
+import { authClient } from "@/lib/http";
 import { confirmDialog } from "@/lib/watermark/notify";
 import { bakeLayersToDataURL } from "@/lib/watermark/render-canvas";
 import { useEditor, type EffectType } from "@/store/watermark-editor";
@@ -369,6 +370,7 @@ export function Inspector({
   })();
   const onMerge = async () => {
     if (Platform.OS !== "web") return;
+    const epoch = authClient.getEpoch();
     const idx = doc.layers.findIndex((l) => l.id === layer.id);
     let belowIdx = -1;
     for (let i = idx - 1; i >= 0; i--)
@@ -380,13 +382,12 @@ export function Inspector({
     const ids = [doc.layers[belowIdx].id, layer.id];
     const size = source ?? { width: 1000, height: 1000 };
     try {
-      mergeLayers(
-        ids,
-        await bakeLayersToDataURL(doc, ids, {
-          width: size.width,
-          height: size.height,
-        }),
-      );
+      const image = await bakeLayersToDataURL(doc, ids, {
+        width: size.width,
+        height: size.height,
+      });
+      if (authClient.getEpoch() !== epoch) return;
+      mergeLayers(ids, image);
     } catch {
       /* 忽略缺图 */
     }
@@ -767,12 +768,13 @@ export function CanvasSheet({
 }) {
   const { canvasSize, setCanvasSize, reset } = useEditor();
   const onClear = async () => {
+    const epoch = authClient.getEpoch();
     const ok = await confirmDialog(
       "清空画布",
       "将移除目标图和全部图层，重新开始。\n已保存的流程和模板不受影响。",
       "清空",
     );
-    if (!ok) return;
+    if (!ok || authClient.getEpoch() !== epoch) return;
     reset();
     onClose();
   };
@@ -892,12 +894,13 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
     reset,
   } = useEditor();
   const onClearAll = async () => {
+    const epoch = authClient.getEpoch();
     const ok = await confirmDialog(
       "清空画布",
       "将移除目标图和全部图层，重新开始。\n已保存的流程和模板不受影响。",
       "清空",
     );
-    if (!ok) return;
+    if (!ok || authClient.getEpoch() !== epoch) return;
     reset();
     onClose();
   };

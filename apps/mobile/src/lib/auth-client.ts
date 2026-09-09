@@ -10,6 +10,9 @@ export type HttpOpts = {
   body?: unknown;
   auth?: boolean;
   signal?: AbortSignal;
+  /** Browser/native FormData supplies its own multipart boundary. */
+  formData?: FormData;
+  responseType?: "json" | "blob";
 };
 export class SessionChangedError extends Error {
   constructor() {
@@ -118,12 +121,16 @@ export function createAuthClient(options: {
       const response = await transport(`${options.base}${path}`, {
         method: opts.method ?? "GET",
         headers: {
-          "Content-Type": "application/json",
+          ...(!opts.formData ? { "Content-Type": "application/json" } : {}),
           ...(access ? { Authorization: `Bearer ${access}` } : {}),
         },
-        body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+        body:
+          opts.formData ??
+          (opts.body === undefined ? undefined : JSON.stringify(opts.body)),
         signal: controller.signal,
       });
+      if (response.ok && opts.responseType === "blob")
+        return (await response.blob()) as T;
       const text = await response.text();
       let data: unknown;
       try {

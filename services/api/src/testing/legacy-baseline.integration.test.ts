@@ -81,7 +81,11 @@ test("旧库登记初始基线并执行后续迁移，保留余额、流水、�
     const migrations = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
       'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
     );
-    assert.equal(migrations[0]?.count, 16n);
+    assert.equal(migrations[0]?.count, 17n);
+    assert.equal(await prisma.watermarkDraft.count(), 0);
+    assert.equal(await prisma.watermarkDraftRevision.count(), 0);
+    assert.equal(await prisma.watermarkMaterial.count(), 0);
+    assert.equal(await prisma.watermarkDraftMaterial.count(), 0);
     assert.equal(await prisma.poolDraft.count(), 0);
     const legacyFile = await prisma.fileVariant.findUniqueOrThrow({ where: { id: "legacy-file" } });
     assert.deepEqual([legacyFile.entitlementId, legacyFile.kind, legacyFile.storageKey, legacyFile.bytes],

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   Platform,
@@ -19,6 +20,9 @@ import { E } from "@/components/watermark/theme";
 import { isWeChat, notify } from "@/lib/watermark/notify";
 import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
 import { api } from "@/lib/api";
+import { authClient, USE_REAL_API } from "@/lib/http";
+import { useSession } from "@/store/session";
+import { loadCloudDraft, ownDraftFlow } from "@/lib/watermark/cloud-drafts";
 import { pickImage, type PickedImage } from "@/lib/watermark/pick-image";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
@@ -30,17 +34,63 @@ import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
  */
 
 export default function ApplyFlowScreen() {
+  const userId = useSession((s) => s.user?.id ?? "guest");
+  const { draftId, flowId } = useLocalSearchParams<{
+    draftId?: string;
+    flowId?: string;
+  }>();
+  return <ApplyFlowBody key={`${userId}:${draftId ?? flowId ?? "none"}`} />;
+}
+function ApplyFlowBody() {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const t = useTokens();
   const router = useRouter();
-  const { flowId } = useLocalSearchParams<{ flowId: string }>();
+  const { flowId, draftId } = useLocalSearchParams<{
+    flowId?: string;
+    draftId?: string;
+  }>();
   const { myFlows } = useWatermarkFlows();
+  const session = useSession();
+  const userId = session.user?.id;
+  const draftQuery = useQuery({
+    queryKey: ["account", "watermark-draft", userId, draftId],
+    queryFn: () => loadCloudDraft(draftId!),
+    enabled: USE_REAL_API && session.ready && session.isAuthed && !!draftId,
+    retry: false,
+    gcTime: 0,
+  });
+  const loading =
+    USE_REAL_API && !!draftId && (!session.ready || draftQuery.isPending);
+  const loadMessage = !draftId
+    ? "请选择自己的云端流程"
+    : (draftQuery.error?.message ?? "");
   const flow = useMemo(
     () =>
-      myFlows.find((f) => f.id === flowId) ??
-      mockWatermarkFlows.find((f) => f.id === flowId) ??
-      null,
-    [flowId, myFlows],
+      USE_REAL_API
+        ? session.isAuthed && userId && draftQuery.data
+          ? ownDraftFlow(draftQuery.data.draft, draftQuery.data.recipe, userId)
+          : null
+        : (myFlows.find((f) => f.id === flowId) ??
+          mockWatermarkFlows.find((f) => f.id === flowId) ??
+          null),
+    [session.isAuthed, userId, draftQuery.data, myFlows, flowId],
   );
+  useEffect(() => {
+    if (USE_REAL_API && session.ready && !session.isAuthed) {
+      useSession
+        .getState()
+        .setIntended(
+          `/watermark/apply${draftId ? `?draftId=${encodeURIComponent(draftId)}` : ""}`,
+        );
+      router.replace("/login");
+    }
+  }, [draftId, session.ready, session.isAuthed, router]);
 
   const [img, setImg] = useState<PickedImage | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
@@ -96,17 +146,17 @@ export default function ApplyFlowScreen() {
   }, [flow, img, texts, logos]);
 
   async function onPick() {
+    const epoch = authClient.getEpoch();
     const picked = await pickImage();
-    if (picked) setImg(picked);
-    else if (Platform.OS !== "web")
-      notify("选图", "一键套用目前仅 H5 支持，原生端稍后接入。");
+    if (mounted.current && authClient.getEpoch() === epoch && picked)
+      setImg(picked);
   }
 
   async function onPickLogo(slotId: string) {
+    const epoch = authClient.getEpoch();
     const picked = await pickImage({ maxLong: 1024 });
-    if (picked) setLogos((m) => ({ ...m, [slotId]: picked.uri }));
-    else if (Platform.OS !== "web")
-      notify("上传 Logo", "目前仅 H5 支持，原生端稍后接入。");
+    if (mounted.current && authClient.getEpoch() === epoch && picked)
+      setLogos((m) => ({ ...m, [slotId]: picked.uri }));
   }
 
   async function onExport() {
@@ -116,9 +166,10 @@ export default function ApplyFlowScreen() {
       return;
     }
     if (Platform.OS !== "web") {
-      notify("导出", "MVP 仅 H5 支持；原生端走服务端渲染（三期）。");
+      notify("导出", "当前支持网页端导出，原生端导出仍在开发。");
       return;
     }
+    const epoch = authClient.getEpoch();
     setExporting(true);
     try {
       const r = await api.applyWatermarkFlow(
@@ -126,6 +177,7 @@ export default function ApplyFlowScreen() {
         { base: img.uri, ...texts, ...logos },
         { width: img.width, height: img.height },
       );
+      if (!mounted.current || authClient.getEpoch() !== epoch) return;
       if (isWeChat()) {
         setSaveUrl(r.url); // 微信屏蔽 a[download]：改为长按图片保存
       } else {
@@ -135,9 +187,10 @@ export default function ApplyFlowScreen() {
         a.click();
       }
     } catch (e) {
-      notify("导出失败", e instanceof Error ? e.message : String(e));
+      if (mounted.current && authClient.getEpoch() === epoch)
+        notify("导出失败", e instanceof Error ? e.message : String(e));
     } finally {
-      setExporting(false);
+      if (mounted.current) setExporting(false);
     }
   }
 
@@ -167,7 +220,9 @@ export default function ApplyFlowScreen() {
           ]}
         >
           <Text style={{ color: t.fg, fontSize: 15, fontWeight: "800" }}>
-            流程不存在或已删除
+            {loading
+              ? "正在读取你的流程…"
+              : loadMessage || "流程不存在或已删除"}
           </Text>
           <Pressable
             onPress={() => router.back()}

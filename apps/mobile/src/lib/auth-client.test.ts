@@ -47,6 +47,49 @@ const bearer = (init: RequestInit) =>
   new Headers(init.headers).get("Authorization");
 afterEach(() => vi.useRealTimers());
 
+describe("private material transport", () => {
+  it("retries the same multipart body after token refresh without setting a JSON content type", async () => {
+    const form = new FormData();
+    form.append("file", new Blob(["image"]), "logo.png");
+    let calls = 0;
+    const { client } = setup((path, init) => {
+      if (path === "/auth/refresh") return json(A2);
+      expect(init.body).toBe(form);
+      expect(new Headers(init.headers).has("content-type")).toBe(false);
+      return ++calls === 1 ? denied() : json({ id: "material" });
+    });
+    expect(
+      await client.request("/upload", {
+        auth: true,
+        method: "PUT",
+        formData: form,
+      }),
+    ).toEqual({ id: "material" });
+    expect(calls).toBe(2);
+  });
+  it("rejects a private image that finishes downloading after logout", async () => {
+    const download = deferred<Response>();
+    const { client } = setup(() => download.promise);
+    await client.hydrate();
+    const pending = client.request("/material", {
+      auth: true,
+      responseType: "blob",
+    });
+    await Promise.resolve();
+    client.clear();
+    download.resolve(
+      new Response(new Blob(["private image"], { type: "image/webp" })),
+    );
+    await expect(pending).rejects.toBeInstanceOf(SessionChangedError);
+  });
+  it("keeps HTTP errors readable in binary requests", async () => {
+    const { client } = setup(() => json({ message: "素材不存在" }, 404));
+    await expect(
+      client.request("/material", { auth: true, responseType: "blob" }),
+    ).rejects.toMatchObject({ status: 404, message: "素材不存在" });
+  });
+});
+
 describe("device session boundaries", () => {
   it.each([
     "{broken",
