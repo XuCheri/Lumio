@@ -1,15 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { expect } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 import { test } from "./fixtures";
 
-const runId = process.env.LUMIO_E2E_RUN_ID;
 const origin = "http://127.0.0.1:3412";
+async function waitForModal(dialog: Locator) {
+  await expect(dialog).toBeVisible();
+  // Two stable frames can occur during Ant Design's zoom preparation phase.
+  // Wait for the opening motion to finish before choosing a click coordinate.
+  await expect(dialog).not.toHaveClass(/ant-zoom-(?:appear|enter)/);
+  await expect(dialog).toHaveCSS("transform", "none");
+}
 test("平台双向维护多商家合作，响应丢失重试、并发冲突和解除恢复", async ({
   page,
   context,
   browser,
   viewerState,
 }) => {
+  const runId = `${process.env.LUMIO_E2E_RUN_ID}-${randomUUID().slice(0, 8)}`;
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "数据看板" })).toBeVisible();
   const merchants = [0, 1].map((index) => ({
@@ -62,6 +69,7 @@ test("平台双向维护多商家合作，响应丢失重试、并发冲突和�
       name: "选择合作画师",
       exact: true,
     });
+    await waitForModal(picker);
     await picker
       .getByLabel("搜索可关联画师", { exact: true })
       .fill(artist.displayName);
@@ -72,6 +80,7 @@ test("平台双向维护多商家合作，响应丢失重试、并发冲突和�
       .getByRole("button", { name: /^选\s*择$/ })
       .click();
     await expect(confirmation).toContainText(artist.displayName);
+    await waitForModal(confirmation);
     const path = `/api/admin/merchants/${merchant.id}/artists/${artist.id}`;
     if (index === 0) {
       await page.route(`**${path}`, async (route) => {
@@ -126,6 +135,7 @@ test("平台双向维护多商家合作，响应丢失重试、并发冲突和�
     name: "确认解除关联",
     exact: true,
   });
+  await waitForModal(unlink);
   const path = `/api/admin/merchants/${merchants[0]!.id}/artists/${artist.id}`;
   expect(
     (
@@ -151,6 +161,7 @@ test("平台双向维护多商家合作，响应丢失重试、并发冲突和�
   await unlink.getByRole("button", { name: "刷新关系" }).click();
   await expect(unlink).toHaveCount(0);
   await row.getByRole("button", { name: "解除关联" }).click();
+  await waitForModal(unlink);
   await unlink.getByRole("button", { name: "确认操作", exact: true }).click();
   await expect(unlink).toHaveCount(0);
   await expect(row).toContainText("已解除");
@@ -183,6 +194,7 @@ test("平台双向维护多商家合作，响应丢失重试、并发冲突和�
   await drawer.getByRole("button", { name: "重试加载" }).click();
   await expect(row).toContainText("已解除");
   await row.getByRole("button", { name: "恢复关联" }).click();
+  await waitForModal(confirmation);
   await confirmation
     .getByRole("button", { name: "确认操作", exact: true })
     .click();
