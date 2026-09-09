@@ -356,6 +356,19 @@ model Product {
   @@index([managementStatus, createdAt])
 }
 
+// 后台筹备数据与公开奖池隔离；发布时重新核验依赖并创建不可变版本。
+model PoolDraft {
+  id        String   @id @db.Uuid
+  title     String   @db.VarChar(80)
+  config    Json
+  archived  Boolean  @default(false)
+  revision  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([archived, createdAt, id])
+}
+
 model Pool {
   attributionRevision Int          @default(1)
   merchantId          String?

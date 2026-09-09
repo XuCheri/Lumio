@@ -24,10 +24,13 @@ import {
 } from "./artwork-media.controller";
 import { ArtworkMediaService } from "./artwork-media.service";
 import { StorageModule } from "../storage/storage.module";
+import { PoolDraftController } from "./pool-draft.controller";
+import { PoolDraftService } from "./pool-draft.service";
 
 @Module({
   imports: [StorageModule, HomeAdsModule],
   controllers: [
+    PoolDraftController,
     HomeAdsController,
     CustomerController,
     ArtworkMediaController,
@@ -39,6 +42,7 @@ import { StorageModule } from "../storage/storage.module";
     CooperationController,
   ],
   providers: [
+    PoolDraftService,
     CustomerService,
     ArtworkMediaService,
     ArtworkUploadCapacity,

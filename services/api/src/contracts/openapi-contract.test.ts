@@ -89,7 +89,41 @@ test("OpenAPI auth contract stays aligned with Shared", async () => {
       assert.ok(responses?.["400"], `${path} distinguishes invalid input`);
       assert.ok(responses?.["401"], `${path} distinguishes invalid sessions`);
     }
-    assert.ok(document.paths["/api/auth/phone/change"]?.post?.responses?.["409"]);
+    assert.ok(
+      document.paths["/api/auth/phone/change"]?.post?.responses?.["409"],
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+test("OpenAPI pool drafts publish numeric pagination and protected draft-only operations", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    const path = document.paths["/api/admin/pool-drafts"]!;
+    for (const name of ["page", "pageSize"]) {
+      const parameter = path.get?.parameters?.find(
+        (p) => "name" in p && p.name === name,
+      );
+      assert.ok(
+        parameter &&
+          "schema" in parameter &&
+          parameter.schema &&
+          "type" in parameter.schema,
+      );
+      assert.equal(parameter.schema.type, "number");
+    }
+    assert.deepEqual(path.post?.security, [{ adminSession: [] }]);
+    assert.ok(path.post?.responses["201"]);
+    const detail = document.paths["/api/admin/pool-drafts/{id}"]!;
+    assert.ok(detail.put?.responses["409"]);
+    assert.equal(detail.delete, undefined);
+    assert.equal(
+      document.paths["/api/admin/pool-drafts/{id}/publish"],
+      undefined,
+    );
   } finally {
     await app.close();
   }

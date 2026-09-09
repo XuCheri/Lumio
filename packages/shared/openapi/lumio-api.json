@@ -1,6 +1,248 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/pool-drafts": {
+      "get": {
+        "operationId": "PoolDraftController_list",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraftPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-pool-drafts"
+        ]
+      },
+      "post": {
+        "operationId": "PoolDraftController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePoolDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraftViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-pool-drafts"
+        ]
+      }
+    },
+    "/api/admin/pool-drafts/{id}": {
+      "get": {
+        "operationId": "PoolDraftController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraftViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-pool-drafts"
+        ]
+      },
+      "put": {
+        "operationId": "PoolDraftController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePoolDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolDraftViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-pool-drafts"
+        ]
+      }
+    },
     "/api/admin/home-ads": {
       "get": {
         "operationId": "HomeAdsController_list",
@@ -3628,6 +3870,326 @@
       }
     },
     "schemas": {
+      "PoolDraftSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "revision",
+          "itemCount",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PoolDraftPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "PoolDraftItemDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "rare",
+              "hidden"
+            ]
+          },
+          "stock": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "weightBps": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "初始权重，10000 表示 100%；保存草稿可不足合计，准备检查会提示"
+          }
+        },
+        "required": [
+          "productId",
+          "rarity",
+          "stock",
+          "weightBps"
+        ]
+      },
+      "PoolDraftConfigDto": {
+        "type": "object",
+        "properties": {
+          "merchantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "limited",
+              "daily_free"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "diamond",
+              "gacha_ticket"
+            ]
+          },
+          "unitPriceAmount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pityEvery": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000,
+            "nullable": true
+          },
+          "themes": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftItemDto"
+            }
+          },
+          "adminNotes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "merchantId",
+          "tier",
+          "currency",
+          "unitPriceAmount",
+          "startsAt",
+          "endsAt",
+          "pityEvery",
+          "themes",
+          "items",
+          "adminNotes"
+        ]
+      },
+      "PoolDraftArtworkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artistNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artistNames"
+        ]
+      },
+      "PoolDraftViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "itemCount": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "config": {
+            "$ref": "#/components/schemas/PoolDraftConfigDto"
+          },
+          "merchantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "artworks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PoolDraftArtworkDto"
+            }
+          },
+          "preparationIssues": {
+            "description": "实时准备检查；没有缺项不代表已发布或已经审批",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "revision",
+          "itemCount",
+          "createdAt",
+          "updatedAt",
+          "config",
+          "merchantName",
+          "artworks",
+          "preparationIssues"
+        ]
+      },
+      "CreatePoolDraftDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "config": {
+            "$ref": "#/components/schemas/PoolDraftConfigDto"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "config",
+          "id"
+        ]
+      },
+      "UpdatePoolDraftDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "config": {
+            "$ref": "#/components/schemas/PoolDraftConfigDto"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "config",
+          "revision",
+          "status"
+        ]
+      },
       "Object": {
         "type": "object",
         "properties": {}

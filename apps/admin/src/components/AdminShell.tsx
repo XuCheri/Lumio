@@ -21,6 +21,7 @@ import { Alert, Button, Drawer, Layout, Menu, Spin } from "antd";
 const { Header, Sider, Content } = Layout;
 
 const MENU = [
+  { key: "pool-drafts", icon: <AppstoreOutlined />, label: "奖池筹备" },
   { key: "artworks", icon: <PictureOutlined />, label: "作品建档" },
   { key: "products", icon: <PictureOutlined />, label: "作品署名" },
   { key: "dashboard", icon: <DashboardOutlined />, label: "数据看板" },
@@ -54,6 +55,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const selected = [
+    "/pool-drafts",
     "/ops",
     "/users",
     "/orders",
@@ -136,6 +138,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ).map((item) => ({
       ...item,
       disabled: ![
+        "pool-drafts",
         "ops",
         "users",
         "orders",

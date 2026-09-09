@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-09。上一已部署版本 `1c7320e` 完成改密／换号校验、同提交 CI 和 API／Admin／H5 现场核对。本轮 T12c 补注册／密码恢复事务及验证码页面请求隔离，验收见[注册与恢复记录](verification/2026-09-09-registration-recovery.md)。H5 动态路由仍待 root 应用 Nginx 配置，真实支付、OSS、公网 HTTPS 与原生真机仍未验收。
+核对日期：2026-09-10。上一已部署版本 `85a9999` 已完成注册／密码恢复事务、验证码请求隔离及后台测试稳定性补修，验收见[注册与恢复记录](verification/2026-09-09-registration-recovery.md)。本轮接入奖池筹备草稿、后台维护及实时准备检查，测试和本轮发布边界见[奖池筹备验证](verification/2026-09-10-pool-drafts.md)。H5 动态路由、真实支付、OSS、公网 HTTPS 与原生真机仍待验收。
 
 ## 1. 状态判定
 
@@ -16,7 +16,7 @@
 | 能力 | 当前证据 | 状态与缺口 | 对应任务 |
 | --- | --- | --- | --- |
 | 手机账号 | [auth](../services/api/src/auth/auth.service.ts)、[App 会话](mobile-session-lifecycle.md) | 服务端已实现；App 已增加启动身份确认、会话隔离、明确失效／断网恢复及自动化，正式模式关闭模拟第三方入口；注册／恢复事务与验证码页面保护已接入，生产短信、原生及跨标签页仍待验收 | T02、T12a–c |
-| 奖池目录 | [catalog](../services/api/src/catalog/catalog.service.ts)：首页、奖池、创作者读取 | 服务端已实现；供给仍依赖 seed，缺发布管理 | T03、T05 |
+| 奖池目录与筹备 | [catalog](../services/api/src/catalog/catalog.service.ts)、[奖池筹备](pool-drafts.md) | 公开目录已实现；后台可整理本期配置和缺项，草稿与公开数据隔离；正式发布／停售、换版和真实题材传入 App 尚未接通，公开供给仍依赖 seed | T03、T05 |
 | 商家／画师 | [独立资料服务](../services/api/src/admin/supply.service.ts)、[署名服务](../services/api/src/admin/attribution.service.ts) | 独立资料、合作、作品多署名、奖池商家归属及 App 展示已接入；旧 Creator 仅保留兼容，实际存量映射、合同授权及旧字段退场待完成 | T03a／T03b／T03c |
 | 作品建档 | [建档服务](../services/api/src/admin/artwork.service.ts)、[后台页面](../apps/admin/src/components/Artworks.tsx) | 图片草稿建档、查询、编辑与归档，含并发／审计和引用保护；历史作品只读；私有母版上传及版本／预览已接入，云端存储与奖池发布仍待完成 | T05a／T05b |
 | 扭蛋引擎 | [gacha](../services/api/src/gacha/gacha.service.ts)：事务、行锁、保底、库存、权益、幂等回执 | 服务端及本地数据库／HTTP 主线回归通过；仍需业务规则定稿及管理发布 | T01、T05 |

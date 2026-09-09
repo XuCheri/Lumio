@@ -10,6 +10,17 @@ export async function createAdminFixture(
 ) {
   const ids: string[] = [];
   const cleanup = async () => {
+    const draftLogs = await prisma.adminAuditLog.findMany({
+      where: { actorId: { in: ids }, action: "pool-draft.create" },
+      select: { targetId: true },
+    });
+    await prisma.poolDraft.deleteMany({
+      where: {
+        id: {
+          in: draftLogs.flatMap((log) => (log.targetId ? [log.targetId] : [])),
+        },
+      },
+    });
     const adLogs = await prisma.adminAuditLog.findMany({
       where: { actorId: { in: ids }, action: "home-ad.create" },
       select: { targetId: true },

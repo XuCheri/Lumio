@@ -1,4 +1,9 @@
 import type {
+  CreatePoolDraftInput,
+  UpdatePoolDraftInput,
+  PoolDraftView,
+  PoolDraftPage,
+  PoolDraftQuery,
   CreateHomeAdInput,
   UpdateHomeAdInput,
   HomeAdPage,
@@ -96,6 +101,22 @@ function customerSearch(query: object) {
   return search.toString();
 }
 export const adminApi = {
+  poolDrafts: (query: PoolDraftQuery, signal?: AbortSignal) =>
+    request<PoolDraftPage>(`/pool-drafts?${customerSearch(query)}`, { signal }),
+  poolDraft: (id: string, signal?: AbortSignal) =>
+    request<PoolDraftView>(`/pool-drafts/${encodeURIComponent(id)}`, {
+      signal,
+    }),
+  createPoolDraft: (input: CreatePoolDraftInput) =>
+    request<PoolDraftView>("/pool-drafts", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updatePoolDraft: (id: string, input: UpdatePoolDraftInput) =>
+    request<PoolDraftView>(`/pool-drafts/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
   homeAds: (query: HomeAdQuery, signal?: AbortSignal) =>
     request<HomeAdPage>(`/home-ads?${customerSearch(query)}`, { signal }),
   homeAd: (id: string) =>
