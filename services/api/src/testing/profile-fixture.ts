@@ -39,6 +39,19 @@ export async function createProfileFixture(
         prisma.otpChallenge.deleteMany({ where: { phone: { in: phones } } }),
       async cleanup() {
         try {
+          const reviews = await prisma.watermarkReview.findMany({
+            where: { userId: user.id },
+            select: { id: true },
+          });
+          await prisma.adminAuditLog.deleteMany({
+            where: {
+              action: { startsWith: "watermark-review." },
+              targetId: { in: reviews.map((r) => r.id) },
+            },
+          });
+          await prisma.watermarkReview.deleteMany({
+            where: { userId: user.id },
+          });
           await prisma.watermarkDraftMaterial.deleteMany({
             where: { userId: user.id },
           });

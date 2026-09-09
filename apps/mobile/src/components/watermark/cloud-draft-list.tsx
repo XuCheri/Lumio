@@ -153,6 +153,10 @@ function CloudDraftListBody() {
       <Text style={{ color: t.fgMuted, fontSize: 12 }}>
         这里保存的是你自己的私有流程，可继续编辑或套用。
       </Text>
+      <DraftButton
+        label="我的审核记录"
+        onPress={() => router.push("/watermark/reviews" as Href)}
+      />
       {message || query.error ? (
         <Text accessibilityRole="alert" style={{ color: t.fg }}>
           {message || query.error?.message}
@@ -187,6 +191,18 @@ function CloudDraftListBody() {
             第 {row.revision} 版 · {row.layerCount} 个图层
           </Text>
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+            {row.status === "draft" ? (
+              <DraftButton
+                label="提交审核"
+                accessibilityLabel={`提交「${row.title}」审核`}
+                disabled={!!busy}
+                onPress={() =>
+                  router.push(
+                    `/watermark/submit?draftId=${encodeURIComponent(row.id)}` as Href,
+                  )
+                }
+              />
+            ) : null}
             <DraftButton
               label="编辑"
               accessibilityLabel={`编辑「${row.title}」`}

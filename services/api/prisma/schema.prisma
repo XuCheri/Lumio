@@ -239,10 +239,41 @@ model WatermarkDraftRevision {
   recipe      Json
   createdAt   DateTime                 @default(now())
   materials   WatermarkDraftMaterial[]
+  review      WatermarkReview?
 
   @@unique([id, userId])
   @@unique([draftId, revision])
   @@unique([userId, requestId])
+}
+
+enum WatermarkReviewStatus {
+  pending
+  approved
+  rejected
+  withdrawn
+}
+
+// Submitted content refers to an immutable saved revision, never the mutable draft.
+// Content approval alone does not create a public listing or purchase entitlement.
+model WatermarkReview {
+  id               String                 @id @db.Uuid
+  userId           String
+  sourceRevisionId String                 @unique
+  source           WatermarkDraftRevision @relation(fields: [sourceRevisionId, userId], references: [id, userId], onDelete: Restrict)
+  description      String
+  requestHash      String
+  status           WatermarkReviewStatus  @default(pending)
+  revision         Int                    @default(1)
+  reason           String                 @default("")
+  lastRequestId    String?
+  lastRequestHash  String?
+  decidedAt        DateTime?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@unique([sourceRevisionId, userId])
+  @@index([userId, createdAt, id])
+  @@index([status, createdAt, id])
 }
 
 model WatermarkMaterial {

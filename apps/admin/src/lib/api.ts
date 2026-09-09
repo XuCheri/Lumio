@@ -1,4 +1,9 @@
 import type {
+  WatermarkReviewQuery,
+  WatermarkReviewPage,
+  WatermarkReviewView,
+  WatermarkReviewSummary,
+  DecideWatermarkReview,
   PublishPoolInput,
   SetPoolAvailabilityInput,
   PoolPublicationHistory,
@@ -69,7 +74,11 @@ export class AdminApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  binary = false,
+): Promise<T> {
   const response = await fetch(`/api/admin${path}`, {
     ...init,
     credentials: "same-origin",
@@ -94,7 +103,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         : body.message || "请求失败，请稍后重试",
     );
   }
-  return response.json() as Promise<T>;
+  return (binary ? response.blob() : response.json()) as Promise<T>;
 }
 
 function customerSearch(query: object) {
@@ -104,6 +113,31 @@ function customerSearch(query: object) {
   return search.toString();
 }
 export const adminApi = {
+  watermarkReviews: (query: WatermarkReviewQuery, signal?: AbortSignal) =>
+    request<WatermarkReviewPage>(
+      `/watermark-reviews?${customerSearch(query)}`,
+      { signal },
+    ),
+  watermarkReview: (id: string, signal?: AbortSignal) =>
+    request<WatermarkReviewView>(
+      `/watermark-reviews/${encodeURIComponent(id)}`,
+      { signal },
+    ),
+  decideWatermarkReview: (id: string, input: DecideWatermarkReview) =>
+    request<WatermarkReviewSummary>(
+      `/watermark-reviews/${encodeURIComponent(id)}/decision`,
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
+  watermarkReviewMaterial: (
+    id: string,
+    materialId: string,
+    signal?: AbortSignal,
+  ) =>
+    request<Blob>(
+      `/watermark-reviews/${encodeURIComponent(id)}/materials/${encodeURIComponent(materialId)}`,
+      { signal },
+      true,
+    ),
   publishPool: (id: string, input: PublishPoolInput) =>
     request<PoolDraftView>(`/pool-drafts/${encodeURIComponent(id)}/publish`, {
       method: "POST",

@@ -1,6 +1,8 @@
 # 开发现状与差距
 
-核对日期：2026-09-10。最近已部署奖池筹备版本为 `0d950e1`。本轮 T05c2 已接入正式发布、停售／重开、不可变版本和公开预览，本地接口及后台／H5 功能回归通过；本轮提交和实际部署状态以[发布验证](verification/2026-09-10-pool-publishing.md)及其交付记录为准。T06a 本轮接入私有水印云端草稿、素材归属和跨设备编辑／套用，具体执行与交付状态见[水印草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。真实支付、云端 OSS、公网 HTTPS 与原生真机仍待验收。
+核对日期：2026-09-10。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。最新 T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。
+
+本轮只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付、服务端出图和抽取后打码下载；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
 
 ## 1. 状态判定
 
@@ -26,7 +28,7 @@
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
 | 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
 | 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 已接入账号私有云端草稿、素材上传、保存版本、跨设备重开、归档恢复；自己的草稿仍由 H5 Canvas 套用输出，商品购买及 Worker 未接通 | T04、T06、T08 |
-| 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | 待建设：正式流程商品、版本、审核、订单及授权 | T06、T07 |
+| 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | T06b1 已实现固定版本提交／撤回、后台内容审核与作者结果查询；正式商品、上架版本、订单及购买授权仍待建设 | T06、T07 |
 | 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
 | 首页运营 | [广告服务](../services/api/src/home-ads/home-ads.service.ts)、[维护说明](home-advertisements.md) | 四个广告位、草稿／发布／下架、排序排期、有效目标选择和 App 真实展示已接入；独立图片上传及原生验收待完成，其他榜单与推荐仍需收敛 | T11、T12 |
@@ -54,6 +56,8 @@
 `commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
 
 ## 4. 当前自动化验证基线
+
+T06b1 最新完整本地回归：PostgreSQL／HTTP／MinIO **23 文件、169 项 runner 检查**（包含父级计数），后台 **14 条**、H5 **27 条**功能旅程全部通过；18 份迁移和结构核对通过。API 单元 84 项、共享契约 73 项、移动端单元 28 项、部署保护 31 项通过。默认单元入口中的数据库跳过项在专用集成入口实际执行；首次后台测试库残留导致的失败与复验详情见[审核验证](verification/2026-09-10-watermark-review.md)。这不是原生或真实支付验收。
 
 各工作包有独立执行证据，历史数字不代表当前完整测试集。上一已部署 T09a 基线为 PostgreSQL／HTTP 79 项、14 文件、11 份迁移，后台 7 条旅程、H5 4 条旅程和部署保护 29 项，见[下载权限记录](verification/2026-09-09-download-guard.md)。
 

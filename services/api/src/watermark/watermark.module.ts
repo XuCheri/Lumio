@@ -6,10 +6,13 @@ import {
   WatermarkUploadCapacity,
 } from "./watermark-draft.controller";
 import { WatermarkDraftService } from "./watermark-draft.service";
+import { WatermarkReviewController } from "./watermark-review.controller";
+import { WatermarkReviewService } from "./watermark-review.service";
 
 @Module({
   imports: [AuthModule, StorageModule],
-  controllers: [WatermarkDraftController],
-  providers: [WatermarkDraftService, WatermarkUploadCapacity],
+  controllers: [WatermarkDraftController, WatermarkReviewController],
+  providers: [WatermarkDraftService, WatermarkUploadCapacity, WatermarkReviewService],
+  exports: [WatermarkReviewService],
 })
 export class WatermarkModule {}

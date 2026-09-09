@@ -1,6 +1,274 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/watermark-reviews": {
+      "get": {
+        "operationId": "AdminWatermarkReviewController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "操作输入无效或退回原因缺失"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "审核记录或此版本引用素材不存在"
+          },
+          "409": {
+            "description": "版本冲突、状态已变化或作者账号不可用"
+          },
+          "503": {
+            "description": "私有存储验证失败，不允许通过"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-reviews"
+        ]
+      }
+    },
+    "/api/admin/watermark-reviews/{id}": {
+      "get": {
+        "operationId": "AdminWatermarkReviewController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "操作输入无效或退回原因缺失"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "审核记录或此版本引用素材不存在"
+          },
+          "409": {
+            "description": "版本冲突、状态已变化或作者账号不可用"
+          },
+          "503": {
+            "description": "私有存储验证失败，不允许通过"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-reviews"
+        ]
+      }
+    },
+    "/api/admin/watermark-reviews/{id}/decision": {
+      "put": {
+        "operationId": "AdminWatermarkReviewController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideWatermarkReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "操作输入无效或退回原因缺失"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "审核记录或此版本引用素材不存在"
+          },
+          "409": {
+            "description": "版本冲突、状态已变化或作者账号不可用"
+          },
+          "503": {
+            "description": "私有存储验证失败，不允许通过"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-reviews"
+        ]
+      }
+    },
+    "/api/admin/watermark-reviews/{id}/materials/{materialId}": {
+      "get": {
+        "operationId": "AdminWatermarkReviewController_material",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "materialId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "仅限此审核版本引用的私有素材"
+          },
+          "400": {
+            "description": "操作输入无效或退回原因缺失"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "审核记录或此版本引用素材不存在"
+          },
+          "409": {
+            "description": "版本冲突、状态已变化或作者账号不可用"
+          },
+          "503": {
+            "description": "私有存储验证失败，不允许通过"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-reviews"
+        ]
+      }
+    },
     "/api/admin/pool-drafts/{id}/publish": {
       "post": {
         "operationId": "PoolDraftController_publish",
@@ -3344,6 +3612,264 @@
         ]
       }
     },
+    "/api/me/watermark/reviews": {
+      "get": {
+        "operationId": "WatermarkReviewController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "提交或操作输入无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "版本或审核记录不存在／不属于当前用户"
+          },
+          "409": {
+            "description": "版本冲突、重复提交或状态已经变化"
+          },
+          "422": {
+            "description": "待审核数量达上限"
+          },
+          "503": {
+            "description": "私有素材暂时不可验证"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-reviews"
+        ]
+      },
+      "post": {
+        "operationId": "WatermarkReviewController_submit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitWatermarkReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "提交或操作输入无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "版本或审核记录不存在／不属于当前用户"
+          },
+          "409": {
+            "description": "版本冲突、重复提交或状态已经变化"
+          },
+          "422": {
+            "description": "待审核数量达上限"
+          },
+          "503": {
+            "description": "私有素材暂时不可验证"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-reviews"
+        ]
+      }
+    },
+    "/api/me/watermark/reviews/{id}": {
+      "get": {
+        "operationId": "WatermarkReviewController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "提交或操作输入无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "版本或审核记录不存在／不属于当前用户"
+          },
+          "409": {
+            "description": "版本冲突、重复提交或状态已经变化"
+          },
+          "422": {
+            "description": "待审核数量达上限"
+          },
+          "503": {
+            "description": "私有素材暂时不可验证"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-reviews"
+        ]
+      }
+    },
+    "/api/me/watermark/reviews/{id}/withdraw": {
+      "put": {
+        "operationId": "WatermarkReviewController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawWatermarkReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkReviewSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "提交或操作输入无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "版本或审核记录不存在／不属于当前用户"
+          },
+          "409": {
+            "description": "版本冲突、重复提交或状态已经变化"
+          },
+          "422": {
+            "description": "待审核数量达上限"
+          },
+          "503": {
+            "description": "私有素材暂时不可验证"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-reviews"
+        ]
+      }
+    },
     "/api/auth/otp/send": {
       "post": {
         "operationId": "AuthController_sendOtp",
@@ -4409,6 +4935,231 @@
       }
     },
     "schemas": {
+      "ReviewAuthorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nickname",
+          "active"
+        ]
+      },
+      "WatermarkReviewSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ReviewAuthorDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "sourceRevisionId",
+          "draftRevision",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "reason",
+          "author",
+          "createdAt",
+          "updatedAt",
+          "decidedAt"
+        ]
+      },
+      "WatermarkReviewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatermarkReviewSummaryDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "WatermarkReviewViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ReviewAuthorDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recipe": {
+            "type": "object",
+            "description": "提交时的固定 WatermarkRecipe，素材读取只允许此版本实际引用的图片"
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "sourceRevisionId",
+          "draftRevision",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "reason",
+          "author",
+          "createdAt",
+          "updatedAt",
+          "decidedAt",
+          "recipe"
+        ]
+      },
+      "DecideWatermarkReviewDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "退回必须填写原因；通过仅表示内容通过，不产生销售或购买权益"
+          }
+        },
+        "required": [
+          "requestId",
+          "revision",
+          "outcome",
+          "reason"
+        ]
+      },
       "PublishPoolDto": {
         "type": "object",
         "properties": {
@@ -7426,6 +8177,50 @@
           "width",
           "height",
           "sha256"
+        ]
+      },
+      "SubmitWatermarkReviewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "draftRevision",
+          "description"
+        ]
+      },
+      "WithdrawWatermarkReviewDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "requestId",
+          "revision"
         ]
       },
       "SendOtpDto": {

@@ -13,6 +13,22 @@
       "import": "./dist/index.js",
       "require": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./browser-watermark": {
+      "types": "./src/browser-watermark.ts",
+      "react-native": "./src/browser-watermark.ts",
+      "browser": "./src/browser-watermark.ts",
+      "import": "./dist/browser-watermark.js",
+      "require": "./dist/browser-watermark.js",
+      "default": "./dist/browser-watermark.js"
+    },
+    "./watermark-fonts": {
+      "types": "./src/watermark-fonts.ts",
+      "react-native": "./src/watermark-fonts.ts",
+      "browser": "./src/watermark-fonts.ts",
+      "import": "./dist/watermark-fonts.js",
+      "require": "./dist/watermark-fonts.js",
+      "default": "./dist/watermark-fonts.js"
     }
   },
   "scripts": {

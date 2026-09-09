@@ -63,3 +63,4 @@ export * from "./pool-draft-contract";
 
 export * from "./pool-publication-snapshot";
 export * from "./watermark-draft-contract";
+export * from "./watermark-review-contract";

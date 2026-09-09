@@ -26,7 +26,7 @@ const MENU = [
   { key: "products", icon: <PictureOutlined />, label: "作品署名" },
   { key: "dashboard", icon: <DashboardOutlined />, label: "数据看板" },
   { key: "pools", icon: <AppstoreOutlined />, label: "奖池归属" },
-  { key: "review", icon: <SafetyOutlined />, label: "内容审核" },
+  { key: "review", icon: <SafetyOutlined />, label: "水印内容审核" },
   { key: "merchants", icon: <ShopOutlined />, label: "商家资料" },
   { key: "artists", icon: <PictureOutlined />, label: "画师资料" },
   { key: "orders", icon: <CrownOutlined />, label: "订单查询" },
@@ -55,6 +55,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const selected = [
+    "/review",
     "/pool-drafts",
     "/ops",
     "/users",
@@ -138,6 +139,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ).map((item) => ({
       ...item,
       disabled: ![
+        "review",
         "pool-drafts",
         "ops",
         "users",
