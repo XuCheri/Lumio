@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { ChevronLeft, Download, ImagePlus } from "lucide-react-native";
 
 import { SceneBackground } from "@/components/scene-bg";
@@ -22,7 +22,13 @@ import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
 import { api } from "@/lib/api";
 import { authClient, USE_REAL_API } from "@/lib/http";
 import { useSession } from "@/store/session";
-import { loadCloudDraft, ownDraftFlow } from "@/lib/watermark/cloud-drafts";
+import {
+  loadCloudDraft,
+  ownDraftFlow,
+  assertWatermarkSession,
+  watermarkRequestId,
+} from "@/lib/watermark/cloud-drafts";
+import { uploadRenderImage, watermarkRenders } from "@/lib/watermark/renders";
 import { pickImage, type PickedImage } from "@/lib/watermark/pick-image";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
@@ -30,7 +36,7 @@ import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
 
 /**
  * 一键套用页：买家选一个流程 → 上传自己的图 → 改文字槽位 → 预览 → 导出成品。
- * 预览与导出走同一条 api.applyWatermarkFlow 接缝（二期切服务端重放，UI 不动）。
+ * H5 即时预览与独立 Worker 共用渲染语义；正式账号的高清成品由云端任务生成。
  */
 
 export default function ApplyFlowScreen() {
@@ -99,6 +105,11 @@ function ApplyFlowBody() {
   const [rendering, setRendering] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [saveUrl, setSaveUrl] = useState<string | null>(null);
+  const uploadIds = useRef(new Map<string, string>());
+  const renderAttempt = useRef<{ fingerprint: string; id: string } | null>(
+    null,
+  );
+  const exportBusy = useRef(false);
   const kbInset = useKeyboardInset();
 
   const textSlots = useMemo(
@@ -160,18 +171,47 @@ function ApplyFlowBody() {
   }
 
   async function onExport() {
-    if (!flow || !img) return;
+    if (!flow || !img || exportBusy.current) return;
     if (missingRequired.length) {
       notify("还差一步", `该流程需要先上传：${missingRequired.join("、")}`);
       return;
     }
-    if (Platform.OS !== "web") {
+    if (!USE_REAL_API && Platform.OS !== "web") {
       notify("导出", "当前支持网页端导出，原生端导出仍在开发。");
       return;
     }
     const epoch = authClient.getEpoch();
+    exportBusy.current = true;
     setExporting(true);
     try {
+      if (USE_REAL_API && draftId && draftQuery.data) {
+        const inputMaterialId = await uploadRenderImage(
+          img.uri,
+          uploadIds.current,
+          epoch,
+        );
+        const slotValues: Record<string, string> = { ...texts };
+        for (const [key, uri] of Object.entries(logos))
+          slotValues[key] =
+            `wm-asset:${await uploadRenderImage(uri, uploadIds.current, epoch)}`;
+        assertWatermarkSession(epoch);
+        const fields = {
+          draftId,
+          draftRevision: draftQuery.data.draft.revision,
+          inputMaterialId,
+          slotValues,
+        };
+        const fingerprint = JSON.stringify(fields);
+        if (renderAttempt.current?.fingerprint !== fingerprint)
+          renderAttempt.current = { fingerprint, id: watermarkRequestId() };
+        await watermarkRenders.create({
+          ...fields,
+          id: renderAttempt.current.id,
+        });
+        assertWatermarkSession(epoch);
+        if (mounted.current) router.push("/watermark/renders" as Href);
+        return;
+      }
       const r = await api.applyWatermarkFlow(
         flow,
         { base: img.uri, ...texts, ...logos },
@@ -190,6 +230,7 @@ function ApplyFlowBody() {
       if (mounted.current && authClient.getEpoch() === epoch)
         notify("导出失败", e instanceof Error ? e.message : String(e));
     } finally {
+      exportBusy.current = false;
       if (mounted.current) setExporting(false);
     }
   }

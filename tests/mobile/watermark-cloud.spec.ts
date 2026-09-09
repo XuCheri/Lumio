@@ -133,8 +133,46 @@ test("私有水印流程：真实图片上传、跨设备重开、冲突保护�
     await (
       await targetPicker
     ).setFiles({ name: "目标图.png", mimeType: "image/png", buffer: target });
-    const download = second.waitForEvent("download");
+    const jobs: string[] = [];
+    const renderEndpoint = "**/api/me/watermark/renders";
+    await second.route(renderEndpoint, async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      jobs.push((await response.json()).id);
+      await route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "测试：出图提交响应丢失" }),
+      });
+    });
+    second.once("dialog", (dialog) => dialog.accept());
     await second.getByText("导出高清成品", { exact: true }).click();
+    await expect.poll(() => jobs.length).toBe(1);
+    await second.unroute(renderEndpoint);
+    const submitted = second.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/me/watermark/renders") &&
+        r.request().method() === "POST",
+    );
+    await second.getByText("导出高清成品", { exact: true }).click();
+    expect((await (await submitted).json()).id).toBe(jobs[0]);
+    await expect(second).toHaveURL(/\/watermark\/renders$/);
+    await second.reload();
+    await expect(
+      second.getByText(`${title}-新版`, { exact: true }),
+    ).toHaveCount(1);
+    const downloadButton = second.getByRole("button", {
+      name: `下载「${title}-新版」成品`,
+      exact: true,
+    });
+    await expect(downloadButton).toBeEnabled({ timeout: 30000 });
+    await second.screenshot({
+      path: "test-results/mobile-watermark-renders.png",
+      fullPage: true,
+    });
+    const download = second.waitForEvent("download");
+    await downloadButton.click();
     const output = await download;
     const outputBytes = await readFile((await output.path())!);
     const { data, info } = await sharp(outputBytes)
@@ -173,6 +211,13 @@ test("私有水印流程：真实图片上传、跨设备重开、冲突保护�
     await page.goto("/profile");
     await page.getByRole("button", { name: "退出登录", exact: true }).click();
     await login(page, b);
+    await page.goto("/watermark/renders");
+    await expect(
+      page.getByText("还没有出图任务", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(`${title}-新版`, { exact: true })).toHaveCount(
+      0,
+    );
     await page.goto("/watermark");
     await expect(
       page.getByText("这里还没有云端流程", { exact: true }),

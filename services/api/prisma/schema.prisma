@@ -194,16 +194,17 @@ model User {
   comments           Comment[]
   likes              PostLike[]
   collects           PostCollect[]
-  following          Follow[]            @relation("follower")
-  followers          Follow[]            @relation("followee")
-  bondsInitiated     Bond[]              @relation("bondSelf")
-  bondsReceived      Bond[]              @relation("bondPartner")
+  following          Follow[]             @relation("follower")
+  followers          Follow[]             @relation("followee")
+  bondsInitiated     Bond[]               @relation("bondSelf")
+  bondsReceived      Bond[]               @relation("bondPartner")
   watermarks         WatermarkTrace[]
   refreshSessions    RefreshSession[]
   draws              GachaDraw[]
   entitlements       Entitlement[]
   watermarkDrafts    WatermarkDraft[]
   watermarkMaterials WatermarkMaterial[]
+  watermarkRenders   WatermarkRenderJob[]
 
   @@index([createdAt, id])
 }
@@ -240,6 +241,7 @@ model WatermarkDraftRevision {
   createdAt   DateTime                 @default(now())
   materials   WatermarkDraftMaterial[]
   review      WatermarkReview?
+  renders     WatermarkRenderJob[]
 
   @@unique([id, userId])
   @@unique([draftId, revision])
@@ -277,21 +279,23 @@ model WatermarkReview {
 }
 
 model WatermarkMaterial {
-  id          String                   @id
-  userId      String
-  user        User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status      String                   @default("pending")
-  inputSha256 String
-  sha256      String
-  bytes       Int
-  width       Int
-  height      Int
-  objectKey   String                   @unique
-  leaseToken  String?
-  leaseUntil  DateTime?
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
-  references  WatermarkDraftMaterial[]
+  id           String                   @id
+  userId       String
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status       String                   @default("pending")
+  inputSha256  String
+  sha256       String
+  bytes        Int
+  width        Int
+  height       Int
+  objectKey    String                   @unique
+  leaseToken   String?
+  leaseUntil   DateTime?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  references   WatermarkDraftMaterial[]
+  renderInputs WatermarkRenderInput[]
+  renderBases  WatermarkRenderJob[]     @relation("RenderBaseImage")
 
   @@unique([id, userId])
   @@index([userId, createdAt])
@@ -306,6 +310,64 @@ model WatermarkDraftMaterial {
   material   WatermarkMaterial      @relation(fields: [materialId, userId], references: [id, userId], onDelete: Restrict)
 
   @@id([revisionId, materialId])
+  @@index([materialId, userId])
+}
+
+enum WatermarkRenderStatus {
+  queued
+  running
+  succeeded
+  failed
+  cancelled
+}
+
+// First producer: the author's own saved draft. Purchased flows need a separate,
+// explicit authorization producer; accepting a client-supplied recipe is forbidden.
+model WatermarkRenderJob {
+  id                String                 @id @db.Uuid
+  userId            String
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sourceRevisionId  String
+  source            WatermarkDraftRevision @relation(fields: [sourceRevisionId, userId], references: [id, userId], onDelete: Restrict)
+  inputMaterialId   String
+  inputMaterial     WatermarkMaterial      @relation("RenderBaseImage", fields: [inputMaterialId, userId], references: [id, userId], onDelete: Restrict)
+  slotValues        Json
+  requestHash       String
+  width             Int
+  height            Int
+  status            WatermarkRenderStatus  @default(queued)
+  revision          Int                    @default(1)
+  attempts          Int                    @default(0)
+  retries           Int                    @default(0)
+  availableAt       DateTime               @default(now())
+  leaseToken        String?
+  leaseUntil        DateTime?
+  workerId          String?
+  completedLease    String?
+  errorCode         String                 @default("")
+  resultKey         String?                @unique
+  resultSha256      String?
+  resultBytes       Int?
+  actionRequestId   String?
+  actionRequestHash String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  completedAt       DateTime?
+  inputs            WatermarkRenderInput[]
+
+  @@unique([id, userId])
+  @@index([status, availableAt, leaseUntil])
+  @@index([userId, createdAt, id])
+}
+
+model WatermarkRenderInput {
+  jobId      String             @db.Uuid
+  materialId String
+  userId     String
+  job        WatermarkRenderJob @relation(fields: [jobId, userId], references: [id, userId], onDelete: Restrict)
+  material   WatermarkMaterial  @relation(fields: [materialId, userId], references: [id, userId], onDelete: Restrict)
+
+  @@id([jobId, materialId])
   @@index([materialId, userId])
 }
 

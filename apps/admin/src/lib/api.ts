@@ -1,4 +1,8 @@
 import type {
+  WatermarkRenderQuery,
+  WatermarkRenderPage,
+  WatermarkRenderSummary,
+  ChangeWatermarkRender,
   WatermarkReviewQuery,
   WatermarkReviewPage,
   WatermarkReviewView,
@@ -113,6 +117,20 @@ function customerSearch(query: object) {
   return search.toString();
 }
 export const adminApi = {
+  watermarkRenders: (query: WatermarkRenderQuery, signal?: AbortSignal) =>
+    request<WatermarkRenderPage>(
+      `/watermark-renders?${customerSearch(query)}`,
+      { signal },
+    ),
+  changeWatermarkRender: (
+    id: string,
+    action: "retry" | "cancel",
+    input: ChangeWatermarkRender,
+  ) =>
+    request<WatermarkRenderSummary>(
+      `/watermark-renders/${encodeURIComponent(id)}/${action}`,
+      { method: "POST", body: JSON.stringify(input) },
+    ),
   watermarkReviews: (query: WatermarkReviewQuery, signal?: AbortSignal) =>
     request<WatermarkReviewPage>(
       `/watermark-reviews?${customerSearch(query)}`,

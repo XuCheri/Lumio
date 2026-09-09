@@ -1,8 +1,8 @@
 # 开发现状与差距
 
-核对日期：2026-09-10。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。最新 T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。
+核对日期：2026-09-10。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。最新 T08a 本人草稿的云端出图、私有 PNG 和任务管理已完成本地验证，见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。
 
-本轮只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付、服务端出图和抽取后打码下载；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
+T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付和抽取后打码下载；T08a 本人草稿服务端出图已接入，商业授权与生产验收仍待完成；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
 
 ## 1. 状态判定
 
@@ -27,9 +27,9 @@
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
 | 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
-| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 已接入账号私有云端草稿、素材上传、保存版本、跨设备重开、归档恢复；自己的草稿仍由 H5 Canvas 套用输出，商品购买及 Worker 未接通 | T04、T06、T08 |
+| 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 已接入账号私有云端草稿、素材上传、保存版本、跨设备重开、归档恢复；自己的草稿已接云端任务，H5 保留预览；商品购买和原生保存待接 | T04、T06、T08 |
 | 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | T06b1 已实现固定版本提交／撤回、后台内容审核与作者结果查询；正式商品、上架版本、订单及购买授权仍待建设 | T06、T07 |
-| 图像 Worker | [worker](../services/worker/README.md)仅 README | 待建设：渲染、任务状态、幂等重试与失败补偿 | T08 |
+| 图像 Worker | [出图任务](watermark-render-jobs.md)及独立进程 | T08a 本人草稿出图、持久状态、重试／取消及私有成品已接入；本地接口／H5／Linux ARM64 镜像通过，购买授权、扭蛋及目标服务器待验收 | T08 |
 | 版权溯源 | 权益生成 traceId，Prisma 预留 WatermarkTrace | 没有图内盲水印嵌入／提取管线；不能把随机 ID 等同于隐形水印 | T09（具体范围依 D04） |
 | 首页运营 | [广告服务](../services/api/src/home-ads/home-ads.service.ts)、[维护说明](home-advertisements.md) | 四个广告位、草稿／发布／下架、排序排期、有效目标选择和 App 真实展示已接入；独立图片上传及原生验收待完成，其他榜单与推荐仍需收敛 | T11、T12 |
 | 管理后台 | [AdminShell](../apps/admin/src/components/AdminShell.tsx)、[登录](../apps/admin/src/app/login/page.tsx) | 独立账号／会话／审计、真实登录与退出、owner/viewer、真实看板、商家／画师及双向合作面板已通过回归；已有 standalone 容器与发布门禁，实际部署见后台部署记录；已增加 owner 用户、订单、余额流水和权益查询；其余业务菜单待建 | T02、T03、T05、T06、T07、T11 |
@@ -48,7 +48,7 @@
 | R05 | [签名下载](../services/api/src/storage/storage.service.ts)已限制为有效权益的专属成品；旧文件未自动绑定，缺成品时拒绝下载。尚缺可信打码生成、产物确认与实际文件验收，不能声称已完成强制打码交付 | T08、T09 后续 |
 | R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)已显式映射支付／S3／后台变量，配置传递回归通过；实际凭证及云端业务联调仍待验收 | T13 |
 | R07 | [Dockerfile](../services/api/Dockerfile)已改为迁移失败拒绝启动，增加上下文白名单；重试、停止信号及真实 Docker 上下文回归已通过 | T13 |
-| R08 | T06a 已将真实账号私有草稿和素材接入服务端，限制素材归属并保留保存版本；商品发布／购买权益及 Worker 出图仍待建设 | T04、T06、T08 |
+| R08 | T06a 已将真实账号私有草稿和素材接入服务端，限制素材归属并保留保存版本；T08a 已接本人草稿 Worker 出图，商品发布／购买授权仍待建设 | T04、T06、T08 |
 | R09 | [CI](../.github/workflows/ci.yml)已包含 PostgreSQL、后台浏览器和部署保护；API／H5 部署依赖同一 SHA 的完整 CI。H5 资料编辑自动化已接入，原生及其余业务功能自动化仍待建，远端执行状态见本轮验证记录 | T01、T02、T13 |
 | R10 | [题材分类](../apps/mobile/src/lib/pool-meta.ts)已使用后台真实题材；真实奖池详情关闭模拟中奖播报与福利区；其余页面仍有静态榜单、活动和运营占位，不能直接当正式内容上线 | T05、T11、T12 |
 | R11 | 已新增 admin 容器、同提交 CI、版本／资源／代理验收及生产镜像浏览器测试；公网 HTTPS 仍待备案及证书，当前访问方式见后台部署记录 | T13 后台部署 |
@@ -57,7 +57,9 @@
 
 ## 4. 当前自动化验证基线
 
-T06b1 最新完整本地回归：PostgreSQL／HTTP／MinIO **23 文件、169 项 runner 检查**（包含父级计数），后台 **14 条**、H5 **27 条**功能旅程全部通过；18 份迁移和结构核对通过。API 单元 84 项、共享契约 73 项、移动端单元 28 项、部署保护 31 项通过。默认单元入口中的数据库跳过项在专用集成入口实际执行；首次后台测试库残留导致的失败与复验详情见[审核验证](verification/2026-09-10-watermark-review.md)。这不是原生或真实支付验收。
+T08a 出图包：PostgreSQL／HTTP／MinIO 与独立 Worker **24 文件、182 项检查**（包含父级计数），H5 完整 **27 条**、后台完整 **15 条**通过；截图检查发现的后台裁切已修复，位置断言和最终完整 15 条回归通过。19 份迁移、旧库保留、类型检查、OpenAPI 和单元回归通过；共享契约 75、API 单元 84、App 单元 28、Worker 3、部署保护 32 项。本地 Linux ARM64 / Node 22 在非 root、只读、无网络容器中的真实渲染 3 项通过，不代表目标服务器、原生或支付已验收。详情见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。
+
+T06b1 前一工作包完整本地回归：PostgreSQL／HTTP／MinIO **23 文件、169 项 runner 检查**（包含父级计数），后台 **14 条**、H5 **27 条**功能旅程全部通过；18 份迁移和结构核对通过。API 单元 84 项、共享契约 73 项、移动端单元 28 项、部署保护 31 项通过。默认单元入口中的数据库跳过项在专用集成入口实际执行；首次后台测试库残留导致的失败与复验详情见[审核验证](verification/2026-09-10-watermark-review.md)。这不是原生或真实支付验收。
 
 各工作包有独立执行证据，历史数字不代表当前完整测试集。上一已部署 T09a 基线为 PostgreSQL／HTTP 79 项、14 文件、11 份迁移，后台 7 条旅程、H5 4 条旅程和部署保护 29 项，见[下载权限记录](verification/2026-09-09-download-guard.md)。
 

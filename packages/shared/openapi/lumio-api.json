@@ -1,6 +1,187 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/watermark-renders": {
+      "get": {
+        "operationId": "AdminWatermarkRenderController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "仅 owner 可查询用户出图任务或操作，且写请求必须来自允许的 Origin"
+          },
+          "409": {
+            "description": "版本／状态已变化或作者账号不可用"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-renders"
+        ]
+      }
+    },
+    "/api/admin/watermark-renders/{id}/retry": {
+      "post": {
+        "operationId": "AdminWatermarkRenderController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "仅 owner 可查询用户出图任务或操作，且写请求必须来自允许的 Origin"
+          },
+          "409": {
+            "description": "版本／状态已变化或作者账号不可用"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-renders"
+        ]
+      }
+    },
+    "/api/admin/watermark-renders/{id}/cancel": {
+      "post": {
+        "operationId": "AdminWatermarkRenderController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "仅 owner 可查询用户出图任务或操作，且写请求必须来自允许的 Origin"
+          },
+          "409": {
+            "description": "版本／状态已变化或作者账号不可用"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-renders"
+        ]
+      }
+    },
     "/api/admin/watermark-reviews": {
       "get": {
         "operationId": "AdminWatermarkReviewController_list",
@@ -3870,6 +4051,373 @@
         ]
       }
     },
+    "/api/me/watermark/renders": {
+      "post": {
+        "operationId": "WatermarkRenderController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "流程／素材／替换内容无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "自己的资源或任务不存在"
+          },
+          "409": {
+            "description": "状态／版本冲突或成品未完成"
+          },
+          "422": {
+            "description": "工程任务／空间上限"
+          },
+          "503": {
+            "description": "出图或私有存储尚未配置／暂不可用"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-renders"
+        ]
+      },
+      "get": {
+        "operationId": "WatermarkRenderController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "queued",
+                "running",
+                "succeeded",
+                "failed",
+                "cancelled"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "流程／素材／替换内容无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "自己的资源或任务不存在"
+          },
+          "409": {
+            "description": "状态／版本冲突或成品未完成"
+          },
+          "422": {
+            "description": "工程任务／空间上限"
+          },
+          "503": {
+            "description": "出图或私有存储尚未配置／暂不可用"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-renders"
+        ]
+      }
+    },
+    "/api/me/watermark/renders/{id}": {
+      "get": {
+        "operationId": "WatermarkRenderController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "流程／素材／替换内容无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "自己的资源或任务不存在"
+          },
+          "409": {
+            "description": "状态／版本冲突或成品未完成"
+          },
+          "422": {
+            "description": "工程任务／空间上限"
+          },
+          "503": {
+            "description": "出图或私有存储尚未配置／暂不可用"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-renders"
+        ]
+      }
+    },
+    "/api/me/watermark/renders/{id}/retry": {
+      "post": {
+        "operationId": "WatermarkRenderController_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "流程／素材／替换内容无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "自己的资源或任务不存在"
+          },
+          "409": {
+            "description": "状态／版本冲突或成品未完成"
+          },
+          "422": {
+            "description": "工程任务／空间上限"
+          },
+          "503": {
+            "description": "出图或私有存储尚未配置／暂不可用"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-renders"
+        ]
+      }
+    },
+    "/api/me/watermark/renders/{id}/cancel": {
+      "post": {
+        "operationId": "WatermarkRenderController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeRenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "流程／素材／替换内容无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "自己的资源或任务不存在"
+          },
+          "409": {
+            "description": "状态／版本冲突或成品未完成"
+          },
+          "422": {
+            "description": "工程任务／空间上限"
+          },
+          "503": {
+            "description": "出图或私有存储尚未配置／暂不可用"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-renders"
+        ]
+      }
+    },
+    "/api/me/watermark/renders/{id}/content": {
+      "get": {
+        "operationId": "WatermarkRenderController_content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "流程／素材／替换内容无效"
+          },
+          "401": {
+            "description": "需要有效用户登录"
+          },
+          "404": {
+            "description": "自己的资源或任务不存在"
+          },
+          "409": {
+            "description": "状态／版本冲突或成品未完成"
+          },
+          "422": {
+            "description": "工程任务／空间上限"
+          },
+          "503": {
+            "description": "出图或私有存储尚未配置／暂不可用"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "watermark-renders"
+        ]
+      }
+    },
     "/api/auth/otp/send": {
       "post": {
         "operationId": "AuthController_sendOtp",
@@ -4935,6 +5483,163 @@
       }
     },
     "schemas": {
+      "RenderAuthorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nickname",
+          "active"
+        ]
+      },
+      "RenderSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/RenderAuthorDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "retries": {
+            "type": "number"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "resultBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "",
+              "renderer_failed",
+              "render_timeout",
+              "input_unavailable",
+              "output_invalid",
+              "storage_unavailable",
+              "attempts_exhausted",
+              "capacity_exceeded"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "draftRevision",
+          "title",
+          "author",
+          "status",
+          "revision",
+          "attempts",
+          "retries",
+          "width",
+          "height",
+          "resultBytes",
+          "errorCode",
+          "createdAt",
+          "updatedAt",
+          "completedAt"
+        ]
+      },
+      "RenderPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RenderSummaryDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "ChangeRenderDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "requestId",
+          "revision"
+        ]
+      },
       "ReviewAuthorDto": {
         "type": "object",
         "properties": {
@@ -8221,6 +8926,37 @@
         "required": [
           "requestId",
           "revision"
+        ]
+      },
+      "CreateRenderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "inputMaterialId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slotValues": {
+            "type": "object",
+            "description": "仅声明的文字／颜色／LOGO 槽位。图片只接受当前账号的 wm-asset:UUID；底图由 inputMaterialId 指定。"
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "draftRevision",
+          "inputMaterialId"
         ]
       },
       "SendOtpDto": {

@@ -38,6 +38,79 @@ function run(command, args, options = {}) {
   return result.stdout;
 }
 
+test(
+  "Worker Docker 上下文只包含渲染源码，排除用户材料和全部服务密钥",
+  { timeout: 120000 },
+  (t) => {
+    const directory = temporary(t),
+      tag = `lumio-worker-context-test:${randomUUID()}`;
+    let container;
+    t.after(() => {
+      if (container)
+        spawnSync("docker", ["rm", "-f", container], { stdio: "ignore" });
+      spawnSync("docker", ["image", "rm", tag], { stdio: "ignore" });
+    });
+    const allowed = [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "tsconfig.base.json",
+      "services/worker/package.json",
+      "services/worker/tsconfig.json",
+      "services/worker/src/main.ts",
+      "services/worker/scripts/build-browser.mjs",
+      "packages/shared/package.json",
+      "packages/shared/src/index.ts",
+    ];
+    const denied = [
+      ".env",
+      ".git/config",
+      "output/证件.png",
+      "out/accounts.md",
+      "services/api/.env",
+      "services/api/src/main.ts",
+      "services/worker/src/.env.local",
+      "services/worker/src/private.key",
+      "services/worker/src/private.p8",
+      "services/worker/dist/main.js",
+      "services/worker/node_modules/test.js",
+      "apps/mobile/src/private.ts",
+    ];
+    for (const file of [...allowed, ...denied]) {
+      mkdirSync(dirname(join(directory, file)), { recursive: true });
+      writeFileSync(join(directory, file), "synthetic test content");
+    }
+    writeFileSync(
+      join(directory, "services/worker/Dockerfile"),
+      "FROM scratch\nCOPY . /context/\n",
+    );
+    writeFileSync(
+      join(directory, "services/worker/Dockerfile.dockerignore"),
+      readFileSync("services/worker/Dockerfile.dockerignore"),
+    );
+    run("docker", [
+      "build",
+      "-t",
+      tag,
+      "-f",
+      join(directory, "services/worker/Dockerfile"),
+      directory,
+    ]);
+    container = run("docker", ["create", tag, "unused-command"]).trim();
+    const files = new Set(
+      run("tar", ["-tf", "-"], {
+        input: run("docker", ["export", container], { encoding: null }),
+      })
+        .trim()
+        .split("\n"),
+    );
+    for (const file of allowed)
+      assert.ok(files.has(`context/${file}`), `${file} must remain`);
+    for (const file of denied)
+      assert.ok(!files.has(`context/${file}`), `${file} must be excluded`);
+  },
+);
+
 test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t) => {
   const directory = temporary(t);
   const envFile = join(directory, "empty.env");
@@ -56,6 +129,8 @@ test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t)
       "docker",
       [
         "compose",
+        "--profile",
+        "render",
         "--env-file",
         envFile,
         "-f",
@@ -88,6 +163,23 @@ test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t)
     "service_healthy",
   );
   assert.equal(config.services.admin.build.args.API_ORIGIN, "http://api:3001");
+  const worker = config.services["watermark-worker"];
+  assert.deepEqual(Object.keys(worker.environment).sort(), [
+    "NODE_ENV",
+    "WATERMARK_API_ORIGIN",
+    "WATERMARK_WORKER_TOKEN",
+  ]);
+  assert.equal(
+    worker.environment.WATERMARK_WORKER_TOKEN,
+    injected.WATERMARK_WORKER_TOKEN,
+  );
+  assert.equal(worker.environment.WATERMARK_API_ORIGIN, "http://api:3001");
+  assert.equal(worker.read_only, true);
+  assert.equal(worker.init, true);
+  assert.equal(worker.ports, undefined);
+  assert.equal(worker.privileged, undefined);
+  assert.ok(worker.security_opt.some((v) => v.startsWith("seccomp=")));
+  assert.ok(worker.security_opt.includes("no-new-privileges:true"));
 });
 
 test("两个部署工作流必须等待同一提交的完整 CI，根配置变更也会触发", () => {
@@ -135,9 +227,18 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
     (step) => step.name === "Build & start containers (compose)",
   ).run;
   assert.match(start, /deployment-space\.py/);
-  const capacity = deploy.find(step => step.name === "Check server deployment capacity");
-  assert.ok(capacity && deploy.indexOf(capacity) < deploy.findIndex(step => step.name === "Sync repo to server"));
-  assert.match(readFileSync("deploy/scripts/deployment-space.py", "utf8"), /--wait --wait-timeout 120/);
+  const capacity = deploy.find(
+    (step) => step.name === "Check server deployment capacity",
+  );
+  assert.ok(
+    capacity &&
+      deploy.indexOf(capacity) <
+        deploy.findIndex((step) => step.name === "Sync repo to server"),
+  );
+  assert.match(
+    readFileSync("deploy/scripts/deployment-space.py", "utf8"),
+    /--wait --wait-timeout 120/,
+  );
   assert.doesNotMatch(start, /image prune/);
   const sync = deploy.find((step) => step.name === "Sync repo to server").run;
   assert.ok(sync.includes("--exclude '.env.*'"));
@@ -149,6 +250,15 @@ test("两个部署工作流必须等待同一提交的完整 CI，根配置变�
       "apps/admin/**",
     ),
   );
+  for (const path of [
+    "services/worker/**",
+    "infra/docker/worker/**",
+    "scripts/test-worker-deployment.mjs",
+  ])
+    assert.ok(
+      yaml(".github/workflows/deploy-api.yml").on.push.paths.includes(path),
+      `${path} must trigger the gated deployment workflow`,
+    );
   assert.match(start, /--revision '\$GITHUB_SHA'/);
   const admin = deploy.find((step) => step.name === "Verify admin deployment");
   assert.equal(admin.if, "${{ env.API_HOST != '' }}");

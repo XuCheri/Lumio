@@ -29,10 +29,12 @@ import { PoolDraftService } from "./pool-draft.service";
 import { PoolPublishingService } from "./pool-publishing.service";
 import { WatermarkModule } from "../watermark/watermark.module";
 import { AdminWatermarkReviewController } from "./watermark-review.controller";
+import { AdminWatermarkRenderController } from "./watermark-render.controller";
 
 @Module({
   imports: [StorageModule, HomeAdsModule, WatermarkModule],
   controllers: [
+    AdminWatermarkRenderController,
     AdminWatermarkReviewController,
     PoolDraftController,
     HomeAdsController,

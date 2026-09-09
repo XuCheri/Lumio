@@ -8,6 +8,9 @@ on:
     paths:
       - "apps/admin/**"
       - "services/api/**"
+      - "services/worker/**"
+      - "infra/docker/worker/**"
+      - "scripts/test-worker-deployment.mjs"
       - "packages/shared/**"
       - "infra/docker/docker-compose.prod.yml"
       - "deploy/scripts/**"

@@ -12,7 +12,7 @@
 | 后台 | Next.js 14、Ant Design 5 | 在现有布局上实现权限及业务管理页面 |
 | API | NestJS 11、Express、Prisma 6、PostgreSQL | 按业务模块扩展；交易保持一致性 |
 | 共享包 | Zod 契约、领域类型、模拟数据、扭蛋参考逻辑、水印求解器 | 保留纯逻辑与契约；消费方不把模拟数据当生产兜底 |
-| Worker | 只有 README | 实现可重试的出图任务；队列与对象存储配合 |
+| Worker | 独立 Node 进程、Chromium 沙箱、内部 HTTP 租约与 PostgreSQL 队列 | 已接本人保存草稿出图；继续接购买授权、扭蛋交付和生产验收 |
 | 基础设施 | 开发 Compose 有 PostgreSQL、Redis、Meilisearch、MinIO | Redis／搜索尚未接入 API；按业务需求启用，不把容器存在写成能力完成 |
 
 ## 2. 当前数据与调用路径
@@ -27,7 +27,9 @@ flowchart LR
     API --> Sign[下载预签名逻辑]
     Admin[Next.js 后台] --> AdminAPI[后台会话及管理 API]
     AdminAPI --> PG
-    Worker[Worker 待实现]
+    API --> Jobs[(持久出图任务)]
+    Worker[独立沙箱 Worker] --> API
+    API --> Private[私有输入与成品存储]
 ```
 
 - App 使用 `EXPO_PUBLIC_API_BASE` 决定已接入业务走真实接口还是模拟。真实模式不代表所有模块都已切真。
@@ -109,9 +111,9 @@ T05c2（2026-09-10）正式发布先从一致性快照读取准备资料，完�
 | 作品与奖池 | `admin/artworks` 建档、私有母版、`admin/pool-drafts` 筹备与发布、公开水印预览、版本及 `gacha` | 真实云存储、运营规则与内容授权验收 |
 | 钱包与交易 | `wallet`、`commerce`、`membership`，已接入交易去重、原子履约和后台核账查询 | 真实渠道闭环、流程 SKU、退款与会员额度 |
 | 资产与交付 | `assets`、`storage` | 抽取资产到打码任务、交付状态与下载规则 |
-| 水印流程 | shared 图层 schema、求解器、App 编辑器、私有云端草稿／保存版本／素材、复合归属外键和固定版本内容审核 | 商品发布版本、购买权益与任务 API |
+| 水印流程 | shared 图层 schema、求解器、App 编辑器、私有云端草稿／保存版本／素材、复合归属外键和固定版本内容审核 | 商品发布版本、购买权益及付费任务授权 |
 | 首页运营 | `home-ads`、后台广告维护、排序排期及真实 App 跳转 | 独立广告图片上传、其余推荐内容收敛与原生验收 |
-| 后台管理 | 独立账号、owner／viewer、会话／审计及已列业务的运营页面 | 商品、真实支付处理与出图任务的管理入口 |
+| 后台管理 | 独立账号、owner／viewer、会话／审计及已列业务的运营页面 | 商品和真实支付处理；出图任务 owner 管理入口已接入 |
 
 不再以旧 Phase 编号决定目录归属。管理 API 应复用业务服务，避免后台直接绕过库存、权益或账本约束。
 
@@ -128,6 +130,10 @@ T05c2（2026-09-10）正式发布先从一致性快照读取准备资料，完�
 T06a 新增 `WatermarkDraft`、`WatermarkDraftRevision`、`WatermarkMaterial` 和 `WatermarkDraftMaterial`。普通用户只管理自己的私有配方，保存记录与素材按用户复合外键绑定；网络契约只接收 `wm-asset:UUID`，客户端解析为自己的临时显示内容。上传在网络请求前持久化意图，租约失败后可重试，保存有修订冲突和幂等保护。商品销售及 Worker 不在这个私有草稿模型中冒充完成，详见[云端草稿](watermark-cloud-drafts.md)。
 
 T06b1 新增 `WatermarkReview`，固定引用保存修订与作者的复合外键。普通用户提交／撤回，平台 owner 决定通过或退回、viewer 只读；审核素材权限只覆盖被提交版本的引用。事务协调作者、审核与管理权限，审计失败整体回滚。审核与 H5 导出共用 shared 浏览器渲染器，内容通过不建立公开商品或购买权益，见[内容审核](watermark-review.md)。
+
+### 已接入的异步出图
+
+T08a 新增 `WatermarkRenderJob`、`WatermarkRenderInput`，本包先执行作者自己的固定保存版本。API 校验所有素材归属，以 PostgreSQL 队列和租约协调独立 Worker；浏览器沙箱使用 shared 渲染语义，禁用网络并只接收已校验的内存图片。回传使用独立对象键，事务内写结果与审计，迟到或重复执行不能覆盖正确成品。后台 owner 可查询、重试和取消，H5 可恢复任务及下载本人 PNG。购买者和扭蛋资产生产者需要另外校验授权并适配来源关系。详见[出图说明](watermark-render-jobs.md)。
 
 ### 后续商品与交付实体
 

@@ -534,7 +534,7 @@ export async function exportDocToBlob(
 
 /** 流程套用渲染：solveFlow(flow, 买家槽位, 目标尺寸) → 重放 → PNG dataURL（预览与成品同一条路径） */
 export async function renderFlowToDataURL(
-  flow: WatermarkFlow,
+  flow: Pick<WatermarkFlow, "doc" | "slots">,
   slotValues: SlotValues,
   targetSize: { width: number; height: number },
   opts?: { maxArea?: number },

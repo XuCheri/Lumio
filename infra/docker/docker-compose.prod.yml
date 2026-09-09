@@ -2,6 +2,33 @@
 # 本文件在 infra/docker/ 下，compose 默认不会读仓库根 .env，必须显式传入:
 #   cd /opt/lumio && set -a && . ./.env && set +a && docker compose --env-file .env -f infra/docker/docker-compose.prod.yml up -d --build
 services:
+  watermark-worker:
+    profiles: [render]
+    build:
+      context: ../..
+      dockerfile: services/worker/Dockerfile
+    restart: unless-stopped
+    init: true
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      WATERMARK_API_ORIGIN: http://api:3001
+      WATERMARK_WORKER_TOKEN: ${WATERMARK_WORKER_TOKEN:-}
+    # Worker has no database, object-storage or user-session credentials.
+    read_only: true
+    tmpfs:
+      - /tmp:size=536870912,mode=1777
+    shm_size: 512m
+    mem_limit: 1536m
+    cpus: 1
+    pids_limit: 512
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./worker/seccomp.json
+
   admin:
     build:
       context: ../..
@@ -55,6 +82,8 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
       # 留空时后台写请求拒绝；后台部署时设置实际 HTTPS Origin。
       ADMIN_ORIGINS: ${ADMIN_ORIGINS:-}
+      # Required when enabling the render profile. Empty disables enqueue/internal execution.
+      WATERMARK_WORKER_TOKEN: ${WATERMARK_WORKER_TOKEN:-}
       # 以下服务尚未开通时留空；接入后显式传给 API，避免只留在宿主机 .env。
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_ADDRESSING_STYLE: ${S3_ADDRESSING_STYLE:-virtual}

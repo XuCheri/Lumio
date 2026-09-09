@@ -157,6 +157,10 @@ function CloudDraftListBody() {
         label="我的审核记录"
         onPress={() => router.push("/watermark/reviews" as Href)}
       />
+      <DraftButton
+        label="我的云端出图"
+        onPress={() => router.push("/watermark/renders" as Href)}
+      />
       {message || query.error ? (
         <Text accessibilityRole="alert" style={{ color: t.fg }}>
           {message || query.error?.message}

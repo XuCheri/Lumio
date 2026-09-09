@@ -38,7 +38,8 @@ jobs:
         run: pnpm lint
 
       - name: Test
-        run: pnpm test
+        # Worker tests decode real PNGs produced by a sandboxed browser.
+        run: pnpm exec playwright install --with-deps chromium && pnpm test
 
   postgres-integration:
     name: PostgreSQL · HTTP integration
@@ -73,7 +74,7 @@ jobs:
       - name: Pull disposable object storage fixture
         run: docker pull minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
       - name: Migrate and run real PostgreSQL tests
-        run: pnpm test:integration
+        run: pnpm exec playwright install --with-deps chromium && pnpm test:integration
       - name: Upload integration report
         if: always()
         uses: actions/upload-artifact@v4
@@ -155,6 +156,12 @@ jobs:
         run: docker build --progress=plain -f services/api/Dockerfile -t lumio-api:ci .
       - name: Build Admin standalone production image on Node 22
         run: docker build --progress=plain --build-arg LUMIO_ADMIN_REVISION="$GITHUB_SHA" -f apps/admin/Dockerfile -t lumio-admin:ci .
+      - name: Build and verify sandboxed Worker on Node 22
+        env:
+          LUMIO_WORKER_TEST_IMAGE: lumio-watermark-worker:ci
+        run: |
+          docker build --progress=plain -f services/worker/Dockerfile -t lumio-watermark-worker:ci .
+          pnpm test:worker-deployment
       - run: pnpm exec playwright install --with-deps chromium
       - name: Verify production images with real browser and PostgreSQL
         env:

@@ -10,6 +10,10 @@ import { createGachaFixture } from "../testing/gacha-fixture";
 import { isolatedTestEnvironment } from "../testing/postgres";
 import { createCustomerFixture } from "../testing/customer-fixture";
 import { createObjectStoreFixture } from "../testing/object-store-fixture";
+import {
+  startTestRenderWorker,
+  TEST_RENDER_WORKER_KEY,
+} from "../testing/render-worker-fixture";
 
 let stage = "configuration";
 async function main() {
@@ -22,6 +26,7 @@ async function main() {
     throw new Error("缺少合法的测试抽取时间");
   env.ADMIN_ORIGINS = "http://127.0.0.1:3412";
   env.CORS_ORIGINS = env.ADMIN_ORIGINS;
+  env.WATERMARK_WORKER_TOKEN = TEST_RENDER_WORKER_KEY;
   Object.assign(process.env, env);
   stage = "migration";
   const migration = spawnSync(
@@ -43,9 +48,11 @@ async function main() {
   let fixture: Awaited<ReturnType<typeof createGachaFixture>> | undefined;
   let customer: Awaited<ReturnType<typeof createCustomerFixture>> | undefined;
   let closing: Promise<void> | undefined;
+  let worker: Awaited<ReturnType<typeof startTestRenderWorker>> | undefined;
   const cleanup = () =>
     (closing ??= (async () => {
       try {
+        await worker?.cleanup();
         await app?.close();
         await customer?.cleanup();
         await fixture?.cleanup();
@@ -94,6 +101,8 @@ async function main() {
       });
     stage = "listen";
     await app.listen(3411, "127.0.0.1");
+    stage = "render-worker";
+    worker = await startTestRenderWorker("http://127.0.0.1:3411");
     stage = "ready";
     console.log("Admin E2E API ready");
   } catch (error) {

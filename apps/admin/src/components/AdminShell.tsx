@@ -21,6 +21,7 @@ import { Alert, Button, Drawer, Layout, Menu, Spin } from "antd";
 const { Header, Sider, Content } = Layout;
 
 const MENU = [
+  { key: "renders", icon: <PictureOutlined />, label: "水印出图任务" },
   { key: "pool-drafts", icon: <AppstoreOutlined />, label: "奖池筹备" },
   { key: "artworks", icon: <PictureOutlined />, label: "作品建档" },
   { key: "products", icon: <PictureOutlined />, label: "作品署名" },
@@ -55,6 +56,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const selected = [
+    "/renders",
     "/review",
     "/pool-drafts",
     "/ops",
@@ -135,10 +137,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ...MENU.filter(
       (item) =>
         item.key !== "dashboard" &&
-        (profile.role === "owner" || !["users", "orders"].includes(item.key)),
+        (profile.role === "owner" ||
+          !["users", "orders", "renders"].includes(item.key)),
     ).map((item) => ({
       ...item,
       disabled: ![
+        "renders",
         "review",
         "pool-drafts",
         "ops",

@@ -107,7 +107,7 @@ export const DEFAULT_TEST_SIZES = [
 ];
 
 /** 合并买家输入与槽位缺省：有输入用输入，否则回落 slot.default（方案 §2.2「缺省回落」） */
-function mergeSlotValues(flow: WatermarkFlow, inputs: SlotValues): SlotValues {
+function mergeSlotValues(flow: Pick<WatermarkFlow, "doc" | "slots">, inputs: SlotValues): SlotValues {
   const out: SlotValues = {};
   for (const slot of flow.slots) {
     const v = inputs[slot.id];
@@ -122,7 +122,7 @@ function mergeSlotValues(flow: WatermarkFlow, inputs: SlotValues): SlotValues {
 }
 
 export function solveFlow(
-  flow: WatermarkFlow,
+  flow: Pick<WatermarkFlow, "doc" | "slots">,
   inputs: SlotValues,
   target: { width: number; height: number },
   options?: SolveOptions,

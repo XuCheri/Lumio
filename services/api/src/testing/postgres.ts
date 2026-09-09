@@ -69,6 +69,7 @@ export function isolatedTestEnvironment(
     APPLE_IAP_ENVIRONMENT: "sandbox",
     CORS_ORIGINS: "http://127.0.0.1",
     ADMIN_ORIGINS: "http://127.0.0.1:3002",
+    WATERMARK_WORKER_TOKEN: "",
     PORT: "3001",
   };
 }

@@ -1,9 +1,22 @@
-# @lumio/worker · 待建设
+# @lumio/worker · 云端水印出图
 
-此目录目前只有说明，没有 package.json、队列消费或渲染服务。不能通过根级 dev 命令启动 Worker。
+独立 Node 进程通过内部 HTTP API 领取 PostgreSQL 持久任务，在每个任务专属的 Chromium 沙箱内执行 shared 渲染器，再回传 PNG。API 负责用户权限、素材／成品私有存储及任务事务，Worker 不接收数据库、S3 或 JWT 密钥。
 
-一期水印坊需要持久化出图任务：接收已授权的流程版本与输入素材，渲染并保存成品，记录状态，支持幂等重试和失败恢复。具体建设归属[路线图 T08](../../docs/roadmap.md)。
+当前入口是作者套用自己的已保存草稿。商品购买授权、扭蛋交付和原生保存仍待接入，完整说明见[出图文档](../../docs/watermark-render-jobs.md)。
 
-建议将队列用于图像异步任务，复用 shared 的流程求解语义；服务端渲染器需独立验证，H5 Canvas 实现不能直接当 Node 渲染服务。
+API 和 Worker 配置同一独立的 `WATERMARK_WORKER_TOKEN`（32–256 字符，不提交 Git），API 配好私有存储并迁移。Worker 另设 `WATERMARK_API_ORIGIN`，例如 `http://127.0.0.1:3001`，只接受不带路径、用户名或密码的 HTTP(S) origin。
 
-隐形盲水印是否首发强制取决于需求 D04。现有 traceId／WatermarkTrace 模型预留不等于已实现嵌入和反查。完整设计见[架构方案](../../docs/architecture.md)，验证要求见[测试方案](../../docs/testing.md)。
+```sh
+pnpm --filter @lumio/worker exec playwright install chromium
+pnpm --filter @lumio/worker build
+pnpm --filter @lumio/worker start
+```
+
+正式部署定义位于生产 Compose 的 `render` profile。先验证独立镜像，目标服务器也须运行同样测试；非 root、Chromium sandbox、seccomp、只读文件系统和资源限制不可取消。
+
+```sh
+docker build -f services/worker/Dockerfile -t lumio-watermark-worker:test .
+pnpm test:worker-deployment
+```
+
+`SIGTERM`／`SIGINT` 关闭浏览器及轮询。未提交任务在租约到期后重新领取。日志仅记录任务 ID、事件和固定错误分类；浏览器不会拿到服务密钥，全部浏览器网络请求被拦截。

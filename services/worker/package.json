@@ -1,0 +1,23 @@
+{
+  "name": "@lumio/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "prebuild": "pnpm --filter @lumio/shared build",
+    "build": "tsc -p tsconfig.json && node scripts/build-browser.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm run build && node --test dist/*.test.js",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@lumio/shared": "workspace:*",
+    "playwright": "1.63.0",
+    "sharp": "0.35.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "0.28.1",
+    "typescript": "~5.9.2"
+  }
+}
