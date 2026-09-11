@@ -5445,6 +5445,43 @@
         ]
       }
     },
+    "/api/commerce/orders/apple/recover": {
+      "post": {
+        "operationId": "CommerceController_recoverApple",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverAppleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "按购买 UUID 恢复当前账号的 Apple 交易，验签后幂等履约",
+        "tags": [
+          "commerce"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -10165,6 +10202,23 @@
         },
         "required": [
           "orderId",
+          "transactionId"
+        ]
+      },
+      "RecoverAppleDto": {
+        "type": "object",
+        "properties": {
+          "appAccountToken": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "App Store transactionId"
+          }
+        },
+        "required": [
+          "appAccountToken",
           "transactionId"
         ]
       }

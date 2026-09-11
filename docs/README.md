@@ -16,6 +16,7 @@
 | 能否发布？ | [上线验收清单](pre-launch-checklist.md) |
 | 如何启动本地工程？ | [项目 README](../README.md)及各包 README |
 | Apple 订单怎样绑定购买、验签与到账？ | [Apple 购买核验](apple-iap-verification.md) |
+| App 怎样调起 StoreKit、同步未完成购买并隔离账号？ | [App 内购买与恢复](apple-purchase-client.md) |
 | 如何在后台核对用户、订单与余额？ | [用户与交易查询](admin-customer-queries.md) |
 | 如何维护首页广告、排期和跳转？ | [首页广告管理](home-advertisements.md) |
 | 如何准备各期奖池、整理作品并检查缺项？ | [奖池筹备](pool-drafts.md) |

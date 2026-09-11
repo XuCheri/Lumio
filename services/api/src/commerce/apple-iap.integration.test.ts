@@ -182,6 +182,78 @@ test(
     }
 
     await t.test(
+      "unfinished purchase recovery resolves only the current owner's server binding, without local order IDs",
+      () =>
+        scenario(async (c) => {
+          const first = await c.create();
+          const input = {
+            appAccountToken: first.view.appAccountToken,
+            transactionId: first.confirmation.transactionId,
+          };
+          const path = "/commerce/orders/apple/recover";
+          assert.equal((await c.post(path, input, null)).status, 401);
+          assert.equal(
+            (await c.post(path, { ...input, appAccountToken: "not-a-uuid" }))
+              .status,
+            400,
+          );
+          assert.equal(
+            (await c.post(path, { ...input, transactionId: "../wrong" }))
+              .status,
+            400,
+          );
+          assert.equal(
+            (await c.post(path, { ...input, orderId: first.view.orderId }))
+              .status,
+            400,
+          );
+          assert.equal((await c.post(path, input, c.users[1].id)).status, 404);
+          assert.equal(
+            (await c.post(path, { ...input, appAccountToken: randomUUID() }))
+              .status,
+            404,
+          );
+          assert.equal(c.calls(), 0);
+          await c.assertUnpaid(first.view.orderId);
+          const results = await Promise.all(
+            Array.from({ length: 4 }, () => c.post(path, input)),
+          );
+          for (const result of results) {
+            assert.equal(result.status, 201);
+            const recovered = OrderView.parse(await result.json());
+            assert.equal(recovered.orderId, first.view.orderId);
+            assert.equal(recovered.status, "fulfilled");
+          }
+          assert.equal((await c.post(path, input)).status, 201);
+          assert.equal(
+            (
+              await c.prisma.wallet.findUniqueOrThrow({
+                where: { userId: c.users[0].id },
+              })
+            ).diamonds,
+            330,
+          );
+          assert.equal(
+            await c.prisma.ledgerEntry.count({
+              where: { userId: c.users[0].id },
+            }),
+            1,
+          );
+          const second = await c.create();
+          assert.equal(
+            (
+              await c.post(path, {
+                ...input,
+                appAccountToken: second.view.appAccountToken,
+              })
+            ).status,
+            400,
+          );
+          assert.equal((await c.load(second.view.orderId)).status, "pending");
+        }),
+    );
+
+    await t.test(
       "auth, request validation, legacy and foreign-account orders reject before Apple lookup",
       () =>
         scenario(async (c) => {

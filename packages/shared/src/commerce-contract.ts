@@ -185,6 +185,12 @@ export const ConfirmAppleInput = z.object({
 });
 export type ConfirmAppleInput = z.infer<typeof ConfirmAppleInput>;
 
+export const RecoverAppleInput = z.object({
+  appAccountToken: z.string().uuid(),
+  transactionId: z.string().regex(/^\d{1,128}$/),
+});
+export type RecoverAppleInput = z.infer<typeof RecoverAppleInput>;
+
 export const EntitlementDownload = z.object({
   entitlementId: z.string().min(1),
   url: z.string().url(),

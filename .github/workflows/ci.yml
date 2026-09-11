@@ -107,6 +107,7 @@ jobs:
           name: mobile-native-preparation
           path: |
             out/verification/mobile-native-build/permissions.json
+            out/verification/mobile-native-build/iap-native-linking.json
             out/verification/mobile-native-build/result.json
           if-no-files-found: warn
           retention-days: 14

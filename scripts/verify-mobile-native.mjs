@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import {
   mkdir,
   readFile,
@@ -52,6 +53,41 @@ async function expo(args, capture = false) {
 
 const config = JSON.parse(
   await expo(["config", "--type", "introspect", "--json"], true),
+);
+const iapLinking = {};
+for (const platform of ["apple", "android"]) {
+  const { stdout } = await promisify(execFile)(
+    "pnpm",
+    [
+      "--filter",
+      "@lumio/mobile",
+      "exec",
+      "expo-modules-autolinking",
+      "resolve",
+      "--platform",
+      platform,
+      "--json",
+    ],
+    { cwd: root, env, maxBuffer: 8 * 1024 * 1024, timeout: 60_000 },
+  );
+  const modules = JSON.parse(stdout).modules;
+  const iap = modules.find((entry) => entry.packageName === "expo-iap");
+  if (platform === "apple")
+    assert.ok(
+      iap?.modules?.some((module) => module.class === "ExpoIapModule"),
+      "StoreKit module must be linked for iOS",
+    );
+  else
+    assert.equal(
+      iap,
+      undefined,
+      "China Android build must not link Google Play billing",
+    );
+  iapLinking[platform] = iap ?? null;
+}
+await writeFile(
+  resolve(output, "iap-native-linking.json"),
+  JSON.stringify(iapLinking, null, 2) + "\n",
 );
 const mods = config._internal?.modResults;
 const info = mods?.ios?.infoPlist;

@@ -12,6 +12,12 @@ import { useSession } from "@/store/session";
 import { SessionNotice } from "@/components/session-notice";
 import { queryClient } from "@/lib/query";
 import { useTokens } from "@/theme/tokens";
+import { usePurchaseRecovery } from "@/hooks/use-purchases";
+
+function PurchaseRecovery() {
+  usePurchaseRecovery();
+  return null;
+}
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -41,6 +47,7 @@ export default function RootLayout() {
       >
         <SafeAreaProvider>
           <QueryClientProvider client={queryClient}>
+            <PurchaseRecovery />
             <StatusBar style={scheme === "dark" ? "light" : "dark"} />
             <SessionNotice />
             <Stack

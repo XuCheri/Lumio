@@ -1,6 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { commerceSkus, type PaymentChannel } from "@lumio/shared";
-import { IsIn, IsString, Length, Matches } from "class-validator";
+import { IsIn, IsString, IsUUID, Length, Matches } from "class-validator";
 
 const CHANNELS = ["apple_iap", "wechat_pay", "alipay"] as const;
 const SKU_IDS = commerceSkus.map((sku) => sku.skuId) as [string, ...string[]];
@@ -34,6 +34,17 @@ export class ConfirmAppleDto {
   @ApiProperty({ type: String, description: "App Store transactionId" })
   @IsString()
   @Length(1, 128)
+  @Matches(/^\d{1,128}$/)
+  transactionId!: string;
+}
+
+export class RecoverAppleDto {
+  @ApiProperty({ type: String, format: "uuid" })
+  @IsUUID("4")
+  appAccountToken!: string;
+
+  @ApiProperty({ type: String, description: "App Store transactionId" })
+  @IsString()
   @Matches(/^\d{1,128}$/)
   transactionId!: string;
 }

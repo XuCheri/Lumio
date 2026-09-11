@@ -46,6 +46,8 @@ import {
   BondView as BondViewSchema,
   DrawHistoryPage as DrawHistoryPageSchema,
   CommerceStatus as CommerceStatusSchema,
+  CommerceSku as CommerceSkuSchema,
+  RecoverAppleInput,
   OrderView as OrderViewSchema,
   EntitlementDownload as EntitlementDownloadSchema,
   type CommerceStatus,
@@ -334,11 +336,30 @@ export const api = {
     );
   },
 
+  async getCommerceCatalog() {
+    return CommerceSkuSchema.array().parse(
+      await http<unknown>("/commerce/catalog"),
+    );
+  },
+
   async createOrder(skuId: string, channel: PaymentChannel): Promise<OrderView> {
     return OrderViewSchema.parse(
       await http<unknown>("/commerce/orders", {
         method: "POST",
         body: { skuId, channel },
+        auth: true,
+      }),
+    );
+  },
+
+  async recoverApplePurchase(
+    appAccountToken: string,
+    transactionId: string,
+  ): Promise<OrderView> {
+    return OrderViewSchema.parse(
+      await http<unknown>("/commerce/orders/apple/recover", {
+        method: "POST",
+        body: RecoverAppleInput.parse({ appAccountToken, transactionId }),
         auth: true,
       }),
     );

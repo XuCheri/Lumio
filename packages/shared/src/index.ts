@@ -29,6 +29,7 @@ export {
   CommerceSku,
   CommerceStatus,
   ConfirmAppleInput,
+  RecoverAppleInput,
   CreateOrderInput,
   EntitlementDownload,
   OrderView,

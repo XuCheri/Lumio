@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Modal, Platform, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Gem } from "lucide-react-native";
 
-import { api } from "@/lib/api";
-import { applyWalletUpdate } from "@/lib/account-query";
+import { useRouter } from "expo-router";
+import { useAccountAccess } from "@/hooks/use-account";
+import { usePurchases } from "@/hooks/use-purchases";
 import { USE_REAL_API } from "@/lib/http";
-import { useSession } from "@/store/session";
 import { useGacha } from "@/store/gacha";
 import { softCardEdge, useTokens } from "@/theme/tokens";
 
@@ -22,7 +22,7 @@ const TIERS: Tier[] = [
   { cny: 648, gems: 6480, bonus: 1088, skuId: "diamonds_648" },
 ];
 
-/** 钻石充值面板。真实 API 先查渠道密钥；未配置时列出缺失变量，开发环境仍可入账。 */
+/** 真实支付在服务端确认到账后更新钱包；商店未就绪时不创建订单。 */
 export function RechargeSheet({
   visible,
   onClose,
@@ -34,12 +34,21 @@ export function RechargeSheet({
 }) {
   const t = useTokens();
   const topUp = useGacha((s) => s.topUp);
-  const userId = useSession((s) => s.user?.id ?? null);
+  const account = useAccountAccess();
+  const router = useRouter();
+  const purchase = usePurchases();
   const [sel, setSel] = useState(1);
-  const [loading, setLoading] = useState(false);
+  const loading = USE_REAL_API && (purchase.busy || purchase.syncing);
   const [error, setError] = useState("");
   const tier = TIERS[sel] ?? TIERS[0]!;
   const total = tier.gems + tier.bonus;
+  const product = purchase.products[tier.skuId];
+  const paymentDisabled =
+    loading ||
+    (USE_REAL_API &&
+      account.enabled &&
+      (!purchase.supported || !product || purchase.requiresSync));
+  const message = error || (USE_REAL_API ? purchase.message : "");
 
   const pay = async () => {
     if (loading) return;
@@ -50,34 +59,16 @@ export function RechargeSheet({
       onClose();
       return;
     }
-    setLoading(true);
-    try {
-      const channel = Platform.OS === "ios" ? "apple_iap" : "wechat_pay";
-      const status = await api.getCommerceStatus();
-      const row = status.channels.find((item) => item.channel === channel);
-      if (!row?.ready) {
-        const missing = row?.missing.length
-          ? `缺少 ${row.missing.join("、")}`
-          : "支付渠道凭证未配置";
-        if (status.devGrant) {
-          const wallet = await api.grantDevDiamonds(total, `充值 ¥${tier.cny}（开发到账）`);
-          if (userId) applyWalletUpdate(userId, wallet);
-          onPaid?.(total);
-          setError(`${missing}。开发环境已入账，认证通过后填入上述变量即可走真实支付。`);
-          return;
-        }
-        setError(`${missing}。认证通过后写入环境变量即可开通。`);
-        return;
-      }
-      const order = await api.createOrder(tier.skuId, channel);
-      setError(
-        `订单已创建（${order.orderId}）。请在真机完成 ${channel === "apple_iap" ? "App Store" : "微信"} 支付后回传票据。`,
-      );
-    } catch (e) {
-      setError((e as Error).message || "充值失败");
-    } finally {
-      setLoading(false);
+    if (!account.enabled) {
+      onClose();
+      router.push("/login");
+      return;
     }
+    if (!purchase.supported) {
+      setError("当前设备暂未开放充值，开放后可在这里购买。");
+      return;
+    }
+    await purchase.buy(tier.skuId);
   };
 
   return (
@@ -99,7 +90,7 @@ export function RechargeSheet({
           onPress={(e) => e.stopPropagation()}
           style={[
             {
-              backgroundColor: t.glassBg,
+              backgroundColor: t.bg,
               borderTopLeftRadius: 26,
               borderTopRightRadius: 26,
               borderWidth: 1.5,
@@ -217,7 +208,10 @@ export function RechargeSheet({
                           color: on ? t.aqua : t.fgMuted,
                         }}
                       >
-                        ¥{x.cny}
+                        {USE_REAL_API
+                          ? (purchase.products[x.skuId]?.displayPrice ??
+                            "暂不可购买")
+                          : `¥${x.cny}`}
                       </Text>
                     </Pressable>
                   );
@@ -234,10 +228,12 @@ export function RechargeSheet({
                 }}
               >
                 {USE_REAL_API
-                  ? "当前为开发入账（写入服务端钱包账本）。上线后 iOS 走 App 内购、安卓走微信/支付宝。"
+                  ? purchase.supported
+                    ? "付款确认后自动到账；如遇中断，请同步购买记录，勿重复付款。"
+                    : "当前设备暂未开放充值，开放后可在这里购买。"
                   : "当前为模拟支付（点击即到账）。上线后 iOS 走 App 内购、安卓走微信/支付宝。"}
               </Text>
-              {error ? (
+              {message ? (
                 <Text
                   style={{
                     fontSize: 12,
@@ -246,13 +242,14 @@ export function RechargeSheet({
                     marginTop: 8,
                   }}
                 >
-                  {error}
+                  {message}
                 </Text>
               ) : null}
 
               <Pressable
                 onPress={() => void pay()}
-                disabled={loading}
+                accessibilityRole="button"
+                disabled={paymentDisabled}
                 style={[
                   {
                     marginTop: 14,
@@ -261,7 +258,7 @@ export function RechargeSheet({
                     backgroundColor: t.aqua,
                     alignItems: "center",
                     justifyContent: "center",
-                    opacity: loading ? 0.6 : 1,
+                    opacity: paymentDisabled ? 0.6 : 1,
                   },
                   softCardEdge(18),
                 ]}
@@ -270,10 +267,40 @@ export function RechargeSheet({
                   style={{ fontWeight: "800", fontSize: 15, color: "#fff" }}
                 >
                   {loading
-                    ? "到账中…"
-                    : `确认支付 ¥${tier.cny} · 得 ${total} 钻`}
+                    ? "正在处理…"
+                    : USE_REAL_API && !account.enabled
+                      ? "登录后充值"
+                      : USE_REAL_API
+                        ? product
+                          ? `确认支付 ${product.displayPrice} · 得 ${total} 钻`
+                          : "充值暂未开放"
+                        : `确认支付 ¥${tier.cny} · 得 ${total} 钻`}
                 </Text>
               </Pressable>
+              {USE_REAL_API && account.enabled && purchase.supported ? (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-around",
+                    marginTop: 12,
+                  }}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={loading}
+                    onPress={() => void purchase.reload()}
+                  >
+                    <Text style={{ color: t.aqua }}>重新读取商品</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={loading}
+                    onPress={() => void purchase.recover()}
+                  >
+                    <Text style={{ color: t.aqua }}>同步购买记录</Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           </SafeAreaView>
         </Pressable>

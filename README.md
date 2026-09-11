@@ -2,7 +2,7 @@
 
 原创图片扭蛋与水印流程交易应用。一期聚焦：自营／入驻商家的多画师奖池，用户抽取后打码下载；创作者制作并售卖水印流程，买家一键应用到自己的图片。首页和会员配套，运营后台管理商家、画师、内容与交易。
 
-**当前状态：核心扭蛋和账号已接服务端，H5 水印编辑器已有实现；流程交易、异步出图、后台管理及支付闭环仍待补齐。** 状态核对日期：2026-09-09；不代表已完成线上验收。
+**当前状态：账号、商家／画师、奖池发布、私有水印草稿、内容审核和云端出图已接入；Apple 服务端验签与 App 购买恢复已实现，真实支付、流程商品授权及抽取后交付仍待补齐。** 状态核对日期：2026-09-12；各包本地、原生和部署证据见[开发现状](docs/project-status.md)，不代表已完成线上验收。
 
 ## 先读什么
 
@@ -19,7 +19,7 @@
 | [apps/mobile](apps/mobile/README.md) | Expo + React Native + RN Web，App／H5 页面和编辑器 |
 | [apps/admin](apps/admin/README.md) | Next.js + Ant Design，运营后台 |
 | [services/api](services/api/README.md) | NestJS + Prisma + PostgreSQL，业务 API |
-| [services/worker](services/worker/README.md) | 图像异步任务规划，尚无可运行工程 |
+| [services/worker](services/worker/README.md) | 独立领取持久任务，隔离浏览器渲染水印并回传私有 PNG |
 | [packages/shared](packages/shared/README.md) | 类型、契约、纯函数、模拟数据和 OpenAPI 快照 |
 | infra / deploy | Compose、部署脚本及 Nginx 配置 |
 

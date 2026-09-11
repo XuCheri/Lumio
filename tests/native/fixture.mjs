@@ -8,6 +8,8 @@ import { writeFile } from "node:fs/promises";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const requireApi = createRequire(resolve(root, "services/api/package.json"));
 const sharp = requireApi("sharp");
+const { PrismaClient } = requireApi("@prisma/client");
+const { requireTestDatabaseUrl } = requireApi("./dist/testing/postgres.js");
 const { createProfileFixture } = requireApi(
   "./dist/testing/profile-fixture.js",
 );
@@ -124,6 +126,42 @@ export async function createNativeFixture(apiBase, output) {
         observerToken: accessToken,
         a: { phone: a.user.phone, password: a.password },
         b: { phone: b.user.phone, password: b.password },
+      },
+      async verifyNoPayment() {
+        const prisma = new PrismaClient({
+          datasources: {
+            db: { url: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) },
+          },
+        });
+        try {
+          for (const account of accounts) {
+            const userId = account.user.id;
+            assert.equal(
+              (await prisma.wallet.findUniqueOrThrow({ where: { userId } }))
+                .diamonds,
+              0,
+              "An unavailable payment channel must not grant diamonds",
+            );
+            assert.equal(
+              await prisma.order.count({ where: { userId } }),
+              0,
+              "An unavailable payment channel must not create orders",
+            );
+            assert.equal(
+              await prisma.ledgerEntry.count({ where: { userId } }),
+              0,
+              "An unavailable payment channel must not create ledger entries",
+            );
+          }
+          return {
+            accounts: accounts.length,
+            orders: 0,
+            ledgerEntries: 0,
+            diamonds: 0,
+          };
+        } finally {
+          await prisma.$disconnect();
+        }
       },
       async verifySavedImage(filename) {
         const jobsResponse = await fetch(`${apiBase}/me/watermark/renders`, {

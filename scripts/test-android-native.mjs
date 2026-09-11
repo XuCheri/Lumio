@@ -277,6 +277,9 @@ try {
     ? undefined
     : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
   const paint = await fixture.verifyPaintImages();
+  const unavailablePayment = paintOnly
+    ? undefined
+    : await fixture.verifyNoPayment();
   const checks = JSON.parse(
     await readFile(resolve(output, "ui-checks.json"), "utf8"),
   );
@@ -302,6 +305,7 @@ try {
         checks,
         image,
         paint,
+        unavailablePayment,
       },
       null,
       2,

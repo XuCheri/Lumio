@@ -166,6 +166,16 @@ def main():
         device.find(f"查看「{fixture['title']}」成品", timeout=45)
         passed("A cold app restart restores the authenticated account and its real render history")
         verify_paint(device, fixture, output, passed, media, created_media_ids)
+        device.open("/wallet")
+        device.tap("充值")
+        assert device.find("充值暂未开放").get("enabled") == "false", "Android must not offer an unconfigured payment channel"
+        device.screenshot("13-recharge-unavailable")
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        device.open("/membership")
+        assert device.find("会员购买暂未开放").get("enabled") == "false", "Android must not offer an unconfigured membership purchase"
+        device.find("当前设备暂未开放会员购买。")
+        device.screenshot("14-membership-unavailable")
+        passed("Android recharge and membership clearly disable unavailable payment channels")
         device.open("/profile")
         device.tap_node(device.scroll_to("退出登录"))
         device.find("登录 / 注册")

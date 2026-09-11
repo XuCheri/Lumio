@@ -122,6 +122,23 @@ export class CommerceService {
     return this.toView(created, sku);
   }
 
+  /** StoreKit can redeliver an unfinished purchase after local app data is lost. */
+  async recoverApple(
+    userId: string,
+    appAccountToken: string,
+    transactionId: string,
+  ): Promise<OrderView> {
+    const order = await this.prisma.order.findFirst({
+      where: {
+        userId,
+        payment: { is: { channel: "apple_iap", appAccountToken } },
+      },
+      select: { id: true },
+    });
+    if (!order) throw new NotFoundException("当前账号没有对应的购买订单");
+    return this.confirmApple(userId, order.id, transactionId);
+  }
+
   async confirmApple(
     userId: string,
     orderId: string,

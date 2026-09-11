@@ -19,6 +19,7 @@ import {
   ConfirmAppleDto,
   CreateOrderDto,
   OrderViewDto,
+  RecoverAppleDto,
 } from "./dto";
 
 @ApiTags("commerce")
@@ -78,5 +79,24 @@ export class CommerceController {
     @Body() dto: ConfirmAppleDto,
   ): Promise<OrderViewDto> {
     return this.commerce.confirmApple(userId, dto.orderId, dto.transactionId);
+  }
+
+  @Post("orders/apple/recover")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @ApiOperation({
+    summary: "按购买 UUID 恢复当前账号的 Apple 交易，验签后幂等履约",
+  })
+  @ApiCreatedResponse({ type: OrderViewDto })
+  recoverApple(
+    @CurrentUserId() userId: string,
+    @Body() dto: RecoverAppleDto,
+  ): Promise<OrderViewDto> {
+    return this.commerce.recoverApple(
+      userId,
+      dto.appAccountToken,
+      dto.transactionId,
+    );
   }
 }

@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, ScrollView, Text, View, Platform } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -12,7 +12,7 @@ import { Check, ChevronLeft, Crown } from "lucide-react-native";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useAccountAccess, useMembershipStatus } from "@/hooks/use-account";
-import { api } from "@/lib/api";
+import { usePurchases } from "@/hooks/use-purchases";
 import { useMembership } from "@/store/membership";
 import {
   displayFont,
@@ -39,7 +39,9 @@ export default function MembershipScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const membership = useMembershipStatus();
-  const { isRealApi } = useAccountAccess();
+  const account = useAccountAccess();
+  const { isRealApi } = account;
+  const purchase = usePurchases();
   const subscribeLocal = useMembership((s) => s.subscribe);
   const tier = membership.tier;
   const expiresAt = membership.expiresAt
@@ -50,29 +52,29 @@ export default function MembershipScreen() {
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const plan = membershipPlans[selected];
+  const product = purchase.products[`membership_${selected}`];
+  const disabled =
+    isRealApi &&
+    account.enabled &&
+    (purchase.busy ||
+      purchase.syncing ||
+      !purchase.supported ||
+      !product ||
+      purchase.requiresSync);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
 
   async function onSubscribe() {
     if (isRealApi) {
-      try {
-        const channel = Platform.OS === "ios" ? "apple_iap" : "wechat_pay";
-        const status = await api.getCommerceStatus();
-        const row = status.channels.find((item) => item.channel === channel);
-        if (row?.ready) {
-          const order = await api.createOrder(`membership_${selected}`, channel);
-          setToast(
-            `订单已创建（${order.orderId}）。请在真机完成 ${channel === "apple_iap" ? "App Store" : "微信"} 支付后回传票据。`,
-          );
-        } else {
-          const missing = row?.missing.length
-            ? `缺少 ${row.missing.join("、")}`
-            : "支付渠道凭证未配置";
-          setToast(`${missing}。认证通过后写入环境变量即可开通。`);
-        }
-      } catch (error) {
-        setToast((error as Error).message || "支付渠道未就绪");
+      if (!account.enabled) {
+        router.push("/login");
+        return;
       }
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-      toastTimer.current = setTimeout(() => setToast(""), 3200);
+      await purchase.buy(`membership_${selected}`);
       return;
     }
     subscribeLocal(selected);
@@ -85,7 +87,7 @@ export default function MembershipScreen() {
     <View className="flex-1">
       <SceneBackground variant="tide" />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 126 }}
+        contentContainerStyle={{ paddingBottom: 200 }}
         showsVerticalScrollIndicator={false}
       >
         <SafeAreaView edges={["top"]}>
@@ -301,7 +303,10 @@ export default function MembershipScreen() {
                         marginTop: 5,
                       }}
                     >
-                      ¥{current.priceCny}
+                      {isRealApi
+                        ? (purchase.products[`membership_${tk}`]
+                            ?.displayPrice ?? "暂未开放")
+                        : `¥${current.priceCny}`}
                     </Text>
                     <Text
                       style={{
@@ -414,7 +419,9 @@ export default function MembershipScreen() {
               }}
             >
               免费扭蛋每日按档位发放、次日重置。每月水印/流量券及折扣随会员有效期生效；当前为预览权益。
-              {isRealApi ? " 订阅支付尚未接入，开通不会发钻。" : ""}
+              {isRealApi
+                ? " 当前按固定时长购买，不会自动续费；以实际到账记录为准。"
+                : ""}
             </Text>
           </View>
         </SafeAreaView>
@@ -435,6 +442,8 @@ export default function MembershipScreen() {
         <View style={{ width: "100%", maxWidth: 788, alignSelf: "center" }}>
           <Pressable
             onPress={() => void onSubscribe()}
+            accessibilityRole="button"
+            disabled={disabled}
             style={({ pressed }) => ({
               height: 52,
               backgroundColor: INK,
@@ -442,20 +451,54 @@ export default function MembershipScreen() {
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              opacity: pressed ? 0.76 : 1,
+              opacity: disabled ? 0.45 : pressed ? 0.76 : 1,
               ...softCardEdge(18),
             })}
           >
             <Check size={18} color="#fff" strokeWidth={2.6} />
             <Text style={{ color: "#fff", fontWeight: "900", fontSize: 15 }}>
-              {tier === selected
-                ? "续费"
-                : tier === "none"
-                  ? "立即开通"
-                  : "升级 / 切换"}{" "}
-              {plan.label} · ¥{plan.priceCny}
+              {isRealApi
+                ? !account.enabled
+                  ? "登录后购买会员"
+                  : purchase.busy || purchase.syncing
+                    ? "正在处理…"
+                    : product
+                      ? `购买${plan.label} · ${product.displayPrice}`
+                      : "会员购买暂未开放"
+                : `${tier === selected ? "续费" : "立即开通"}${plan.label} · ¥${plan.priceCny}`}
             </Text>
           </Pressable>
+          {isRealApi ? (
+            <Text
+              accessibilityRole="alert"
+              style={{ color: t.fgMuted, textAlign: "center", marginTop: 8 }}
+            >
+              {purchase.message ||
+                (!purchase.supported ? "当前设备暂未开放会员购买。" : "")}
+            </Text>
+          ) : null}
+          {isRealApi && account.enabled && purchase.supported ? (
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-around",
+                marginTop: 8,
+              }}
+            >
+              <Pressable
+                disabled={purchase.busy || purchase.syncing}
+                onPress={() => void purchase.reload()}
+              >
+                <Text style={{ color: t.aqua }}>重新读取商品</Text>
+              </Pressable>
+              <Pressable
+                disabled={purchase.busy || purchase.syncing}
+                onPress={() => void purchase.recover()}
+              >
+                <Text style={{ color: t.aqua }}>同步购买记录</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
       </View>
 
