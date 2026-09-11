@@ -6,7 +6,11 @@ import { z } from "zod";
  * Apple IAP 的 productId 认证通过后必须与 App Store Connect 一致。
  */
 
-export const PaymentChannelSchema = z.enum(["apple_iap", "wechat_pay", "alipay"]);
+export const PaymentChannelSchema = z.enum([
+  "apple_iap",
+  "wechat_pay",
+  "alipay",
+]);
 export type PaymentChannel = z.infer<typeof PaymentChannelSchema>;
 
 export const DiamondPack = z.object({
@@ -32,31 +36,84 @@ export const MembershipSku = z.object({
 });
 export type MembershipSku = z.infer<typeof MembershipSku>;
 
-export const CommerceSku = z.discriminatedUnion("kind", [DiamondPack, MembershipSku]);
+export const CommerceSku = z.discriminatedUnion("kind", [
+  DiamondPack,
+  MembershipSku,
+]);
 export type CommerceSku = z.infer<typeof CommerceSku>;
 
 export const diamondPacks: DiamondPack[] = [
-  { skuId: "diamonds_6", kind: "topup", label: "60 钻", amountCny: 6, diamonds: 60, bonus: 0, appleProductId: "lumio.diamonds.6" },
-  { skuId: "diamonds_30", kind: "topup", label: "300 钻 + 30", amountCny: 30, diamonds: 300, bonus: 30, appleProductId: "lumio.diamonds.30" },
-  { skuId: "diamonds_68", kind: "topup", label: "680 钻 + 88", amountCny: 68, diamonds: 680, bonus: 88, appleProductId: "lumio.diamonds.68" },
-  { skuId: "diamonds_128", kind: "topup", label: "1280 钻 + 188", amountCny: 128, diamonds: 1280, bonus: 188, appleProductId: "lumio.diamonds.128" },
-  { skuId: "diamonds_328", kind: "topup", label: "3280 钻 + 520", amountCny: 328, diamonds: 3280, bonus: 520, appleProductId: "lumio.diamonds.328" },
-  { skuId: "diamonds_648", kind: "topup", label: "6480 钻 + 1088", amountCny: 648, diamonds: 6480, bonus: 1088, appleProductId: "lumio.diamonds.648" },
+  {
+    skuId: "diamonds_6",
+    kind: "topup",
+    label: "60 钻",
+    amountCny: 6,
+    diamonds: 60,
+    bonus: 0,
+    appleProductId: "lumio.diamonds.6",
+  },
+  {
+    skuId: "diamonds_30",
+    kind: "topup",
+    label: "300 钻 + 30",
+    amountCny: 30,
+    diamonds: 300,
+    bonus: 30,
+    appleProductId: "lumio.diamonds.30",
+  },
+  {
+    skuId: "diamonds_68",
+    kind: "topup",
+    label: "680 钻 + 88",
+    amountCny: 68,
+    diamonds: 680,
+    bonus: 88,
+    appleProductId: "lumio.diamonds.68",
+  },
+  {
+    skuId: "diamonds_128",
+    kind: "topup",
+    label: "1280 钻 + 188",
+    amountCny: 128,
+    diamonds: 1280,
+    bonus: 188,
+    appleProductId: "lumio.diamonds.128",
+  },
+  {
+    skuId: "diamonds_328",
+    kind: "topup",
+    label: "3280 钻 + 520",
+    amountCny: 328,
+    diamonds: 3280,
+    bonus: 520,
+    appleProductId: "lumio.diamonds.328",
+  },
+  {
+    skuId: "diamonds_648",
+    kind: "topup",
+    label: "6480 钻 + 1088",
+    amountCny: 648,
+    diamonds: 6480,
+    bonus: 1088,
+    appleProductId: "lumio.diamonds.648",
+  },
 ];
 
-export const membershipSkus: MembershipSku[] = paidTiers.map((tier: PaidTier) => {
-  const plan = membershipPlans[tier];
-  return {
-    skuId: `membership_${tier}`,
-    kind: "membership" as const,
-    tier,
-    label: plan.label,
-    amountCny: plan.priceCny,
-    durationDays: plan.durationDays,
-    bonusDiamonds: plan.signupBonusDiamonds,
-    appleProductId: `lumio.membership.${tier}`,
-  };
-});
+export const membershipSkus: MembershipSku[] = paidTiers.map(
+  (tier: PaidTier) => {
+    const plan = membershipPlans[tier];
+    return {
+      skuId: `membership_${tier}`,
+      kind: "membership" as const,
+      tier,
+      label: plan.label,
+      amountCny: plan.priceCny,
+      durationDays: plan.durationDays,
+      bonusDiamonds: plan.signupBonusDiamonds,
+      appleProductId: `lumio.membership.${tier}`,
+    };
+  },
+);
 
 export const commerceSkus: CommerceSku[] = [...diamondPacks, ...membershipSkus];
 
@@ -108,14 +165,23 @@ export const OrderView = z.object({
   skuId: z.string().min(1),
   amountCny: z.number().int().nonnegative(),
   channel: PaymentChannelSchema,
-  status: z.enum(["pending", "paid", "fulfilled", "cancelled", "refunding", "refunded", "failed"]),
+  status: z.enum([
+    "pending",
+    "paid",
+    "fulfilled",
+    "cancelled",
+    "refunding",
+    "refunded",
+    "failed",
+  ]),
   appleProductId: z.string().min(1).nullable(),
+  appAccountToken: z.string().uuid().nullable(),
 });
 export type OrderView = z.infer<typeof OrderView>;
 
 export const ConfirmAppleInput = z.object({
   orderId: z.string().min(1),
-  transactionId: z.string().min(1),
+  transactionId: z.string().regex(/^\d{1,128}$/),
 });
 export type ConfirmAppleInput = z.infer<typeof ConfirmAppleInput>;
 

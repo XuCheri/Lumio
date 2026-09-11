@@ -64,7 +64,7 @@ export class CommerceController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: "校验 App Store transactionId 并履约" })
+  @ApiOperation({ summary: "验证 Apple 签名、购买绑定和交易状态并原子履约" })
   @ApiBadRequestResponse({
     description: "票据无效，或订单支付渠道不是 Apple IAP",
   })
@@ -72,7 +72,7 @@ export class CommerceController {
     description:
       "支付交易已绑定其他订单、订单已变更或当前状态不可履约；不重复发放权益",
   })
-  @ApiOkResponse({ type: OrderViewDto })
+  @ApiCreatedResponse({ type: OrderViewDto })
   confirmApple(
     @CurrentUserId() userId: string,
     @Body() dto: ConfirmAppleDto,

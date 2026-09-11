@@ -67,6 +67,7 @@ export function isolatedTestEnvironment(
     S3_PUBLIC_ENDPOINT: "",
     S3_PUBLIC_ADDRESSING_STYLE: "",
     APPLE_IAP_ENVIRONMENT: "sandbox",
+    APPLE_IAP_APP_ID: "",
     CORS_ORIGINS: "http://127.0.0.1",
     ADMIN_ORIGINS: "http://127.0.0.1:3002",
     WATERMARK_WORKER_TOKEN: "",

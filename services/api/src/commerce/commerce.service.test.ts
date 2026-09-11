@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { generateKeyPairSync } from "node:crypto";
+import { AppleIapService } from "./apple-iap.service";
 
 import { ConfigService } from "@nestjs/config";
 import { ServiceUnavailableException } from "@nestjs/common";
@@ -9,7 +11,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { WalletService } from "../wallet/wallet.service";
 import { CommerceService } from "./commerce.service";
 
-function config(values: Record<string, string | undefined> = {}): ConfigService {
+function config(
+  values: Record<string, string | undefined> = {},
+): ConfigService {
   return {
     get: (key: string) =>
       values[key] ?? (key === "NODE_ENV" ? "development" : undefined),
@@ -31,7 +35,14 @@ class FakePrisma {
         skuId: "diamonds_30",
         amountCny: 30,
         status: "pending",
-        payment: { channel: "apple_iap", externalId: null },
+        createdAt: new Date(),
+        payment: {
+          channel: "apple_iap",
+          externalId: null,
+          appAccountToken: (
+            args.data as { payment: { create: { appAccountToken: string } } }
+          ).payment.create.appAccountToken,
+        },
       };
     },
   };
@@ -43,6 +54,7 @@ test("商务状态列出未配置的认证密钥名且开发环境允许 dev-gra
     {} as PrismaService,
     {} as WalletService,
     {} as MembershipService,
+    new AppleIapService(config()),
   );
   const status = service.status();
   assert.equal(status.devGrant, true);
@@ -58,6 +70,7 @@ test("渠道密钥缺失时拒绝下单并指出环境变量", async () => {
     new FakePrisma() as unknown as PrismaService,
     {} as WalletService,
     {} as MembershipService,
+    new AppleIapService(config()),
   );
   await assert.rejects(
     () => service.createOrder("user-1", "diamonds_30", "apple_iap"),
@@ -69,21 +82,32 @@ test("渠道密钥缺失时拒绝下单并指出环境变量", async () => {
   );
 });
 
-test("密钥配齐后可以创建待支付订单", async () => {
+test("有效配置下新 Apple 订单获得不同的服务端 UUID 购买绑定", async () => {
   const fake = new FakePrisma();
+  const { privateKey } = generateKeyPairSync("ec", {
+    namedCurve: "prime256v1",
+  });
+  const values = config({
+    APPLE_IAP_BUNDLE_ID: "com.lumio.app",
+    APPLE_IAP_ISSUER_ID: "issuer",
+    APPLE_IAP_KEY_ID: "keyid",
+    APPLE_IAP_ENVIRONMENT: "sandbox",
+    APPLE_IAP_PRIVATE_KEY: privateKey
+      .export({ type: "pkcs8", format: "pem" })
+      .toString(),
+  });
   const service = new CommerceService(
-    config({
-      APPLE_IAP_BUNDLE_ID: "com.lumio.app",
-      APPLE_IAP_ISSUER_ID: "issuer",
-      APPLE_IAP_KEY_ID: "keyid",
-      APPLE_IAP_PRIVATE_KEY: "pem",
-    }),
+    values,
     fake as unknown as PrismaService,
     {} as WalletService,
     {} as MembershipService,
+    new AppleIapService(values),
   );
   const order = await service.createOrder("user-1", "diamonds_30", "apple_iap");
+  const next = await service.createOrder("user-1", "diamonds_30", "apple_iap");
   assert.equal(order.orderId, "order-1");
   assert.equal(order.appleProductId, "lumio.diamonds.30");
   assert.equal(order.status, "pending");
+  assert.match(order.appAccountToken!, /^[0-9a-f-]{36}$/);
+  assert.notEqual(order.appAccountToken, next.appAccountToken);
 });

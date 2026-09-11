@@ -867,6 +867,7 @@ model Payment {
   order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   channel    String // apple_iap | wechat_pay | alipay
   externalId String? // 三方交易号 / IAP transactionId
+  appAccountToken String? @unique @db.Uuid // Server-issued Apple purchase binding; legacy rows stay null
   raw        Json?
   createdAt  DateTime @default(now())
 

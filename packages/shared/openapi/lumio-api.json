@@ -5417,7 +5417,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -5439,7 +5439,7 @@
             "bearer": []
           }
         ],
-        "summary": "校验 App Store transactionId 并履约",
+        "summary": "验证 Apple 签名、购买绑定和交易状态并原子履约",
         "tags": [
           "commerce"
         ]
@@ -10134,6 +10134,12 @@
           "appleProductId": {
             "type": "string",
             "nullable": true
+          },
+          "appAccountToken": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "服务端购买绑定；StoreKit 下单必须原样传入 appAccountToken"
           }
         },
         "required": [
@@ -10142,7 +10148,8 @@
           "amountCny",
           "channel",
           "status",
-          "appleProductId"
+          "appleProductId",
+          "appAccountToken"
         ]
       },
       "ConfirmAppleDto": {

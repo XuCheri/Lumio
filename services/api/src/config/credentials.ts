@@ -18,6 +18,7 @@ export const CREDENTIAL_GROUPS = {
       "APPLE_IAP_ISSUER_ID",
       "APPLE_IAP_KEY_ID",
       "APPLE_IAP_PRIVATE_KEY",
+      "APPLE_IAP_ENVIRONMENT",
     ],
   },
   wechat_pay: {
@@ -55,7 +56,12 @@ export const CREDENTIAL_GROUPS = {
   apple_signin: {
     id: "apple_signin",
     label: "Sign in with Apple",
-    keys: ["APPLE_CLIENT_ID", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY"],
+    keys: [
+      "APPLE_CLIENT_ID",
+      "APPLE_TEAM_ID",
+      "APPLE_KEY_ID",
+      "APPLE_PRIVATE_KEY",
+    ],
   },
   wechat_oauth: {
     id: "wechat_oauth",

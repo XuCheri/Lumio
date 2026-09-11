@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { createPrivateKey, sign } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
   commerceSkus,
@@ -29,6 +29,7 @@ import {
 import { MembershipService } from "../membership/membership.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { WalletService } from "../wallet/wallet.service";
+import { AppleIapService } from "./apple-iap.service";
 
 const CHANNEL_GROUPS: Record<PaymentChannel, CredentialGroup> = {
   apple_iap: CREDENTIAL_GROUPS.apple_iap,
@@ -43,7 +44,12 @@ type OrderRow = {
   skuId: string;
   amountCny: number;
   status: string;
-  payment: { channel: string; externalId: string | null } | null;
+  createdAt: Date;
+  payment: {
+    channel: string;
+    externalId: string | null;
+    appAccountToken: string | null;
+  } | null;
 };
 
 @Injectable()
@@ -53,6 +59,7 @@ export class CommerceService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(WalletService) private readonly wallet: WalletService,
     @Inject(MembershipService) private readonly membership: MembershipService,
+    @Inject(AppleIapService) private readonly apple: AppleIapService,
   ) {}
 
   catalog(): CommerceSku[] {
@@ -69,7 +76,9 @@ export class CommerceService {
       channels: (["apple_iap", "wechat_pay", "alipay"] as const).map(
         (channel) => ({
           channel,
-          ...groupStatus(CHANNEL_GROUPS[channel]),
+          ...(channel === "apple_iap"
+            ? this.apple.status()
+            : groupStatus(CHANNEL_GROUPS[channel])),
         }),
       ),
       storage: groupStatus(CREDENTIAL_GROUPS.storage),
@@ -101,7 +110,12 @@ export class CommerceService {
         skuId: sku.skuId,
         amountCny: sku.amountCny,
         status: "pending",
-        payment: { create: { channel } },
+        payment: {
+          create: {
+            channel,
+            appAccountToken: channel === "apple_iap" ? randomUUID() : null,
+          },
+        },
       },
       include: { payment: true },
     });
@@ -120,17 +134,42 @@ export class CommerceService {
     }
     const sku = findCommerceSku(order.skuId);
     if (!sku) throw new BadRequestException("商品不存在");
-    const productId = await this.verifyAppleTransaction(transactionId);
-    if (productId !== sku.appleProductId) {
-      throw new BadRequestException("票据商品与订单不一致");
-    }
-    return this.fulfill(order, transactionId, { source: "apple_iap" });
+    if (!order.payment.appAccountToken)
+      throw new ConflictException(
+        "旧订单缺少 Apple 购买绑定，请重新创建订单；已付款请联系客服核对",
+      );
+    const verified = await this.apple.verify({
+      transactionId,
+      productId: sku.appleProductId,
+      appAccountToken: order.payment.appAccountToken,
+      createdAt: order.createdAt,
+      kind: order.kind,
+    });
+    return this.fulfill(
+      order,
+      transactionId,
+      {
+        source: "apple_iap",
+        transactionId: verified.transactionId,
+        originalTransactionId: verified.originalTransactionId ?? null,
+        productId: verified.productId,
+        bundleId: verified.bundleId,
+        environment: verified.environment,
+        appAccountToken: verified.appAccountToken,
+        purchaseDate: verified.purchaseDate,
+        signedDate: verified.signedDate,
+        quantity: verified.quantity,
+        type: verified.type,
+      },
+      new Date(verified.purchaseDate!),
+    );
   }
 
   async fulfill(
     order: OrderRow,
     externalId: string,
     raw: unknown,
+    paymentOccurredAt?: Date,
   ): Promise<OrderView> {
     if (!externalId.trim() || externalId.length > 128) {
       throw new BadRequestException("支付交易号无效");
@@ -157,7 +196,8 @@ export class CommerceService {
         if (!sku) throw new BadRequestException("商品不存在");
         if (
           !current.payment ||
-          current.payment.channel !== order.payment?.channel
+          current.payment.channel !== order.payment?.channel ||
+          current.payment.appAccountToken !== order.payment?.appAccountToken
         ) {
           throw new ConflictException("订单支付渠道不一致");
         }
@@ -220,7 +260,10 @@ export class CommerceService {
         }
         const fulfilled = await tx.order.update({
           where: { id: current.id },
-          data: { status: "fulfilled", paidAt: current.paidAt ?? new Date() },
+          data: {
+            status: "fulfilled",
+            paidAt: current.paidAt ?? paymentOccurredAt ?? new Date(),
+          },
           include: { payment: true },
         });
         return this.toView(fulfilled, sku);
@@ -238,6 +281,10 @@ export class CommerceService {
   }
 
   private requireChannel(channel: PaymentChannel): void {
+    if (channel === "apple_iap") {
+      this.apple.configuration();
+      return;
+    }
     const group = CHANNEL_GROUPS[channel];
     const missing = missingKeys(this.env(), group);
     if (missing.length > 0) {
@@ -266,73 +313,6 @@ export class CommerceService {
     return order;
   }
 
-  /**
-   * App Store Server API 查交易。认证通过并写入 IAP 密钥后才会真正请求 Apple。
-   */
-  private async verifyAppleTransaction(transactionId: string): Promise<string> {
-    const bundleId = this.config.get<string>("APPLE_IAP_BUNDLE_ID")?.trim();
-    const issuer = this.config.get<string>("APPLE_IAP_ISSUER_ID")?.trim();
-    const keyId = this.config.get<string>("APPLE_IAP_KEY_ID")?.trim();
-    const privateKey = this.config.get<string>("APPLE_IAP_PRIVATE_KEY")?.trim();
-    if (!bundleId || !issuer || !keyId || !privateKey) {
-      this.requireChannel("apple_iap");
-      throw new ServiceUnavailableException(
-        credentialMessage(CREDENTIAL_GROUPS.apple_iap.label, [
-          ...CREDENTIAL_GROUPS.apple_iap.keys,
-        ]),
-      );
-    }
-    const host =
-      this.config.get<string>("APPLE_IAP_ENVIRONMENT") === "production"
-        ? "https://api.storekit.itunes.apple.com"
-        : "https://api.storekit-sandbox.itunes.apple.com";
-    const token = this.appStoreToken(issuer, keyId, bundleId, privateKey);
-    const response = await fetch(
-      `${host}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (!response.ok) {
-      throw new BadRequestException("Apple 票据校验失败");
-    }
-    const payload = (await response.json()) as {
-      signedTransactionInfo?: string;
-    };
-    const productId = decodeJwsPayload(
-      payload.signedTransactionInfo,
-    )?.productId;
-    if (typeof productId !== "string" || !productId) {
-      throw new BadRequestException("Apple 票据缺少 productId");
-    }
-    return productId;
-  }
-
-  private appStoreToken(
-    issuer: string,
-    keyId: string,
-    bundleId: string,
-    privateKey: string,
-  ): string {
-    const header = Buffer.from(
-      JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" }),
-    ).toString("base64url");
-    const now = Math.floor(Date.now() / 1000);
-    const body = Buffer.from(
-      JSON.stringify({
-        iss: issuer,
-        iat: now,
-        exp: now + 1200,
-        aud: "appstoreconnect-v1",
-        bid: bundleId,
-      }),
-    ).toString("base64url");
-    const key = createPrivateKey(normalizePem(privateKey));
-    const signature = sign("SHA256", Buffer.from(`${header}.${body}`), {
-      key,
-      dsaEncoding: "ieee-p1363",
-    });
-    return `${header}.${body}.${Buffer.from(signature).toString("base64url")}`;
-  }
-
   private toView(order: OrderRow, sku: CommerceSku): OrderView {
     return {
       orderId: order.id,
@@ -341,6 +321,7 @@ export class CommerceService {
       channel: (order.payment?.channel ?? "apple_iap") as PaymentChannel,
       status: order.status as OrderView["status"],
       appleProductId: sku.appleProductId,
+      appAccountToken: order.payment?.appAccountToken ?? null,
     };
   }
 
@@ -352,26 +333,5 @@ export class CommerceService {
       }
     }
     return snapshot;
-  }
-}
-
-function normalizePem(value: string): string {
-  return value.includes("BEGIN")
-    ? value.replace(/\\n/g, "\n")
-    : `-----BEGIN PRIVATE KEY-----\n${value}\n-----END PRIVATE KEY-----`;
-}
-
-function decodeJwsPayload(
-  compact: string | undefined,
-): { productId?: string } | null {
-  if (!compact) return null;
-  const parts = compact.split(".");
-  if (parts.length < 2 || !parts[1]) return null;
-  try {
-    return JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as {
-      productId?: string;
-    };
-  } catch {
-    return null;
   }
 }

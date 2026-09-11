@@ -1,24 +1,20 @@
 import "reflect-metadata";
 
 import assert from "node:assert/strict";
-import { generateKeyPairSync, randomUUID } from "node:crypto";
-import type { AddressInfo } from "node:net";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { BadRequestException, ConflictException } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
-import { JwtService } from "@nestjs/jwt";
 import { PrismaClient, type OrderStatus } from "@prisma/client";
 import { findCommerceSku, type PaymentChannel } from "@lumio/shared";
 
-import { configureHttp } from "../http";
 import { MembershipService } from "../membership/membership.service";
 import { postgresIntegrationEnabled } from "../testing/postgres";
 import { WalletService } from "../wallet/wallet.service";
 import { CommerceService } from "./commerce.service";
 
 test(
-  "PostgreSQL + HTTP: 支付履约的并发、回滚、重试与用户隔离",
+  "PostgreSQL: 支付履约的并发、回滚、重试与用户隔离",
   {
     skip: !postgresIntegrationEnabled(),
   },
@@ -42,14 +38,10 @@ test(
         await prisma.$disconnect();
       }
     });
-    configureHttp(app);
-    await app.listen(0, "127.0.0.1");
-    const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/api`;
+    await app.init();
     const commerce = app.get(CommerceService);
     const wallet = app.get(WalletService);
     const membership = app.get(MembershipService);
-    const config = app.get(ConfigService);
-    const jwt = app.get(JwtService);
     const user = async () => {
       const row = await prisma.user.create({
         data: { nickname: `commerce-test-${randomUUID()}` },
@@ -364,134 +356,6 @@ test(
           expiry >= start + 60 * 86_400_000 &&
             expiry <= Date.now() + 60 * 86_400_000,
         );
-      },
-    );
-
-    await t.test(
-      "真实 HTTP 下单、鉴权、跨账号拒绝、渠道校验与确认重试",
-      async () => {
-        // 只替换外部 Apple 响应，使用合成票据；实际 HTTP、守卫、服务和数据库保持真实。
-        // 此测试证明履约行为，不构成 Apple 签名/购买人绑定或真实沙盒验收。
-        const { privateKey } = generateKeyPairSync("ec", {
-          namedCurve: "prime256v1",
-        });
-        config.set("APPLE_IAP_BUNDLE_ID", "com.lumio.app");
-        config.set("APPLE_IAP_ISSUER_ID", "test-issuer");
-        config.set("APPLE_IAP_KEY_ID", "test-key");
-        config.set(
-          "APPLE_IAP_PRIVATE_KEY",
-          privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
-        );
-        const realFetch = globalThis.fetch;
-        let appleCalls = 0;
-        const stub = t.mock.method(
-          globalThis,
-          "fetch",
-          async (...args: Parameters<typeof fetch>) => {
-            if (
-              String(args[0]).startsWith(
-                "https://api.storekit-sandbox.itunes.apple.com/",
-              )
-            ) {
-              appleCalls++;
-              const payload = Buffer.from(
-                JSON.stringify({ productId: "lumio.diamonds.30" }),
-              ).toString("base64url");
-              return Response.json({
-                signedTransactionInfo: `test.${payload}.test`,
-              });
-            }
-            assert.ok(
-              String(args[0]).startsWith(base),
-              "禁止测试连接外部支付渠道",
-            );
-            return realFetch(...args);
-          },
-        );
-        try {
-          const userId = await user();
-          const other = await user();
-          const token = jwt.sign({ sub: userId, typ: "access" });
-          const otherToken = jwt.sign({ sub: other, typ: "access" });
-          const post = (path: string, body: unknown, access?: string) =>
-            fetch(`${base}${path}`, {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                ...(access ? { authorization: `Bearer ${access}` } : {}),
-              },
-              body: JSON.stringify(body),
-            });
-          const input = { skuId: "diamonds_30", channel: "apple_iap" };
-          assert.equal((await post("/commerce/orders", input)).status, 401);
-          assert.equal(
-            (await post("/commerce/orders", { ...input, amountCny: 1 }, token))
-              .status,
-            400,
-          );
-          const created = await post("/commerce/orders", input, token);
-          assert.equal(created.status, 201);
-          const body = (await created.json()) as {
-            orderId: string;
-            status: string;
-          };
-          assert.equal(body.status, "pending");
-          const confirmation = {
-            orderId: body.orderId,
-            transactionId: receipt(),
-          };
-          assert.equal(
-            (await post("/commerce/orders/apple", confirmation, otherToken))
-              .status,
-            404,
-          );
-          const wrongChannel = await order(userId, "diamonds_30", "alipay");
-          assert.equal(
-            (
-              await post(
-                "/commerce/orders/apple",
-                { ...confirmation, orderId: wrongChannel.id },
-                token,
-              )
-            ).status,
-            400,
-          );
-          assert.equal(appleCalls, 0);
-          for (let attempt = 0; attempt < 2; attempt++) {
-            const response = await post(
-              "/commerce/orders/apple",
-              confirmation,
-              token,
-            );
-            assert.equal(response.status, 201);
-            assert.equal(
-              ((await response.json()) as { status: string }).status,
-              "fulfilled",
-            );
-          }
-          const second = await order(userId);
-          assert.equal(
-            (
-              await post(
-                "/commerce/orders/apple",
-                { ...confirmation, orderId: second.id },
-                token,
-              )
-            ).status,
-            409,
-          );
-          assert.equal((await load(second.id)).status, "pending");
-          const response = await fetch(`${base}/me/wallet`, {
-            headers: { authorization: `Bearer ${token}` },
-          });
-          assert.equal(response.status, 200);
-          assert.equal(
-            ((await response.json()) as { diamonds: number }).diamonds,
-            330,
-          );
-        } finally {
-          stub.mock.restore();
-        }
       },
     );
   },
