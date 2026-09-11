@@ -93,6 +93,44 @@ test("水印审核：私有多尺寸效果、退回后重新提交、审核重�
         },
       ],
     });
+    const base = recipe.doc.layers[0]!;
+    recipe.doc.layers.push({
+      ...base,
+      id: "paint",
+      name: "可重放绘制",
+      locked: false,
+      content: {
+        kind: "paint",
+        version: 1,
+        baseLayerId: base.id,
+        authoredWidth: 600,
+        authoredHeight: 400,
+        operations: [
+          {
+            kind: "stroke",
+            tool: "brush",
+            color: "#FF6B6B",
+            sizeRatio: 0.04,
+            alphaLock: false,
+            points: [
+              [0.2, 0.86],
+              [0.8, 0.86],
+            ],
+          },
+          {
+            kind: "stroke",
+            tool: "blur",
+            color: "#000000",
+            sizeRatio: 0.04,
+            alphaLock: false,
+            points: [
+              [0.2, 0.7],
+              [0.8, 0.7],
+            ],
+          },
+        ],
+      },
+    });
     async function save(revision: number) {
       const saved = await context.request.put(
         `${api}/me/watermark/drafts/${draftId}`,
@@ -168,6 +206,11 @@ test("水印审核：私有多尺寸效果、退回后重新提交、审核重�
       expect(data[i]).toBeGreaterThan(145);
       expect(data[i + 1]).toBeLessThan(130);
       expect(data[i + 2]).toBeGreaterThan(110);
+      const brush =
+        (Math.round(info.height * 0.86) * info.width +
+          Math.round(info.width * 0.5)) *
+        info.channels;
+      expect([...data.subarray(brush, brush + 3)]).toEqual([255, 107, 107]);
     }
     await dialog.getByRole("button", { name: "退回修改", exact: true }).click();
     await expect(dialog.getByRole("alert")).toContainText("请填写退回原因");

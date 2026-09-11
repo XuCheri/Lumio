@@ -22,6 +22,8 @@ import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
 import { api } from "@/lib/api";
 import { authClient, USE_REAL_API } from "@/lib/http";
 import { useSession } from "@/store/session";
+import { useSessionHydrated } from "@/hooks/use-account";
+import { useAccountRedirect } from "@/hooks/use-account-redirect";
 import {
   loadCloudDraft,
   ownDraftFlow,
@@ -48,6 +50,7 @@ export default function ApplyFlowScreen() {
   return <ApplyFlowBody key={`${userId}:${draftId ?? flowId ?? "none"}`} />;
 }
 function ApplyFlowBody() {
+  const clientReady = useSessionHydrated();
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -72,7 +75,8 @@ function ApplyFlowBody() {
     gcTime: 0,
   });
   const loading =
-    USE_REAL_API && !!draftId && (!session.ready || draftQuery.isPending);
+    USE_REAL_API &&
+    (!clientReady || !session.ready || (!!draftId && draftQuery.isPending));
   const loadMessage = !draftId
     ? "请选择自己的云端流程"
     : (draftQuery.error?.message ?? "");
@@ -87,16 +91,10 @@ function ApplyFlowBody() {
           null),
     [session.isAuthed, userId, draftQuery.data, myFlows, flowId],
   );
-  useEffect(() => {
-    if (USE_REAL_API && session.ready && !session.isAuthed) {
-      useSession
-        .getState()
-        .setIntended(
-          `/watermark/apply${draftId ? `?draftId=${encodeURIComponent(draftId)}` : ""}`,
-        );
-      router.replace("/login");
-    }
-  }, [draftId, session.ready, session.isAuthed, router]);
+  useAccountRedirect(
+    `/watermark/apply${draftId ? `?draftId=${encodeURIComponent(draftId)}` : ""}`,
+    USE_REAL_API,
+  );
 
   const [img, setImg] = useState<PickedImage | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
@@ -444,7 +442,8 @@ function ApplyFlowBody() {
           ) : null}
           {img && Platform.OS !== "web" ? (
             <Text style={{ color: t.fgMuted }}>
-              待处理图片：{img.width}×{img.height} 像素。提交后可在「我的云端出图」查看结果并保存成品。
+              待处理图片：{img.width}×{img.height}{" "}
+              像素。提交后可在「我的云端出图」查看结果并保存成品。
             </Text>
           ) : null}
           {previewError ? (
@@ -652,7 +651,9 @@ function ApplyFlowBody() {
             }}
           >
             成品尺寸以选入后的图片为准
-            {USE_REAL_API ? " · 云端出图完成后可预览并保存" : " · 当前使用本地流程预览"}
+            {USE_REAL_API
+              ? " · 云端出图完成后可预览并保存"
+              : " · 当前使用本地流程预览"}
           </Text>
         </ScrollView>
       </SafeAreaView>

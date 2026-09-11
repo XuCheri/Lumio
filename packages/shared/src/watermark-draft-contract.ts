@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WatermarkPaintContent } from "./watermark-paint";
 import {
   SizeBasis,
   WatermarkBlendMode,
@@ -58,6 +59,7 @@ const image = z
 const content = z.discriminatedUnion("kind", [
   text,
   image,
+  WatermarkPaintContent.extend({ baseLayerId: id, seedAssetRef: WatermarkAssetRef.optional() }),
   z
     .object({
       kind: z.literal("shape"),
@@ -236,6 +238,8 @@ export function mapWatermarkAssets<
     if (c.kind === "image")
       return { ...c, ...(c.assetRef ? { assetRef: map(c.assetRef) } : {}) };
     if (c.kind === "raster") return { ...c, assetRef: map(c.assetRef) };
+    if (c.kind === "paint" && c.seedAssetRef)
+      return { ...c, seedAssetRef: map(c.seedAssetRef) };
     if (c.kind === "tile" && c.unit.kind === "image")
       return { ...c, unit: imageContent(c.unit) as typeof c.unit };
     return c;
@@ -327,12 +331,19 @@ export const WatermarkRecipe = recipeObject.superRefine((recipe, ctx) => {
     }
   }
   if (baseCount !== 1) issue("流程需包含且仅包含一个目标图图层");
+  for (const layer of layers) {
+    if (layer.content?.kind !== "paint") continue;
+    const baseId = layer.content.baseLayerId;
+    const base = layers.find((candidate) => candidate.id === baseId);
+    if (base?.content?.kind !== "image" || base.content.assetSlotId !== "base")
+      issue("绘制操作必须引用流程的目标图图层");
+  }
   if (watermarkAssetRefs(recipe).length > WATERMARK_MAX_ASSETS)
     issue("每个流程最多引用 32 张素材");
   if (recipe.canvasSize && recipe.canvasSize.w * recipe.canvasSize.h > 40000000)
     issue("画布不能超过 4000 万像素");
   if (JSON.stringify(recipe).length > 150000)
-    issue("流程内容过大，请减少图层或文字");
+    issue("流程内容过大，请减少图层、笔画或文字");
 });
 export const WatermarkDraftFields = z
   .object({

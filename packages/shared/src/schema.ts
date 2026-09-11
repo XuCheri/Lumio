@@ -1,5 +1,6 @@
 import { ArtistCredit, CatalogMerchant } from "./attribution-contract";
 import { z } from "zod";
+import { WatermarkPaintContent } from "./watermark-paint";
 
 /**
  * 光与水 / 黑潮 — 领域模型（单一事实来源）
@@ -449,6 +450,7 @@ export const WatermarkLayerContent = z.discriminatedUnion("kind", [
   WmShapeContent,
   WmTileContent,
   WmRasterContent,
+  WatermarkPaintContent,
 ]);
 
 /** 图层定位（泛化核心）：双锚点 + 相对短边偏移 + 尺寸基准 */

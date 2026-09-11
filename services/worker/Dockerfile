@@ -1,5 +1,10 @@
 # Build from the repository root. Browser dependencies are pinned by pnpm-lock.yaml.
 FROM node:22-bookworm-slim
+# Bootstrap the CA store from signed Debian packages, then verify HTTPS for the
+# large Chromium dependencies too (plain HTTP downloads are unreliable on some networks).
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && rm -rf /var/lib/apt/lists/*
 RUN corepack enable
 WORKDIR /repo
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/lumio-browsers

@@ -591,6 +591,87 @@ test(
       },
     );
     await t.test(
+      "replayable strokes persist without base pixels and legacy paint seeds retain ownership checks",
+      async () => {
+        const value = recipe();
+        value.doc.layers[1]!.content = {
+          kind: "paint",
+          version: 1,
+          baseLayerId: value.doc.layers[0]!.id,
+          authoredWidth: 1200,
+          authoredHeight: 800,
+          seedAssetRef: assetRef,
+          operations: [
+            {
+              kind: "stroke",
+              tool: "blur",
+              alphaLock: false,
+              color: "#000000",
+              sizeRatio: 0.08,
+              points: [
+                [0.2, 0.5],
+                [0.8, 0.5],
+              ],
+            },
+          ],
+        };
+        const fields = { ...initial, requestId: randomUUID(), recipe: value };
+        const paintId = randomUUID();
+        const stored = await save(paintId, fields);
+        assert.deepEqual(stored.recipe, value);
+        const revision = await prisma.watermarkDraftRevision.findFirstOrThrow({
+          where: { draftId: paintId },
+        });
+        const bindings = await prisma.watermarkDraftMaterial.findMany({
+          where: { revisionId: revision.id },
+        });
+        assert.deepEqual(
+          bindings.map((row) => row.materialId),
+          [assetId],
+        );
+        await save(
+          randomUUID(),
+          { ...fields, requestId: randomUUID() },
+          400,
+          tokenB,
+        );
+        assert.equal(
+          (await request(`/drafts/${paintId}`, {}, tokenB)).status,
+          404,
+        );
+        for (const patch of [
+          { seedAssetRef: "http://127.0.0.1/private.png" },
+          { baseLayerId: "watermark" },
+          { baseAssetRef: "data:image/png;base64,AA==" },
+          {
+            operations: [
+              {
+                kind: "stroke",
+                tool: "blur",
+                alphaLock: false,
+                color: "#000000",
+                sizeRatio: 0.08,
+                points: [[1.1, 0.5]],
+              },
+            ],
+          },
+        ]) {
+          const invalid = structuredClone(value);
+          Object.assign(invalid.doc.layers[1]!.content!, patch);
+          const rejectedId = randomUUID();
+          await save(
+            rejectedId,
+            { ...fields, requestId: randomUUID(), recipe: invalid },
+            400,
+          );
+          assert.equal(
+            await prisma.watermarkDraft.count({ where: { id: rejectedId } }),
+            0,
+          );
+        }
+      },
+    );
+    await t.test(
       "deleted accounts cannot fetch, save or retrieve their material",
       async () => {
         await prisma.user.update({

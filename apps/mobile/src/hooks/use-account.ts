@@ -53,7 +53,7 @@ export function formatDayLabel(value: string | null | undefined): string {
   return `${date.getFullYear()}.${date.getMonth() + 1}.${date.getDate()}`;
 }
 
-function useSessionHydrated(): boolean {
+export function useSessionHydrated(): boolean {
   return useSyncExternalStore(
     (onStoreChange) => useSession.persist.onFinishHydration(onStoreChange),
     () => useSession.persist.hasHydrated(),

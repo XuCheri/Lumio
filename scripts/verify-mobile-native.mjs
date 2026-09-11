@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -111,6 +118,7 @@ await writeFile(
 );
 
 const bundleDir = resolve(output, "bundles");
+await rm(bundleDir, { recursive: true, force: true });
 await expo([
   "export",
   "--platform",
@@ -141,6 +149,35 @@ for (const platform of ["ios", "android"]) {
   for (const asset of entry.assets) await stat(resolve(bundleDir, asset.path));
   bundles.push({ platform, bytes: bundle.size, assets: entry.assets.length });
 }
+// A valid Hermes bundle alone cannot prove the local painting/export HTML was packaged.
+const domDirectory = resolve(bundleDir, "www.bundle");
+const domHtml = (await readdir(domDirectory)).filter((name) =>
+  name.endsWith(".html"),
+);
+assert.ok(
+  domHtml.length >= 2,
+  "Painting and export DOM bundles must be packaged",
+);
+const domBundles = [];
+for (const name of domHtml) {
+  const html = await readFile(resolve(domDirectory, name), "utf8");
+  const sources = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(sources.length > 0, `${name} has no executable local script`);
+  for (const source of sources) {
+    assert.match(
+      source,
+      /^\.\/[a-zA-Z0-9._-]+\.js$/,
+      "DOM scripts must be local packaged files",
+    );
+    assert.ok(
+      (await stat(resolve(domDirectory, source))).size > 1024,
+      "DOM script is empty",
+    );
+  }
+  domBundles.push({ html: name, scripts: sources });
+}
 await writeFile(
   resolve(output, "result.json"),
   JSON.stringify(
@@ -149,6 +186,7 @@ await writeFile(
       scope:
         "CNG permissions and Hermes bundles only; no native device or store package acceptance",
       bundles,
+      domBundles,
     },
     null,
     2,

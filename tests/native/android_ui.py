@@ -25,7 +25,8 @@ class AndroidUI:
     def run(self, *args, binary=False, timeout=30):
         result = subprocess.run(self.command + list(args), capture_output=True, timeout=timeout)
         if result.returncode:
-            raise RuntimeError(f"ADB {args[0]} failed: {result.stderr.decode(errors='replace')[-600:]}")
+            detail = (result.stdout + result.stderr).decode(errors="replace")[-600:]
+            raise RuntimeError(f"ADB {args[0]} failed ({result.returncode}): {detail}")
         return result.stdout if binary else result.stdout.decode("utf-8", errors="replace").strip()
 
     def shell(self, *args, **kwargs):
@@ -33,10 +34,29 @@ class AndroidUI:
         return self.run("shell", shlex.join([str(arg) for arg in args]), **kwargs)
 
     def tree(self):
-        self.shell("uiautomator", "dump", "/sdcard/lumio-native-window.xml")
-        xml = self.shell("cat", "/sdcard/lumio-native-window.xml")
+        for attempt in range(2):
+            try:
+                # Never consume an earlier snapshot if the new dump fails.
+                self.shell("rm", "-f", "/sdcard/lumio-native-window.xml")
+                self.shell("uiautomator", "dump", "/sdcard/lumio-native-window.xml")
+                xml = self.shell("cat", "/sdcard/lumio-native-window.xml")
+                break
+            except RuntimeError as error:
+                with (self.output / "uiautomator-errors.log").open("a") as log:
+                    log.write(f"Snapshot attempt {attempt + 1}: {error}\n")
+                if attempt == 1:
+                    raise
+                # Android 36's dump process can die during Binder teardown.
+                # Retry only this read, never a tap, login, export or other action.
+                time.sleep(0.3)
         self.last_tree = ET.fromstring(xml)
         (self.output / "last-window.xml").write_text(xml, encoding="utf-8")
+        # Preserve the blocking system dialog instead of reporting an unrelated
+        # missing button after a long timeout. Never dismiss a crash to pass a test.
+        if any(node.get("resource-id") == "android:id/aerr_close" for node in self.last_tree.iter("node")):
+            title = next((node.get("text") for node in self.last_tree.iter("node")
+                          if node.get("resource-id") == "android:id/alertTitle"), "unknown app")
+            raise AssertionError(f"Android crash or ANR dialog: {title}")
         return self.last_tree
 
     @staticmethod
@@ -67,7 +87,13 @@ class AndroidUI:
         # RN exposes both an accessible button and its non-clickable Text child.
         # Prefer the explicitly named control, while still rejecting two named controls.
         named_controls = [node for node in matches if label is not None and node.get("content-desc") == label]
-        return named_controls or matches
+        if named_controls:
+            return named_controls
+        # WebView may expose a Button and its own TextView with identical text.
+        # Collapse only that ancestry; unrelated or duplicate buttons remain ambiguous.
+        controls = [node for node in matches if node.get("clickable") == "true"]
+        nested = {child for control in controls for child in list(control.iter("node"))[1:]}
+        return [node for node in matches if node not in nested]
 
     @staticmethod
     def bounds(node):

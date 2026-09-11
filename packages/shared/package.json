@@ -22,6 +22,14 @@
       "require": "./dist/browser-watermark.js",
       "default": "./dist/browser-watermark.js"
     },
+    "./browser-paint": {
+      "types": "./src/browser-paint.ts",
+      "react-native": "./src/browser-paint.ts",
+      "browser": "./src/browser-paint.ts",
+      "import": "./dist/browser-paint.js",
+      "require": "./dist/browser-paint.js",
+      "default": "./dist/browser-paint.js"
+    },
     "./watermark-fonts": {
       "types": "./src/watermark-fonts.ts",
       "react-native": "./src/watermark-fonts.ts",

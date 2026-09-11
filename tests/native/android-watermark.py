@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from android_ui import AndroidUI
+from android_paint import verify_paint
 
 
 def main():
@@ -16,6 +17,7 @@ def main():
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--fixture", required=True)
+    parser.add_argument("--paint-only", action="store_true")
     args = parser.parse_args()
     output = Path(args.output)
     fixture = json.loads(Path(args.fixture).read_text())
@@ -48,11 +50,21 @@ def main():
     try:
         # These changes apply only after AndroidUI verifies our dedicated AVD name.
         device.shell("pm", "clear", "com.lumio.app")
+        # Reanimated checks TRANSITION_ANIMATION_SCALE for reduced motion. Setting it
+        # to 0 shows a debug LogBox over the editor toolbar. Use ordinary animation
+        # settings and wait for actual UI states, without suppressing runtime warnings.
         for name in ["window_animation_scale", "transition_animation_scale", "animator_duration_scale"]:
-            device.shell("settings", "put", "global", name, "0")
+            device.shell("settings", "put", "global", name, "1")
         device.shell("input", "keyevent", "KEYCODE_WAKEUP")
         device.shell("wm", "dismiss-keyguard")
         device.shell("mkdir", "-p", "/sdcard/Pictures/LumioNative")
+        if args.paint_only:
+            device.open(f"/watermark/apply?draftId={fixture['draftId']}")
+            device.find("请输入手机号", timeout=60)
+            login(fixture["a"])
+            device.find("选择套用图片")
+            verify_paint(device, fixture, output, passed, media, created_media_ids)
+            return
         input_name = f"lumio-native-{fixture['draftId']}.jpg"
         device_path = f"/sdcard/Pictures/LumioNative/{input_name}"
         device.run("push", fixture["inputPath"], device_path)
@@ -153,13 +165,17 @@ def main():
         device.open("/watermark/renders")
         device.find(f"查看「{fixture['title']}」成品", timeout=45)
         passed("A cold app restart restores the authenticated account and its real render history")
+        verify_paint(device, fixture, output, passed, media, created_media_ids)
         device.open("/profile")
         device.tap_node(device.scroll_to("退出登录"))
+        device.find("登录 / 注册")
+        device.absent("请输入手机号")
         device.open("/watermark/renders")
         device.find("请输入手机号")
         login(fixture["b"])
         device.find("还没有出图任务")
         device.absent(fixture["title"])
+        device.absent(fixture["paintTitle"])
         device.open(f"/watermark/apply?draftId={fixture['draftId']}")
         device.find("流程不存在")
         device.screenshot("08-account-isolation")

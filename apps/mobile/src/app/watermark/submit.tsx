@@ -21,8 +21,11 @@ import {
 import { reviewQueryKey, watermarkReviews } from "@/lib/watermark/reviews";
 
 export default function SubmitScreen() {
+  const { draftId } = useLocalSearchParams<{ draftId?: string }>();
   return (
-    <AccountRequired>
+    <AccountRequired
+      returnTo={`/watermark/submit${draftId ? `?draftId=${encodeURIComponent(draftId)}` : ""}`}
+    >
       <SubmitForm />
     </AccountRequired>
   );

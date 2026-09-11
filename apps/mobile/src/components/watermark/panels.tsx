@@ -28,7 +28,7 @@ import {
 import { ColorPicker } from "@/components/watermark/color-picker";
 import { E } from "@/components/watermark/theme";
 import { authClient } from "@/lib/http";
-import { confirmDialog } from "@/lib/watermark/notify";
+import { confirmDialog, notify } from "@/lib/watermark/notify";
 import { bakeLayersToDataURL } from "@/lib/watermark/render-canvas";
 import { useEditor, type EffectType } from "@/store/watermark-editor";
 import { displayFont, softCardEdge } from "@/theme/tokens";
@@ -118,6 +118,10 @@ function layerTypeLabel(l: WatermarkLayer): string {
       return "形状";
     case "tile":
       return "平铺";
+    case "paint":
+      return "绘制流程";
+    case "raster":
+      return "图片绘制层";
     default:
       return "图层";
   }
@@ -388,8 +392,9 @@ export function Inspector({
       });
       if (authClient.getEpoch() !== epoch) return;
       mergeLayers(ids, image);
-    } catch {
-      /* 忽略缺图 */
+    } catch (error) {
+      if (authClient.getEpoch() === epoch)
+        notify("无法合并", error instanceof Error ? error.message : "请重新读取图层后重试");
     }
   };
 

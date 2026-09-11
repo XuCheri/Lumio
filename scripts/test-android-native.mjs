@@ -10,7 +10,11 @@ import { fileURLToPath } from "node:url";
 import { createNativeFixture } from "../tests/native/fixture.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const output = resolve(root, "out/verification/android-native/journey");
+const paintOnly = process.argv.includes("--paint-only");
+const output = resolve(
+  root,
+  `out/verification/android-native/${paintOnly ? "journey-paint" : "journey"}`,
+);
 const serial = process.env.LUMIO_ANDROID_SERIAL;
 assert.match(
   serial || "",
@@ -259,6 +263,7 @@ try {
       output,
       "--fixture",
       resolve(output, "fixture.json"),
+      ...(paintOnly ? ["--paint-only"] : []),
     ],
     "journey",
   );
@@ -268,9 +273,10 @@ try {
     0,
     "Native UI journey failed; inspect journey.log and screenshots",
   );
-  const image = await fixture.verifySavedImage(
-    resolve(output, "saved-result.png"),
-  );
+  const image = paintOnly
+    ? undefined
+    : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
+  const paint = await fixture.verifyPaintImages();
   const checks = JSON.parse(
     await readFile(resolve(output, "ui-checks.json"), "utf8"),
   );
@@ -279,8 +285,9 @@ try {
     JSON.stringify(
       {
         status: "passed",
-        scope:
-          "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
+        scope: paintOnly
+          ? "Android creator-paint journey only; not the complete native regression"
+          : "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
         serial,
         avd,
         completedAt: new Date().toISOString(),
@@ -294,6 +301,7 @@ try {
         apk: { bytes: apkBytes.length, sha256: apkSha256 },
         checks,
         image,
+        paint,
       },
       null,
       2,

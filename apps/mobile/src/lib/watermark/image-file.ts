@@ -3,10 +3,21 @@ import { isWeChat } from "./notify";
 import {
   parseImageDataUrl,
   readRenderData,
+  MAX_RENDER_BYTES,
   type ImageUpload,
   type RenderSaveOptions,
   type RenderSaveResult,
 } from "./image-data";
+
+export async function saveRenderedDataUrl(
+  dataUrl: string,
+  options: RenderSaveOptions,
+): Promise<RenderSaveResult> {
+  options.assertCurrent();
+  parseImageDataUrl(dataUrl, MAX_RENDER_BYTES);
+  const response = await fetch(dataUrl);
+  return saveRenderedImage(await response.blob(), options);
+}
 
 export async function createImageUpload(source: string): Promise<ImageUpload> {
   if (!/^(data:image\/(png|jpeg|webp);base64,|blob:)/.test(source))

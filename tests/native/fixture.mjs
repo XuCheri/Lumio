@@ -86,12 +86,42 @@ export async function createNativeFixture(apiBase, output) {
     })
       .jpeg({ quality: 95 })
       .toFile(inputPath);
+    const paintTitle = `Paint-${randomUUID().slice(0, 8)}`;
+    const paintAuthorPath = resolve(output, "paint-author.png");
+    const paintBuyerPath = resolve(output, "paint-buyer.png");
+    async function halves(path, width, height, left, right) {
+      await sharp({ create: { width, height, channels: 4, background: left } })
+        .composite([
+          {
+            input: await sharp({
+              create: {
+                width: width / 2,
+                height,
+                channels: 4,
+                background: right,
+              },
+            })
+              .png()
+              .toBuffer(),
+            left: width / 2,
+            top: 0,
+          },
+        ])
+        .png()
+        .toFile(path);
+    }
+    await halves(paintAuthorPath, 600, 400, "#ff0000", "#0000ff");
+    await halves(paintBuyerPath, 400, 600, "#00ff00", "#ffff00");
     return {
       data: {
         apiBase,
         inputPath,
         draftId: draft.id,
         title,
+        paintTitle,
+        paintAuthorPath,
+        paintBuyerPath,
+        observerToken: accessToken,
         a: { phone: a.user.phone, password: a.password },
         b: { phone: b.user.phone, password: b.password },
       },
@@ -161,6 +191,75 @@ export async function createNativeFixture(apiBase, output) {
       },
       async cleanup() {
         for (const account of accounts.reverse()) await account.cleanup();
+      },
+      async verifyPaintImages() {
+        const { readFile } = await import("node:fs/promises");
+        async function image(name, width, height, buyer) {
+          const bytes = await readFile(resolve(output, name));
+          const { data, info } = await sharp(bytes)
+            .removeAlpha()
+            .raw()
+            .toBuffer({ resolveWithObject: true });
+          assert.equal(info.width, width);
+          assert.equal(info.height, height);
+          const pixel = (x, y) => [
+            ...data.subarray((y * width + x) * 3, (y * width + x) * 3 + 3),
+          ];
+          assert.deepEqual(
+            pixel(Math.floor(width * 0.35), Math.floor(height * 0.25)),
+            [255, 107, 107],
+            "Real native brush pixels missing",
+          );
+          const edge = pixel(width / 2 - 1, Math.floor(height * 0.65));
+          assert.ok(edge[0] > 30 && edge[0] < 225, "The paint blur is absent");
+          if (buyer) {
+            assert.deepEqual(
+              edge.slice(1),
+              [255, 0],
+              "Blur contains old author pixels",
+            );
+            assert.deepEqual(pixel(width / 2 - 1, 10), [0, 255, 0]);
+          } else {
+            assert.equal(edge[1], 0);
+            assert.ok(edge[2] > 30);
+          }
+          return bytes;
+        }
+        await image("paint-author-export.png", 600, 400, false);
+        await image("paint-buyer-export.png", 400, 600, true);
+        const gallery = await image("paint-worker-result.png", 400, 600, true);
+        const headers = { authorization: `Bearer ${accessToken}` };
+        const jobsResponse = await fetch(`${apiBase}/me/watermark/renders`, {
+          headers,
+        });
+        assert.equal(jobsResponse.status, 200);
+        const jobs = (await jobsResponse.json()).items.filter(
+          (row) => row.title === paintTitle,
+        );
+        assert.equal(jobs.length, 1);
+        assert.equal(jobs[0].status, "succeeded");
+        const remote = await fetch(
+          `${apiBase}/me/watermark/renders/${jobs[0].id}/content`,
+          { headers },
+        );
+        assert.equal(remote.status, 200);
+        assert.deepEqual(gallery, Buffer.from(await remote.arrayBuffer()));
+        const result = {
+          title: paintTitle,
+          draftId: jobs[0].draftId,
+          jobId: jobs[0].id,
+          directNativeExportsVerified: 2,
+          buyerWidth: 400,
+          buyerHeight: 600,
+          blurUsesNewImage: true,
+          brushPixelsVerified: true,
+          galleryIdenticalToWorker: true,
+        };
+        await writeFile(
+          resolve(output, "paint-image-verification.json"),
+          JSON.stringify(result, null, 2) + "\n",
+        );
+        return result;
       },
     };
   } catch (error) {

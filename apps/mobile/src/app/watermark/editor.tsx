@@ -17,7 +17,9 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { Image } from "expo-image";
+import { StatusBar } from "expo-status-bar";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAccountRedirect } from "@/hooks/use-account-redirect";
 import {
   BookmarkPlus,
   Copy,
@@ -47,6 +49,8 @@ import {
 } from "@/components/watermark/panels";
 import { SaveImageSheet } from "@/components/watermark/save-sheet";
 import { PaintSurface } from "@/components/watermark/paint-surface";
+import RenderCanvas from "@/components/watermark/render-surface";
+import { saveRenderedDataUrl } from "@/lib/watermark/image-file";
 import { E } from "@/components/watermark/theme";
 import { authClient, USE_REAL_API } from "@/lib/http";
 import { useSession } from "@/store/session";
@@ -66,6 +70,7 @@ import { isWeChat, notify } from "@/lib/watermark/notify";
 import {
   bakeClippedLayerToDataURL,
   exportDocToBlob,
+  capTargetSize,
 } from "@/lib/watermark/render-canvas";
 import { useKeyboardInset } from "@/lib/watermark/use-keyboard-inset";
 import {
@@ -79,7 +84,9 @@ import {
   compileFlow,
   mockWatermarkFlows,
   solveDoc,
+  paintUsesBase,
   type ResolvedContent,
+  type ResolvedDoc,
   type ResolvedEffect,
   type ResolvedLayer,
   type ResolvedSize,
@@ -87,6 +94,7 @@ import {
   type WatermarkDraftView,
   type WatermarkRecipe,
   type WatermarkSlot,
+  type WatermarkPaintContent,
 } from "@lumio/shared";
 
 const BASE_ID = "l-base";
@@ -108,6 +116,54 @@ const CORNERS: [number, number][] = [
 ];
 
 /** 结算内容 → RN 节点（LayerItem 与 TilePreview 共用） */
+function PaintContentNode({
+  content,
+  size,
+  effects,
+}: {
+  content: Extract<ResolvedContent, { kind: "paint" }>;
+  size: Extract<ResolvedSize, { mode: "box" }>;
+  effects?: ResolvedEffect[];
+}) {
+  const resolved = useMemo<ResolvedDoc>(
+    () => ({
+      width: size.w,
+      height: size.h,
+      layers: [
+        {
+          id: "paint-preview",
+          opacity: 1,
+          blendMode: "normal",
+          clipToBelow: false,
+          covers: true,
+          rotation: 0,
+          anchorPx: { x: 0, y: 0 },
+          selfAnchor: { x: 0, y: 0 },
+          size,
+          content,
+          effects: effects ?? [],
+        },
+      ],
+    }),
+    [content, size, effects],
+  );
+  return (
+    <View pointerEvents="none" style={{ width: size.w, height: size.h }}>
+      <RenderCanvas
+        doc={resolved}
+        dom={{
+          scrollEnabled: false,
+          style: {
+            width: size.w,
+            height: size.h,
+            backgroundColor: "transparent",
+          },
+        }}
+      />
+    </View>
+  );
+}
+
 function ContentNode({
   content,
   size,
@@ -117,6 +173,8 @@ function ContentNode({
   size: ResolvedSize;
   effects?: ResolvedEffect[];
 }) {
+  if (content.kind === "paint" && size.mode === "box")
+    return <PaintContentNode content={content} size={size} effects={effects} />;
   if (content.kind === "image") {
     const wh =
       size.mode === "box"
@@ -642,6 +700,8 @@ function RailBtn({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
       style={{ alignItems: "center", gap: 5, minWidth: 46 }}
     >
@@ -675,8 +735,7 @@ function WatermarkEditorBody() {
     addImage,
     addTile,
     addShape,
-    addRasterLayer,
-    updateRaster,
+    savePaint,
     nudge,
     scaleBy,
     setScale,
@@ -696,8 +755,15 @@ function WatermarkEditorBody() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [painting, setPainting] = useState<{
     layerId?: string;
-    seedUrl?: string;
+    content: WatermarkPaintContent;
     epoch: number;
+  } | null>(null);
+  const exporting = useRef(false);
+  const exportClaim = useRef<string | null>(null);
+  const [nativeExport, setNativeExport] = useState<{
+    id: string;
+    epoch: number;
+    resolved: ResolvedDoc;
   } | null>(null);
   const [showSaveFlow, setShowSaveFlow] = useState(false);
   const [saveUrl, setSaveUrl] = useState<string | null>(null);
@@ -720,6 +786,17 @@ function WatermarkEditorBody() {
       mounted.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (!nativeExport) return;
+    const timer = setTimeout(() => {
+      if (exportClaim.current === nativeExport.id) return;
+      exporting.current = false;
+      setNativeExport(null);
+      if (mounted.current && authClient.getEpoch() === nativeExport.epoch)
+        notify("导出超时", "图片未能完成绘制，请重试或减小画布尺寸");
+    }, 60000);
+    return () => clearTimeout(timer);
+  }, [nativeExport]);
   const loadedKey = useRef("");
   const newDraftId = useRef(watermarkRequestId());
   const sourceToRef = useRef(new Map<string, string>());
@@ -732,6 +809,14 @@ function WatermarkEditorBody() {
     kind?: string;
     fresh?: string;
   }>();
+  const returnParams = (["draftId", "fresh", "kind"] as const)
+    .filter((key) => params[key])
+    .map((key) => `${key}=${encodeURIComponent(params[key]!)}`)
+    .join("&");
+  useAccountRedirect(
+    `/watermark/editor${returnParams ? `?${returnParams}` : ""}`,
+    USE_REAL_API,
+  );
   useEffect(() => {
     if (!USE_REAL_API) {
       const f =
@@ -748,15 +833,7 @@ function WatermarkEditorBody() {
       return;
     }
     if (!session.ready) return;
-    if (!session.isAuthed || !userId) {
-      useSession
-        .getState()
-        .setIntended(
-          `/watermark/editor${params.draftId ? `?draftId=${encodeURIComponent(params.draftId)}` : ""}`,
-        );
-      router.replace("/login");
-      return;
-    }
+    if (!session.isAuthed || !userId) return;
     if (!editorAccount.ready || editorAccount.userId !== userId) return;
     const key = `${userId}:${params.draftId ?? params.fresh ?? "new"}`;
     if (loadedKey.current === key) return;
@@ -860,8 +937,14 @@ function WatermarkEditorBody() {
 
   // 绘制层作图分辨率（长边 1200，按画布宽高比）
   const paintLong = 1200;
-  const paintW = aspect >= 1 ? paintLong : Math.round(paintLong * aspect);
-  const paintH = aspect >= 1 ? Math.round(paintLong / aspect) : paintLong;
+  const paintW = Math.max(
+    1,
+    aspect >= 1 ? paintLong : Math.round(paintLong * aspect),
+  );
+  const paintH = Math.max(
+    1,
+    aspect >= 1 ? Math.round(paintLong / aspect) : paintLong,
+  );
 
   const selText = selected ? textOf(selected) : null;
   const isTextSel = !!selText;
@@ -884,7 +967,10 @@ function WatermarkEditorBody() {
       if (img) setSource(img);
     } catch (error) {
       if (mounted.current && authClient.getEpoch() === epoch)
-        notify("选图失败", error instanceof Error ? error.message : "请重新选择图片");
+        notify(
+          "选图失败",
+          error instanceof Error ? error.message : "请重新选择图片",
+        );
     }
   }
   async function onAddImage() {
@@ -895,14 +981,14 @@ function WatermarkEditorBody() {
       if (img) addImage(img);
     } catch (error) {
       if (mounted.current && authClient.getEpoch() === epoch)
-        notify("选图失败", error instanceof Error ? error.message : "请重新选择图片");
+        notify(
+          "选图失败",
+          error instanceof Error ? error.message : "请重新选择图片",
+        );
     }
   }
   async function onExport() {
-    if (Platform.OS !== "web") {
-      notify("导出", "当前支持网页端导出，原生端导出仍在开发。");
-      return;
-    }
+    if (exporting.current) return;
     if (!source) {
       notify("导出", "请先选择一张目标图。");
       return;
@@ -911,6 +997,21 @@ function WatermarkEditorBody() {
       ? { width: canvasSize.w, height: canvasSize.h }
       : { width: source.width, height: source.height };
     const epoch = authClient.getEpoch();
+    exporting.current = true;
+    if (Platform.OS !== "web") {
+      try {
+        const size = capTargetSize(exportSize.width, exportSize.height);
+        setNativeExport({
+          id: watermarkRequestId(),
+          epoch,
+          resolved: solveDoc(doc, {}, size),
+        });
+      } catch (e) {
+        exporting.current = false;
+        notify("导出失败", e instanceof Error ? e.message : "无法创建画布");
+      }
+      return;
+    }
     try {
       const { blob } = await exportDocToBlob(doc, {}, exportSize);
       if (!mounted.current || authClient.getEpoch() !== epoch) return;
@@ -925,7 +1026,10 @@ function WatermarkEditorBody() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     } catch (e) {
-      notify("导出失败", e instanceof Error ? e.message : String(e));
+      if (mounted.current && authClient.getEpoch() === epoch)
+        notify("导出失败", e instanceof Error ? e.message : String(e));
+    } finally {
+      exporting.current = false;
     }
   }
 
@@ -1013,18 +1117,48 @@ function WatermarkEditorBody() {
     }
   }
 
-  const onPaint = () => {
-    if (Platform.OS !== "web") {
-      notify("画笔", "画笔功能目前仅 H5 支持，原生端稍后接入。");
+  const onPaint = async () => {
+    const epoch = authClient.getEpoch();
+    if (
+      selected?.locked &&
+      ["paint", "raster"].includes(selected.content?.kind ?? "")
+    ) {
+      notify("画笔", "请先解锁绘制图层。");
       return;
     }
-    if (selected && selected.content?.kind === "raster")
-      setPainting({
-        layerId: selected.id,
-        seedUrl: selected.content.assetRef,
-        epoch: authClient.getEpoch(),
-      });
-    else setPainting({ epoch: authClient.getEpoch() });
+    const current = selected?.content;
+    const content: WatermarkPaintContent =
+      current?.kind === "paint"
+        ? current
+        : {
+            kind: "paint",
+            version: 1,
+            baseLayerId: BASE_ID,
+            authoredWidth: paintW,
+            authoredHeight: paintH,
+            operations: [],
+            ...(current?.kind === "raster"
+              ? { seedAssetRef: current.assetRef }
+              : {}),
+          };
+    if (!source && paintUsesBase(content.operations)) {
+      try {
+        const img = await pickImage();
+        if (!mounted.current || authClient.getEpoch() !== epoch || !img) return;
+        setSource(img);
+      } catch (e) {
+        if (mounted.current && authClient.getEpoch() === epoch)
+          notify("选图失败", e instanceof Error ? e.message : "请重新选择图片");
+        return;
+      }
+    }
+    setPainting({
+      content,
+      epoch,
+      ...(["paint", "raster"].includes(current?.kind ?? "")
+        ? { layerId: selected!.id }
+        : {}),
+    });
   };
 
   const endMarqueeWith = (ax: number, ay: number, bx: number, by: number) => {
@@ -1181,8 +1315,12 @@ function WatermarkEditorBody() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: E.screen }}>
+      <StatusBar style="light" />
       <SafeAreaView
         edges={["top", "bottom"]}
+        accessibilityElementsHidden={Boolean(painting)}
+        importantForAccessibility={painting ? "no-hide-descendants" : "auto"}
+        pointerEvents={painting ? "none" : "auto"}
         style={{ flex: 1, paddingBottom: kbInset }}
       >
         <View
@@ -1243,6 +1381,9 @@ function WatermarkEditorBody() {
             </Pressable>
             <Pressable
               onPress={onExport}
+              accessibilityRole="button"
+              accessibilityLabel="导出图片"
+              accessibilityState={{ busy: Boolean(nativeExport) }}
               style={{
                 backgroundColor: E.accent,
                 borderRadius: 10,
@@ -1688,23 +1829,92 @@ function WatermarkEditorBody() {
 
       {painting ? (
         <PaintSurface
-          seedUrl={painting.seedUrl ?? null}
+          initial={painting.content}
           baseUrl={source?.uri ?? null}
           width={paintW}
           height={paintH}
           boxW={preview.w}
           boxH={preview.h}
-          onDone={(url) => {
+          onDone={(content) => {
             if (!mounted.current || authClient.getEpoch() !== painting.epoch)
               return;
-            if (url) {
-              if (painting.layerId) updateRaster(painting.layerId, url);
-              else addRasterLayer(url, paintW, paintH);
-            }
+            savePaint(content, painting.layerId);
             setPainting(null);
           }}
           onCancel={() => setPainting(null)}
         />
+      ) : null}
+      {nativeExport ? (
+        <>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{
+              position: "absolute",
+              bottom: 100,
+              alignSelf: "center",
+              padding: 12,
+              backgroundColor: E.panel,
+              color: E.text,
+            }}
+          >
+            正在导出图片…
+          </Text>
+          <View
+            pointerEvents="none"
+            style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
+          >
+            <RenderCanvas
+              doc={nativeExport.resolved}
+              exportId={nativeExport.id}
+              dom={{ scrollEnabled: false, style: { width: 1, height: 1 } }}
+              onExport={async (id, dataUrl, width, height) => {
+                if (id !== nativeExport.id || exportClaim.current === id)
+                  return;
+                exportClaim.current = id;
+                const assertCurrent = () => {
+                  if (
+                    !mounted.current ||
+                    authClient.getEpoch() !== nativeExport.epoch
+                  )
+                    throw new Error("账号已切换，请重新导出");
+                };
+                try {
+                  assertCurrent();
+                  const result = await saveRenderedDataUrl(dataUrl, {
+                    title: "lumio-watermark",
+                    width,
+                    height,
+                    kind: "save",
+                    assertCurrent,
+                  });
+                  assertCurrent();
+                  notify("导出", result.message);
+                } catch (e) {
+                  if (
+                    mounted.current &&
+                    authClient.getEpoch() === nativeExport.epoch
+                  )
+                    notify(
+                      "导出失败",
+                      e instanceof Error ? e.message : "请重试",
+                    );
+                } finally {
+                  exporting.current = false;
+                  if (mounted.current) setNativeExport(null);
+                }
+              }}
+              onError={async (id, message) => {
+                if (id !== nativeExport.id) return;
+                exporting.current = false;
+                if (mounted.current) {
+                  setNativeExport(null);
+                  if (authClient.getEpoch() === nativeExport.epoch)
+                    notify("导出失败", message);
+                }
+              }}
+            />
+          </View>
+        </>
       ) : null}
     </View>
   );

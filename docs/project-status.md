@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-10。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。最新 T08a 本人草稿的云端出图、私有 PNG 和任务管理已完成本地验证，见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。
+核对日期：2026-09-12。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。T08a 本人草稿的云端出图、私有 PNG 和任务管理已完成本地验证，见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。T04a 可重放绘制及最终原生、浏览器与容器回归已通过，见[绘制验证](verification/2026-09-10-replayable-paint.md)。
 
 T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付和抽取后打码下载；T08a 本人草稿服务端出图已接入，商业授权与生产验收仍待完成；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
 
@@ -28,7 +28,7 @@ T12e 已补齐本机 Android 工具链，实际构建并安装 debug APK，在 A
 | 个人作品资产 | [assets](../services/api/src/assets/assets.service.ts)：Owned、Entitlement | 服务端列表已实现；未打通资产→打码→下载 | T09 |
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
-| 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts) | H5 本地实现：图层、文字、图片、绘画入口、撤销、效果与导出；原生画笔占位 | T04 |
+| 水印编辑器 | [editor](../apps/mobile/src/app/watermark/editor.tsx)、[store](../apps/mobile/src/store/watermark-editor.ts)、[绘制契约](watermark-painting.md) | 可重放画笔／橡皮／模糊、云端保存、换图重放与原生本地导出已接入；后台预览和 Worker 共用渲染。最终验证见本包记录，iOS 安装、实体设备及完整创作案例待验收 | T04a |
 | 流程保存／套用 | [compileFlow](../packages/shared/src/watermark-engine.ts)、[apply](../apps/mobile/src/app/watermark/apply.tsx) | T06a 私有草稿／素材及跨设备重开、T08a 本人草稿云端任务已接入；T12e Android 模拟器已实际完成选图→上传→出图→预览→相册／分享并核对成品。iOS、实体设备与商品购买仍待完成 | T04、T06、T08、T12e |
 | 流程商品与购买 | [commerce 契约](../packages/shared/src/commerce-contract.ts)仅有 topup、membership | T06b1 已实现固定版本提交／撤回、后台内容审核与作者结果查询；正式商品、上架版本、订单及购买授权仍待建设 | T06、T07 |
 | 图像 Worker | [出图任务](watermark-render-jobs.md)及独立进程 | T08a 本人草稿出图、持久状态、重试／取消及私有成品已接入；本地接口／H5／Linux ARM64 镜像通过，购买授权、扭蛋及目标服务器待验收 | T08 |
@@ -51,13 +51,15 @@ T12e 已补齐本机 Android 工具链，实际构建并安装 debug APK，在 A
 | R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)已显式映射支付／S3／后台变量，配置传递回归通过；实际凭证及云端业务联调仍待验收 | T13 |
 | R07 | [Dockerfile](../services/api/Dockerfile)已改为迁移失败拒绝启动，增加上下文白名单；重试、停止信号及真实 Docker 上下文回归已通过 | T13 |
 | R08 | T06a 已将真实账号私有草稿和素材接入服务端，限制素材归属并保留保存版本；T08a 已接本人草稿 Worker 出图，商品发布／购买授权仍待建设 | T04、T06、T08 |
-| R09 | [CI](../.github/workflows/ci.yml)已包含 PostgreSQL、后台浏览器和部署保护；API／H5 部署依赖同一 SHA 的完整 CI。H5 资料编辑自动化已接入，原生及其余业务功能自动化仍待建，远端执行状态见本轮验证记录 | T01、T02、T13 |
+| R09 | [CI](../.github/workflows/ci.yml)已包含 PostgreSQL、后台浏览器和部署保护；API／H5 部署依赖同一 SHA 的完整 CI。H5 完整旅程和 Android 水印功能自动化已接入，iOS 设备及其余业务功能仍需继续覆盖，远端执行状态见本轮验证记录 | T01、T02、T13 |
 | R10 | [题材分类](../apps/mobile/src/lib/pool-meta.ts)已使用后台真实题材；真实奖池详情关闭模拟中奖播报与福利区；其余页面仍有静态榜单、活动和运营占位，不能直接当正式内容上线 | T05、T11、T12 |
 | R11 | 已新增 admin 容器、同提交 CI、版本／资源／代理验收及生产镜像浏览器测试；公网 HTTPS 仍待备案及证书，当前访问方式见后台部署记录 | T13 后台部署 |
 
 `commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
 
 ## 4. 当前自动化验证基线
+
+T04a（2026-09-12）：最终 Android 完整 **12 个功能检查点**、H5 **28 条**、后台 **15 条**、PostgreSQL／HTTP／MinIO／Worker **24 个文件、183 项 runner 检查（含父级）**通过；共享单元 79、移动端单元 48、API 单元 84、Worker 像素 6、部署保护 32 项通过。最终移动端类型／lint、双平台 Hermes 和本地 DOM 构建通过，新 Worker 镜像在非 root／只读／无网络容器中通过 6 项实际 PNG 测试。真实笔画、取消重开、云端保存、换图重放和相册成品已验证，详见[绘制验证](verification/2026-09-10-replayable-paint.md)。没有执行 iOS 设备、实体手机或商店签名包验收；本包未部署。
 
 T12e：Android 实际 debug APK 与专用模拟器 **8 个功能检查点及相册 PNG 字节／像素核对通过**；完整 H5 **27 条**、移动端单元 **45 项**、部署保护 **32 项**、全工作区类型／lint、双平台 CNG／Hermes 构建与冻结安装通过。各测试环境见[本包验证](verification/2026-09-10-android-native.md)。不代表 iOS、实体设备、商店包或支付验收。此前推送的 `295a8cb` CI 经本轮复核仍因 GitHub 账单／支出限额未开始执行。
 

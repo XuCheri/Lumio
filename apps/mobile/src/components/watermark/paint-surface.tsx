@@ -1,25 +1,72 @@
-import { useEffect } from "react";
-import { Alert } from "react-native";
-
-/**
- * 原生端绘制占位：画笔走 Skia（P2）。当前仅 H5 支持（paint-surface.web.tsx）。
- * Metro 平台解析：web 用 .web.tsx，原生用本文件。
- */
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useState } from "react";
+import { Modal } from "react-native";
+import type { WatermarkPaintContent } from "@lumio/shared";
+import { readCanvasMessage } from "@/lib/watermark/canvas-messages";
+import PaintCanvas from "./paint-canvas-dom";
 export interface PaintSurfaceProps {
-  seedUrl?: string | null;
+  initial: WatermarkPaintContent;
   baseUrl?: string | null;
   width: number;
   height: number;
   boxW: number;
   boxH: number;
-  onDone: (dataUrl: string) => void;
+  onDone: (content: WatermarkPaintContent) => void;
   onCancel: () => void;
 }
 
-export function PaintSurface({ onCancel }: PaintSurfaceProps) {
-  useEffect(() => {
-    Alert.alert("绘制", "画笔功能目前仅 H5 支持，原生端稍后接入。");
-    onCancel();
-  }, [onCancel]);
-  return null;
+export function PaintSurface(props: PaintSurfaceProps) {
+  const [failure, setFailure] = useState({ revision: 0, message: "" });
+  return (
+    <Modal
+      visible
+      animationType="none"
+      presentationStyle="fullScreen"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={props.onCancel}
+    >
+      <SafeAreaView
+        edges={["top", "bottom", "left", "right"]}
+        accessibilityViewIsModal
+        style={{
+          flex: 1,
+          backgroundColor: "#0B141A",
+        }}
+      >
+        <PaintCanvas
+          initial={props.initial}
+          baseUrl={props.baseUrl ?? null}
+          width={props.width}
+          height={props.height}
+          boxW={props.boxW}
+          boxH={props.boxH}
+          onDone={async (content) => props.onDone(content)}
+          onCancel={async () => props.onCancel()}
+          nativeFailure={failure}
+          dom={{
+            scrollEnabled: false,
+            style: { flex: 1, backgroundColor: "transparent" },
+            onMessage(event: { nativeEvent: { data: string } }) {
+              try {
+                const message = readCanvasMessage(event.nativeEvent.data);
+                if (message?.type === "lumio.paint.done")
+                  props.onDone(message.data);
+                else if (message?.type === "lumio.paint.cancel")
+                  props.onCancel();
+              } catch (error) {
+                setFailure((previous) => ({
+                  revision: previous.revision + 1,
+                  message:
+                    error instanceof Error
+                      ? error.message
+                      : "绘制未保存，请重试",
+                }));
+              }
+            },
+          }}
+        />
+      </SafeAreaView>
+    </Modal>
+  );
 }

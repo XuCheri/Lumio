@@ -8,6 +8,7 @@ import type {
   WatermarkSlot,
   SizeBasis,
 } from "./types";
+import type { WatermarkPaintContent } from "./watermark-paint";
 
 /**
  * 水印流程求解器（FE 预览、H5/服务端导出重放共用的唯一事实源）。
@@ -64,6 +65,7 @@ export type ResolvedContent =
   | { kind: "text"; text: string; lines: string[]; fontId: string; color: string; letterSpacing: number }
   | { kind: "image"; assetRef: string }
   | { kind: "shape"; shape: string; fill?: string; stroke?: string }
+  | (WatermarkPaintContent & { baseAssetRef?: string })
   | {
       kind: "tile";
       unit: ResolvedContent; // text 或 image
@@ -142,6 +144,22 @@ export function solveDoc(
   const opt = { ...DEFAULTS, ...options };
   const layers: ResolvedLayer[] = [];
   for (const layer of doc.layers) flatten(layer, 1, "normal", slotValues, target, opt, layers);
+  const sources = new Map<string, string>();
+  const visit = (nodes: WatermarkLayer[]) => {
+    for (const node of nodes) {
+      const c = node.content;
+      if (c?.kind === "image") {
+        const ref = (c.assetSlotId && slotValues[c.assetSlotId]) || c.assetRef;
+        if (ref) sources.set(node.id, ref);
+      }
+      if (node.children) visit(node.children);
+    }
+  };
+  visit(doc.layers);
+  for (const layer of layers) {
+    if (layer.content.kind === "paint")
+      layer.content = { ...layer.content, baseAssetRef: sources.get(layer.content.baseLayerId) };
+  }
   return { width: target.width, height: target.height, layers };
 }
 
@@ -231,7 +249,8 @@ function resolveSize(
   }
   // image / shape：main 视为宽，高按宽高比
   const w = clamp(basis * t.sizeRatio, opt.minSizePx, maxPx);
-  const ar = content.kind === "image" ? content.aspectRatio ?? 1 : 1;
+  const ar = content.kind === "image" ? content.aspectRatio ?? 1
+    : content.kind === "paint" || content.kind === "raster" ? content.authoredWidth / content.authoredHeight : 1;
   const h = ar > 0 ? w / ar : w;
   return { mode: "box", w, h };
 }
@@ -251,6 +270,8 @@ function resolveContent(
   opt: Required<SolveOptions>,
 ): ResolvedContent | null {
   switch (content.kind) {
+    case "paint":
+      return { ...content };
     case "text": {
       const lines = resolveLines(content, slots);
       const text = lines.join("\n");

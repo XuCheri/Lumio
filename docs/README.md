@@ -19,6 +19,7 @@
 | 如何维护首页广告、排期和跳转？ | [首页广告管理](home-advertisements.md) |
 | 如何准备各期奖池、整理作品并检查缺项？ | [奖池筹备](pool-drafts.md) |
 | 怎样正式发布奖池、换版和停售？ | [奖池发布与历史版本](pool-publishing.md) |
+| 怎样记录画笔操作、换图重放并在手机导出？ | [可重放水印绘制](watermark-painting.md) |
 | 怎样保存自己的水印流程、换设备编辑和套用？ | [水印云端草稿](watermark-cloud-drafts.md) |
 | 怎样提交水印审核、预览固定版本并查看审核结果？ | [水印内容审核](watermark-review.md) |
 | 怎样提交云端出图、重试与查看私有成品？ | [云端出图任务](watermark-render-jobs.md) |

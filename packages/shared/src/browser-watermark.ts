@@ -13,12 +13,14 @@ import {
 } from "./index";
 
 import { fontFamily } from "./watermark-fonts";
+import { createPaintCanvas } from "./browser-paint";
+import { paintUsesBase } from "./watermark-paint";
 
 /**
  * H5 Canvas2D 重放器：消费 solve() 产出的 ResolvedDoc → 像素。
  *
- * 仅用于 Web（用到 document / HTMLCanvasElement / Image）。原生端导出仍待独立实现。模块顶层无 DOM 副作用，
- * 原生 bundle 可安全 import，只要不在原生运行时调用导出函数即可。
+ * 在浏览器、原生的本地 DOM 组件及 Worker 浏览器中运行（使用 document / Image）。
+ * 模块顶层无 DOM 副作用，原生 bundle 可 import，但只能在 DOM 运行时执行出图函数。
  *
  * 后台审核预览与 H5 套用导出共用 solve 与重放逻辑；原生编辑器的即时预览仍需独立核对。
  */
@@ -48,7 +50,11 @@ function collectAssetRefs(doc: ResolvedDoc): string[] {
   const refs = new Set<string>();
   const visit = (c: ResolvedContent) => {
     if (c.kind === "image") refs.add(c.assetRef);
-    else if (c.kind === "tile") visit(c.unit);
+    else if (c.kind === "paint") {
+      if (c.seedAssetRef) refs.add(c.seedAssetRef);
+      if (c.baseAssetRef && paintUsesBase(c.operations))
+        refs.add(c.baseAssetRef);
+    } else if (c.kind === "tile") visit(c.unit);
   };
   for (const l of doc.layers) {
     visit(l.content);
@@ -157,6 +163,34 @@ function drawContent(
   const stroke = primeEffects(ctx, effects);
   const fill = effectFill(ctx, effects, box, images);
   switch (content.kind) {
+    case "paint": {
+      const pixels = capTargetSize(box.w, box.h);
+      const paint = createPaintCanvas({
+        ...pixels,
+        seed: content.seedAssetRef
+          ? images.get(content.seedAssetRef)
+          : undefined,
+        base: content.baseAssetRef
+          ? images.get(content.baseAssetRef)
+          : undefined,
+      });
+      try {
+        paint.render(content.operations);
+        if (fill) {
+          const pctx = paint.canvas.getContext("2d")!;
+          pctx.save();
+          pctx.scale(pixels.width / box.w, pixels.height / box.h);
+          pctx.globalCompositeOperation = "source-in";
+          pctx.fillStyle = effectFill(pctx, effects, box, images)!;
+          pctx.fillRect(0, 0, box.w, box.h);
+          pctx.restore();
+        }
+        ctx.drawImage(paint.canvas, 0, 0, box.w, box.h);
+      } finally {
+        paint.dispose();
+      }
+      return;
+    }
     case "image": {
       const img = images.get(content.assetRef);
       if (!img) return;
@@ -391,28 +425,35 @@ export async function renderResolvedToCanvas(
   const W = canvas.width;
   const H = canvas.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("无法获取 2D 上下文");
-  const layers = doc.layers;
-  for (let i = 0; i < layers.length; i++) {
-    const layer = layers[i]!;
-    if (layer.clipToBelow && i > 0) {
-      // 剪贴蒙版：本层只显示在下一层的不透明像素内（PS 剪贴蒙版语义）
-      const mask = offscreen(W, H);
-      const lay = offscreen(W, H);
-      if (mask && lay) {
-        drawLayer(mask.ctx, layers[i - 1]!, W, H, images);
-        drawLayer(lay.ctx, layer, W, H, images);
-        lay.ctx.globalCompositeOperation = "destination-in";
-        lay.ctx.drawImage(mask.canvas, 0, 0);
-        ctx.drawImage(lay.canvas, 0, 0);
-        mask.canvas.width = mask.canvas.height = 1;
-        lay.canvas.width = lay.canvas.height = 1;
+  try {
+    if (!ctx) throw new Error("无法获取 2D 上下文");
+    const layers = doc.layers;
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i]!;
+      if (layer.clipToBelow && i > 0) {
+        // Clipping must fail closed if a temporary surface cannot be allocated.
+        const mask = offscreen(W, H);
+        const lay = offscreen(W, H);
+        try {
+          if (!mask || !lay) throw new Error("无法创建剪贴画布");
+          drawLayer(mask.ctx, layers[i - 1]!, W, H, images);
+          drawLayer(lay.ctx, layer, W, H, images);
+          lay.ctx.globalCompositeOperation = "destination-in";
+          lay.ctx.drawImage(mask.canvas, 0, 0);
+          ctx.drawImage(lay.canvas, 0, 0);
+        } finally {
+          if (mask) mask.canvas.width = mask.canvas.height = 1;
+          if (lay) lay.canvas.width = lay.canvas.height = 1;
+        }
         continue;
       }
+      drawLayer(ctx, layer, W, H, images);
     }
-    drawLayer(ctx, layer, W, H, images);
+    return canvas;
+  } catch (error) {
+    canvas.width = canvas.height = 1;
+    throw error;
   }
-  return canvas;
 }
 
 /** 把某剪贴层「被下层 alpha 裁剪后」单独烘焙成透明 PNG dataURL（预览端精确剪贴用；仅 Web） */
@@ -425,22 +466,25 @@ export async function bakeClippedLayerToDataURL(
   if (!isWeb()) throw new Error("剪贴预览仅支持 Web");
   const size = capTargetSize(target.width, target.height);
   const idset = new Set([belowId, layerId]);
-  const filtered: WatermarkDoc = {
-    ...doc,
-    layers: doc.layers.filter((l) => idset.has(l.id)),
-  };
-  const resolved = solveDoc(filtered, {}, size);
+  const resolved = solveDoc(doc, {}, size);
+  resolved.layers = resolved.layers.filter((l) => idset.has(l.id));
   const below = resolved.layers.find((l) => l.id === belowId);
   const lay = resolved.layers.find((l) => l.id === layerId);
+  if (!below || !lay) return "";
+  const images = await preloadImages(collectAssetRefs(resolved));
   const layC = offscreen(size.width, size.height);
   const maskC = offscreen(size.width, size.height);
-  if (!below || !lay || !layC || !maskC) return "";
-  const images = await preloadImages(collectAssetRefs(resolved));
-  drawLayer(maskC.ctx, below, size.width, size.height, images);
-  drawLayer(layC.ctx, lay, size.width, size.height, images);
-  layC.ctx.globalCompositeOperation = "destination-in";
-  layC.ctx.drawImage(maskC.canvas, 0, 0);
-  return layC.canvas.toDataURL("image/png");
+  try {
+    if (!layC || !maskC) throw new Error("无法创建剪贴画布");
+    drawLayer(maskC.ctx, below, size.width, size.height, images);
+    drawLayer(layC.ctx, lay, size.width, size.height, images);
+    layC.ctx.globalCompositeOperation = "destination-in";
+    layC.ctx.drawImage(maskC.canvas, 0, 0);
+    return layC.canvas.toDataURL("image/png");
+  } finally {
+    if (layC) layC.canvas.width = layC.canvas.height = 1;
+    if (maskC) maskC.canvas.width = maskC.canvas.height = 1;
+  }
 }
 
 /** 把 doc 里指定图层单独烘焙成一张 PNG dataURL（合并图层用；仅 Web） */
@@ -452,16 +496,20 @@ export async function bakeLayersToDataURL(
   if (!isWeb()) throw new Error("合并仅支持 Web");
   const size = capTargetSize(target.width, target.height);
   const idset = new Set(layerIds);
-  const filtered: WatermarkDoc = {
-    ...doc,
-    layers: doc.layers.filter((l) => idset.has(l.id)),
-  };
-  const resolved = solveDoc(filtered, {}, size);
+  const resolved = solveDoc(doc, {}, size);
+  resolved.layers = resolved.layers.filter((l) => idset.has(l.id));
+  if (
+    resolved.layers.some(
+      (l) => l.content.kind === "paint" && paintUsesBase(l.content.operations),
+    )
+  )
+    throw new Error("含模糊画笔的图层需要在换图时重放，请保留独立图层");
   const canvas = await renderResolvedToCanvas(resolved);
-  const url = canvas.toDataURL("image/png");
-  canvas.width = 1;
-  canvas.height = 1;
-  return url;
+  try {
+    return canvas.toDataURL("image/png");
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
 }
 
 /** 面积上限保护：超过 MAX_CANVAS_AREA 时等比缩小目标尺寸 */

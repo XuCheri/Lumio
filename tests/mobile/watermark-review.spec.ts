@@ -6,12 +6,12 @@ import { reservePasswordLogins } from "./login-pacing";
 test("创作者审核：提交响应丢失重试、固定版本详情、撤回与切号隔离", async ({
   page,
 }) => {
-  await reservePasswordLogins(2);
+  await reservePasswordLogins(3);
   const a = await createProfileFixture("提审作者A"),
     b = await createProfileFixture("提审作者B");
   const title = `作者提审-${randomUUID().slice(0, 7)}`;
-  async function login(account: typeof a) {
-    await page.goto("/login");
+  async function login(account: typeof a, navigate = true) {
+    if (navigate) await page.goto("/login");
     await page.getByPlaceholder("请输入手机号").fill(account.user.phone!);
     await page.getByPlaceholder("请输入密码").fill(account.password);
     await page.getByText("我已阅读并同意", { exact: true }).click();
@@ -23,7 +23,8 @@ test("创作者审核：提交响应丢失重试、固定版本详情、撤回�
   try {
     await page.goto("/watermark/reviews");
     await expect(page).toHaveURL(/\/login$/);
-    await login(a);
+    await login(a, false);
+    await expect(page).toHaveURL(/\/watermark\/reviews$/);
     await page.goto("/watermark");
     await page.getByText("文字水印", { exact: true }).click();
     await page.getByPlaceholder("输入文字").fill("创作者的固定版本签名");
@@ -38,6 +39,13 @@ test("创作者审核：提交响应丢失重试、固定版本详情、撤回�
     ).toBeVisible();
     await page.goto("/watermark");
     await page.getByRole("button", { name: `提交「${title}」审核` }).click();
+    const submitUrl = page.url();
+    await page.goto("/profile");
+    await page.getByRole("button", { name: "退出登录", exact: true }).click();
+    await page.goto(submitUrl);
+    await expect(page).toHaveURL(/\/login$/);
+    await login(a, false);
+    await expect(page).toHaveURL(submitUrl);
     await page.getByRole("button", { name: "确认提交审核" }).click();
     await expect(page.getByRole("alert")).toContainText("流程说明");
     await page

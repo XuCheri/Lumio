@@ -1,7 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { createImageUpload, saveRenderedImage } from "./image-file.native";
+import { createImageUpload, saveRenderedImage, saveRenderedDataUrl } from "./image-file.native";
 import { pickImage } from "./pick-image.native";
 import { readResponseBlob } from "../response-blob.native";
+import { postCanvasMessage, readCanvasMessage } from "./canvas-messages";
 import {
   fitImage,
   parseImageDataUrl,
@@ -190,6 +191,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("terminal canvas events", () => {
+  it("delivers a result once without waiting for a reply to a closed native view; web uses its callback", () => {
+    vi.stubGlobal("window", {});
+    expect(postCanvasMessage({ type: "lumio.paint.cancel" })).toBe(false);
+    const postMessage = vi.fn((raw: string) => {
+      expect(readCanvasMessage(raw)).toEqual({ type: "lumio.paint.cancel" });
+      vi.stubGlobal("window", {}); // native handler closes the view immediately
+    });
+    vi.stubGlobal("window", { ReactNativeWebView: { postMessage } });
+    expect(postCanvasMessage({ type: "lumio.paint.cancel" })).toBe(false);
+    vi.stubGlobal("window", { $$EXPO_INITIAL_PROPS: {}, ReactNativeWebView: { postMessage } });
+    expect(postCanvasMessage({ type: "lumio.paint.cancel" })).toBe(true);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+  });
+  it("validates native result envelopes before saving and rejects baked source pixels", () => {
+    const data = { id: "export-1", dataUrl: pngUrl, width: 1, height: 1 };
+    const message = { type: "lumio.render.done", data };
+    expect(readCanvasMessage(JSON.stringify(message))).toEqual(message);
+    for (const invalid of [{ width: 0 }, { height: 5000 }, { dataUrl: "https://other.test/file.png" }])
+      expect(() => readCanvasMessage(JSON.stringify({ ...message, data: { ...data, ...invalid } }))).toThrow();
+    const paint = {
+      kind: "paint", version: 1, baseLayerId: "base", authoredWidth: 600,
+      authoredHeight: 400, operations: [],
+    };
+    expect(readCanvasMessage(JSON.stringify({ type: "lumio.paint.done", data: paint }))).toEqual({ type: "lumio.paint.done", data: paint });
+    expect(() => readCanvasMessage(JSON.stringify({ type: "lumio.paint.done", data: { ...paint, baseAssetRef: pngUrl } }))).toThrow();
+    expect(readCanvasMessage(JSON.stringify({ type: "unrelated" }))).toBeNull();
+  });
+});
+
 describe("native image picker and upload boundaries", () => {
   it("normalizes a selected transparent image, keeps PNG and frees only its generated file", async () => {
     native.files.set("file:///picker/original.png", PNG);
@@ -339,6 +370,13 @@ describe("native private render saving", () => {
         new Response(null, { headers: { "Content-Type": "image/png" } }),
       ),
     ).rejects.toThrow("大小");
+    expect(native.files.size).toBe(0);
+  });
+  it("saves a local renderer data URL with dimension checks and releases both owned files", async () => {
+    const result = await saveRenderedDataUrl(`data:image/png;base64,${PNG}`, options());
+    expect(result.message).toBe("已保存到系统相册");
+    expect(native.files.size).toBe(0);
+    await expect(saveRenderedDataUrl(`data:image/png;base64,${PNG}`, { ...options(), width: 2 })).rejects.toThrow("尺寸或内容不一致");
     expect(native.files.size).toBe(0);
   });
   it("requests iOS add-only permission on explicit save and saves the PNG before removing its temporary file", async () => {

@@ -140,7 +140,7 @@ pnpm test:integration
 
 已在 workspace 中设置 `verifyDepsBeforeRun: false`，依赖只在显式安装阶段变更，防止 pnpm 11 在 Turbo 并发任务中隐式重装。CI 仍先运行 `pnpm install --frozen-lockfile`；本轮从不含本机 `.env` 的独立副本完成安装及根级检查，不再依赖临时前缀。受沙箱本地连接限制的环境需允许连接本次临时测试库和本机测试 HTTP 服务。
 
-API 的 test 会编译后执行 Node 测试；shared 与移动端会话使用 Vitest。后台及 H5 目录、广告、资料和会话自动化已接入；H5 私有云端流程已有跨设备、素材和套用下载旅程，iOS／Android 原生自动化随 T04／T12 实现。
+API 的 test 会编译后执行 Node 测试；shared 与移动端会话使用 Vitest。后台及 H5 目录、广告、资料和会话自动化已接入；H5 私有云端流程已有跨设备、素材和套用下载旅程；[Android 原生入口](android-native-testing.md)构建 debug APK，使用专用模拟器实际选图、保存、绘制及换图重放，并解码相册文件。iOS 原生、实体设备和商店包另行验收；具体已执行结果见各工作包记录。
 
 ### 后台功能自动化
 

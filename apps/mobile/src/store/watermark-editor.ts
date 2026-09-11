@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import type { WatermarkBlendMode, WatermarkDoc, WatermarkLayer, WatermarkLayerEffect } from "@lumio/shared";
+import { WatermarkPaintContent, type WatermarkBlendMode, type WatermarkDoc, type WatermarkLayer, type WatermarkLayerEffect } from "@lumio/shared";
 
 import { debouncedSafeStorage } from "@/lib/watermark/flow-storage";
 import { accountEditorStorage, restoreAccountEditor } from "@/lib/watermark/account-editor-storage";
@@ -198,6 +198,7 @@ export interface EditorState {
   addFill: (color: string) => void;
   addRasterLayer: (dataUrl: string, w: number, h: number) => string;
   updateRaster: (id: string, dataUrl: string) => void;
+  savePaint: (content: WatermarkPaintContent, id?: string) => void;
   setText: (id: string, text: string) => void;
   setColor: (id: string, color: string) => void;
   nudge: (id: string, dxNorm: number, dyNorm: number) => void;
@@ -307,6 +308,19 @@ export const useEditor = create<EditorState>()(
 
     updateRaster(id, dataUrl) {
       commit((doc) => mapLayer(doc, id, (l) => (l.content?.kind === "raster" ? { ...l, content: { ...l.content, assetRef: dataUrl } } : l)));
+    },
+
+    savePaint(value, id) {
+      const content = WatermarkPaintContent.parse(value);
+      if (id) {
+        const current = findLayer(get().doc.layers, id);
+        if (!current || current.locked || !["paint", "raster"].includes(current.content?.kind ?? ""))
+          throw new Error("绘制图层已更改，请重新打开画笔");
+        commit((doc) => mapLayer(doc, id, (l) => ({ ...l, content })));
+      } else {
+        const layer = { ...rasterLayer("", content.authoredWidth, content.authoredHeight), id: newId("l-paint"), content };
+        commit((doc) => ({ ...doc, layers: [...doc.layers, layer] }), { selectedId: layer.id });
+      }
     },
 
     setText(id, text) {
