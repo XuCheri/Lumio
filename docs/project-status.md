@@ -1,6 +1,6 @@
 # 开发现状与差距
 
-核对日期：2026-09-12。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。T08a 本人草稿的云端出图、私有 PNG 和任务管理已完成本地验证，见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。T04a 可重放绘制及最终原生、浏览器与容器回归已通过，见[绘制验证](verification/2026-09-10-replayable-paint.md)。T07a Apple 服务端签名与购买绑定已通过本地回归，见[核验记录](verification/2026-09-12-apple-iap.md)。T07b StoreKit 客户端与未完成交易恢复已接入，验证及发布边界见[客户端记录](verification/2026-09-12-apple-purchase-client.md)。
+核对日期：2026-09-12。当前开发已接入奖池正式发布、停售／重开、不可变版本和公开预览，见[发布验证](verification/2026-09-10-pool-publishing.md)；水印私有云端草稿、素材归属及跨设备编辑／套用见[草稿验证](verification/2026-09-10-watermark-cloud-drafts.md)。T06b1 固定版本提审、后台内容审核与作者查询已通过完整本地回归，见[审核验证](verification/2026-09-10-watermark-review.md)。T08a 本人草稿的云端出图、私有 PNG 和任务管理已完成本地验证，见[出图验证](verification/2026-09-10-watermark-render-jobs.md)。T04a 可重放绘制及最终原生、浏览器与容器回归已通过，见[绘制验证](verification/2026-09-10-replayable-paint.md)。T07a Apple 服务端签名与购买绑定已通过本地回归，见[核验记录](verification/2026-09-12-apple-iap.md)。T07b StoreKit 客户端与未完成交易恢复已接入，验证及发布边界见[客户端记录](verification/2026-09-12-apple-purchase-client.md)。T07c 安卓支付宝官方 SDK、幂等下单、通知／查单验签和恢复已接入，见[本包记录](verification/2026-09-12-alipay-app-pay.md)。
 
 T06b1 交付时只读确认服务器 API 和数据库正常，H5 仍是较早的奖池筹备版本 `0d950e1`；上述后续开发不能算作已部署。尚未完成的核心链路是水印商品购买与授权、真实支付和抽取后打码下载；T08a 本人草稿服务端出图已接入，商业授权与生产验收仍待完成；云端 OSS、短信、公网 HTTPS 与 iOS／Android 真机也仍待验收。10 月 1 日首发条件和风险见[上线倒排计划](release-2026-10-01.md)。
 
@@ -24,7 +24,7 @@ T12e 已补齐本机 Android 工具链，实际构建并安装 debug APK，在 A
 | 商家／画师 | [独立资料服务](../services/api/src/admin/supply.service.ts)、[署名服务](../services/api/src/admin/attribution.service.ts) | 独立资料、合作、作品多署名、奖池商家归属及 App 展示已接入；旧 Creator 仅保留兼容，实际存量映射、合同授权及旧字段退场待完成 | T03a／T03b／T03c |
 | 作品建档 | [建档服务](../services/api/src/admin/artwork.service.ts)、[后台页面](../apps/admin/src/components/Artworks.tsx) | 图片草稿建档、查询、编辑与归档，含并发／审计和引用保护；历史作品只读；私有母版上传及版本／预览已接入，发布版本固化母版引用，云端存储仍待验收 | T05a／T05b |
 | 扭蛋引擎 | [gacha](../services/api/src/gacha/gacha.service.ts)：事务、行锁、保底、库存、权益、幂等回执 | 发布换版与抽取并发已通过真实数据库／HTTP 回归；管理发布本轮接入，实际运营规则仍需定稿 | T01、T05 |
-| 钱包／流水 | [wallet](../services/api/src/wallet/wallet.service.ts) | 读取、开发入账与 owner 后台用户／订单／流水核账入口已实现；真实支付、退款和余额调整未闭环 | T07 |
+| 钱包／流水 | [wallet](../services/api/src/wallet/wallet.service.ts) | 读取与 owner 后台用户／订单／流水核账入口已实现；Apple 与支付宝本地接入已完成，真实渠道验收、退款和余额调整未闭环 | T07 |
 | 个人作品资产 | [assets](../services/api/src/assets/assets.service.ts)：Owned、Entitlement | 服务端列表已实现；未打通资产→打码→下载 | T09 |
 | 文件交付 | [storage](../services/api/src/storage/storage.service.ts)：按有效权益签名专属成品 | T09a 已移除母版／任意文件回退，校验期限、次数、类型和成品绑定；私有母版入口已实现，打码产物管线与云端交付仍待完成 | T05、T09 |
 | 会员 | [membership](../services/api/src/membership/membership.service.ts)：有效期及每日配额 | 服务端只读和开通辅助逻辑已实现；支付、运营定价、水印额度待补 | T07、T10 |
@@ -46,7 +46,7 @@ T12e 已补齐本机 Android 工具链，实际构建并安装 debug APK，在 A
 | R01 | 商家与画师的独立模型、合作、署名和目录已接入；真实存量补录、合同授权和旧 Creator 字段退场尚未完成；母版供稿与发布接 T05 | T03 后续／T05 |
 | R02 | 本轮已修复：订单、支付交易、钱包账本、会员及赠钻同事务提交；失败回滚，重试与并发不重复发放。历史完成态订单不自动补发，需核账 | T07 履约基础已验证 |
 | R03 | 已有渠道＋externalId 唯一约束；T07a 新增官方 Apple 签名／证书链验证、明确应用及环境、订单专属购买 UUID、购买状态与时间核对，履约前重读绑定；签名、跨订单复用与并发已有真实密码学／数据库验证。StoreKit 调用和恢复已在 T07b 接入；iOS 原生、真实沙盒、通知及退款尚未闭环，见[本包记录](verification/2026-09-12-apple-iap.md) | T07a 服务端核验已接入，真实渠道验收未完成 |
-| R04 | 微信／支付宝只检查凭证和建立本地订单，未实现实际渠道请求及回调。T07b 已接入 iOS StoreKit 商品、购买和恢复接口；Android／网页购买入口保持未开放，无开发赠钻假成功；iOS 原生及真实沙盒未验收 | T07b 客户端已接入，真实渠道未闭环 |
+| R04 | T07b 已接入 iOS StoreKit；T07c 已接 Android 支付宝 SDK、幂等下单、原始响应验签、通知／查单／关单及跨重装恢复。微信实际渠道仍待接入，网页不开放购买；三方真实沙盒／正式付款、退款及生产验收未闭环 | T07b／T07c 本地接入已验证，真实渠道未验收 |
 | R05 | [签名下载](../services/api/src/storage/storage.service.ts)已限制为有效权益的专属成品；旧文件未自动绑定，缺成品时拒绝下载。尚缺可信打码生成、产物确认与实际文件验收，不能声称已完成强制打码交付 | T08、T09 后续 |
 | R06 | [生产 Compose](../infra/docker/docker-compose.prod.yml)已显式映射支付／S3／后台变量，配置传递回归通过；实际凭证及云端业务联调仍待验收 | T13 |
 | R07 | [Dockerfile](../services/api/Dockerfile)已改为迁移失败拒绝启动，增加上下文白名单；重试、停止信号及真实 Docker 上下文回归已通过 | T13 |
@@ -55,9 +55,11 @@ T12e 已补齐本机 Android 工具链，实际构建并安装 debug APK，在 A
 | R10 | [题材分类](../apps/mobile/src/lib/pool-meta.ts)已使用后台真实题材；真实奖池详情关闭模拟中奖播报与福利区；其余页面仍有静态榜单、活动和运营占位，不能直接当正式内容上线 | T05、T11、T12 |
 | R11 | 已新增 admin 容器、同提交 CI、版本／资源／代理验收及生产镜像浏览器测试；公网 HTTPS 仍待备案及证书，当前访问方式见后台部署记录 | T13 后台部署 |
 
-`commerce/status.ready` 只检查字符串是否非空；不验证渠道可达、密钥有效、SDK、回调或履约。因此“只差认证后填密钥”这一旧结论不成立。
+`commerce/status.ready` 是配置就绪信号，不代表渠道或交易已经验收。支付宝现已检查应用／收款编号、RSA 密钥结构、环境和通知 URL；其他渠道的检查程度各异。均不能用这个状态替代真实支付、回调及到账测试。
 
 ## 4. 当前自动化验证基线
+
+T07c（2026-09-12）：Android 支付宝客户端与服务端已接入。完整 PostgreSQL／HTTP 200 项、App 单元 94 项通过；网关可选付款时间修复后，最终 Node 22 API 镜像内的 15 项支付检查另行通过。Android 完整 13 个检查点、H5 购买与绘制 2 条旅程、后台生产镜像 1 条旅程、Worker 镜像 6 项 PNG 检查，以及类型／lint／冻结安装／双平台 Hermes／32 项部署保护通过。原生回归修复了未开放支付提示丢失和 Expo DOM 首次属性发送时序问题；模拟器改为 3 GiB 后完成完整验证。真实支付宝收银台、实体设备、生产付款和部署尚未验收，见[支付宝验证记录](verification/2026-09-12-alipay-app-pay.md)。
 
 T07a（2026-09-12）：Apple 订单购买绑定及官方验签已接入；完整 PostgreSQL／HTTP **25 文件、189 项检查，零跳过**，后台 **15 条**、H5 **28 条**、部署保护 **32 项**通过；API 单元 **93 项**、共享 **79 项**、移动端 **48 项**和全工作区类型／lint、OpenAPI、冻结安装通过。原 Dockerfile 的新 Node 22 API 镜像构建成功，镜像内非 root／只读的签名测试 **9 项**、真实 HTTP／数据库及支付迁移 **8 项**通过。真实 Apple 沙盒、StoreKit、通知和退款未验收，本包未部署，详情见[Apple 核验记录](verification/2026-09-12-apple-iap.md)。
 

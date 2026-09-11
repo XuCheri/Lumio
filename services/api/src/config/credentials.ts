@@ -38,6 +38,8 @@ export const CREDENTIAL_GROUPS = {
     label: "支付宝",
     keys: [
       "ALIPAY_APP_ID",
+      "ALIPAY_SELLER_ID",
+      "ALIPAY_ENVIRONMENT",
       "ALIPAY_PRIVATE_KEY",
       "ALIPAY_PUBLIC_KEY",
       "ALIPAY_NOTIFY_URL",

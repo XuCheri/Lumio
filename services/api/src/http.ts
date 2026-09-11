@@ -10,6 +10,9 @@ export function configureHttp(app: INestApplication): void {
   (app.getHttpAdapter() as ExpressAdapter).useBodyParser("json", false, {
     limit: "512kb",
   });
+  (app.getHttpAdapter() as ExpressAdapter).useBodyParser("urlencoded", false, {
+    limit: "64kb", extended: false, parameterLimit: 100,
+  });
   app.useGlobalPipes(
     new ValidationPipe({
       forbidNonWhitelisted: true,

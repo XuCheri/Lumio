@@ -30,6 +30,7 @@ import { MembershipService } from "../membership/membership.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { WalletService } from "../wallet/wallet.service";
 import { AppleIapService } from "./apple-iap.service";
+import { AlipayService } from "./alipay.service";
 
 const CHANNEL_GROUPS: Record<PaymentChannel, CredentialGroup> = {
   apple_iap: CREDENTIAL_GROUPS.apple_iap,
@@ -60,6 +61,7 @@ export class CommerceService {
     @Inject(WalletService) private readonly wallet: WalletService,
     @Inject(MembershipService) private readonly membership: MembershipService,
     @Inject(AppleIapService) private readonly apple: AppleIapService,
+    @Inject(AlipayService) private readonly alipay: AlipayService,
   ) {}
 
   catalog(): CommerceSku[] {
@@ -78,7 +80,9 @@ export class CommerceService {
           channel,
           ...(channel === "apple_iap"
             ? this.apple.status()
-            : groupStatus(CHANNEL_GROUPS[channel])),
+            : channel === "alipay"
+              ? this.alipay.status()
+              : groupStatus(CHANNEL_GROUPS[channel])),
         }),
       ),
       storage: groupStatus(CREDENTIAL_GROUPS.storage),
@@ -97,6 +101,8 @@ export class CommerceService {
     skuId: string,
     channel: PaymentChannel,
   ): Promise<OrderView> {
+    if (channel === "alipay")
+      throw new BadRequestException("支付宝请使用带请求编号的专用下单接口");
     await this.requireUser(userId);
     const sku = findCommerceSku(skuId);
     if (!sku) {
@@ -120,6 +126,161 @@ export class CommerceService {
       include: { payment: true },
     });
     return this.toView(created, sku);
+  }
+
+  /** A retry with the same client request UUID always resolves to the same owned order. */
+  async prepareAlipay(userId: string, skuId: string, requestId: string) {
+    await this.requireUser(userId);
+    const configuration = this.alipay.configuration();
+    const sku = findCommerceSku(skuId);
+    if (!sku) throw new BadRequestException("商品不存在");
+    const id = `ali_${requestId.toLowerCase()}`;
+    let order = await this.prisma.order.findUnique({
+      where: { id },
+      include: { payment: true },
+    });
+    if (!order) {
+      try {
+        order = await this.prisma.order.create({
+          data: {
+            id,
+            userId,
+            kind: sku.kind,
+            skuId,
+            amountCny: sku.amountCny,
+            status: "pending",
+            payment: { create: { channel: "alipay" } },
+          },
+          include: { payment: true },
+        });
+      } catch (error) {
+        if (
+          !(
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === "P2002"
+          )
+        )
+          throw error;
+        order = await this.prisma.order.findUniqueOrThrow({
+          where: { id },
+          include: { payment: true },
+        });
+      }
+    }
+    if (
+      order.userId !== userId ||
+      order.skuId !== skuId ||
+      order.kind !== sku.kind ||
+      order.amountCny !== sku.amountCny ||
+      order.payment?.channel !== "alipay"
+    )
+      throw new ConflictException("请求编号已用于其他订单，请重新读取购买记录");
+    return {
+      order: this.toView(order, sku),
+      ...(order.status === "pending"
+        ? this.alipay.prepare(order, sku.label)
+        : {
+            orderString: null,
+            expiresAt: new Date(
+              order.createdAt.getTime() + 30 * 60_000,
+            ).toISOString(),
+          }),
+      environment: configuration.environment as "production" | "sandbox",
+    };
+  }
+
+  async pendingAlipay(userId: string, cursor?: string) {
+    await this.requireUser(userId);
+    const rows = await this.prisma.order.findMany({
+      where: {
+        userId,
+        status: { in: ["pending", "paid"] },
+        payment: { is: { channel: "alipay" } },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      include: { payment: true },
+      orderBy: { id: "asc" },
+      take: 21,
+    });
+    return {
+      items: rows
+        .slice(0, 20)
+        .map((row) => this.toView(row, findCommerceSku(row.skuId)!)),
+      nextCursor: rows.length > 20 ? rows[19]!.id : null,
+    };
+  }
+
+  async reconcileAlipay(userId: string, orderId: string): Promise<OrderView> {
+    await this.requireUser(userId);
+    const order = await this.loadOrder(userId, orderId);
+    if (order.payment?.channel !== "alipay")
+      throw new BadRequestException("订单支付渠道不一致");
+    const sku = findCommerceSku(order.skuId);
+    if (!sku) throw new BadRequestException("商品不存在");
+    if (!["pending", "paid"].includes(order.status))
+      return this.toView(order, sku);
+    const trade = await this.alipay.query(order);
+    if (trade.state === "paid")
+      return this.fulfill(
+        order,
+        trade.tradeNo!,
+        {
+          source: "alipay_query",
+          tradeNo: trade.tradeNo!,
+          paidAt: trade.paidAt?.toISOString() ?? null,
+          verifiedAt: new Date().toISOString(),
+          timestampSource: trade.paidAt ? "alipay" : "server_confirmation",
+        },
+        trade.paidAt,
+      );
+    // A signed order has an absolute 30-minute expiry. Allow gateway propagation before retiring a missing trade.
+    if (
+      trade.state === "closed" ||
+      (trade.state === "missing" &&
+        Date.now() > order.createdAt.getTime() + 35 * 60_000)
+    ) {
+      await this.prisma.order.updateMany({
+        where: {
+          id: order.id,
+          userId,
+          status: "pending",
+          payment: { is: { channel: "alipay", externalId: null } },
+        },
+        data: { status: "cancelled" },
+      });
+    }
+    return this.toView(await this.loadOrder(userId, order.id), sku);
+  }
+
+  async cancelAlipay(userId: string, orderId: string): Promise<OrderView> {
+    await this.requireUser(userId);
+    const order = await this.loadOrder(userId, orderId);
+    if (order.payment?.channel !== "alipay")
+      throw new BadRequestException("订单支付渠道不一致");
+    if (order.status === "pending") await this.alipay.close(order.id);
+    return this.reconcileAlipay(userId, order.id);
+  }
+
+  async notifyAlipay(body: unknown): Promise<void> {
+    const data = this.alipay.notification(body);
+    const order = await this.prisma.order.findUnique({
+      where: { id: data.out_trade_no },
+      include: { payment: true },
+    });
+    if (!order || order.payment?.channel !== "alipay")
+      throw new BadRequestException("支付宝通知订单不存在");
+    const trade = this.alipay.validateTrade(data, order);
+    if (trade.state === "paid" || trade.state === "closed") {
+      // Query current vendor state as well: a delayed success notification must not grant an already closed trade.
+      const reconciled = await this.reconcileAlipay(order.userId, order.id);
+      if (
+        trade.state === "paid" &&
+        !["fulfilled", "cancelled", "refunded", "refunding"].includes(
+          reconciled.status,
+        )
+      )
+        throw new ServiceUnavailableException("支付宝订单尚未确认，请重试通知");
+    }
   }
 
   /** StoreKit can redeliver an unfinished purchase after local app data is lost. */
@@ -300,6 +461,10 @@ export class CommerceService {
   private requireChannel(channel: PaymentChannel): void {
     if (channel === "apple_iap") {
       this.apple.configuration();
+      return;
+    }
+    if (channel === "alipay") {
+      this.alipay.configuration();
       return;
     }
     const group = CHANNEL_GROUPS[channel];

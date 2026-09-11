@@ -83,7 +83,24 @@ for (const platform of ["apple", "android"]) {
       undefined,
       "China Android build must not link Google Play billing",
     );
-  iapLinking[platform] = iap ?? null;
+  const alipay = modules.find((entry) => entry.packageName === "lumio-alipay");
+  if (platform === "android")
+    assert.ok(
+      alipay?.projects?.some((project) =>
+        project.modules?.some(
+          (module) =>
+            module.classifier === "com.lumio.alipay.LumioAlipayModule",
+        ),
+      ),
+      "Android must link the local Alipay SDK bridge",
+    );
+  else
+    assert.equal(
+      alipay,
+      undefined,
+      "iOS must not include the Android Alipay module",
+    );
+  iapLinking[platform] = { iap: iap ?? null, alipay: alipay ?? null };
 }
 await writeFile(
   resolve(output, "iap-native-linking.json"),

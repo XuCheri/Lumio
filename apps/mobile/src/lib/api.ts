@@ -48,6 +48,9 @@ import {
   CommerceStatus as CommerceStatusSchema,
   CommerceSku as CommerceSkuSchema,
   RecoverAppleInput,
+  AlipayOrderInput,
+  AlipayPrepared,
+  AlipayPending,
   OrderView as OrderViewSchema,
   EntitlementDownload as EntitlementDownloadSchema,
   type CommerceStatus,
@@ -363,6 +366,28 @@ export const api = {
         auth: true,
       }),
     );
+  },
+
+  async prepareAlipayPurchase(skuId: string, requestId: string): Promise<AlipayPrepared> {
+    return AlipayPrepared.parse(await http<unknown>("/commerce/orders/alipay", {
+      method: "POST", body: AlipayOrderInput.parse({ skuId, requestId }), auth: true,
+    }));
+  },
+
+  async reconcileAlipayPurchase(orderId: string): Promise<OrderView> {
+    return OrderViewSchema.parse(await http<unknown>("/commerce/orders/alipay/reconcile", {
+      method: "POST", body: { orderId }, auth: true,
+    }));
+  },
+
+  async cancelAlipayPurchase(orderId: string): Promise<OrderView> {
+    return OrderViewSchema.parse(await http<unknown>("/commerce/orders/alipay/cancel", {
+      method: "POST", body: { orderId }, auth: true,
+    }));
+  },
+
+  async getPendingAlipayPurchases(cursor?: string): Promise<AlipayPending> {
+    return AlipayPending.parse(await http<unknown>(`/commerce/orders/alipay/pending${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, { auth: true }));
   },
 
   async downloadEntitlement(entitlementId: string): Promise<{

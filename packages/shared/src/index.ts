@@ -25,6 +25,9 @@ export {
   membershipQuota,
 } from "./account-contract";
 export {
+  AlipayOrderInput,
+  AlipayPrepared,
+  AlipayPending,
   ChannelStatus,
   CommerceSku,
   CommerceStatus,

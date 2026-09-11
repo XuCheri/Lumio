@@ -11,6 +11,7 @@ RUN apt-get update \
 WORKDIR /repo
 # 依赖层只随清单和 Prisma 模型变化；业务源码不再触发重复安装。
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json turbo.json ./
+COPY patches ./patches
 COPY services/api/package.json ./services/api/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY services/api/prisma/schema.prisma ./services/api/prisma/schema.prisma

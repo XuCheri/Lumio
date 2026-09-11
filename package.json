@@ -19,7 +19,7 @@
     "test:deploy": "node --test tests/deploy/*.test.mjs",
     "test:admin-deployment": "node scripts/test-admin-deployment.mjs",
     "test:worker-deployment": "node scripts/test-worker-deployment.mjs",
-    "test:mobile-native": "pnpm --filter @lumio/shared build && node scripts/verify-mobile-native.mjs",
+    "test:mobile-native": "python3 tests/native/test_android_ui.py && node --test tests/mobile-runtime/*.test.mjs && pnpm --filter @lumio/shared build && node scripts/verify-mobile-native.mjs",
     "build:android:debug": "node scripts/build-android-debug.mjs",
     "test:android-native": "pnpm build:android:debug && pnpm --filter @lumio/worker build && pnpm --filter @lumio/api build && node scripts/test-android-native.mjs",
     "openapi": "pnpm --filter @lumio/api openapi:generate",

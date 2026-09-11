@@ -9,6 +9,7 @@ RUN corepack enable
 WORKDIR /repo
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/lumio-browsers
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY patches ./patches
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY services/worker/package.json ./services/worker/package.json
 RUN pnpm install --frozen-lockfile --filter "@lumio/worker..." \

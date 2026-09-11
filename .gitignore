@@ -22,6 +22,11 @@ expo-env.d.ts
 # native
 ios/
 android/
+# Keep the authored local module while excluding its generated Gradle outputs.
+!apps/mobile/modules/lumio-alipay/android/
+apps/mobile/modules/lumio-alipay/android/*
+!apps/mobile/modules/lumio-alipay/android/build.gradle
+!apps/mobile/modules/lumio-alipay/android/src/
 *.keystore
 *.p8
 *.p12

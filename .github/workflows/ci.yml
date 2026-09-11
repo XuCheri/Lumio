@@ -158,7 +158,7 @@ jobs:
           sudo chmod a+rw /dev/kvm
           mkdir -p out/verification/android-native
           printf 'no\n' | avdmanager create avd -n lumio_native_ci -k "system-images;android-36;google_apis;x86_64" -d pixel_7
-          "$ANDROID_HOME/emulator/emulator" -avd lumio_native_ci -port 5570 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 -cores 2 > out/verification/android-native/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd lumio_native_ci -port 5570 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 3072 -cores 2 > out/verification/android-native/emulator.log 2>&1 &
           timeout 120 adb -s "$LUMIO_ANDROID_SERIAL" wait-for-device
           for attempt in $(seq 1 90); do
             if [ "$(adb -s "$LUMIO_ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then exit 0; fi

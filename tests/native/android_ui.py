@@ -9,6 +9,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
+class SnapshotUnavailable(RuntimeError):
+    """UIAutomator has not produced a current hierarchy yet; never reuse an old one."""
+
+
 class AndroidUI:
     def __init__(self, adb, serial, port, output):
         if not re.fullmatch(r"emulator-\d+", serial):
@@ -38,13 +42,15 @@ class AndroidUI:
             try:
                 # Never consume an earlier snapshot if the new dump fails.
                 self.shell("rm", "-f", "/sdcard/lumio-native-window.xml")
-                self.shell("uiautomator", "dump", "/sdcard/lumio-native-window.xml")
+                dump = self.shell("uiautomator", "dump", "/sdcard/lumio-native-window.xml")
                 xml = self.shell("cat", "/sdcard/lumio-native-window.xml")
                 break
             except RuntimeError as error:
                 with (self.output / "uiautomator-errors.log").open("a") as log:
                     log.write(f"Snapshot attempt {attempt + 1}: {error}\n")
                 if attempt == 1:
+                    if "cat: /sdcard/lumio-native-window.xml: No such file or directory" in str(error):
+                        raise SnapshotUnavailable(f"UIAutomator produced no current hierarchy: {dump}") from error
                     raise
                 # Android 36's dump process can die during Binder teardown.
                 # Retry only this read, never a tap, login, export or other action.
@@ -73,7 +79,15 @@ class AndroidUI:
     def find(self, label=None, resource=None, class_name=None, timeout=25):
         deadline = time.monotonic() + timeout
         while True:
-            matches = self.targets(self.tree(), label, resource, class_name)
+            try:
+                tree = self.tree()
+            except SnapshotUnavailable:
+                if time.monotonic() >= deadline:
+                    raise
+                # Use the existing find deadline, without replaying user actions.
+                time.sleep(0.3)
+                continue
+            matches = self.targets(tree, label, resource, class_name)
             if len(matches) == 1:
                 return matches[0]
             if len(matches) > 1:

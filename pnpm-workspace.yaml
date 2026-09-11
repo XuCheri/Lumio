@@ -32,3 +32,6 @@ overrides:
 minimumReleaseAgeExclude:
   - '@aws-sdk/client-s3@3.1128.0'
   - '@aws-sdk/s3-request-presigner@3.1128.0'
+
+patchedDependencies:
+  expo@56.0.12: patches/expo@56.0.12.patch

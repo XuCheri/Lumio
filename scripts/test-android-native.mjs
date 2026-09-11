@@ -37,6 +37,7 @@ await access(adb);
 await access(apk);
 await mkdir(output, { recursive: true });
 await rm(resolve(output, "result.json"), { force: true });
+await rm(resolve(output, "ui-checks.json"), { force: true });
 await rm(resolve(output, "saved-image-verification.json"), { force: true });
 const env = {
   ...process.env,

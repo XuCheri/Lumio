@@ -12,7 +12,7 @@
     "build": "expo export -p web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts src/lib/purchases/purchase-flow.test.ts src/lib/purchases/apple-store.ios.test.ts"
+    "test": "vitest run src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts src/lib/purchases/purchase-flow.test.ts src/lib/purchases/apple-store.ios.test.ts src/lib/purchases/alipay-flow.test.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "56.0.15",

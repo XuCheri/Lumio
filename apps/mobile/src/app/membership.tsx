@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -13,6 +13,7 @@ import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
 import { useAccountAccess, useMembershipStatus } from "@/hooks/use-account";
 import { usePurchases } from "@/hooks/use-purchases";
+import { AlipayNotice } from "@/components/alipay-notice";
 import { useMembership } from "@/store/membership";
 import {
   displayFont,
@@ -474,9 +475,11 @@ export default function MembershipScreen() {
               style={{ color: t.fgMuted, textAlign: "center", marginTop: 8 }}
             >
               {purchase.message ||
+                (Platform.OS === "android" && product ? "支付方式：支付宝。付款确认后开通会员。" : "") ||
                 (!purchase.supported ? "当前设备暂未开放会员购买。" : "")}
             </Text>
           ) : null}
+          {isRealApi && purchase.supported ? <AlipayNotice /> : null}
           {isRealApi && account.enabled && purchase.supported ? (
             <View
               style={{

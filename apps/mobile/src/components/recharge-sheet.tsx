@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Platform, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Gem } from "lucide-react-native";
 
 import { useRouter } from "expo-router";
 import { useAccountAccess } from "@/hooks/use-account";
 import { usePurchases } from "@/hooks/use-purchases";
+import { AlipayNotice } from "./alipay-notice";
 import { USE_REAL_API } from "@/lib/http";
 import { useGacha } from "@/store/gacha";
 import { softCardEdge, useTokens } from "@/theme/tokens";
@@ -229,10 +230,11 @@ export function RechargeSheet({
               >
                 {USE_REAL_API
                   ? purchase.supported
-                    ? "付款确认后自动到账；如遇中断，请同步购买记录，勿重复付款。"
+                    ? `${Platform.OS === "android" ? "支付方式：支付宝。" : ""}付款确认后自动到账；如遇中断，请同步购买记录，勿重复付款。`
                     : "当前设备暂未开放充值，开放后可在这里购买。"
                   : "当前为模拟支付（点击即到账）。上线后 iOS 走 App 内购、安卓走微信/支付宝。"}
               </Text>
+              {USE_REAL_API && purchase.supported ? <AlipayNotice /> : null}
               {message ? (
                 <Text
                   style={{

@@ -1,0 +1,68 @@
+diff --git a/src/dom/dom-entry.tsx b/src/dom/dom-entry.tsx
+index 46f25f77f998a67a3b560afad7eca2dfc35c8185..8d27f57771134d4c936b64a9e793001ac7ce5df4 100644
+--- a/src/dom/dom-entry.tsx
++++ b/src/dom/dom-entry.tsx
+@@ -5,6 +5,7 @@ import React from 'react';
+ 
+ import type { JSONValue } from './dom.types';
+ import { addEventListener, getActionsObject } from './marshal';
++import { getWebViewBridge } from './webview-bridge';
+ import registerRootComponent from '../launch/registerRootComponent';
+ 
+ export interface MarshalledProps {
+@@ -82,6 +83,8 @@ export function registerDOMComponent(AppModule: any) {
+           setProps(msg.data as MarshalledProps);
+         }
+       });
++      // Native must wait until the props listener exists before sending updates.
++      getWebViewBridge().postMessage(JSON.stringify({ type: '$$dom_ready', data: null }));
+       return () => {
+         remove();
+       };
+diff --git a/src/dom/webview-wrapper.tsx b/src/dom/webview-wrapper.tsx
+index 1695ebcf983f50949f4b7dce2845669f6b159383..77d55b4c206e089c0d6f67dd481e7aaa62c487d8 100644
+--- a/src/dom/webview-wrapper.tsx
++++ b/src/dom/webview-wrapper.tsx
+@@ -73,6 +73,7 @@ const RawWebView = React.forwardRef<object, Props>((props, ref) => {
+   const webView = resolveWebView(useExpoDOMWebView);
+   const webviewRef = React.useRef<WebViewRef>(null);
+   const domImperativeHandlePropsRef = React.useRef<string[]>([]);
++  const isDOMReadyRef = React.useRef(false);
+   const source = { uri: overrideUri ?? `${getBaseURL()}/${filePath}` };
+   const [containerStyle, setContainerStyle] = React.useState<WebViewProps['containerStyle']>(null);
+ 
+@@ -109,7 +110,9 @@ const RawWebView = React.forwardRef<object, Props>((props, ref) => {
+ 
+   // When the `marshalProps` change, emit them to the webview.
+   React.useEffect(() => {
+-    emit({ type: '$$props', data: smartActions });
++    if (isDOMReadyRef.current) {
++      emit({ type: '$$props', data: smartActions });
++    }
+   }, [emit, smartActions]);
+ 
+   return React.createElement(webView, {
+@@ -141,6 +144,10 @@ const RawWebView = React.forwardRef<object, Props>((props, ref) => {
+       });
+     },
+     ...dom,
++    onLoadStart: (event) => {
++      isDOMReadyRef.current = false;
++      dom?.onLoadStart?.(event);
++    },
+     ...(useExpoDOMWebView ? { useExpoModulesBridge } : null),
+     containerStyle: [containerStyle, debugZeroHeightStyle, dom?.containerStyle],
+     onLayout: (__DEV__ ? debugOnLayout : dom?.onLayout) as RawWebViewProps['onLayout'],
+@@ -167,6 +174,12 @@ const RawWebView = React.forwardRef<object, Props>((props, ref) => {
+     onMessage: (event) => {
+       const { type, data } = JSON.parse(event.nativeEvent.data);
+ 
++      if (type === '$$dom_ready') {
++        isDOMReadyRef.current = true;
++        emit({ type: '$$props', data: smartActions });
++        return;
++      }
++
+       if (type === MATCH_CONTENTS_EVENT) {
+         if (dom?.matchContents) {
+           setContainerStyle({

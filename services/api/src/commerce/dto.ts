@@ -1,6 +1,13 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { commerceSkus, type PaymentChannel } from "@lumio/shared";
-import { IsIn, IsString, IsUUID, Length, Matches } from "class-validator";
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+} from "class-validator";
 
 const CHANNELS = ["apple_iap", "wechat_pay", "alipay"] as const;
 const SKU_IDS = commerceSkus.map((sku) => sku.skuId) as [string, ...string[]];
@@ -129,4 +136,59 @@ export class EntitlementDownloadDto {
 
   @ApiProperty({ type: String, format: "date-time" })
   expiresAt!: string;
+}
+
+export class AlipayOrderDto {
+  @ApiProperty({ type: String, enum: SKU_IDS })
+  @IsIn(SKU_IDS)
+  skuId!: string;
+
+  @ApiProperty({
+    type: String,
+    format: "uuid",
+    description: "一次用户购买意图的 UUIDv4；重试必须复用",
+  })
+  @IsUUID("4")
+  requestId!: string;
+}
+
+export class OrderIdDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  @Matches(/^[a-zA-Z0-9_-]{1,64}$/)
+  orderId!: string;
+}
+
+export class OrderCursorDto {
+  @ApiProperty({ type: String, required: false })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-zA-Z0-9_-]{1,64}$/)
+  cursor?: string;
+}
+
+export class AlipayPreparedDto {
+  @ApiProperty({ type: OrderViewDto })
+  order!: OrderViewDto;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "过期或完成订单不再返回支付串",
+  })
+  orderString!: string | null;
+
+  @ApiProperty({ type: String, format: "date-time" })
+  expiresAt!: string;
+
+  @ApiProperty({ type: String, enum: ["production", "sandbox"] })
+  environment!: "production" | "sandbox";
+}
+
+export class AlipayPendingDto {
+  @ApiProperty({ type: [OrderViewDto] })
+  items!: OrderViewDto[];
+
+  @ApiProperty({ type: String, nullable: true })
+  nextCursor!: string | null;
 }

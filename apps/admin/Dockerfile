@@ -2,6 +2,7 @@ FROM node:22-slim AS builder
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json turbo.json ./
+COPY patches ./patches
 COPY apps/admin/package.json ./apps/admin/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
 RUN pnpm config set registry https://registry.npmmirror.com \

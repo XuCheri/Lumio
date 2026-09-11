@@ -197,3 +197,20 @@ export const EntitlementDownload = z.object({
   expiresAt: z.string().datetime(),
 });
 export type EntitlementDownload = z.infer<typeof EntitlementDownload>;
+
+export const AlipayOrderInput = z.object({
+  skuId: z.string().min(1),
+  requestId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
+}).strict();
+export const AlipayPrepared = z.object({
+  order: OrderView,
+  orderString: z.string().min(1).max(32768).nullable(),
+  expiresAt: z.string().datetime(),
+  environment: z.enum(["production", "sandbox"]),
+});
+export type AlipayPrepared = z.infer<typeof AlipayPrepared>;
+export const AlipayPending = z.object({
+  items: z.array(OrderView).max(20),
+  nextCursor: z.string().min(1).nullable(),
+});
+export type AlipayPending = z.infer<typeof AlipayPending>;

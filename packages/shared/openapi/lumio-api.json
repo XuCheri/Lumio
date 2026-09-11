@@ -5482,6 +5482,178 @@
         ]
       }
     },
+    "/api/commerce/orders/alipay": {
+      "post": {
+        "operationId": "AlipayController_prepare",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlipayOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlipayPreparedDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "幂等创建支付宝 APP 订单，返回 RSA2 签名支付串；不直接发放权益",
+        "tags": [
+          "commerce"
+        ]
+      }
+    },
+    "/api/commerce/orders/alipay/pending": {
+      "get": {
+        "operationId": "AlipayController_pending",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlipayPendingDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "分页读取当前账号未完成的支付宝订单，用于重装或中断后恢复",
+        "tags": [
+          "commerce"
+        ]
+      }
+    },
+    "/api/commerce/orders/alipay/reconcile": {
+      "post": {
+        "operationId": "AlipayController_reconcile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderIdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "向支付宝查单，核验签名及订单金额后原子履约",
+        "tags": [
+          "commerce"
+        ]
+      }
+    },
+    "/api/commerce/orders/alipay/cancel": {
+      "post": {
+        "operationId": "AlipayController_cancel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderIdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderViewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "取消本人未付款支付宝订单；已付款订单仍核验并到账，不进行退款",
+        "tags": [
+          "commerce"
+        ]
+      }
+    },
+    "/api/commerce/alipay/notify": {
+      "post": {
+        "operationId": "AlipayController_notify",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "summary": "支付宝 RSA2 异步通知；成功处理后才返回纯文本 success",
+        "tags": [
+          "commerce"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "HealthController_check",
@@ -10220,6 +10392,94 @@
         "required": [
           "appAccountToken",
           "transactionId"
+        ]
+      },
+      "AlipayOrderDto": {
+        "type": "object",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "enum": [
+              "diamonds_6",
+              "diamonds_30",
+              "diamonds_68",
+              "diamonds_128",
+              "diamonds_328",
+              "diamonds_648",
+              "membership_monthly",
+              "membership_quarterly",
+              "membership_annual"
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "一次用户购买意图的 UUIDv4；重试必须复用"
+          }
+        },
+        "required": [
+          "skuId",
+          "requestId"
+        ]
+      },
+      "AlipayPreparedDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OrderViewDto"
+          },
+          "orderString": {
+            "type": "string",
+            "nullable": true,
+            "description": "过期或完成订单不再返回支付串"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "production",
+              "sandbox"
+            ]
+          }
+        },
+        "required": [
+          "order",
+          "orderString",
+          "expiresAt",
+          "environment"
+        ]
+      },
+      "AlipayPendingDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderViewDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "OrderIdDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId"
         ]
       }
     }
