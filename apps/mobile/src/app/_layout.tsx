@@ -13,6 +13,7 @@ import { SessionNotice } from "@/components/session-notice";
 import { queryClient } from "@/lib/query";
 import { useTokens } from "@/theme/tokens";
 import { usePurchaseRecovery } from "@/hooks/use-purchases";
+import { ImageSelectionRecovery } from "@/components/image-selection-recovery";
 
 function PurchaseRecovery() {
   usePurchaseRecovery();
@@ -50,6 +51,7 @@ export default function RootLayout() {
             <PurchaseRecovery />
             <StatusBar style={scheme === "dark" ? "light" : "dark"} />
             <SessionNotice />
+            <ImageSelectionRecovery />
             <Stack
               screenOptions={{
                 headerShown: false,

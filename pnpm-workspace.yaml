@@ -34,4 +34,6 @@ minimumReleaseAgeExclude:
   - '@aws-sdk/s3-request-presigner@3.1128.0'
 
 patchedDependencies:
+  expo-image-picker@56.0.19: patches/expo-image-picker@56.0.19.patch
+  expo-modules-core@56.0.17: patches/expo-modules-core@56.0.17.patch
   expo@56.0.12: patches/expo@56.0.12.patch

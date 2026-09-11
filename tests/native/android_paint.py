@@ -2,6 +2,7 @@
 import json
 import time
 from urllib.request import Request, urlopen
+from android_picker import destroy_activities, recreate_picker
 
 
 def verify_paint(device, fixture, output, passed, media, created_ids):
@@ -59,9 +60,22 @@ def verify_paint(device, fixture, output, passed, media, created_ids):
         return row
 
     replace_input(fixture["paintAuthorPath"], "lumio-paint-author.png")
+    destroy_activities(device, True)
+    # Start this independent editor scenario from a cold process. Expo Router 56
+    # retains the previous navigation state when only the Activity is recreated;
+    # new deep links in that state have a separate tracked regression.
+    device.shell("am", "force-stop", "com.lumio.app")
     device.open(f"/watermark/editor?fresh={fixture['draftId']}")
+    device.run("logcat", "-b", "events", "-c")
     device.tap("＋ 选择目标图")
-    pick()
+    device.find(resource="com.google.android.providers.media.module:id/icon_thumbnail")
+    original_pid = recreate_picker(device, output, "picker-process", kill_process=True, disable_destruction=False)
+    # Toolbar and layers may exist without an input. Require the actual base
+    # image, then verify its pixels in the exported PNG later in this journey.
+    device.find("目标图 600×400 像素", timeout=45)
+    device.find("导出图片", timeout=45)
+    assert device.shell("pidof", "com.lumio.app") != original_pid, "Expected a new app process"
+    passed("Editor restores its selected base image after Android destroys the app process")
     device.tap("画笔")
     device.find("完成绘制", timeout=60)
     # Closing the DOM view is a one-way event, with no async reply to a destroyed view.
@@ -84,6 +98,22 @@ def verify_paint(device, fixture, output, passed, media, created_ids):
     device.tap("完成绘制")
     device.find("导出图片")
     device.absent("完成绘制")
+    # Keep the destruction setting enabled between the two picker scenarios, so
+    # opening Settings cannot reset the edited screen before its snapshot is saved.
+    device.tap("画布")
+    device.run("logcat", "-b", "events", "-c")
+    device.tap("更换目标图")
+    device.find(resource="com.google.android.providers.media.module:id/icon_thumbnail")
+    cancel_pid = recreate_picker(device, output, "picker-process-cancel", kill_process=True, cancel=True)
+    device.find("目标图 600×400 像素", timeout=45)
+    device.find("导出图片", timeout=45)
+    assert device.shell("pidof", "com.lumio.app") != cancel_pid, "Cancellation must resume in a new process"
+    device.tap("画笔")
+    device.find("2 / 128 步 · 模糊会应用到每次套用的新图片", timeout=60)
+    device.screenshot("09b-cancel-restored-paint")
+    device.tap("取消绘制")
+    device.find("导出图片")
+    passed("Cancelling a replacement picker after process destruction preserves the original image and brush/blur operations")
     device.tap("导出图片")
     collect("paint-author-export.png", 600, 400)
     passed("Native creator brush and blur gestures support undo/redo and export a real local PNG")

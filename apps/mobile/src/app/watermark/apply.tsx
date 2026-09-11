@@ -31,7 +31,12 @@ import {
   watermarkRequestId,
 } from "@/lib/watermark/cloud-drafts";
 import { uploadRenderImage, watermarkRenders } from "@/lib/watermark/renders";
-import { pickImage, type PickedImage } from "@/lib/watermark/pick-image";
+import { type PickedImage } from "@/lib/watermark/pick-image";
+import { useImageSelection } from "@/lib/watermark/use-image-selection";
+import {
+  readSelectionImage,
+  readSelectionValues,
+} from "@/lib/watermark/selection-context";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
 import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
@@ -112,6 +117,39 @@ function ApplyFlowBody() {
   );
   const exportBusy = useRef(false);
   const kbInset = useKeyboardInset();
+  const selectionContext = () => ({ img, texts, logos });
+  const selectImage = useImageSelection({
+    route: `/watermark/apply${draftId ? `?draftId=${encodeURIComponent(draftId)}` : flowId ? `?flowId=${encodeURIComponent(flowId)}` : ""}`,
+    ready: !loading && !!flow,
+    apply(result) {
+      const saved = result.context as ReturnType<typeof selectionContext>;
+      if (
+        !saved ||
+        typeof saved.texts !== "object" ||
+        typeof saved.logos !== "object"
+      )
+        throw new Error("Invalid selection context");
+      const restoredImage = readSelectionImage(saved.img);
+      const restoredTexts = readSelectionValues(saved.texts);
+      const restoredLogos = readSelectionValues(saved.logos, true);
+      setImg(restoredImage);
+      setTexts(restoredTexts);
+      setLogos(restoredLogos);
+      if (!result.image) return;
+      if (result.target === "base") setImg(result.image);
+      else if (
+        result.target.startsWith("logo:") &&
+        flow?.slots.some(
+          (slot) =>
+            slot.kind === "logoImage" && slot.id === result.target.slice(5),
+        )
+      )
+        setLogos({
+          ...restoredLogos,
+          [result.target.slice(5)]: result.image.uri,
+        });
+    },
+  });
 
   const textSlots = useMemo(
     () => flow?.slots.filter((s) => s.kind === "text") ?? [],
@@ -168,9 +206,7 @@ function ApplyFlowBody() {
     pickingRef.current = true;
     setPicking(true);
     try {
-      const picked = await pickImage();
-      if (mounted.current && authClient.getEpoch() === epoch && picked)
-        setImg(picked);
+      await selectImage("base", selectionContext());
     } catch (error) {
       if (mounted.current && authClient.getEpoch() === epoch)
         notify(
@@ -189,9 +225,7 @@ function ApplyFlowBody() {
     pickingRef.current = true;
     setPicking(true);
     try {
-      const picked = await pickImage({ maxLong: 1024 });
-      if (mounted.current && authClient.getEpoch() === epoch && picked)
-        setLogos((m) => ({ ...m, [slotId]: picked.uri }));
+      await selectImage(`logo:${slotId}`, selectionContext(), 1024);
     } catch (error) {
       if (mounted.current && authClient.getEpoch() === epoch)
         notify(

@@ -3,11 +3,13 @@
 import argparse
 import json
 import re
+import sys
 import time
 from pathlib import Path
 
 from android_ui import AndroidUI
 from android_paint import verify_paint
+from android_picker import destroy_activities, recreate_picker
 
 
 def main():
@@ -24,6 +26,8 @@ def main():
     device = AndroidUI(args.adb, args.serial, args.port, output)
     checks = []
     created_media_ids = set()
+    previous_activity_setting = device.shell("settings", "get", "global", "always_finish_activities")
+    previous_development_setting = device.shell("settings", "get", "global", "development_settings_enabled")
 
     def passed(name):
         checks.append(name)
@@ -49,7 +53,10 @@ def main():
 
     try:
         # These changes apply only after AndroidUI verifies our dedicated AVD name.
+        device.run("logcat", "-b", "crash", "-c")
         device.shell("pm", "clear", "com.lumio.app")
+        if not args.paint_only:
+            destroy_activities(device, True)
         # Reanimated checks TRANSITION_ANIMATION_SCALE for reduced motion. Setting it
         # to 0 shows a debug LogBox over the editor toolbar. Use ordinary animation
         # settings and wait for actual UI states, without suppressing runtime warnings.
@@ -103,6 +110,8 @@ def main():
         assert device.find("导出高清成品").get("enabled") == "false", "Cancelling selection must not enable export"
         passed("System photo picker cancellation preserves a usable form without enabling export")
 
+        # Exercise the documented Android Activity-destruction path, not just a normal result callback.
+        device.run("logcat", "-b", "events", "-c")
         device.tap("选择套用图片")
         # Exactly one fixture photo must be available; never silently select an arbitrary item.
         deadline = time.monotonic() + 20
@@ -112,11 +121,12 @@ def main():
                           node.get("resource-id", "").endswith(":id/icon_thumbnail")]
             if thumbnails:
                 assert len(thumbnails) == 1, "The disposable picker must contain exactly one input photo"
-                device.tap_node(thumbnails[0])
+                recreate_picker(device, output, "picker-activity")
                 break
             assert time.monotonic() < deadline, "Photo picker thumbnail not found; inspect last-window.xml"
             time.sleep(0.3)
         device.find("更换套用图片", timeout=30)
+        passed("Android restores the selected image after the originating Activity is destroyed")
         device.find("待处理图片：2560×1707 像素。提交后可在「我的云端出图」查看结果并保存成品。")
         device.screenshot("03-normalized-selection")
         device.tap_node(device.scroll_to("导出高清成品"))
@@ -192,16 +202,37 @@ def main():
         passed("A second real account cannot see the first account's history or apply its private draft")
     except BaseException:
         try:
+            (output / "failure-crash.txt").write_text(device.run("logcat", "-b", "crash", "-d"), encoding="utf-8")
             device.screenshot("failure")
             (output / "failure-logcat.txt").write_text(device.run("logcat", "-d", "-t", "600"), encoding="utf-8")
         except Exception as diagnostic_error:
             (output / "diagnostic-error.txt").write_text(str(diagnostic_error), encoding="utf-8")
         raise
     finally:
-        device.shell("am", "force-stop", "com.lumio.app")
+        original_error = sys.exc_info()[1]
+        cleanup_errors = []
+
+        def cleanup(action):
+            try:
+                action()
+            except Exception as error:
+                cleanup_errors.append(str(error))
+
+        cleanup(lambda: destroy_activities(device, previous_activity_setting == "1"))
+        if previous_activity_setting == "null" and not cleanup_errors:
+            cleanup(lambda: device.shell("settings", "delete", "global", "always_finish_activities"))
+        if previous_development_setting == "null":
+            cleanup(lambda: device.shell("settings", "delete", "global", "development_settings_enabled"))
+        else:
+            cleanup(lambda: device.shell("settings", "put", "global", "development_settings_enabled", previous_development_setting))
+        cleanup(lambda: device.shell("am", "force-stop", "com.lumio.app"))
         for media_id in created_media_ids:
             assert media_id.isdigit()
-            device.shell("content", "delete", "--uri", f"content://media/external/images/media/{media_id}")
+            cleanup(lambda media_id=media_id: device.shell("content", "delete", "--uri", f"content://media/external/images/media/{media_id}"))
+        if cleanup_errors:
+            (output / "cleanup-errors.json").write_text(json.dumps(cleanup_errors, ensure_ascii=False, indent=2))
+            if original_error is None:
+                raise RuntimeError("Android cleanup failed; inspect cleanup-errors.json")
 
 
 if __name__ == "__main__":

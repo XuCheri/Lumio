@@ -161,6 +161,10 @@ T07 的支付一致性修复可以与 T04 的编辑器验证分别推进；最�
 
 ### T12 App 一期收敛
 
+2026-09-12：已修复 Android 选图期间 Activity／进程回收后的恢复，覆盖账号／流程／用途绑定、私有文件快照、重复与迟到结果保护，及 Core／ImagePicker 原生持久化、取消恢复和跨模块请求匹配。最终补丁通过 126 项 App、11 项 Kotlin/Robolectric、类型／lint、双端打包，以及 Node 22 下 Android 16 个界面检查和 PNG 字节／像素验证。本轮独立 PostgreSQL／MinIO 环境完成 201 项接口检查及两条 H5 核心旅程；容器和生产部署仍未完成。见[选图恢复验证](verification/2026-09-12-android-picker-recovery.md)。
+
+同轮独立验证环境已恢复，首轮设备检查通过选图期间真实 Activity 销毁及后续出图／相册。另发现 Android Activity 销毁后通过新深链重建时，Expo Router 保留旧导航状态，编辑器链接未跳转；该导航缺陷仍待修复，保留在 T12 范围，不能以冷启动或选图恢复通过代替验收。
+
 2026-09-10（T12e）：补齐 Android 工具链、APK 构建及专用模拟器自动化；修复实际启动、Expo fetch 上传和私有成品读取兼容问题。真实登录、系统选图／取消、大图缩放、Worker 成品、相册保存、分享取消、重启恢复和第二账号隔离共 8 个检查点通过，相册 PNG 与私有成品字节及像素核对通过。见[测试入口](android-native-testing.md)和[验证记录](verification/2026-09-10-android-native.md)。本包不包含 iOS／实体设备、商店签名或交易验收，Linux CI 是否执行以实际远端记录为准。
 
 2026-09-10（T12d）：统一 H5／原生图片处理与素材上传，原生支持按尺寸归一化、正确 MIME、私有成品预览、相册保存及系统分享；拒绝权限、重复操作、迟到账号响应、临时文件及 Blob 生命周期有测试。增加双平台 CNG 权限／Hermes 构建 job，使用同一提交门禁。见[使用说明](native-watermark-files.md)和[验证记录](verification/2026-09-10-native-watermark-files.md)。这不是 APK／IPA、模拟器或真机通过，完整原生画笔和 Activity 回收后的选图恢复仍待完成。

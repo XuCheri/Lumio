@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { CreateBucketCommand } from "@aws-sdk/client-s3";
 import { objectClient, type ObjectConfig } from "../storage/object-storage";
 import { postgresIntegrationEnabled } from "./postgres";
+import { startLocalObjectStore } from "./local-object-store";
 
 // Fixed official multi-architecture image, used only for disposable synthetic-data tests.
 export const TEST_OBJECT_STORE_IMAGE =
@@ -42,44 +43,57 @@ export async function createObjectStoreFixture() {
     return result.stdout.trim();
   };
   let started = false;
+  let local: Awaited<ReturnType<typeof startLocalObjectStore>> | undefined;
   const cleanup = async () => {
+    await local?.cleanup();
     if (started) {
       run(["rm", "-fv", name]);
       started = false;
     }
   };
   try {
-    run([
-      "run",
-      "-d",
-      "--name",
-      name,
-      "--memory=512m",
-      "--cpus=1",
-      "-p",
-      "127.0.0.1::9000",
-      "-e",
-      "MINIO_ROOT_USER=lumio-test",
-      "-e",
-      "MINIO_ROOT_PASSWORD=lumio-storage-test-only",
-      TEST_OBJECT_STORE_IMAGE,
-      "server",
-      "/data",
-    ]);
-    started = true;
-    const address = run(["port", name, "9000/tcp"]);
+    const binary = process.env.LUMIO_TEST_MINIO_BIN;
+    const accessKey = "lumio-test";
+    // Unique credentials also prevent accidentally using another service in a port race.
+    const secretKey = `lumio-test-${randomUUID()}`;
+    let address: string;
+    if (binary) {
+      local = await startLocalObjectStore(binary, accessKey, secretKey);
+      address = local.address;
+    } else {
+      run([
+        "run",
+        "-d",
+        "--name",
+        name,
+        "--memory=512m",
+        "--cpus=1",
+        "-p",
+        "127.0.0.1::9000",
+        "-e",
+        "MINIO_ROOT_USER=lumio-test",
+        "-e",
+        `MINIO_ROOT_PASSWORD=${secretKey}`,
+        TEST_OBJECT_STORE_IMAGE,
+        "server",
+        "/data",
+      ]);
+      started = true;
+      address = run(["port", name, "9000/tcp"]);
+    }
     if (!/^127\.0\.0\.1:\d+$/.test(address))
       throw new Error("测试存储必须只监听本机回环地址");
     const config: ObjectConfig = {
       endpoint: `http://${address}`,
       region: "us-east-1",
       bucket: "lumio-test-artworks",
-      accessKey: "lumio-test",
-      secretKey: "lumio-storage-test-only",
+      accessKey,
+      secretKey,
       style: "path",
     };
     const deadline = Date.now() + 20_000;
     while (true) {
+      local?.assertRunning();
       try {
         const response = await fetch(`${config.endpoint}/minio/health/ready`, {
           signal: AbortSignal.timeout(1000),

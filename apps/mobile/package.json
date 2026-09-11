@@ -12,7 +12,7 @@
     "build": "expo export -p web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts src/lib/purchases/purchase-flow.test.ts src/lib/purchases/apple-store.ios.test.ts src/lib/purchases/alipay-flow.test.ts"
+    "test": "vitest run src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts src/lib/purchases/purchase-flow.test.ts src/lib/purchases/apple-store.ios.test.ts src/lib/purchases/alipay-flow.test.ts src/lib/watermark/selection-manager.test.ts src/lib/watermark/selection-file-storage.test.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "56.0.15",
@@ -30,6 +30,7 @@
     "expo-linear-gradient": "~56.0.4",
     "expo-linking": "~56.0.13",
     "expo-media-library": "~56.0.11",
+    "expo-modules-core": "56.0.17",
     "expo-router": "~56.2.8",
     "expo-sharing": "~56.0.26",
     "expo-splash-screen": "~56.0.10",
@@ -64,6 +65,7 @@
   "expo": {
     "autolinking": {
       "android": {
+        "buildFromSource": ["expo-image-picker"],
         "exclude": [
           "expo-iap"
         ]

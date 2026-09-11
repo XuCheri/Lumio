@@ -286,6 +286,18 @@ describe("native image picker and upload boundaries", () => {
     await first;
     expect(native.pick).toHaveBeenCalledOnce();
   });
+  it("keeps the picker locked until native image processing finishes", async () => {
+    let finish!: (value: unknown) => void;
+    native.render.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    const first = pickImage();
+    await vi.waitFor(() => expect(native.render).toHaveBeenCalledOnce());
+    expect(await pickImage()).toBeNull();
+    expect(native.pick).toHaveBeenCalledOnce();
+    finish({ saveAsync: native.saveImage, release: native.releaseImage });
+    await first;
+    expect(await pickImage()).not.toBeNull();
+    expect(native.pick).toHaveBeenCalledTimes(2);
+  });
   it("uploads the exact JPEG bytes with matching MIME and holds the file until disposed", async () => {
     const upload = await createImageUpload(`data:image/jpeg;base64,${JPEG}`);
     const file = upload.formData.get("file") as unknown as {

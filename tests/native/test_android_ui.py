@@ -6,6 +6,32 @@ from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 
 from android_ui import AndroidUI, SnapshotUnavailable
+from android_picker import picker_accepts_input
+
+
+class AndroidPickerInputTests(unittest.TestCase):
+    def test_focus_request_without_delivered_input_focus_is_not_ready(self):
+        state = """FocusedApplications:
+    displayId=0, name='ActivityRecord{PhotoPickerActivity}'
+  FocusedWindows: <none>
+  FocusRequests:
+    displayId=0, name='123 package/PhotoPickerActivity' result='NOT_VISIBLE'
+"""
+        self.assertFalse(picker_accepts_input(state))
+
+    def test_recents_must_release_touches_before_selection(self):
+        state = """FocusedWindows:
+    displayId=0, name='123 package/PhotoPickerActivity'
+  7: name=recents_animation_input_consumer, id=1, inputConfig=TRUSTED_OVERLAY
+"""
+        self.assertFalse(picker_accepts_input(state))
+        self.assertTrue(picker_accepts_input(state.replace(
+            'inputConfig=TRUSTED_OVERLAY', 'inputConfig=NOT_VISIBLE | TRUSTED_OVERLAY')))
+
+    def test_only_the_picker_can_receive_the_selection(self):
+        state = "FocusedWindows:\n    displayId=0, name='123 package/PhotoPickerActivity'\n"
+        self.assertTrue(picker_accepts_input(state))
+        self.assertFalse(picker_accepts_input(state.replace('PhotoPickerActivity', 'NexusLauncherActivity')))
 
 
 class AndroidUISnapshotTests(unittest.TestCase):

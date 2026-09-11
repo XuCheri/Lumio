@@ -65,7 +65,8 @@ import {
   type DraftSaveAttempt,
 } from "@/lib/watermark/cloud-drafts";
 import { fontFamily } from "@/lib/watermark/fonts";
-import { pickImage } from "@/lib/watermark/pick-image";
+import { useImageSelection } from "@/lib/watermark/use-image-selection";
+import { readSelectionImage } from "@/lib/watermark/selection-context";
 import { isWeChat, notify } from "@/lib/watermark/notify";
 import {
   bakeClippedLayerToDataURL,
@@ -83,6 +84,7 @@ import { softCardEdge } from "@/theme/tokens";
 import {
   compileFlow,
   mockWatermarkFlows,
+  schema,
   solveDoc,
   paintUsesBase,
   type ResolvedContent,
@@ -729,10 +731,8 @@ function WatermarkEditorBody() {
     past,
     future,
     canvasSize,
-    setSource,
     loadDoc,
     addText,
-    addImage,
     addTile,
     addShape,
     savePaint,
@@ -798,6 +798,7 @@ function WatermarkEditorBody() {
     return () => clearTimeout(timer);
   }, [nativeExport]);
   const loadedKey = useRef("");
+  const [selectionReadyKey, setSelectionReadyKey] = useState("");
   const newDraftId = useRef(watermarkRequestId());
   const sourceToRef = useRef(new Map<string, string>());
   const uploadIds = useRef(new Map<string, string>());
@@ -813,6 +814,86 @@ function WatermarkEditorBody() {
     .filter((key) => params[key])
     .map((key) => `${key}=${encodeURIComponent(params[key]!)}`)
     .join("&");
+  const selectionContext = (paint?: {
+    content: WatermarkPaintContent;
+    layerId?: string;
+  }) => {
+    const state = useEditor.getState();
+    return {
+      state: {
+        doc: state.doc,
+        source: state.source,
+        selectedId: state.selectedId,
+        canvasSize: state.canvasSize,
+        past: state.past,
+        future: state.future,
+      },
+      cloudDraft,
+      flowName,
+      newDraftId: newDraftId.current,
+      sourceToRef: [...sourceToRef.current],
+      authoredSlots: authoredSlots.current,
+      paint,
+    };
+  };
+  const selectImage = useImageSelection({
+    route: `/watermark/editor${returnParams ? `?${returnParams}` : ""}`,
+    ready:
+      !USE_REAL_API ||
+      (editorAccount.ready &&
+        !cloudLoading &&
+        selectionReadyKey ===
+          `${userId}:${params.draftId ?? params.fresh ?? "new"}` &&
+        (!params.draftId || cloudDraft?.id === params.draftId)),
+    apply(result) {
+      const saved = result.context as ReturnType<typeof selectionContext>;
+      if (
+        !saved ||
+        !schema.WatermarkDoc.safeParse(saved.state?.doc).success ||
+        !Array.isArray(saved.state.past) ||
+        !Array.isArray(saved.state.future) ||
+        ![...saved.state.past, ...saved.state.future].every(
+          (d) => schema.WatermarkDoc.safeParse(d).success,
+        ) ||
+        !Array.isArray(saved.sourceToRef) ||
+        !Array.isArray(saved.authoredSlots)
+      )
+        throw new Error("Invalid editor selection context");
+      const source = readSelectionImage(saved.state.source);
+      const size = saved.state.canvasSize;
+      if (
+        size &&
+        (!Number.isFinite(size.w) ||
+          !Number.isFinite(size.h) ||
+          size.w < 1 ||
+          size.h < 1 ||
+          size.w > 12000 ||
+          size.h > 12000)
+      )
+        throw new Error("Invalid canvas size");
+      useEditor.setState({
+        doc: saved.state.doc,
+        source,
+        selectedId: saved.state.selectedId,
+        canvasSize: size,
+        past: saved.state.past,
+        future: saved.state.future,
+      });
+      sourceToRef.current = new Map(saved.sourceToRef);
+      authoredSlots.current = saved.authoredSlots;
+      newDraftId.current = saved.newDraftId;
+      setCloudDraft(saved.cloudDraft);
+      setFlowName(saved.flowName);
+      if (!result.image) return;
+      if (result.target === "image")
+        useEditor.getState().addImage(result.image);
+      else {
+        useEditor.getState().setSource(result.image);
+        if (result.target === "paint" && saved.paint)
+          setPainting({ ...saved.paint, epoch: authClient.getEpoch() });
+      }
+    },
+  });
   useAccountRedirect(
     `/watermark/editor${returnParams ? `?${returnParams}` : ""}`,
     USE_REAL_API,
@@ -850,6 +931,11 @@ function WatermarkEditorBody() {
         !useEditor.getState().doc.layers.some((l) => l.id !== BASE_ID)
       )
         addText();
+      // Let the external editor reset propagate before a recovered selection is applied.
+      void Promise.resolve().then(() => {
+        if (mounted.current && loadedKey.current === key)
+          setSelectionReadyKey(key);
+      });
       return;
     }
     let alive = true;
@@ -863,6 +949,7 @@ function WatermarkEditorBody() {
         authoredSlots.current = result.recipe.slots;
         setCloudDraft(result.draft);
         setFlowName(result.draft.title);
+        setSelectionReadyKey(key);
       })
       .catch((error) => {
         if (alive)
@@ -962,9 +1049,7 @@ function WatermarkEditorBody() {
   async function onPickBase() {
     const epoch = authClient.getEpoch();
     try {
-      const img = await pickImage();
-      if (!mounted.current || authClient.getEpoch() !== epoch) return;
-      if (img) setSource(img);
+      await selectImage("base", selectionContext());
     } catch (error) {
       if (mounted.current && authClient.getEpoch() === epoch)
         notify(
@@ -976,9 +1061,7 @@ function WatermarkEditorBody() {
   async function onAddImage() {
     const epoch = authClient.getEpoch();
     try {
-      const img = await pickImage({ maxLong: 1024 }); // 水印素材（logo/签名）不需要大图
-      if (!mounted.current || authClient.getEpoch() !== epoch) return;
-      if (img) addImage(img);
+      await selectImage("image", selectionContext(), 1024);
     } catch (error) {
       if (mounted.current && authClient.getEpoch() === epoch)
         notify(
@@ -1143,14 +1226,21 @@ function WatermarkEditorBody() {
           };
     if (!source && paintUsesBase(content.operations)) {
       try {
-        const img = await pickImage();
-        if (!mounted.current || authClient.getEpoch() !== epoch || !img) return;
-        setSource(img);
+        await selectImage(
+          "paint",
+          selectionContext({
+            content,
+            ...(["paint", "raster"].includes(current?.kind ?? "")
+              ? { layerId: selected!.id }
+              : {}),
+          }),
+        );
       } catch (e) {
         if (mounted.current && authClient.getEpoch() === epoch)
           notify("选图失败", e instanceof Error ? e.message : "请重新选择图片");
         return;
       }
+      return;
     }
     setPainting({
       content,
@@ -1475,6 +1565,11 @@ function WatermarkEditorBody() {
                     return base && base.content.kind === "image" ? (
                       <Image
                         source={{ uri: base.content.assetRef }}
+                        accessibilityLabel={
+                          source
+                            ? `目标图 ${source.width}×${source.height} 像素`
+                            : undefined
+                        }
                         draggable={false}
                         style={
                           [

@@ -70,7 +70,13 @@ for (const platform of ["apple", "android"]) {
     ],
     { cwd: root, env, maxBuffer: 8 * 1024 * 1024, timeout: 60_000 },
   );
-  const modules = JSON.parse(stdout).modules;
+  const autolinking = JSON.parse(stdout);
+  const modules = autolinking.modules;
+  if (platform === "android")
+    assert.ok(
+      autolinking.configuration?.buildFromSource?.includes("expo-image-picker"),
+      "Android must compile the patched ImagePicker source, not use the unpatched prebuilt AAR",
+    );
   const iap = modules.find((entry) => entry.packageName === "expo-iap");
   if (platform === "apple")
     assert.ok(

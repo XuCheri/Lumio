@@ -1,0 +1,14 @@
+// Run against the installed, patched Expo implementation; never a copy of its logic.
+gradle.afterProject { project, state ->
+    if (project.path == ':expo-modules-core' && state.failure == null) {
+        project.android.sourceSets.test.java.srcDir(new File(initscript.sourceFile.parentFile, 'kotlin/core'))
+    }
+    if (project.path == ':expo-image-picker' && state.failure == null) {
+        project.android.sourceSets.test.java.srcDir(new File(initscript.sourceFile.parentFile, 'kotlin/picker'))
+        project.dependencies.add('testImplementation', 'junit:junit:4.13.2')
+        project.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.16.1')
+        project.android.testOptions.unitTests.all { task ->
+            task.testLogging.events 'passed', 'failed', 'skipped'
+        }
+    }
+}

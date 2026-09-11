@@ -4,6 +4,8 @@ T12e，2026-09-10。`pnpm test:android-native` 构建并安装 Android debug APK
 
 ## 工具与启动
 
+先使用项目 `.nvmrc` 指定的 Node 22，与 CI／生产主版本一致。本轮使用独立 Node 22.23.2；macOS 上 Node 24.15.0 曾在测试环境准备阶段抛出 `setTypeOfService EINVAL`，不能把该次运行算作通过。
+
 需要 JDK 17、Android SDK 36、Build Tools 35／36、NDK 27.1.12297006、CMake 3.22.1、platform-tools、Android Emulator，以及 API 36 的 Google APIs 系统镜像。通过 `JAVA_HOME`、`ANDROID_HOME` 指定已安装的工具链；本机也支持项目 `out/toolchains/` 下的隔离工具。系统镜像架构必须与 `LUMIO_ANDROID_ABI` 一致：Apple Silicon 使用 `arm64-v8a`，Linux CI 使用 `x86_64`。
 
 先启动专用模拟器，名称必须以 `lumio_native_` 开头。本测试会清除该模拟器中 `com.lumio.app` 的测试数据，因此不能使用日常开发设备。脚本拒绝物理设备或其他名称的模拟器。测试库名称必须是 `lumio_test` 或 `lumio_test_*`，不会回退到开发机的 `DATABASE_URL`。
@@ -19,9 +21,13 @@ pnpm test:android-native
 
 使用独立 ADB server 时另设 `LUMIO_ANDROID_ADB_PORT`，默认 5037。启动好的模拟器及数据库由调用者负责关闭；测试脚本管理它自己启动的 API、存储、Worker、Metro 和合成账号，结束清理进程、素材、媒体库测试图片和端口反向映射。3411／8081 已占用会直接失败，不复用或停止用户原有服务。
 
+对象存储默认由 Docker 启动固定镜像。Docker 不可用时，可显式设置 `LUMIO_TEST_MINIO_BIN=/absolute/path/to/minio` 使用已安装的本地 MinIO；测试仍实际写入 S3 对象、运行 Worker 和核对 PNG。该模式为每次测试新建私有临时目录、随机回环端口和合成凭证，结束只停止自身子进程并删除自身数据。PostgreSQL 也可以使用独立本地实例，但仍须指定专用测试库；不能指向开发或生产数据库。记录本地 MinIO 的实际版本，这种功能验证不替代固定 Linux 镜像和部署检查。CI 继续使用固定 Docker 镜像。
+
+本地 PostgreSQL 需与容器一样使用 UTC 会话时区，连接后用 `SHOW TimeZone` 核对。新建专用库时可执行 `ALTER DATABASE lumio_test_android SET timezone TO 'UTC'`，再建立测试连接。Prisma 当前 `DateTime` 为无时区时间戳，不能沿用 macOS 初始化得到的 `Asia/Shanghai`；否则 Worker 将 UTC 租约／重试时间与数据库本地 `NOW()` 比较，会提前领取。生产数据库的 UTC 配置同样属于部署验收项；不要直接对有业务数据的数据库更改时区来替代数据审计。
+
 只构建 APK 可执行 `pnpm build:android:debug`。只有 JavaScript／测试脚本变化、且已确认原生依赖与 APK 一致时，可执行 `node scripts/test-android-native.mjs` 定向复验；最终工作包应使用完整入口。首次 Gradle 构建会下载官方依赖，工具链、缓存、原生生成工程及 APK 均不提交 Git。
 
-仅诊断新增绘制链路时可执行 `node scripts/test-android-native.mjs --paint-only`，结果写入 `out/verification/android-native/journey-paint/`。这个模式只检查四个绘制步骤，报告会明确注明不等于完整原生回归。它依然需要与当前源码匹配的 APK、服务构建、专用模拟器和测试数据库。
+仅诊断新增绘制链路时可执行 `node scripts/test-android-native.mjs --paint-only`，结果写入 `out/verification/android-native/journey-paint/`。这个模式只检查选图进程恢复、取消恢复及四个绘制步骤，报告会明确注明不等于完整原生回归。它依然需要与当前源码匹配的 APK、服务构建、专用模拟器和测试数据库。
 
 模拟器保持正常动画比例；将 `transition_animation_scale` 设为 0 会触发 Reanimated 开发版警告，LogBox 浮层可能遮住工具栏。本测试依赖可见状态等待，不屏蔽运行时警告，也不通过重复点击绕过遮挡。检测到 Android 系统崩溃／ANR 对话框时立即失败并保存现场，不把其误报为页面缺少按钮，也不自动关闭弹窗。只有确认本次运行失败且专用模拟器异常时才重启该模拟器，正常运行中的观察超时不触发重启。
 
@@ -29,21 +35,24 @@ Android 36 的 UIAutomator 命令可能在退出时遇到 Binder 错误。驱动
 
 ## 检查范围
 
-完整旅程包含以下十三个检查点，任一步失败均返回非零退出码。绘制包的实际验证状态见[绘制验证记录](verification/2026-09-10-replayable-paint.md)，新增购买入口检查见 [T07b 验证](verification/2026-09-12-apple-purchase-client.md)：
+完整旅程包含以下十六个检查点，任一步失败均返回非零退出码。绘制包的实际验证状态见[绘制验证记录](verification/2026-09-10-replayable-paint.md)，新增购买入口检查见 [T07b 验证](verification/2026-09-12-apple-purchase-client.md)：
 
 1. 私有流程深链要求真实登录，成功后回到原流程。
 2. 打开系统照片选择器并取消，导出按钮保持不可用，仍可重新选图。
-3. 选择 3000×2000 JPEG，经 App 缩放为 2560×1707，真实上传并由独立 Worker 完成出图。
-4. 在原生 App 打开私有成品预览。
-5. 点击相册保存，查询 Android MediaStore，拉取实际新增的 PNG。
-6. 打开系统分享并取消，不误报保存成功，也不额外生成相册文件。
-7. 强制关闭并重启 App，恢复当前账号及服务端出图历史。
-8. 绘制后取消并重开，确认未保存笔画；再用真实触摸绘制画笔和模糊路径，撤销／重做后从编辑器导出实际 PNG。
-9. 将刚绘制的流程保存到云端，读取持久化配方，确认存在笔画而没有原始参考图片。
-10. 冷启动重开云端流程，选择另一张不同宽高比的图片，重放并再次导出本地 PNG。
-11. 从该流程提交真实 Worker 任务，再次保存实际相册成品。
-12. 退出后仍停留个人中心；进入出图历史并登录第二个真实测试账号后回到历史页，不能看到前一账号的任务或套用其私有草稿。
-13. Android 充值及会员页明确禁用未开放渠道；结束后直接核对两个真实测试账号的数据库，订单、流水及钻石均为零，不出现开发赠钻。
+3. 实际启用 Android“Don’t keep activities”，选图时回到桌面并确认 MainActivity 已销毁，再从最近任务返回选择器；结果回到原流程。
+4. 选择 3000×2000 JPEG，经 App 缩放为 2560×1707，真实上传并由独立 Worker 完成出图。
+5. 在原生 App 打开私有成品预览。
+6. 点击相册保存，查询 Android MediaStore，拉取实际新增的 PNG。
+7. 打开系统分享并取消，不误报保存成功，也不额外生成相册文件。
+8. 强制关闭并重启 App，恢复当前账号及服务端出图历史。
+9. 编辑器选图时销毁 Activity 并通过 `am kill` 回收后台进程，确认原进程消失；返回系统选择器选图后，新进程恢复实际底图及其尺寸。
+10. 绘制画笔和模糊后更换底图，再次回收后台进程并取消选择；原底图及两步笔画保留。
+11. 绘制后取消并重开，确认未保存笔画；再用真实触摸绘制画笔和模糊路径，撤销／重做后从编辑器导出实际 PNG。
+12. 将刚绘制的流程保存到云端，读取持久化配方，确认存在笔画而没有原始参考图片。
+13. 冷启动重开云端流程，选择另一张不同宽高比的图片，重放并再次导出本地 PNG。
+14. 从该流程提交真实 Worker 任务，再次保存实际相册成品。
+15. Android 充值及会员页明确禁用未开放渠道；结束后直接核对两个真实测试账号的数据库，订单、流水及钻石均为零，不出现开发赠钻。
+16. 退出后仍停留个人中心；进入出图历史并登录第二个真实测试账号后回到历史页，不能看到前一账号的任务或套用其私有草稿。
 
 最后逐字节比较相册 PNG 与 Worker 私有成品，并使用 Sharp 解码检查尺寸、原图背景、笔画及模糊像素；换图后的模糊必须使用新图片颜色，两次本地编辑器导出也分别解码检查。仅出现成功提示不能算通过。截图和失败 logcat 保存在 `out/verification/android-native/journey/`；`result.json` 只在全部通过后生成，包含源码提交、是否有未提交改动、APK SHA-256 及图像核对结果。夹具口令文件会清理，报告、APK 和截图均留在 Git 忽略目录。
 
@@ -61,4 +70,6 @@ CI 已加入独立 `android-functional` job，使用相同完整入口并纳入�
 
 ## 尚未覆盖
 
-iOS 原生安装、真实 iPhone／Android 手机、商店签名包、真实支付、HEIC 方向和透明 Logo 的设备验证、拒绝权限后的设置恢复、选图时 Activity 回收、磁盘不足及完整原生创作工具仍需后续验收。当前测试只应用自己的私有草稿，不授予购买授权，也不等于扭蛋打码交付已完成。
+iOS 原生安装、真实 iPhone／Android 手机、商店签名包、真实支付、HEIC 方向和透明 Logo 的设备验证、拒绝权限后的设置恢复、磁盘不足及完整原生创作工具仍需后续验收。当前测试只应用自己的私有草稿，不授予购买授权，也不等于扭蛋打码交付已完成。
+
+Android Activity／进程回收恢复的新用例与实际通过状态见[选图恢复验证](verification/2026-09-12-android-picker-recovery.md)。同一 ReactHost 中 Activity 重建时的新深链导航缺陷单独跟踪；绘制场景先冷启动进入编辑器，再实际触发选图过程中的回收，不能将该场景准备当作新深链恢复已通过。

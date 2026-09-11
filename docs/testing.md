@@ -204,7 +204,7 @@ H5 动态详情不能只验收 HTML 返回 200：Nginx 必须返回对应的 `[i
 
 新增 artwork-media.integration.test.ts 使用真实 PostgreSQL、完整 Nest HTTP 与固定版本临时 MinIO。验证 3 MiB 以上原图字节／摘要、可解码预览、匿名拒绝、SDK 签名实际读取、重复上传、版本竞争、租约恢复、权限撤销、写入／审计／清理故障、跨作品外键和预览篡改拒绝。故障注入仅在指定失败分支替换写入或删除；正常链路均读写真实存储。
 
-artwork-media.spec.ts 经 Next 生产代理上传真实大图，验证成功响应丢失后的同编号重试、非法文件、换版、历史预览、刷新与 viewer 只读；断言浏览器图片实际解码尺寸。已有建档、署名、合作和身份旅程继续回归。MinIO 使用合成账号及回环随机端口，每次测试独立创建并在结束清理；本地需 Docker，CI 预拉固定镜像以避免启动阶段下载超时。不能以 MinIO 测试代替生产 OSS、实际 Nginx 和双端真机验收。
+artwork-media.spec.ts 经 Next 生产代理上传真实大图，验证成功响应丢失后的同编号重试、非法文件、换版、历史预览、刷新与 viewer 只读；断言浏览器图片实际解码尺寸。已有建档、署名、合作和身份旅程继续回归。MinIO 使用合成账号及回环随机端口，每次测试独立创建并在结束清理；默认使用 Docker，CI 预拉固定镜像以避免启动阶段下载超时。本地也可显式指定 `LUMIO_TEST_MINIO_BIN` 的绝对路径启动真实 MinIO 子进程，隔离规则与清理方式见[原生测试环境说明](android-native-testing.md)。不能以 MinIO 测试代替生产 OSS、实际 Nginx 和双端真机验收。
 
 本包结果与执行环境见[母版上传记录](verification/2026-09-09-artwork-upload.md)。
 

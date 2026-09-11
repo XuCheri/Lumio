@@ -180,6 +180,8 @@ jobs:
           name: android-native-results
           path: |
             out/verification/android-native/
+            out/verification/android-picker-recovery/kotlin-tests.xml
+            out/verification/android-picker-recovery/picker-kotlin-tests.xml
             !out/verification/android-native/journey/fixture.json
           if-no-files-found: warn
           retention-days: 14
