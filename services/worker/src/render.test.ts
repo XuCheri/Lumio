@@ -94,6 +94,35 @@ test("rejects changed bytes and external image references before rendering", asy
   };
   await assert.rejects(renderImage(job, buffers));
 });
+test("required replacement fields must be present even when the author provided example content", async () => {
+  const { job, buffers } = await sample();
+  job.recipe.slots.push({
+    id: "signature",
+    kind: "text",
+    label: "你的署名",
+    required: true,
+  });
+  job.recipe.doc.layers[1]!.content = {
+    kind: "text",
+    text: "作者示例",
+    textSlotId: "signature",
+    fontId: "sans",
+    fontSizeRatio: 0.1,
+    color: "#ffffff",
+    letterSpacing: 0,
+  };
+  for (const value of [undefined, "", " \n "]) {
+    job.slotValues = {
+      base: job.slotValues.base!,
+      ...(value === undefined ? {} : { signature: value }),
+    };
+    await assert.rejects(
+      renderImage(job, buffers),
+      (e: unknown) =>
+        e instanceof RenderFailure && e.code === "input_unavailable",
+    );
+  }
+});
 test("render deadline closes the browser instead of leaving an unbounded renderer", async () => {
   const { job, buffers } = await sample();
   await assert.rejects(

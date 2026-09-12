@@ -7,6 +7,7 @@ import {
   mapWatermarkAssets,
   WatermarkRenderClaim,
   RENDER_MAX_OUTPUT_BYTES,
+  missingWatermarkInputs,
   type RenderErrorCode,
 } from "@lumio/shared";
 
@@ -23,6 +24,8 @@ export async function renderImage(
   timeoutMs = 30_000,
 ): Promise<Buffer> {
   const job = WatermarkRenderClaim.parse(value);
+  if (missingWatermarkInputs(job.recipe.slots, job.slotValues).length)
+    throw new RenderFailure("input_unavailable");
   if (signal?.aborted) throw new RenderFailure("render_timeout");
   const refs = new Map<string, string>();
   let total = 0;

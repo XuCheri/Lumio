@@ -9,6 +9,7 @@ import type {
   SizeBasis,
 } from "./types";
 import type { WatermarkPaintContent } from "./watermark-paint";
+import { configureFlowInputs, type FlowInputSetting } from "./watermark-inputs";
 
 /**
  * 水印流程求解器（FE 预览、H5/服务端导出重放共用的唯一事实源）。
@@ -355,6 +356,7 @@ export interface CompileFlowMeta {
   editorVersion?: string;
   /** Preserve authored replacement slots when reopening a private cloud draft. */
   slots?: WatermarkSlot[];
+  inputs?: FlowInputSetting[];
 }
 
 export function compileFlow(
@@ -362,9 +364,12 @@ export function compileFlow(
   meta: CompileFlowMeta,
 ): WatermarkFlow {
   const baseId = meta.baseLayerId ?? "l-base";
+  const configured = meta.inputs
+    ? configureFlowInputs(doc, meta.slots ?? [], meta.inputs, baseId)
+    : undefined;
   const slots: WatermarkSlot[] = [
     { id: "base", kind: "baseImage", label: "你的图片", required: true },
-    ...(meta.slots ?? [])
+    ...(configured?.slots ?? meta.slots ?? [])
       .filter((s) => s.id !== "base" && s.kind !== "baseImage")
       .map((s) => ({ ...s })),
   ];
@@ -397,9 +402,9 @@ export function compileFlow(
       if (l.id === baseId && content.kind === "image") {
         foundBase = true;
         content = { ...content, assetRef: undefined, assetSlotId: "base" };
-      } else if (content.kind === "text") {
+      } else if (!configured && content.kind === "text") {
         content = bindText(content);
-      } else if (content.kind === "tile" && content.unit.kind === "text") {
+      } else if (!configured && content.kind === "tile" && content.unit.kind === "text") {
         content = { ...content, unit: bindText(content.unit) };
       }
     }
@@ -411,7 +416,7 @@ export function compileFlow(
     };
   };
 
-  const layers = doc.layers.map(walk);
+  const layers = (configured?.doc ?? doc).layers.map(walk);
   if (!foundBase) {
     // doc 里没有目标图层（比如纯水印组合）：补一个绑定 base 槽位的底图层
     layers.unshift({

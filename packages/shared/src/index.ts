@@ -55,6 +55,7 @@ export {
 } from "./validators";
 export * from "./gacha-engine";
 export * from "./watermark-engine";
+export * from "./watermark-inputs";
 export * from "./watermark-paint";
 export * from "./mock";
 

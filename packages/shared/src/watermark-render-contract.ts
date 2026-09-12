@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { missingWatermarkInputs } from "./watermark-inputs";
 import {
   WatermarkRecipe,
   watermarkAssetRefs,
@@ -151,10 +152,10 @@ export function renderInputs(
   }
   const refs = new Set(watermarkAssetRefs(recipe));
   refs.add(values.base!);
+  const missing = missingWatermarkInputs(recipe.slots, values);
+  if (missing.length) throw new Error(`请填写必填内容：${missing.join("、")}`);
   for (const slot of recipe.slots) {
     const value = values[slot.id] ?? slot.default;
-    if (slot.required && !value)
-      throw new Error(`请填写必填内容：${slot.label}`);
     if (slot.kind === "logoImage" && value) {
       if (!asset.safeParse(value).success) throw new Error("替换图片无效");
       refs.add(value);

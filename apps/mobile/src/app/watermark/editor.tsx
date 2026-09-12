@@ -80,9 +80,13 @@ import {
   useEditorAccount,
 } from "@/store/watermark-editor";
 import { useWatermarkFlows } from "@/store/watermark-flows";
+import { FlowInputs } from "@/components/watermark/flow-inputs";
 import { softCardEdge } from "@/theme/tokens";
 import {
   compileFlow,
+  flowInputChoices,
+  FlowInputSettings,
+  type FlowInputSetting,
   mockWatermarkFlows,
   schema,
   solveDoc,
@@ -804,6 +808,27 @@ function WatermarkEditorBody() {
   const uploadIds = useRef(new Map<string, string>());
   const saveAttempt = useRef<DraftSaveAttempt | null>(null);
   const authoredSlots = useRef<WatermarkSlot[]>([]);
+  const [inputSettings, setInputSettings] = useState<FlowInputSetting[]>([]);
+  const inputChoices = flowInputChoices(doc, [], false, BASE_ID).map(
+    (choice) => ({
+      ...choice,
+      ...inputSettings.find((setting) => setting.layerId === choice.layerId),
+    }),
+  );
+  const restoreInputSettings = (
+    savedDoc: WatermarkDoc,
+    slots: WatermarkSlot[],
+  ) =>
+    setInputSettings(
+      flowInputChoices(savedDoc, slots, true, BASE_ID).map(
+        ({ layerId, enabled, label, required }) => ({
+          layerId,
+          enabled,
+          label,
+          required,
+        }),
+      ),
+    );
   const params = useLocalSearchParams<{
     flowId?: string;
     draftId?: string;
@@ -833,6 +858,7 @@ function WatermarkEditorBody() {
       newDraftId: newDraftId.current,
       sourceToRef: [...sourceToRef.current],
       authoredSlots: authoredSlots.current,
+      inputSettings,
       paint,
     };
   };
@@ -881,6 +907,7 @@ function WatermarkEditorBody() {
       });
       sourceToRef.current = new Map(saved.sourceToRef);
       authoredSlots.current = saved.authoredSlots;
+      setInputSettings(FlowInputSettings.parse(saved.inputSettings ?? []));
       newDraftId.current = saved.newDraftId;
       setCloudDraft(saved.cloudDraft);
       setFlowName(saved.flowName);
@@ -905,8 +932,18 @@ function WatermarkEditorBody() {
           .getState()
           .myFlows.find((x) => x.id === params.flowId) ??
         mockWatermarkFlows.find((x) => x.id === params.flowId);
-      if (f) loadDoc(f.doc);
-      else if (
+      if (f) {
+        let alive = true;
+        void Promise.resolve().then(() => {
+          if (!alive) return;
+          loadDoc(f.doc);
+          authoredSlots.current = f.slots;
+          restoreInputSettings(f.doc, f.slots);
+        });
+        return () => {
+          alive = false;
+        };
+      } else if (
         params.kind === "text" &&
         !useEditor.getState().doc.layers.some((l) => l.id !== BASE_ID)
       )
@@ -933,8 +970,10 @@ function WatermarkEditorBody() {
         addText();
       // Let the external editor reset propagate before a recovered selection is applied.
       void Promise.resolve().then(() => {
-        if (mounted.current && loadedKey.current === key)
+        if (mounted.current && loadedKey.current === key) {
+          setInputSettings([]);
           setSelectionReadyKey(key);
+        }
       });
       return;
     }
@@ -947,6 +986,7 @@ function WatermarkEditorBody() {
         useEditor.getState().setCanvasSize(result.recipe.canvasSize);
         sourceToRef.current = result.sourceToRef;
         authoredSlots.current = result.recipe.slots;
+        restoreInputSettings(result.recipe.doc, result.recipe.slots);
         setCloudDraft(result.draft);
         setFlowName(result.draft.title);
         setSelectionReadyKey(key);
@@ -1151,6 +1191,12 @@ function WatermarkEditorBody() {
         coverUrl: "",
         baseLayerId: BASE_ID,
         slots: authoredSlots.current,
+        inputs: inputChoices.map(({ layerId, enabled, label, required }) => ({
+          layerId,
+          enabled,
+          label,
+          required,
+        })),
       });
       if (USE_REAL_API) {
         const recipe: WatermarkRecipe = {
@@ -1857,7 +1903,14 @@ function WatermarkEditorBody() {
 
       {showSaveFlow ? (
         <SheetShell title="存为流程" onClose={() => setShowSaveFlow(false)}>
-          <View style={{ paddingHorizontal: 22, gap: 12 }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: 22,
+              paddingBottom: 12,
+              gap: 12,
+            }}
+          >
             <TextInput
               value={flowName}
               onChangeText={setFlowName}
@@ -1887,6 +1940,16 @@ function WatermarkEditorBody() {
                 ? "保存到当前账号的私有云端草稿，换设备也可继续编辑和套用。目标图不会随流程上传。"
                 : "保存到本设备后，可在水印坊替换目标图片和文字，一键套用。"}
             </Text>
+            <FlowInputs
+              choices={inputChoices}
+              disabled={cloudSaving}
+              onChange={(setting) =>
+                setInputSettings((current) => [
+                  ...current.filter((s) => s.layerId !== setting.layerId),
+                  setting,
+                ])
+              }
+            />
             {cloudMessage ? (
               <Text accessibilityRole="alert" style={{ color: E.text }}>
                 {cloudMessage}
@@ -1908,7 +1971,7 @@ function WatermarkEditorBody() {
                 {cloudSaving ? "正在保存…" : "保存流程"}
               </Text>
             </Pressable>
-          </View>
+          </ScrollView>
         </SheetShell>
       ) : null}
 

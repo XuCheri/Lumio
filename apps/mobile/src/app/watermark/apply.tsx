@@ -39,7 +39,11 @@ import {
 } from "@/lib/watermark/selection-context";
 import { useWatermarkFlows } from "@/store/watermark-flows";
 import { displayFont, softCardEdge, useTokens } from "@/theme/tokens";
-import { mockWatermarkFlows, type SlotValues } from "@lumio/shared";
+import {
+  mockWatermarkFlows,
+  missingWatermarkInputs,
+  type SlotValues,
+} from "@lumio/shared";
 
 /**
  * 一键套用页：买家选一个流程 → 上传自己的图 → 改文字槽位 → 预览 → 导出成品。
@@ -104,7 +108,20 @@ function ApplyFlowBody() {
   const [img, setImg] = useState<PickedImage | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [logos, setLogos] = useState<Record<string, string>>({});
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{
+    flow: NonNullable<typeof flow>;
+    img: PickedImage;
+    texts: Record<string, string>;
+    logos: Record<string, string>;
+    url: string;
+  } | null>(null);
+  const previewUrl =
+    preview?.flow === flow &&
+    preview?.img === img &&
+    preview?.texts === texts &&
+    preview?.logos === logos
+      ? preview.url
+      : null;
   const [rendering, setRendering] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [picking, setPicking] = useState(false);
@@ -162,18 +179,19 @@ function ApplyFlowBody() {
   // 必填校验（审查 bug：logo 槽位没入口、缺 required 也不拦截 → 付费流程套出"无水印成品"）
   const missingRequired = useMemo(
     () =>
-      logoSlots
-        .filter((s) => s.required && !logos[s.id] && !s.default)
-        .map((s) => s.label),
-    [logoSlots, logos],
+      missingWatermarkInputs(
+        flow?.slots.filter((s) => s.kind !== "baseImage") ?? [],
+        { ...texts, ...logos },
+      ),
+    [flow, texts, logos],
   );
 
   // 预览：图/文字变化后防抖重渲（长边 ≤900 提速），与导出同一条 solve+重放路径
   useEffect(() => {
-    if (!flow || !img || Platform.OS !== "web") return;
+    if (!flow || !img || Platform.OS !== "web" || missingRequired.length)
+      return;
     let alive = true;
     const timer = setTimeout(async () => {
-      setPreviewUrl(null);
       setPreviewError("");
       setRendering(true);
       try {
@@ -184,10 +202,10 @@ function ApplyFlowBody() {
           width: Math.max(1, Math.round(img.width * scale)),
           height: Math.max(1, Math.round(img.height * scale)),
         });
-        if (alive) setPreviewUrl(r.url);
+        if (alive) setPreview({ flow, img, texts, logos, url: r.url });
       } catch {
         if (alive) {
-          setPreviewUrl(null);
+          setPreview(null);
           setPreviewError("预览暂不可用，可以提交出图后查看成品");
         }
       } finally {
@@ -198,7 +216,7 @@ function ApplyFlowBody() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [flow, img, texts, logos]);
+  }, [flow, img, texts, logos, missingRequired.length]);
 
   async function onPick() {
     if (pickingRef.current || exportBusy.current) return;
@@ -241,7 +259,7 @@ function ApplyFlowBody() {
   async function onExport() {
     if (!flow || !img || exportBusy.current || pickingRef.current) return;
     if (missingRequired.length) {
-      notify("还差一步", `该流程需要先上传：${missingRequired.join("、")}`);
+      notify("还差一步", `请填写必填内容：${missingRequired.join("、")}`);
       return;
     }
     if (!USE_REAL_API && Platform.OS !== "web") {
@@ -520,11 +538,13 @@ function ApplyFlowBody() {
                   letterSpacing: 1,
                 }}
               >
-                上传素材{missingRequired.length ? "（必填）" : ""}
+                替换图片
               </Text>
               {logoSlots.map((s) => (
                 <Pressable
                   key={s.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`选择${s.label}`}
                   onPress={() => onPickLogo(s.id)}
                   disabled={picking || exporting}
                   style={{
@@ -579,7 +599,7 @@ function ApplyFlowBody() {
                         ? "点击更换"
                         : s.required
                           ? "必填 · 点击上传"
-                          : "选填 · 点击上传"}
+                          : "选填 · 不上传保留原图"}
                     </Text>
                   </View>
                 </Pressable>
@@ -598,7 +618,7 @@ function ApplyFlowBody() {
                   letterSpacing: 1,
                 }}
               >
-                替换文字（不填用原文）
+                替换文字
               </Text>
               {textSlots.map((s) => (
                 <View key={s.id} style={{ gap: 4 }}>
@@ -610,11 +630,14 @@ function ApplyFlowBody() {
                     }}
                   >
                     {s.label}
+                    {s.required ? " · 必填" : " · 选填，不填保留原文"}
                   </Text>
                   <TextInput
+                    accessibilityLabel={s.label}
+                    maxLength={2000}
                     value={texts[s.id] ?? ""}
                     onChangeText={(v) => setTexts((t) => ({ ...t, [s.id]: v }))}
-                    placeholder={s.default ?? ""}
+                    placeholder={s.default ?? `请输入${s.label}`}
                     placeholderTextColor={t.fgMuted}
                     style={{
                       color: t.fg,
@@ -641,7 +664,7 @@ function ApplyFlowBody() {
                 textAlign: "center",
               }}
             >
-              还需上传：{missingRequired.join("、")}，成品才会带水印
+              请填写必填内容：{missingRequired.join("、")}
             </Text>
           ) : null}
           <Pressable
