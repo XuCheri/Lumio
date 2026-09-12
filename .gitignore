@@ -27,6 +27,10 @@ android/
 apps/mobile/modules/lumio-alipay/android/*
 !apps/mobile/modules/lumio-alipay/android/build.gradle
 !apps/mobile/modules/lumio-alipay/android/src/
+!apps/mobile/modules/lumio-app-links/android/
+apps/mobile/modules/lumio-app-links/android/*
+!apps/mobile/modules/lumio-app-links/android/build.gradle
+!apps/mobile/modules/lumio-app-links/android/src/
 *.keystore
 *.p8
 *.p12

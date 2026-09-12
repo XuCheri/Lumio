@@ -55,8 +55,7 @@ def main():
         # These changes apply only after AndroidUI verifies our dedicated AVD name.
         device.run("logcat", "-b", "crash", "-c")
         device.shell("pm", "clear", "com.lumio.app")
-        if not args.paint_only:
-            destroy_activities(device, True)
+        destroy_activities(device, not args.paint_only)
         # Reanimated checks TRANSITION_ANIMATION_SCALE for reduced motion. Setting it
         # to 0 shows a debug LogBox over the editor toolbar. Use ordinary animation
         # settings and wait for actual UI states, without suppressing runtime warnings.

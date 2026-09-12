@@ -2,7 +2,8 @@
 import json
 import time
 from urllib.request import Request, urlopen
-from android_picker import destroy_activities, recreate_picker
+from android_picker import recreate_picker
+from android_navigation import open_recreated_editor
 
 
 def verify_paint(device, fixture, output, passed, media, created_ids):
@@ -60,12 +61,7 @@ def verify_paint(device, fixture, output, passed, media, created_ids):
         return row
 
     replace_input(fixture["paintAuthorPath"], "lumio-paint-author.png")
-    destroy_activities(device, True)
-    # Start this independent editor scenario from a cold process. Expo Router 56
-    # retains the previous navigation state when only the Activity is recreated;
-    # new deep links in that state have a separate tracked regression.
-    device.shell("am", "force-stop", "com.lumio.app")
-    device.open(f"/watermark/editor?fresh={fixture['draftId']}")
+    open_recreated_editor(device, fixture, output, passed)
     device.run("logcat", "-b", "events", "-c")
     device.tap("＋ 选择目标图")
     device.find(resource="com.google.android.providers.media.module:id/icon_thumbnail")

@@ -6,10 +6,24 @@ from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 
 from android_ui import AndroidUI, SnapshotUnavailable
-from android_picker import picker_accepts_input
+from android_picker import picker_accepts_input, destroy_activities
 
 
 class AndroidPickerInputTests(unittest.TestCase):
+    def test_an_unset_destruction_setting_is_already_disabled(self):
+        device = Mock()
+        device.shell.return_value = "null"
+        destroy_activities(device, False)
+        device.tap.assert_not_called()
+
+    def test_waiting_for_a_setting_change_never_repeats_the_toggle(self):
+        device = Mock()
+        values = iter(["0", "0", "1"])
+        device.shell.side_effect = lambda *args: next(values) if args[:2] == ("settings", "get") else ""
+        with patch("android_picker.time.sleep"):
+            destroy_activities(device, True)
+        device.tap.assert_called_once_with("Don’t keep activities")
+
     def test_focus_request_without_delivered_input_focus_is_not_ready(self):
         state = """FocusedApplications:
     displayId=0, name='ActivityRecord{PhotoPickerActivity}'

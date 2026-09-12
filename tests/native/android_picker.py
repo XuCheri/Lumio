@@ -18,13 +18,16 @@ def destroy_activities(device, enabled):
     device.shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
                  "--es", ":settings:fragment_args_key", "immediately_destroy_activities")
     device.find("Don’t keep activities")
-    if device.shell("settings", "get", "global", "always_finish_activities") != str(int(enabled)):
+    if (device.shell("settings", "get", "global", "always_finish_activities") == "1") != enabled:
         device.tap("Don’t keep activities")
-    assert device.shell("settings", "get", "global", "always_finish_activities") == str(int(enabled))
+    deadline = time.monotonic() + 10
+    while (device.shell("settings", "get", "global", "always_finish_activities") == "1") != enabled:
+        assert time.monotonic() < deadline, "Don't keep activities did not change"
+        time.sleep(0.2)
 
 
-def recreate_picker(device, output, name, kill_process=False, cancel=False, disable_destruction=True):
-    """Called after opening the picker with Don't keep activities already enabled."""
+def background_destroyed_activity(device, output, name):
+    """Require actual Activity destruction while retaining the process."""
     pid = device.shell("pidof", "com.lumio.app")
     assert pid.strip().isdigit(), "Expected one running Lumio process"
     device.shell("input", "keyevent", "KEYCODE_HOME")
@@ -36,6 +39,13 @@ def recreate_picker(device, output, name, kill_process=False, cancel=False, disa
             break
         assert time.monotonic() < deadline, "MainActivity was not actually destroyed"
         time.sleep(0.3)
+    assert device.shell("pidof", "com.lumio.app") == pid, "The app process must remain alive"
+    return pid
+
+
+def recreate_picker(device, output, name, kill_process=False, cancel=False, disable_destruction=True):
+    """Called after opening the picker with Don't keep activities already enabled."""
+    pid = background_destroyed_activity(device, output, name)
     if kill_process:
         device.shell("am", "kill", "com.lumio.app")
         deadline = time.monotonic() + 15

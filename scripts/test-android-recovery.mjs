@@ -27,6 +27,9 @@ await new Promise((resolveRun, reject) => {
       ":expo-image-picker:testDebugUnitTest",
       "--tests",
       "expo.modules.imagepicker.LumioImagePickerPendingTest",
+      ":lumio-app-links:testDebugUnitTest",
+      "--tests",
+      "com.lumio.applinks.*",
       `-PreactNativeArchitectures=${process.env.LUMIO_ANDROID_ABI || (process.arch === "arm64" ? "arm64-v8a" : "x86_64")}`,
       "--no-daemon",
       "--max-workers=2",
@@ -73,4 +76,18 @@ await copyFile(
     "apps/mobile/node_modules/expo-image-picker/android/build/test-results/testDebugUnitTest/TEST-expo.modules.imagepicker.LumioImagePickerPendingTest.xml",
   ),
   resolve(output, "picker-kotlin-tests.xml"),
+);
+await copyFile(
+  resolve(
+    root,
+    "apps/mobile/modules/lumio-app-links/android/build/test-results/testDebugUnitTest/TEST-com.lumio.applinks.ActivityLinkRegistryTest.xml",
+  ),
+  resolve(output, "app-links-kotlin-tests.xml"),
+);
+await copyFile(
+  resolve(
+    root,
+    "apps/mobile/modules/lumio-app-links/android/build/test-results/testDebugUnitTest/TEST-com.lumio.applinks.SavedRouteStateTest.xml",
+  ),
+  resolve(output, "saved-route-kotlin-tests.xml"),
 );

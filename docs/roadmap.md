@@ -163,7 +163,7 @@ T07 的支付一致性修复可以与 T04 的编辑器验证分别推进；最�
 
 2026-09-12：已修复 Android 选图期间 Activity／进程回收后的恢复，覆盖账号／流程／用途绑定、私有文件快照、重复与迟到结果保护，及 Core／ImagePicker 原生持久化、取消恢复和跨模块请求匹配。最终补丁通过 126 项 App、11 项 Kotlin/Robolectric、类型／lint、双端打包，以及 Node 22 下 Android 16 个界面检查和 PNG 字节／像素验证。本轮独立 PostgreSQL／MinIO 环境完成 201 项接口检查及两条 H5 核心旅程；容器和生产部署仍未完成。见[选图恢复验证](verification/2026-09-12-android-picker-recovery.md)。
 
-同轮独立验证环境已恢复，首轮设备检查通过选图期间真实 Activity 销毁及后续出图／相册。另发现 Android Activity 销毁后通过新深链重建时，Expo Router 保留旧导航状态，编辑器链接未跳转；该导航缺陷仍待修复，保留在 T12 范围，不能以冷启动或选图恢复通过代替验收。
+2026-09-12 后续：已修复 Activity 重建时新深链丢失，以及经 App 内导航进入编辑器后进程回收返回最早启动页的问题。新增原生 Intent 就绪缓存与系统 Bundle 路由恢复，普通返回保留当前页面，相同 URL 可再次打开。最终 144 项 App、25 项原生、两条 H5、双端打包及 Android 完整 19 个界面检查和 PNG 字节／像素核对通过；仍不代表生产部署、真实支付或双端真机完成。见[页面恢复验证](verification/2026-09-12-android-activity-links.md)。
 
 2026-09-10（T12e）：补齐 Android 工具链、APK 构建及专用模拟器自动化；修复实际启动、Expo fetch 上传和私有成品读取兼容问题。真实登录、系统选图／取消、大图缩放、Worker 成品、相册保存、分享取消、重启恢复和第二账号隔离共 8 个检查点通过，相册 PNG 与私有成品字节及像素核对通过。见[测试入口](android-native-testing.md)和[验证记录](verification/2026-09-10-android-native.md)。本包不包含 iOS／实体设备、商店签名或交易验收，Linux CI 是否执行以实际远端记录为准。
 

@@ -14,6 +14,7 @@ import { queryClient } from "@/lib/query";
 import { useTokens } from "@/theme/tokens";
 import { usePurchaseRecovery } from "@/hooks/use-purchases";
 import { ImageSelectionRecovery } from "@/components/image-selection-recovery";
+import { ActivityLinkRecovery } from "@/components/activity-link-recovery";
 
 function PurchaseRecovery() {
   usePurchaseRecovery();
@@ -52,6 +53,7 @@ export default function RootLayout() {
             <StatusBar style={scheme === "dark" ? "light" : "dark"} />
             <SessionNotice />
             <ImageSelectionRecovery />
+            <ActivityLinkRecovery />
             <Stack
               screenOptions={{
                 headerShown: false,

@@ -106,13 +106,44 @@ for (const platform of ["apple", "android"]) {
       undefined,
       "iOS must not include the Android Alipay module",
     );
-  iapLinking[platform] = { iap: iap ?? null, alipay: alipay ?? null };
+  const appLinks = modules.find(
+    (entry) => entry.packageName === "lumio-app-links",
+  );
+  if (platform === "android") {
+    assert.ok(
+      appLinks?.projects?.some(
+        (project) =>
+          project.modules?.some(
+            (module) =>
+              module.classifier === "com.lumio.applinks.LumioAppLinksModule",
+          ) &&
+          project.packages?.includes("com.lumio.applinks.LumioAppLinksPackage"),
+      ),
+      "Android must link both the launch-intent lifecycle listener and its JS bridge",
+    );
+  } else {
+    assert.equal(appLinks, undefined, "Activity link recovery is Android-only");
+  }
+  iapLinking[platform] = {
+    iap: iap ?? null,
+    alipay: alipay ?? null,
+    appLinks: appLinks ?? null,
+  };
 }
 await writeFile(
   resolve(output, "iap-native-linking.json"),
   JSON.stringify(iapLinking, null, 2) + "\n",
 );
 const mods = config._internal?.modResults;
+const mainActivity =
+  mods?.android?.manifest?.manifest?.application?.[0]?.activity?.find(
+    (activity) => activity.$?.["android:name"] === ".MainActivity",
+  );
+assert.equal(
+  mainActivity?.$?.["android:launchMode"],
+  "singleTask",
+  "Activity link recovery relies on MainActivity's singleTask lifecycle",
+);
 const info = mods?.ios?.infoPlist;
 assert.ok(
   info?.NSPhotoLibraryAddUsageDescription?.includes("保存"),
