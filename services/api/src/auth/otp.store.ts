@@ -2,14 +2,17 @@ import { HttpException, HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { OtpScene } from "@lumio/shared";
 import type { Prisma } from "@prisma/client";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import {
+  createHmac,
+  randomInt,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 
 import { PrismaService } from "../prisma/prisma.service";
 
 export type { OtpScene } from "@lumio/shared";
 
-const OTP_TTL_MS = 5 * 60 * 1000;
-const OTP_RESEND_INTERVAL_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 const DEV_OTP_SECRET = "lumio-development-otp-secret";
 
@@ -27,26 +30,23 @@ type OtpChallengeDelegate = {
   findUnique(args: {
     where: { phone_scene: { phone: string; scene: OtpScene } };
   }): Promise<OtpChallengeRecord | null>;
-  upsert(args: {
-    where: { phone_scene: { phone: string; scene: OtpScene } };
-    create: Omit<OtpChallengeRecord, "id">;
-    update: Pick<
-      OtpChallengeRecord,
-      "codeHash" | "expiresAt" | "sentAt" | "attemptCount"
-    >;
-  }): Promise<OtpChallengeRecord>;
-  update(args: {
-    where: { id: string };
+  updateMany(args: {
+    where: ChallengePredicate;
     data: { attemptCount: { increment: number } };
-  }): Promise<OtpChallengeRecord>;
-  deleteMany(args: {
-    where: {
-      id: string;
-      codeHash?: string;
-      attemptCount?: { gte: number };
-    };
   }): Promise<{ count: number }>;
+  deleteMany(args: { where: ChallengePredicate }): Promise<{ count: number }>;
 };
+
+type ChallengePredicate = {
+  id: string;
+  phone?: string;
+  scene?: OtpScene;
+  codeHash?: string;
+  expiresAt?: { gt: Date };
+  attemptCount?: { gte: number } | { lt: number };
+};
+
+export type OtpDispatch = { code: string; generation: string };
 
 /** PostgreSQL-backed, single-use SMS verification challenges. */
 @Injectable()
@@ -88,36 +88,38 @@ export class OtpStore {
   }
 
   async issue(phone: string, scene: OtpScene): Promise<string> {
-    const now = new Date();
-    const existing = await this.challenges.findUnique({
-      where: { phone_scene: { phone, scene } },
-    });
+    return (await this.issueDispatch(phone, scene)).code;
+  }
 
-    if (
-      existing &&
-      now.getTime() - existing.sentAt.getTime() < OTP_RESEND_INTERVAL_MS
-    ) {
+  /** The row ID is a fresh dispatch generation, even when random codes repeat. */
+  async issueDispatch(phone: string, scene: OtpScene): Promise<OtpDispatch> {
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+    const generation = randomUUID();
+    const codeHash = this.hash(phone, scene, code);
+    // One statement arbitrates both first issuance and resends across API processes.
+    // PostgreSQL's clock avoids replica clock skew; no SMS I/O holds a row lock.
+    // Prisma DateTime columns are timestamp without time zone: persist UTC
+    // explicitly, independent of the database connection's TimeZone setting.
+    const issued = await this.prisma.$queryRaw<{ id: string }[]>`
+      INSERT INTO "OtpChallenge" (id, phone, scene, "codeHash", "expiresAt", "sentAt", "attemptCount")
+      VALUES (${generation}, ${phone}, ${scene}::"OtpScene", ${codeHash},
+        (statement_timestamp() AT TIME ZONE 'UTC') + INTERVAL '5 minutes',
+        (statement_timestamp() AT TIME ZONE 'UTC'), 0)
+      ON CONFLICT (phone, scene) DO UPDATE SET
+        id = EXCLUDED.id,
+        "codeHash" = EXCLUDED."codeHash",
+        "expiresAt" = EXCLUDED."expiresAt",
+        "sentAt" = EXCLUDED."sentAt",
+        "attemptCount" = 0
+      WHERE "OtpChallenge"."sentAt" <= (statement_timestamp() AT TIME ZONE 'UTC') - INTERVAL '60 seconds'
+      RETURNING id`;
+    if (!issued.length) {
       throw new HttpException(
         "验证码发送过于频繁，请稍后再试",
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-
-    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    const challenge = {
-      codeHash: this.hash(phone, scene, code),
-      expiresAt: new Date(now.getTime() + OTP_TTL_MS),
-      sentAt: now,
-      attemptCount: 0,
-    };
-
-    await this.challenges.upsert({
-      where: { phone_scene: { phone, scene } },
-      create: { phone, scene, ...challenge },
-      update: challenge,
-    });
-
-    return code;
+    return { code, generation };
   }
 
   async verify(phone: string, scene: OtpScene, code: string): Promise<boolean> {
@@ -155,50 +157,42 @@ export class OtpStore {
     }
 
     const candidateHash = this.hash(phone, scene, code);
+    const usable = {
+      id: challenge.id,
+      expiresAt: { gt: new Date() },
+      attemptCount: { lt: OTP_MAX_ATTEMPTS },
+    };
     if (this.matchesHash(candidateHash, challenge.codeHash)) {
-      // The hash predicate makes consumption atomic: concurrent verifications
-      // cannot both report success for the same challenge.
+      // Generation, validity, and attempt budget are checked at the atomic delete,
+      // so a delayed read cannot consume a resend or an already exhausted code.
       const consumed = await challenges.deleteMany({
-        where: { id: challenge.id, codeHash: challenge.codeHash },
+        where: { ...usable, codeHash: challenge.codeHash },
       });
       return consumed.count === 1;
     }
 
-    try {
-      const updated = await challenges.update({
-        where: { id: challenge.id },
-        data: { attemptCount: { increment: 1 } },
-      });
-      if (updated.attemptCount >= OTP_MAX_ATTEMPTS) {
-        await challenges.deleteMany({
-          where: {
-            id: challenge.id,
-            attemptCount: { gte: OTP_MAX_ATTEMPTS },
-          },
-        });
-      }
-    } catch (error) {
-      // A concurrent verifier may already have consumed/deleted the row.
-      if (
-        typeof error !== "object" ||
-        error === null ||
-        !("code" in error) ||
-        error.code !== "P2025"
-      ) {
-        throw error;
-      }
-    }
+    await challenges.updateMany({
+      where: usable,
+      data: { attemptCount: { increment: 1 } },
+    });
+    await challenges.deleteMany({
+      where: {
+        id: challenge.id,
+        attemptCount: { gte: OTP_MAX_ATTEMPTS },
+      },
+    });
 
     return false;
   }
 
-  /** 短信网关发送失败时撤销刚创建的挑战，避免用户被重发冷却误伤。 */
-  async discard(phone: string, scene: OtpScene): Promise<void> {
-    const challenge = await this.challenges.findUnique({
-      where: { phone_scene: { phone, scene } },
+  /** A delayed gateway failure may revoke only the dispatch it attempted to send. */
+  async discard(
+    phone: string,
+    scene: OtpScene,
+    generation: string,
+  ): Promise<void> {
+    await this.challenges.deleteMany({
+      where: { id: generation, phone, scene },
     });
-    if (challenge) {
-      await this.challenges.deleteMany({ where: { id: challenge.id } });
-    }
   }
 }

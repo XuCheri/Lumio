@@ -172,6 +172,7 @@ function fixture(): {
   const jwt = new JwtService();
   const otp = {
     issue: async () => "123456",
+    issueDispatch: async () => ({ code: "123456", generation: "test-dispatch" }),
     verify: async () => true,
     consume: async (_phone: string, _scene: string, _code: string, work: (tx: FakePrisma) => Promise<unknown>) => ({ valid: true, value: await work(prisma) }),
     discard: async () => undefined,

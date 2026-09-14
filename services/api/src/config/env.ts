@@ -1,3 +1,5 @@
+import { smsConfiguration } from "./sms";
+
 const MIN_SECRET_LENGTH = 32;
 
 const DEV_DEFAULTS = {
@@ -56,8 +58,6 @@ export function validateEnvironment(
 
   if (production) {
     requireUrl(env, "DATABASE_URL");
-    requireUrl(env, "SMS_GATEWAY_URL");
-    requireSecret(env, "SMS_GATEWAY_TOKEN");
     const corsOrigins = optionalString(env, "CORS_ORIGINS");
     if (!corsOrigins) throw new Error("CORS_ORIGINS 未配置");
     for (const origin of corsOrigins.split(",")) {
@@ -68,6 +68,8 @@ export function validateEnvironment(
       }
     }
   }
+
+  smsConfiguration(env);
 
   const port = Number(optionalString(env, "PORT") ?? "3001");
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {

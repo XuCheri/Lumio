@@ -15,6 +15,8 @@ allowBuilds:
   prisma: true
   sharp: true
   "@scarf/scarf": false
+  # SDK ships compiled JS; its postinstall only installs types for obsolete Node 10/12.
+  "@alicloud/openapi-core": false
 
 # 允许这些依赖运行构建脚本（vitest/eslint 解析器 + prisma 引擎）
 onlyBuiltDependencies:
@@ -30,8 +32,8 @@ overrides:
   lightningcss: 1.30.1
 
 minimumReleaseAgeExclude:
-  - '@aws-sdk/client-s3@3.1128.0'
-  - '@aws-sdk/s3-request-presigner@3.1128.0'
+  - "@aws-sdk/client-s3@3.1128.0"
+  - "@aws-sdk/s3-request-presigner@3.1128.0"
 
 patchedDependencies:
   expo-image-picker@56.0.19: patches/expo-image-picker@56.0.19.patch

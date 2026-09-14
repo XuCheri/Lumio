@@ -78,8 +78,16 @@ test("测试环境不继承本机支付、短信和存储凭证", () => {
     TEST_DATABASE_URL: databaseUrl,
     DATABASE_URL: "postgresql://localhost/production",
     NODE_ENV: "production",
+    SMS_PROVIDER: "aliyun",
+    SMS_TIMEOUT_MS: "1000",
     SMS_GATEWAY_URL: "https://example.invalid/real-sms",
     SMS_GATEWAY_TOKEN: "simulated-live-secret",
+    SMS_GATEWAY_TIMEOUT_MS: "2000",
+    SMS_ALIYUN_ACCESS_KEY_ID: "simulated-live-id",
+    SMS_ALIYUN_ACCESS_KEY_SECRET: "simulated-live-secret",
+    SMS_ALIYUN_SIGN_NAME: "simulated-live-sign",
+    SMS_ALIYUN_TEMPLATE_CODE: "simulated-live-template",
+    SMS_ALIYUN_SECURITY_TOKEN: "simulated-live-token",
     APPLE_IAP_PRIVATE_KEY: "simulated-live-key",
     WECHATPAY_PRIVATE_KEY: "simulated-live-key",
     S3_ENDPOINT: "https://example.invalid/real-storage",
@@ -87,8 +95,19 @@ test("测试环境不继承本机支付、短信和存储凭证", () => {
   });
   assert.equal(env.DATABASE_URL, databaseUrl);
   assert.equal(env.NODE_ENV, "test");
-  assert.equal(env.SMS_GATEWAY_URL, "");
-  assert.equal(env.SMS_GATEWAY_TOKEN, "");
+  assert.equal(env.SMS_PROVIDER, "mock");
+  for (const key of [
+    "SMS_TIMEOUT_MS",
+    "SMS_GATEWAY_URL",
+    "SMS_GATEWAY_TOKEN",
+    "SMS_GATEWAY_TIMEOUT_MS",
+    "SMS_ALIYUN_ACCESS_KEY_ID",
+    "SMS_ALIYUN_ACCESS_KEY_SECRET",
+    "SMS_ALIYUN_SIGN_NAME",
+    "SMS_ALIYUN_TEMPLATE_CODE",
+    "SMS_ALIYUN_SECURITY_TOKEN",
+  ])
+    assert.equal(env[key], "", `${key} must not reach integration tests`);
   assert.equal(env.APPLE_IAP_PRIVATE_KEY, "");
   assert.equal(env.WECHATPAY_PRIVATE_KEY, "");
   assert.equal(env.S3_ENDPOINT, "http://127.0.0.1:9");

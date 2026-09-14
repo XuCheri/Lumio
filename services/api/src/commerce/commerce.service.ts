@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { SMS_CONFIGURATION_KEYS, smsConfigurationStatus } from "../config/sms";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import {
@@ -86,7 +87,11 @@ export class CommerceService {
         }),
       ),
       storage: groupStatus(CREDENTIAL_GROUPS.storage),
-      sms: groupStatus(CREDENTIAL_GROUPS.sms),
+      sms: smsConfigurationStatus(
+        Object.fromEntries(
+          SMS_CONFIGURATION_KEYS.map((key) => [key, this.config.get(key)]),
+        ),
+      ),
       oauth: {
         apple: groupStatus(CREDENTIAL_GROUPS.apple_signin),
         wechat: groupStatus(CREDENTIAL_GROUPS.wechat_oauth),

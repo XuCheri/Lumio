@@ -1,38 +1,39 @@
 # Lumio 文档导航
 
-更新：2026-09-12。依据用户明确的一期方向、当前代码及各工作包验证记录整理。
+更新：2026-09-14。依据用户明确的一期方向、当前代码及各工作包验证记录整理。
 
 ## 从这里开始
 
-| 要回答的问题 | 唯一维护位置 |
-| --- | --- |
-| 一期做什么、哪些规则尚未确定？ | [一期需求基线](prd-v1.md) |
-| 代码实际做到了哪里、有什么缺口？ | [开发现状与差距](project-status.md) |
-| 当前结构是什么、接下来怎样演进？ | [架构与演进方案](architecture.md) |
-| 下一步做什么、依赖什么、怎样验收？ | [实施路线图](roadmap.md) |
-| 怎样按 10 月 1 日正式上线倒排？ | [10 月 1 日上线计划](release-2026-10-01.md) |
-| 现在要申请什么、官方地址在哪里、材料谁准备？ | [申请办理清单与官方入口](user-actions.md) |
-| 接口和用户流程怎样做自动化测试？ | [自动化测试方案](testing.md) |
-| 能否发布？ | [上线验收清单](pre-launch-checklist.md) |
-| 如何启动本地工程？ | [项目 README](../README.md)及各包 README |
-| Apple 订单怎样绑定购买、验签与到账？ | [Apple 购买核验](apple-iap-verification.md) |
-| App 怎样调起 StoreKit、同步未完成购买并隔离账号？ | [App 内购买与恢复](apple-purchase-client.md) |
-| 安卓支付宝怎样下单、验签到账与恢复？ | [支付宝 APP 支付](alipay-app-pay.md) |
-| 如何在后台核对用户、订单与余额？ | [用户与交易查询](admin-customer-queries.md) |
-| 如何维护首页广告、排期和跳转？ | [首页广告管理](home-advertisements.md) |
-| 如何准备各期奖池、整理作品并检查缺项？ | [奖池筹备](pool-drafts.md) |
-| 怎样正式发布奖池、换版和停售？ | [奖池发布与历史版本](pool-publishing.md) |
-| 怎样记录画笔操作、换图重放并在手机导出？ | [可重放水印绘制](watermark-painting.md) |
-| 怎样保存自己的水印流程、换设备编辑和套用？ | [水印云端草稿](watermark-cloud-drafts.md) |
-| 怎样提交水印审核、预览固定版本并查看审核结果？ | [水印内容审核](watermark-review.md) |
-| 怎样提交云端出图、重试与查看私有成品？ | [云端出图任务](watermark-render-jobs.md) |
-| iOS／Android 怎样选图、保存到相册或文件，哪些还没验收？ | [双端水印文件接入](native-watermark-files.md) |
-| 怎样构建 Android APK 并执行真实系统选图／保存测试？ | [Android 原生功能测试](android-native-testing.md) |
-| App 如何处理登录恢复、过期和账号切换？ | [App 会话说明](mobile-session-lifecycle.md) |
-| 改密、换号填错为何保留登录，怎样验证？ | [账号操作说明](account-management.md) |
-| 注册失败怎样重试，找回密码后旧会话怎样失效？ | [注册与密码恢复](registration-recovery.md) |
-| 发布失败、磁盘不足或需要恢复页面？ | [容量保护与 H5 恢复](deployment-recovery.md) |
-| 如何部署现有服务？ | [API 部署](DEPLOY-API.md)、[管理后台部署](DEPLOY-ADMIN.md)、[H5 部署](aliyun-staging-deployment.md) |
+| 要回答的问题                                            | 唯一维护位置                                                                                        |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 一期做什么、哪些规则尚未确定？                          | [一期需求基线](prd-v1.md)                                                                           |
+| 代码实际做到了哪里、有什么缺口？                        | [开发现状与差距](project-status.md)                                                                 |
+| 当前结构是什么、接下来怎样演进？                        | [架构与演进方案](architecture.md)                                                                   |
+| 下一步做什么、依赖什么、怎样验收？                      | [实施路线图](roadmap.md)                                                                            |
+| 怎样按 10 月 1 日正式上线倒排？                         | [10 月 1 日上线计划](release-2026-10-01.md)                                                         |
+| 现在要申请什么、官方地址在哪里、材料谁准备？            | [申请办理清单与官方入口](user-actions.md)                                                           |
+| 接口和用户流程怎样做自动化测试？                        | [自动化测试方案](testing.md)                                                                        |
+| 能否发布？                                              | [上线验收清单](pre-launch-checklist.md)                                                             |
+| 如何启动本地工程？                                      | [项目 README](../README.md)及各包 README                                                            |
+| Apple 订单怎样绑定购买、验签与到账？                    | [Apple 购买核验](apple-iap-verification.md)                                                         |
+| App 怎样调起 StoreKit、同步未完成购买并隔离账号？       | [App 内购买与恢复](apple-purchase-client.md)                                                        |
+| 安卓支付宝怎样下单、验签到账与恢复？                    | [支付宝 APP 支付](alipay-app-pay.md)                                                                |
+| 如何在后台核对用户、订单与余额？                        | [用户与交易查询](admin-customer-queries.md)                                                         |
+| 如何维护首页广告、排期和跳转？                          | [首页广告管理](home-advertisements.md)                                                              |
+| 如何准备各期奖池、整理作品并检查缺项？                  | [奖池筹备](pool-drafts.md)                                                                          |
+| 怎样正式发布奖池、换版和停售？                          | [奖池发布与历史版本](pool-publishing.md)                                                            |
+| 怎样记录画笔操作、换图重放并在手机导出？                | [可重放水印绘制](watermark-painting.md)                                                             |
+| 怎样保存自己的水印流程、换设备编辑和套用？              | [水印云端草稿](watermark-cloud-drafts.md)                                                           |
+| 怎样提交水印审核、预览固定版本并查看审核结果？          | [水印内容审核](watermark-review.md)                                                                 |
+| 怎样提交云端出图、重试与查看私有成品？                  | [云端出图任务](watermark-render-jobs.md)                                                            |
+| iOS／Android 怎样选图、保存到相册或文件，哪些还没验收？ | [双端水印文件接入](native-watermark-files.md)                                                       |
+| 怎样构建 Android APK 并执行真实系统选图／保存测试？     | [Android 原生功能测试](android-native-testing.md)                                                   |
+| App 如何处理登录恢复、过期和账号切换？                  | [App 会话说明](mobile-session-lifecycle.md)                                                         |
+| 改密、换号填错为何保留登录，怎样验证？                  | [账号操作说明](account-management.md)                                                               |
+| 如何配置阿里云短信、处理发送失败和验证码并发？          | [阿里云验证码接入](aliyun-sms.md)                                                                   |
+| 注册失败怎样重试，找回密码后旧会话怎样失效？            | [注册与密码恢复](registration-recovery.md)                                                          |
+| 发布失败、磁盘不足或需要恢复页面？                      | [容量保护与 H5 恢复](deployment-recovery.md)                                                        |
+| 如何部署现有服务？                                      | [API 部署](DEPLOY-API.md)、[管理后台部署](DEPLOY-ADMIN.md)、[H5 部署](aliyun-staging-deployment.md) |
 
 ## 文档规则
 

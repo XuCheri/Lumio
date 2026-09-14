@@ -11,6 +11,8 @@ import type { ConfigService } from "@nestjs/config";
 
 import { SmsService } from "./sms.service";
 
+const gatewayToken = "test-gateway-token-at-least-32-characters";
+
 class FakeConfig {
   constructor(private readonly values: Record<string, string> = {}) {}
 
@@ -61,7 +63,7 @@ test("配置网关后用 Bearer token 发送场景化验证码", async () => {
     const sms = service({
       NODE_ENV: "production",
       SMS_GATEWAY_URL: "https://sms.example.test/send",
-      SMS_GATEWAY_TOKEN: "gateway-token",
+      SMS_GATEWAY_TOKEN: gatewayToken,
     });
 
     assert.deepEqual(await sms.send("13800138000", "654321", "bind"), {
@@ -71,7 +73,7 @@ test("配置网关后用 Bearer token 发送场景化验证码", async () => {
     assert.equal(capturedInit?.method, "POST");
     assert.equal(
       (capturedInit?.headers as Record<string, string>).authorization,
-      "Bearer gateway-token",
+      `Bearer ${gatewayToken}`,
     );
     assert.deepEqual(JSON.parse(String(capturedInit?.body)), {
       phone: "13800138000",
@@ -92,7 +94,7 @@ test("短信网关非成功状态会转换为上游网关错误", async () => {
     const sms = service({
       NODE_ENV: "production",
       SMS_GATEWAY_URL: "https://sms.example.test/send",
-      SMS_GATEWAY_TOKEN: "gateway-token",
+      SMS_GATEWAY_TOKEN: gatewayToken,
     });
 
     await assert.rejects(

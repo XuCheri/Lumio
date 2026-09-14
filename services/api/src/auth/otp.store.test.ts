@@ -22,13 +22,15 @@ type Challenge = {
 
 type ChallengeWhere = {
   id: string;
+  phone?: string;
+  scene?: OtpScene;
   codeHash?: string;
-  attemptCount?: { gte: number };
+  expiresAt?: { gt: Date };
+  attemptCount?: { gte: number } | { lt: number };
 };
 
 class FakeConfig {
   constructor(private readonly values: Record<string, string> = {}) {}
-
   get<T>(key: string): T | undefined {
     return this.values[key] as T | undefined;
   }
@@ -36,16 +38,51 @@ class FakeConfig {
 
 class FakePrisma {
   readonly rows = new Map<string, Challenge>();
-  private nextId = 1;
+  afterRead?: () => Promise<void>;
 
   private key(phone: string, scene: OtpScene): string {
     return `${phone}:${scene}`;
   }
-
   get(phone: string, scene: OtpScene): Challenge | undefined {
     return this.rows.get(this.key(phone, scene));
   }
-
+  // The real SQL's atomic conflict behavior is verified separately in PostgreSQL.
+  async $queryRaw(strings: TemplateStringsArray, ...values: string[]) {
+    assert.match(strings.join("?"), /ON CONFLICT \(phone, scene\) DO UPDATE/);
+    const [id, phone, scene, codeHash] = values as [
+      string,
+      string,
+      OtpScene,
+      string,
+    ];
+    const existing = this.get(phone, scene),
+      now = new Date();
+    if (existing && now.getTime() - existing.sentAt.getTime() < 60_000)
+      return [];
+    this.rows.set(this.key(phone, scene), {
+      id,
+      phone,
+      scene,
+      codeHash,
+      sentAt: now,
+      expiresAt: new Date(now.getTime() + 300_000),
+      attemptCount: 0,
+    });
+    return [{ id }];
+  }
+  private matches(row: Challenge, where: ChallengeWhere) {
+    return (
+      row.id === where.id &&
+      (where.phone === undefined || row.phone === where.phone) &&
+      (where.scene === undefined || row.scene === where.scene) &&
+      (where.codeHash === undefined || row.codeHash === where.codeHash) &&
+      (!where.expiresAt || row.expiresAt > where.expiresAt.gt) &&
+      (!where.attemptCount ||
+        ("gte" in where.attemptCount
+          ? row.attemptCount >= where.attemptCount.gte
+          : row.attemptCount < where.attemptCount.lt))
+    );
+  }
   readonly otpChallenge = {
     findUnique: async ({
       where,
@@ -53,61 +90,32 @@ class FakePrisma {
       where: { phone_scene: { phone: string; scene: OtpScene } };
     }): Promise<Challenge | null> => {
       const { phone, scene } = where.phone_scene;
-      return this.get(phone, scene) ?? null;
+      const row = this.get(phone, scene),
+        snapshot = row ? { ...row } : null;
+      await this.afterRead?.();
+      return snapshot;
     },
-
-    upsert: async ({
-      where,
-      create,
-      update,
-    }: {
-      where: { phone_scene: { phone: string; scene: OtpScene } };
-      create: Omit<Challenge, "id">;
-      update: Pick<
-        Challenge,
-        "codeHash" | "expiresAt" | "sentAt" | "attemptCount"
-      >;
-    }): Promise<Challenge> => {
-      const { phone, scene } = where.phone_scene;
-      const key = this.key(phone, scene);
-      const current = this.rows.get(key);
-      const saved = current
-        ? Object.assign(current, update)
-        : { id: `challenge-${this.nextId++}`, ...create };
-      this.rows.set(key, saved);
-      return saved;
-    },
-
-    update: async ({
+    updateMany: async ({
       where,
       data,
     }: {
-      where: { id: string };
+      where: ChallengeWhere;
       data: { attemptCount: { increment: number } };
-    }): Promise<Challenge> => {
-      const found = [...this.rows.values()].find((row) => row.id === where.id);
-      if (!found)
-        throw Object.assign(new Error("not found"), { code: "P2025" });
-      found.attemptCount += data.attemptCount.increment;
-      return found;
+    }): Promise<{ count: number }> => {
+      const row = [...this.rows.values()].find((row) =>
+        this.matches(row, where),
+      );
+      if (!row) return { count: 0 };
+      row.attemptCount += data.attemptCount.increment;
+      return { count: 1 };
     },
-
     deleteMany: async ({
       where,
     }: {
       where: ChallengeWhere;
     }): Promise<{ count: number }> => {
       for (const [key, row] of this.rows) {
-        if (row.id !== where.id) continue;
-        if (where.codeHash !== undefined && row.codeHash !== where.codeHash) {
-          continue;
-        }
-        if (
-          where.attemptCount !== undefined &&
-          row.attemptCount < where.attemptCount.gte
-        ) {
-          continue;
-        }
+        if (!this.matches(row, where)) continue;
         this.rows.delete(key);
         return { count: 1 };
       }
@@ -179,14 +187,15 @@ test("同手机号同场景 60 秒内不能重复发送", async () => {
 test("错误五次后删除验证码", async () => {
   const { prisma, store } = setup();
   const phone = "13800138000";
-  await store.issue(phone, "register");
+  const code = await store.issue(phone, "register");
+  const wrong = code === "000000" ? "111111" : "000000";
 
   for (let attempt = 1; attempt <= 4; attempt += 1) {
-    assert.equal(await store.verify(phone, "register", "000000"), false);
+    assert.equal(await store.verify(phone, "register", wrong), false);
     assert.equal(prisma.get(phone, "register")?.attemptCount, attempt);
   }
 
-  assert.equal(await store.verify(phone, "register", "000000"), false);
+  assert.equal(await store.verify(phone, "register", wrong), false);
   assert.equal(prisma.get(phone, "register"), undefined);
 });
 
@@ -223,4 +232,71 @@ test("生产环境缺少 OTP_SECRET 时拒绝启动", () => {
       ),
     /OTP_SECRET/,
   );
+});
+
+test("签发生成独立代号，旧发送失败不撤销后来同码挑战", async () => {
+  const { prisma, store } = setup();
+  const phone = "13800138000";
+  const first = await store.issueDispatch(phone, "login");
+  const original = prisma.get(phone, "login")!;
+  original.sentAt = new Date(Date.now() - 60_001);
+  const second = await store.issueDispatch(phone, "login");
+  const next = prisma.get(phone, "login")!;
+  next.codeHash = original.codeHash; // Even the same six digits must be isolated by generation.
+  assert.notEqual(first.generation, second.generation);
+  await store.discard(phone, "login", first.generation);
+  assert.equal(prisma.get(phone, "login")?.id, second.generation);
+  await store.discard(phone, "reset", second.generation);
+  assert.equal(prisma.get(phone, "login")?.id, second.generation);
+  await store.discard(phone, "login", second.generation);
+  assert.equal(prisma.get(phone, "login"), undefined);
+});
+
+for (const late of ["expired", "wrong", "correct"] as const) {
+  test(`迟到的 ${late} 验证不能修改新代挑战`, async () => {
+    const { prisma, store } = setup();
+    const phone = "13800138000";
+    const first = await store.issueDispatch(phone, "login");
+    const row = prisma.get(phone, "login")!;
+    row.sentAt = new Date(Date.now() - 60_001);
+    if (late === "expired") row.expiresAt = new Date(Date.now() - 1);
+    let release!: () => void, read!: () => void;
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const captured = new Promise<void>((resolve) => {
+      read = resolve;
+    });
+    prisma.afterRead = async () => {
+      read();
+      await blocked;
+    };
+    const verifying = store.verify(
+      phone,
+      "login",
+      late === "wrong"
+        ? first.code === "000000"
+          ? "111111"
+          : "000000"
+        : first.code,
+    );
+    await captured;
+    await store.issueDispatch(phone, "login");
+    const next = prisma.get(phone, "login")!;
+    next.codeHash = row.codeHash;
+    const snapshot = { ...next };
+    release();
+    assert.equal(await verifying, false);
+    assert.deepEqual(prisma.get(phone, "login"), snapshot);
+  });
+}
+
+test("读后达到错误上限的正确验证码也不能被消费", async () => {
+  const { prisma, store } = setup();
+  const phone = "13800138000",
+    code = await store.issue(phone, "login");
+  prisma.afterRead = async () => {
+    prisma.get(phone, "login")!.attemptCount = 5;
+  };
+  assert.equal(await store.verify(phone, "login", code), false);
 });

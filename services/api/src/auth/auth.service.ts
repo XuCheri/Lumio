@@ -14,7 +14,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { OtpStore } from "./otp.store";
-import { SmsService } from "./sms.service";
+import { SmsDeliveryUncertainException, SmsService } from "./sms.service";
 
 /** @deprecated 新代码请直接使用 shared 的 AuthUser。 */
 export type PublicUser = AuthUser;
@@ -150,14 +150,17 @@ export class AuthService {
     phone: string,
     scene: OtpScene,
   ): Promise<{ sent: true; devCode?: string }> {
-    const code = await this.otp.issue(phone, scene);
+    const { code, generation } = await this.otp.issueDispatch(phone, scene);
     try {
       const result = await this.sms.send(phone, code, scene);
       return result.devCode
         ? { sent: true, devCode: result.devCode }
         : { sent: true };
     } catch (error) {
-      await this.otp.discard(phone, scene);
+      // A timeout may mean the provider accepted the SMS. Preserve its usable
+      // challenge and resend cooldown instead of issuing a conflicting new code.
+      if (!(error instanceof SmsDeliveryUncertainException))
+        await this.otp.discard(phone, scene, generation);
       throw error;
     }
   }

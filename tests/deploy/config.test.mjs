@@ -38,6 +38,40 @@ function run(command, args, options = {}) {
   return result.stdout;
 }
 
+const smsKeys = [
+  "SMS_PROVIDER",
+  "SMS_TIMEOUT_MS",
+  "SMS_GATEWAY_URL",
+  "SMS_GATEWAY_TOKEN",
+  "SMS_GATEWAY_TIMEOUT_MS",
+  "SMS_ALIYUN_ACCESS_KEY_ID",
+  "SMS_ALIYUN_ACCESS_KEY_SECRET",
+  "SMS_ALIYUN_SIGN_NAME",
+  "SMS_ALIYUN_TEMPLATE_CODE",
+  "SMS_ALIYUN_SECURITY_TOKEN",
+];
+
+function composeConfiguration(envFile, injected) {
+  return JSON.parse(
+    run(
+      "docker",
+      [
+        "compose",
+        "--profile",
+        "render",
+        "--env-file",
+        envFile,
+        "-f",
+        resolve("infra/docker/docker-compose.prod.yml"),
+        "config",
+        "--format",
+        "json",
+      ],
+      { env: { ...process.env, ...injected } },
+    ),
+  );
+}
+
 test(
   "Worker Docker 上下文只包含渲染源码，排除用户材料和全部服务密钥",
   { timeout: 120000 },
@@ -115,33 +149,17 @@ test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t)
   const directory = temporary(t);
   const envFile = join(directory, "empty.env");
   writeFileSync(envFile, "");
-  const keys = [
+  const exampleKeys = [
     ...readFileSync("services/api/.env.example", "utf8").matchAll(
       /^([A-Z][A-Z0-9_]*)=/gm,
     ),
   ].map((match) => match[1]);
+  const keys = [...new Set([...exampleKeys, ...smsKeys])];
   const injected = Object.fromEntries(keys.map((key) => [key, `test-${key}`]));
   injected.POSTGRES_PASSWORD = "test-only-postgres-password";
   injected.APPLE_IAP_PRIVATE_KEY =
     "TEST PRIVATE KEY\nline one\nline two\nEND TEST KEY";
-  const config = JSON.parse(
-    run(
-      "docker",
-      [
-        "compose",
-        "--profile",
-        "render",
-        "--env-file",
-        envFile,
-        "-f",
-        resolve("infra/docker/docker-compose.prod.yml"),
-        "config",
-        "--format",
-        "json",
-      ],
-      { env: { ...process.env, ...injected } },
-    ),
-  );
+  const config = composeConfiguration(envFile, injected);
   const values = config.services.api.environment;
   for (const key of keys.filter(
     (key) => !["NODE_ENV", "DATABASE_URL", "REDIS_URL", "PORT"].includes(key),
@@ -180,6 +198,50 @@ test("Compose 将应用所需配置传给容器，多行私钥不被改写", (t)
   assert.equal(worker.privileged, undefined);
   assert.ok(worker.security_opt.some((v) => v.startsWith("seccomp=")));
   assert.ok(worker.security_opt.includes("no-new-privileges:true"));
+});
+
+test("Compose 允许选择短信通道并将必填项和超时回退交给 API 校验", (t) => {
+  const directory = temporary(t);
+  const envFile = join(directory, "empty.env");
+  writeFileSync(envFile, "");
+  const emptySms = Object.fromEntries(smsKeys.map((key) => [key, ""]));
+  const required = {
+    POSTGRES_PASSWORD: "test-only-postgres-password",
+    JWT_ACCESS_SECRET: "test-only-access-secret",
+    JWT_REFRESH_SECRET: "test-only-refresh-secret",
+    OTP_SECRET: "test-only-otp-secret",
+    CORS_ORIGINS: "https://example.invalid",
+  };
+  for (const sms of [
+    {
+      SMS_PROVIDER: "aliyun",
+      SMS_TIMEOUT_MS: "1500",
+      SMS_ALIYUN_ACCESS_KEY_ID: "test-only-aliyun-id",
+      SMS_ALIYUN_ACCESS_KEY_SECRET: "test-only-aliyun-secret",
+      SMS_ALIYUN_SIGN_NAME: "测试企业短信签名",
+      SMS_ALIYUN_TEMPLATE_CODE: "SMS_TEST_ONLY",
+      SMS_ALIYUN_SECURITY_TOKEN: "test-only-aliyun-session",
+    },
+    {
+      SMS_PROVIDER: "gateway",
+      SMS_GATEWAY_URL: "https://example.invalid/sms",
+      SMS_GATEWAY_TOKEN: "test-only-gateway-token",
+      SMS_GATEWAY_TIMEOUT_MS: "2000",
+    },
+    {},
+  ]) {
+    const expected = { ...emptySms, ...sms };
+    const values = composeConfiguration(envFile, {
+      ...required,
+      ...expected,
+    }).services.api.environment;
+    for (const key of smsKeys)
+      assert.equal(
+        values[key],
+        expected[key],
+        `${key} must reach API unchanged`,
+      );
+  }
 });
 
 test("两个部署工作流必须等待同一提交的完整 CI，根配置变更也会触发", () => {

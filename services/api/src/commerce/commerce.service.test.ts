@@ -66,6 +66,38 @@ test("商务状态列出未配置的认证密钥名且开发环境允许 dev-gra
   assert.ok(status.storage.missing.includes("S3_ACCESS_KEY"));
 });
 
+test("商务状态检查选定的短信通道，mock不代表生产短信就绪", () => {
+  const values = {
+    SMS_PROVIDER: "aliyun",
+    SMS_ALIYUN_ACCESS_KEY_ID: "test-id",
+    SMS_ALIYUN_ACCESS_KEY_SECRET: "test-secret",
+    SMS_ALIYUN_SIGN_NAME: "测试河北",
+    SMS_ALIYUN_TEMPLATE_CODE: "SMS_123456",
+  };
+  const status = (overrides: Record<string, string>) => {
+    const settings = config({ ...values, ...overrides });
+    return new CommerceService(
+      settings,
+      {} as PrismaService,
+      {} as WalletService,
+      {} as MembershipService,
+      new AppleIapService(settings),
+      new AlipayService(settings),
+    ).status().sms;
+  };
+  assert.deepEqual(status({}), { ready: true, missing: [] });
+  assert.deepEqual(status({ SMS_ALIYUN_SIGN_NAME: "" }), {
+    ready: false,
+    missing: ["SMS_ALIYUN_SIGN_NAME"],
+  });
+  assert.equal(status({ SMS_PROVIDER: "mock" }).ready, false);
+  assert.ok(
+    !JSON.stringify(status({ SMS_ALIYUN_TEMPLATE_CODE: "bad" })).includes(
+      "test-secret",
+    ),
+  );
+});
+
 test("渠道密钥缺失时拒绝下单并指出环境变量", async () => {
   const service = new CommerceService(
     config(),
