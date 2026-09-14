@@ -2,18 +2,30 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  rmdir,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createNativeFixture } from "../tests/native/fixture.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const paintOnly = process.argv.includes("--paint-only");
+const inputsOnly = process.argv.includes("--inputs-only");
+assert.ok(!(paintOnly && inputsOnly), "Choose only one targeted journey");
+const targeted = paintOnly || inputsOnly;
 const output = resolve(
   root,
-  `out/verification/android-native/${paintOnly ? "journey-paint" : "journey"}`,
+  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : "journey"}`,
 );
 const serial = process.env.LUMIO_ANDROID_SERIAL;
 assert.match(
@@ -35,10 +47,28 @@ const { requireTestDatabaseUrl } = requireApi("./dist/testing/postgres.js");
 requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 await access(adb);
 await access(apk);
-await mkdir(output, { recursive: true });
-await rm(resolve(output, "result.json"), { force: true });
-await rm(resolve(output, "ui-checks.json"), { force: true });
-await rm(resolve(output, "saved-image-verification.json"), { force: true });
+const runLock = resolve(dirname(output), ".native-journey.lock");
+let ownsRunLock = false;
+let outputPrepared = false;
+async function prepareOutput() {
+  const previous = await readdir(output).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  if (previous.length) {
+    const archive = resolve(dirname(output), "archive");
+    await mkdir(archive, { recursive: true });
+    await rename(
+      output,
+      resolve(
+        archive,
+        `${basename(output)}-${Date.now()}-${randomUUID().slice(0, 8)}`,
+      ),
+    );
+  }
+  await mkdir(output, { recursive: true });
+  outputPrepared = true;
+}
 const env = {
   ...process.env,
   ANDROID_HOME: sdk,
@@ -157,7 +187,8 @@ async function cleanup() {
     try {
       await fixture?.cleanup();
     } finally {
-      await rm(resolve(output, "fixture.json"), { force: true });
+      if (outputPrepared)
+        await rm(resolve(output, "fixture.json"), { force: true });
       for (const port of reversedPorts)
         await run(adb, [
           "-P",
@@ -169,7 +200,9 @@ async function cleanup() {
           `tcp:${port}`,
         ]);
     }
-  })());
+  })().finally(async () => {
+    if (ownsRunLock) await rmdir(runLock);
+  }));
 }
 for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => {
@@ -203,7 +236,43 @@ try {
     ]),
     "1",
   );
+  // All modes share ports and one emulator. Refuse a duplicate before moving
+  // its evidence directory or deleting its still-live fixture credentials.
+  await mkdir(dirname(output), { recursive: true });
+  await mkdir(runLock).catch((error) => {
+    if (error.code === "EEXIST")
+      throw new Error(
+        "A native journey holds the run lock; do not start another run",
+      );
+    throw error;
+  });
+  ownsRunLock = true;
   await Promise.all([freePort(3411), freePort(8081)]);
+  await prepareOutput();
+  // Preserve the entire lifecycle across process death; a final tail can omit
+  // the result-delivery error while UIAutomator produces hundreds of log lines.
+  await run(adb, ["-P", adbPort, "-s", serial, "logcat", "-c"]);
+  const nativeLog = start(
+    adb,
+    [
+      "-P",
+      adbPort,
+      "-s",
+      serial,
+      "logcat",
+      "-v",
+      "threadtime",
+      "-b",
+      "main",
+      "-b",
+      "system",
+      "-b",
+      "events",
+      "-b",
+      "crash",
+    ],
+    "native",
+  );
   const api = start(
     process.execPath,
     ["services/api/dist/scripts/start-admin-e2e.js"],
@@ -265,6 +334,7 @@ try {
       "--fixture",
       resolve(output, "fixture.json"),
       ...(paintOnly ? ["--paint-only"] : []),
+      ...(inputsOnly ? ["--inputs-only"] : []),
     ],
     "journey",
   );
@@ -274,11 +344,29 @@ try {
     0,
     "Native UI journey failed; inspect journey.log and screenshots",
   );
-  const image = paintOnly
+  assert.equal(
+    nativeLog.child.exitCode,
+    null,
+    "Native log capture exited early",
+  );
+  assert.equal(
+    nativeLog.child.signalCode,
+    null,
+    "Native log capture was interrupted",
+  );
+  const nativeEvents = await readFile(resolve(output, "native.log"), "utf8");
+  assert.ok(nativeEvents.length > 0, "Native lifecycle log is missing");
+  assert.doesNotMatch(
+    nativeEvents,
+    /Tried to access onActivityResult while context is not ready/,
+    "Android dropped an Activity result during cold start; inspect native.log",
+  );
+  const image = targeted
     ? undefined
     : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
-  const paint = await fixture.verifyPaintImages();
-  const unavailablePayment = paintOnly
+  const paint = inputsOnly ? undefined : await fixture.verifyPaintImages();
+  const inputs = paintOnly ? undefined : await fixture.verifyInputImage();
+  const unavailablePayment = targeted
     ? undefined
     : await fixture.verifyNoPayment();
   const checks = JSON.parse(
@@ -289,8 +377,8 @@ try {
     JSON.stringify(
       {
         status: "passed",
-        scope: paintOnly
-          ? "Android creator-paint journey only; not the complete native regression"
+        scope: targeted
+          ? `Android ${inputsOnly ? "configured-inputs" : "creator-paint"} journey only; not the complete native regression`
           : "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
         serial,
         avd,
@@ -306,6 +394,7 @@ try {
         checks,
         image,
         paint,
+        inputs,
         unavailablePayment,
       },
       null,

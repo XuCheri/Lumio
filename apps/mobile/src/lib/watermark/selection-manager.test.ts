@@ -190,6 +190,109 @@ describe("Android image selection recovery", () => {
     await s.manager.select(intent("replacement"));
     expect(s.manager.take("account-a", intent().route)?.image).toEqual(image);
   });
+  it.each([
+    ["cancellation", { canceled: true }, null],
+    ["selected image", result, image],
+  ] as const)(
+    "a late %s notification rechecks an in-flight empty read and delivers the original context once",
+    async (_name, lateResult, expectedImage) => {
+      const s = setup();
+      s.values.set(
+        "lumio-image-selection-v1",
+        JSON.stringify({ ...intent(), phase: "waiting" }),
+      );
+      await s.manager.bind("account-a");
+      const reading = deferred<SelectionResult | null>();
+      const started = deferred<void>();
+      s.pending
+        .mockImplementationOnce(() => {
+          started.resolve();
+          return reading.promise;
+        })
+        .mockResolvedValueOnce(lateResult);
+      const initial = s.manager.recover();
+      await started.promise;
+      // The native result arrived after the first get-and-clear read saw null,
+      // but before that old read's Promise reached JS. Coalesce this burst.
+      const notifications = Array.from({ length: 4 }, () =>
+        s.manager.recover(),
+      );
+      reading.resolve(null);
+      await Promise.all([initial, ...notifications]);
+      expect(s.pending).toHaveBeenCalledTimes(2);
+      expect(s.manager.take("account-a", intent().route)).toMatchObject({
+        id: "one",
+        context: intent().context,
+        image: expectedImage,
+      });
+      expect(s.manager.take("account-a", intent().route)).toBeNull();
+      expect(s.normalize).toHaveBeenCalledTimes(expectedImage ? 1 : 0);
+      expect(s.launch).not.toHaveBeenCalled();
+    },
+  );
+  it("an empty follow-up read stops until another notification, without assuming cancellation", async () => {
+    const s = setup();
+    s.values.set(
+      "lumio-image-selection-v1",
+      JSON.stringify({ ...intent(), phase: "waiting" }),
+    );
+    await s.manager.bind("account-a");
+    const reading = deferred<SelectionResult | null>();
+    const started = deferred<void>();
+    s.pending.mockImplementationOnce(() => {
+      started.resolve();
+      return reading.promise;
+    });
+    const initial = s.manager.recover();
+    await started.promise;
+    const notification = s.manager.recover();
+    reading.resolve(null);
+    await Promise.all([initial, notification]);
+    expect(s.pending).toHaveBeenCalledTimes(2);
+    expect(s.manager.peek()).toMatchObject({ id: "one", phase: "waiting" });
+    expect(s.manager.take("account-a", intent().route)).toBeNull();
+    expect(s.normalize).not.toHaveBeenCalled();
+    s.pending.mockResolvedValueOnce({ canceled: true });
+    await s.manager.recover();
+    expect(s.pending).toHaveBeenCalledTimes(3);
+    expect(s.manager.take("account-a", intent().route)?.image).toBeNull();
+  });
+  it("a queued recovery after an account switch cannot apply the old account's result", async () => {
+    const s = setup();
+    s.values.set(
+      "lumio-image-selection-v1",
+      JSON.stringify({ ...intent(), phase: "waiting" }),
+    );
+    await s.manager.bind("account-a");
+    const reading = deferred<SelectionResult | null>();
+    const started = deferred<void>();
+    s.pending
+      .mockImplementationOnce(() => {
+        started.resolve();
+        return reading.promise;
+      })
+      .mockResolvedValueOnce(result);
+    const initial = s.manager.recover();
+    await started.promise;
+    await s.manager.bind(null);
+    s.values.set(
+      "lumio-image-selection-v1",
+      JSON.stringify({ ...intent("two", "account-b"), phase: "waiting" }),
+    );
+    await s.manager.bind("account-b");
+    const notification = s.manager.recover();
+    reading.resolve({ canceled: true });
+    await Promise.all([initial, notification]);
+    expect(s.pending).toHaveBeenCalledTimes(2);
+    expect(s.manager.take("account-a", intent().route)).toBeNull();
+    expect(s.manager.take("account-b", intent().route)).toMatchObject({
+      id: "two",
+      accountId: "account-b",
+      image,
+    });
+    expect(s.manager.take("account-b", intent().route)).toBeNull();
+    expect(s.normalize).toHaveBeenCalledOnce();
+  });
   it("does not open the OS picker when preserving its destination fails", async () => {
     const s = setup();
     s.storage.setItem.mockImplementation(() => {

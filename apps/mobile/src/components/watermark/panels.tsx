@@ -324,7 +324,12 @@ export function SheetShell({
           >
             {title}
           </Text>
-          <Pressable onPress={onClose} hitSlop={10}>
+          <Pressable
+            onPress={onClose}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`关闭${title}`}
+          >
             <X color={E.text} size={22} />
           </Pressable>
         </View>
@@ -394,7 +399,10 @@ export function Inspector({
       mergeLayers(ids, image);
     } catch (error) {
       if (authClient.getEpoch() === epoch)
-        notify("无法合并", error instanceof Error ? error.message : "请重新读取图层后重试");
+        notify(
+          "无法合并",
+          error instanceof Error ? error.message : "请重新读取图层后重试",
+        );
     }
   };
 

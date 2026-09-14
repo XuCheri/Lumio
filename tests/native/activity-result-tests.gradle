@@ -7,6 +7,13 @@ gradle.afterProject { project, state ->
         project.android.sourceSets.test.java.srcDir(new File(initscript.sourceFile.parentFile, 'kotlin/picker'))
         project.dependencies.add('testImplementation', 'junit:junit:4.13.2')
         project.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.16.1')
+        project.dependencies.add('testImplementation', 'io.mockk:mockk:1.13.5')
+        project.android.testOptions.unitTests.all { task ->
+            task.testLogging.events 'passed', 'failed', 'skipped'
+        }
+    }
+    if (project.path == ':expo' && state.failure == null) {
+        project.android.sourceSets.test.java.srcDir(new File(initscript.sourceFile.parentFile, 'kotlin/expo'))
         project.android.testOptions.unitTests.all { task ->
             task.testLogging.events 'passed', 'failed', 'skipped'
         }

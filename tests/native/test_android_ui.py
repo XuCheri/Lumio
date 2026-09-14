@@ -86,5 +86,132 @@ class AndroidUISnapshotTests(unittest.TestCase):
             self.assertEqual(driver.tree.call_count, 1)
 
 
+class AndroidUITextReplacementTests(unittest.TestCase):
+    def field(self, text="old", focused=True, label="YourName", hint="请输入YourName"):
+        return ET.Element("node", {
+            "class": "android.widget.EditText", "package": "com.lumio.app",
+            "text": text, "content-desc": label, "hint": hint,
+            "focused": str(focused).lower(), "enabled": "true",
+            "bounds": "[10,100][500,200]",
+        })
+
+    def hierarchy(self, *fields):
+        root = ET.Element("hierarchy")
+        root.extend(fields)
+        return root
+
+    def driver(self, snapshots, original=None):
+        driver = AndroidUI.__new__(AndroidUI)
+        driver.find = Mock(return_value=original if original is not None else self.field(focused=False))
+        driver.tree = Mock(side_effect=snapshots)
+        driver.shell = Mock(return_value="mInputShown=false")
+        return driver
+
+    def mutations(self, driver, command):
+        return [call.args for call in driver.shell.call_args_list if call.args[:len(command)] == command]
+
+    def test_focus_and_delayed_controlled_clear_are_observed_before_one_input(self):
+        driver = self.driver([
+            self.hierarchy(self.field(focused=False), self.field(label="OtherField")),
+            self.hierarchy(self.field()),
+            self.hierarchy(self.field()),  # DEL returned, but RN still exposes its old value.
+            self.hierarchy(self.field(text="请输入YourName")),
+        ])
+        reads_at_mutation = []
+
+        def shell(*args):
+            if args[0] == "input":
+                reads_at_mutation.append((args[:2], driver.tree.call_count))
+            return "mInputShown=false"
+
+        driver.shell.side_effect = shell
+        with patch("android_ui.time.sleep"):
+            driver.replace_text("YourName", "New value")
+        self.assertEqual(reads_at_mutation, [
+            (("input", "tap"), 0),
+            (("input", "keycombination"), 2),
+            (("input", "keyevent"), 2),
+            (("input", "text"), 4),
+        ])
+        self.assertEqual(self.mutations(driver, ("input", "keyevent")), [("input", "keyevent", "KEYCODE_DEL")])
+        self.assertEqual(self.mutations(driver, ("input", "text")), [("input", "text", "New%svalue")])
+
+    def test_placeholder_only_title_keeps_its_identity_after_clear_and_keyboard_movement(self):
+        title_hint = "流程名称（如：斜纹平铺·防盗款）"
+        original = self.field("OldTitle", False, label="", hint=title_hint)
+        focused = self.field("OldTitle", label="", hint=title_hint)
+        empty = self.field(title_hint, label="", hint=title_hint)
+        empty.set("bounds", "[10,300][500,400]")
+        driver = self.driver([self.hierarchy(focused), self.hierarchy(empty)], original)
+        driver.replace_text(title_hint, "NewTitle")
+        self.assertEqual(len(self.mutations(driver, ("input", "tap"))), 1)
+        self.assertEqual(self.mutations(driver, ("input", "text")), [("input", "text", "NewTitle")])
+
+    def test_clearing_to_empty_does_not_type_or_navigate_back_with_closed_keyboard(self):
+        driver = self.driver([self.hierarchy(self.field()), self.hierarchy(self.field(text=""))])
+        driver.replace_text("YourName", "")
+        self.assertEqual(self.mutations(driver, ("input", "text")), [])
+        self.assertEqual(self.mutations(driver, ("input", "keyevent")), [("input", "keyevent", "KEYCODE_DEL")])
+
+    def test_clear_timeout_does_not_repeat_delete_or_type_into_old_content(self):
+        driver = self.driver([self.hierarchy(self.field()), self.hierarchy(self.field())])
+        with patch("android_ui.time.monotonic", side_effect=[0, 0, 10]), self.assertRaisesRegex(AssertionError, "did not clear"):
+            driver.replace_text("YourName", "Replacement")
+        self.assertEqual(self.mutations(driver, ("input", "keyevent")), [("input", "keyevent", "KEYCODE_DEL")])
+        self.assertEqual(self.mutations(driver, ("input", "text")), [])
+
+    def test_focus_timeout_does_not_delete_from_the_previous_field(self):
+        driver = self.driver([self.hierarchy(self.field(focused=False), self.field(label="OtherField"))])
+        with patch("android_ui.time.monotonic", side_effect=[0, 10]), self.assertRaisesRegex(AssertionError, "did not receive input focus"):
+            driver.replace_text("YourName", "Replacement")
+        self.assertEqual(len(self.mutations(driver, ("input", "tap"))), 1)
+        self.assertEqual(self.mutations(driver, ("input", "keycombination")), [])
+        self.assertEqual(self.mutations(driver, ("input", "keyevent")), [])
+        self.assertEqual(self.mutations(driver, ("input", "text")), [])
+
+    def test_focus_moving_after_delete_does_not_type_into_another_empty_field(self):
+        driver = self.driver([
+            self.hierarchy(self.field()),
+            self.hierarchy(self.field(focused=False), self.field(text="", label="OtherField")),
+        ])
+        with self.assertRaisesRegex(AssertionError, "focus moved away"):
+            driver.replace_text("YourName", "Replacement")
+        self.assertEqual(self.mutations(driver, ("input", "keyevent")), [("input", "keyevent", "KEYCODE_DEL")])
+        self.assertEqual(self.mutations(driver, ("input", "text")), [])
+
+    def test_missing_snapshot_during_clear_only_retries_the_observation(self):
+        driver = self.driver([
+            self.hierarchy(self.field()),
+            SnapshotUnavailable("not ready"),
+            self.hierarchy(self.field(text="")),
+        ])
+        with patch("android_ui.time.sleep"):
+            driver.replace_text("YourName", "Replacement")
+        self.assertEqual(driver.tree.call_count, 3)
+        self.assertEqual(self.mutations(driver, ("input", "keyevent")), [("input", "keyevent", "KEYCODE_DEL")])
+        self.assertEqual(self.mutations(driver, ("input", "text")), [("input", "text", "Replacement")])
+
+    def test_ambiguous_focus_fails_without_mutating_either_field(self):
+        driver = self.driver([self.hierarchy(self.field(), self.field(label="OtherField"))])
+        with self.assertRaisesRegex(AssertionError, "Multiple editable fields"):
+            driver.replace_text("YourName", "Replacement")
+        self.assertEqual(self.mutations(driver, ("input", "keycombination")), [])
+        self.assertEqual(self.mutations(driver, ("input", "text")), [])
+
+    def test_non_editable_or_unidentifiable_targets_are_not_tapped(self):
+        node = self.field()
+        node.set("class", "android.widget.TextView")
+        driver = self.driver([], node)
+        with self.assertRaisesRegex(AssertionError, "editable"):
+            driver.replace_text("YourName", "Replacement")
+        driver.shell.assert_not_called()
+        node.set("class", "android.widget.EditText")
+        node.set("content-desc", "")
+        node.set("hint", "")
+        with self.assertRaisesRegex(AssertionError, "identifiable"):
+            driver.replace_text("old", "Replacement")
+        driver.shell.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -87,7 +87,7 @@ export function createSelectionManager(options: {
     | { id: string; ticket: number; task: Promise<void> }
     | undefined;
   let hydration: Promise<void> | undefined;
-  let recovery: Promise<void> | undefined;
+  let recovery: { requested: boolean; task: Promise<void> } | undefined;
   let writes: Promise<unknown> = Promise.resolve();
   const listeners = new Set<() => void>();
   const emit = () => {
@@ -254,27 +254,43 @@ export function createSelectionManager(options: {
     },
     async recover() {
       await hydration;
-      if (recovery) return recovery;
-      const ticket = generation;
-      const id = record?.id;
-      recovery = (async () => {
+      if (recovery) {
+        // A native result can arrive after the in-flight get-and-clear read
+        // already saw null. Joining its Promise alone would lose that signal.
+        recovery.requested = true;
+        return recovery.task;
+      }
+      const job = { requested: false, task: Promise.resolve() };
+      recovery = job;
+      job.task = Promise.resolve().then(async () => {
         try {
-          const result = await options.pending();
-          if (!id || !current(id, ticket)) return;
-          if (!valid(record)) {
-            this.discard(id);
-            return;
-          }
-          if (record?.phase === "asset") await normalize(id, ticket);
-          else if (record?.phase === "waiting" && result)
-            await finish(id, ticket, result);
-        } catch (error) {
-          if (id) await failed(id, ticket, error);
+          do {
+            job.requested = false;
+            const ticket = generation;
+            const id = record?.id;
+            try {
+              const result = await options.pending();
+              if (!id || !current(id, ticket)) continue;
+              if (!valid(record)) {
+                this.discard(id);
+                continue;
+              }
+              if (record?.phase === "asset") await normalize(id, ticket);
+              else if (record?.phase === "waiting" && result)
+                await finish(id, ticket, result);
+            } catch (error) {
+              if (id) await failed(id, ticket, error);
+            }
+            // Only another explicit notification requests a further read.
+            // Null is neither cancellation nor a reason to poll indefinitely.
+          } while (job.requested);
         } finally {
-          recovery = undefined;
+          // Clear synchronously before publishing completion: a notification
+          // arriving after this pass must start a new task, not join a done one.
+          if (recovery === job) recovery = undefined;
         }
-      })();
-      return recovery;
+      });
+      return job.task;
     },
     async select(intent: SelectionIntent) {
       await hydration;

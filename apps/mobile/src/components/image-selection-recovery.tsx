@@ -7,7 +7,10 @@ import {
   type Href,
 } from "expo-router";
 import { useAccountAccess } from "@/hooks/use-account";
-import { imageSelection } from "@/lib/watermark/image-selection";
+import {
+  imageSelection,
+  subscribeImageSelectionResult,
+} from "@/lib/watermark/image-selection";
 import { useTokens } from "@/theme/tokens";
 import { selectionRoute } from "@/lib/watermark/selection-context";
 import { useSession } from "@/store/session";
@@ -29,24 +32,24 @@ export function ImageSelectionRecovery() {
   useEffect(() => {
     if (!imageSelection || !account.ready || restorationError) return;
     let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
     const recover = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        void imageSelection!
-          .bind(account.enabled ? account.userId : null)
-          .then(() => {
-            if (alive) return imageSelection!.recover();
-          });
-      }, 250);
+      if (!alive) return;
+      void imageSelection!
+        .bind(account.enabled ? account.userId : null)
+        .then(() => {
+          if (alive) return imageSelection!.recover();
+        });
     };
+    // Subscribe before the first read: a result published before subscription is
+    // still pending; a later result wakes recovery even after the app is active.
+    const stopResultSubscription = subscribeImageSelectionResult(recover);
     recover();
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") recover();
     });
     return () => {
       alive = false;
-      clearTimeout(timer);
+      stopResultSubscription();
       subscription.remove();
     };
   }, [account.ready, account.enabled, account.userId, restorationError]);

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from android_ui import AndroidUI
 from android_paint import verify_paint
+from android_inputs import verify_inputs
 from android_picker import destroy_activities, recreate_picker
 
 
@@ -20,6 +21,7 @@ def main():
     parser.add_argument("--output", required=True)
     parser.add_argument("--fixture", required=True)
     parser.add_argument("--paint-only", action="store_true")
+    parser.add_argument("--inputs-only", action="store_true")
     args = parser.parse_args()
     output = Path(args.output)
     fixture = json.loads(Path(args.fixture).read_text())
@@ -28,6 +30,8 @@ def main():
     created_media_ids = set()
     previous_activity_setting = device.shell("settings", "get", "global", "always_finish_activities")
     previous_development_setting = device.shell("settings", "get", "global", "development_settings_enabled")
+    debug_preferences = "shared_prefs/com.lumio.app_preferences.xml"
+    configured_debug_host = False
 
     def passed(name):
         checks.append(name)
@@ -55,7 +59,17 @@ def main():
         # These changes apply only after AndroidUI verifies our dedicated AVD name.
         device.run("logcat", "-b", "crash", "-c")
         device.shell("pm", "clear", "com.lumio.app")
-        destroy_activities(device, not args.paint_only)
+        # Configure RN's supported debug-server preference before its first
+        # launch. All bundle/HMR/reload traffic then uses our adb reverse tunnel.
+        # pm clear above guarantees this is a fresh test app; never overwrite
+        # existing preferences or modify the emulator's protected system props.
+        device.shell("run-as", "com.lumio.app", "mkdir", "-p", "shared_prefs")
+        preference_xml = '<map><string name="debug_http_host">127.0.0.1:8081</string></map>'
+        device.shell("run-as", "com.lumio.app", "sh", "-c",
+                     f"test ! -e {debug_preferences} && printf '%s' '{preference_xml}' > {debug_preferences}")
+        configured_debug_host = True
+        assert device.shell("run-as", "com.lumio.app", "cat", debug_preferences) == preference_xml
+        destroy_activities(device, not (args.paint_only or args.inputs_only))
         # Reanimated checks TRANSITION_ANIMATION_SCALE for reduced motion. Setting it
         # to 0 shows a debug LogBox over the editor toolbar. Use ordinary animation
         # settings and wait for actual UI states, without suppressing runtime warnings.
@@ -64,12 +78,15 @@ def main():
         device.shell("input", "keyevent", "KEYCODE_WAKEUP")
         device.shell("wm", "dismiss-keyguard")
         device.shell("mkdir", "-p", "/sdcard/Pictures/LumioNative")
-        if args.paint_only:
+        if args.paint_only or args.inputs_only:
             device.open(f"/watermark/apply?draftId={fixture['draftId']}")
             device.find("请输入手机号", timeout=60)
             login(fixture["a"])
             device.find("选择套用图片")
-            verify_paint(device, fixture, output, passed, media, created_media_ids)
+            if args.inputs_only:
+                verify_inputs(device, fixture, output, passed, media, created_media_ids)
+            else:
+                verify_paint(device, fixture, output, passed, media, created_media_ids)
             return
         input_name = f"lumio-native-{fixture['draftId']}.jpg"
         device_path = f"/sdcard/Pictures/LumioNative/{input_name}"
@@ -175,6 +192,7 @@ def main():
         device.find(f"查看「{fixture['title']}」成品", timeout=45)
         passed("A cold app restart restores the authenticated account and its real render history")
         verify_paint(device, fixture, output, passed, media, created_media_ids)
+        verify_inputs(device, fixture, output, passed, media, created_media_ids)
         device.open("/wallet")
         device.tap("充值")
         assert device.find("充值暂未开放").get("enabled") == "false", "Android must not offer an unconfigured payment channel"
@@ -195,12 +213,15 @@ def main():
         device.find("还没有出图任务")
         device.absent(fixture["title"])
         device.absent(fixture["paintTitle"])
+        device.absent(fixture["inputsTitle"])
         device.open(f"/watermark/apply?draftId={fixture['draftId']}")
         device.find("流程不存在")
         device.screenshot("08-account-isolation")
         passed("A second real account cannot see the first account's history or apply its private draft")
     except BaseException:
         try:
+            if device.last_tree is not None:
+                (output / "failure-window.xml").write_bytes((output / "last-window.xml").read_bytes())
             (output / "failure-crash.txt").write_text(device.run("logcat", "-b", "crash", "-d"), encoding="utf-8")
             device.screenshot("failure")
             (output / "failure-logcat.txt").write_text(device.run("logcat", "-d", "-t", "600"), encoding="utf-8")
@@ -225,6 +246,8 @@ def main():
         else:
             cleanup(lambda: device.shell("settings", "put", "global", "development_settings_enabled", previous_development_setting))
         cleanup(lambda: device.shell("am", "force-stop", "com.lumio.app"))
+        if configured_debug_host:
+            cleanup(lambda: device.shell("run-as", "com.lumio.app", "rm", "-f", debug_preferences))
         for media_id in created_media_ids:
             assert media_id.isdigit()
             cleanup(lambda media_id=media_id: device.shell("content", "delete", "--uri", f"content://media/external/images/media/{media_id}"))

@@ -1,21 +1,30 @@
 package expo.modules.imagepicker
 
 import android.net.Uri
+import android.os.Bundle
 import androidx.activity.result.ActivityResultCallback
 import expo.modules.imagepicker.contracts.ImagePickerContractResult
 import expo.modules.kotlin.activityresult.AppContextActivityResultCaller
 import expo.modules.kotlin.activityresult.AppContextActivityResultContract
 import expo.modules.kotlin.activityresult.AppContextActivityResultFallbackCallback
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.events.EventEmitter
 import expo.modules.kotlin.functions.SuspendFunctionComponent
+import expo.modules.kotlin.modules.Module
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.unmockkAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.Serializable
+import java.lang.ref.WeakReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
@@ -25,8 +34,23 @@ class LumioImagePickerPendingTest {
     private val definition = module.definition()
     private var fallback: ((ImagePickerContractResult) -> Unit)? = null
     private val options = ImagePickerOptions()
+    val events = mutableListOf<String>()
+    var onAvailable: (() -> Unit)? = null
 
     init {
+      val context = mockk<AppContext>(relaxed = true)
+      val emitter = mockk<EventEmitter>(relaxed = true)
+      every { context.eventEmitter(module) } returns emitter
+      every { emitter.emit(any<String>(), any<Bundle>()) } answers {
+        events.add(firstArg())
+        onAvailable?.invoke()
+        Unit
+      }
+      Module::class.java.getDeclaredField("_appContextHolder").apply {
+        isAccessible = true
+        set(module, WeakReference(context))
+      }
+      assertTrue(definition.eventsDefinition!!.names.contains("onPendingResultAvailable"))
       val caller = object : AppContextActivityResultCaller {
         @Suppress("UNCHECKED_CAST")
         override suspend fun <I : Serializable, O> registerForActivityResult(
@@ -65,6 +89,19 @@ class LumioImagePickerPendingTest {
 
     fun pending() = invoke("getPendingResultAsync") as ImagePickerResponse?
     fun cancelNewSelection() = invoke("launchImageLibraryAsync", options) as ImagePickerResponse
+  }
+
+  @After fun cleanMocks() = unmockkAll()
+
+  @Test fun lateFallbackPublishesOnlyAfterTheResultCanBeConsumed() {
+    val h = Harness()
+    val received = mutableListOf<ImagePickerResponse>()
+    assertNull(h.pending())
+    h.onAvailable = { received.add(requireNotNull(h.pending())) }
+    h.deliver(ImagePickerContractResult.Cancelled)
+    assertEquals(listOf("onPendingResultAvailable"), h.events)
+    assertTrue(received.single().canceled)
+    assertNull(h.pending())
   }
 
   @Test fun cancellationSurvivesFallbackAndIsConsumedOnce() {

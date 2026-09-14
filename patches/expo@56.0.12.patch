@@ -1,3 +1,51 @@
+diff --git a/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt b/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+index 74f9d8a5acd466dac8fc213caa02e72dbd51b132..fe8e6d1c572f4756728a1904d3462d45d7d1725b 100644
+--- a/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
++++ b/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+@@ -26,10 +26,12 @@ import expo.modules.core.interfaces.ReactActivityHandler.DelayLoadAppHandler
+ import expo.modules.core.interfaces.ReactActivityLifecycleListener
+ import expo.modules.kotlin.Utils
+ import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.CancellationException
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.CoroutineStart
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.runInterruptible
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ import java.lang.reflect.Field
+@@ -255,6 +257,9 @@ class ReactActivityDelegateWrapper(
+      */
+     launchLifecycleScopeWithLock {
+       loadAppReady.await()
++      // loadAppReady only means the delegate can start loading. ReactHost can
++      // publish a context before its native modules are ready to receive results.
++      awaitReactInstance()
+       delegate.onActivityResult(requestCode, resultCode, data)
+     }
+   }
+@@ -431,6 +436,20 @@ class ReactActivityDelegateWrapper(
+     }
+   }
+ 
++  private suspend fun awaitReactInstance() {
++    val host = reactHost ?: return
++    // start() reuses the host's initialization task; it does not mount a surface.
++    // TaskInterface exposes a blocking wait, so keep it off the UI thread and
++    // interrupt the wait if the Activity lifecycle is destroyed. Recheck after
++    // waking because the underlying Object.wait may wake spuriously.
++    val task = host.start()
++    runInterruptible(Dispatchers.IO) {
++      while (!task.isCompleted()) task.waitForCompletion()
++      if (task.isCancelled()) throw CancellationException("ReactHost initialization was cancelled")
++      task.getError()?.let { throw it }
++    }
++  }
++
+   private suspend fun awaitDelayLoadAppWhenReady(delayLoadAppHandler: DelayLoadAppHandler?) {
+     if (delayLoadAppHandler == null) {
+       return
 diff --git a/src/dom/dom-entry.tsx b/src/dom/dom-entry.tsx
 index 46f25f77f998a67a3b560afad7eca2dfc35c8185..8d27f57771134d4c936b64a9e793001ac7ce5df4 100644
 --- a/src/dom/dom-entry.tsx

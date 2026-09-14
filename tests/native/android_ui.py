@@ -129,6 +129,69 @@ class AndroidUI:
         self.shell("input", "text", text.replace(" ", "%s"))
         self.shell("input", "keyevent", "KEYCODE_BACK")
 
+    def replace_text(self, label, text):
+        """Replace a real focused Android EditText, without injecting app state."""
+        if not text.isascii() or "%" in text:
+            raise ValueError("ADB test input must be unambiguous ASCII fixture data")
+        node = self.find(label)
+        assert node.get("class") == "android.widget.EditText", "Replacement requires an editable field"
+        identity = next(((key, node.get(key)) for key in ("content-desc", "resource-id", "hint")
+                         if node.get(key)), None)
+        assert identity, "Replacement requires an identifiable editable field"
+
+        def wait_for_focus(cleared=False):
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    tree = self.tree()
+                except SnapshotUnavailable:
+                    # Retry only the current read, never a tap, deletion or input.
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.2)
+                    continue
+                focused = [candidate for candidate in self.targets(tree, class_name="android.widget.EditText")
+                           if candidate.get("focused") == "true"]
+                assert len(focused) <= 1, "Multiple editable fields claim input focus"
+                if focused:
+                    current = focused[0]
+                    same_field = (current.get(identity[0]) == identity[1] and
+                                  current.get("package") == node.get("package"))
+                    if cleared:
+                        assert same_field, "Input focus moved away during text replacement"
+                    if same_field:
+                        value = current.get("text", "")
+                        # Android accessibility can expose an empty EditText's
+                        # placeholder as text as well as in the hint attribute.
+                        empty = not value or bool(current.get("hint") and value == current.get("hint"))
+                        if not cleared or empty:
+                            return
+                assert time.monotonic() < deadline, (
+                    "Editable field did not clear before replacement" if cleared
+                    else "Editable field did not receive input focus"
+                )
+                time.sleep(0.2)
+
+        self.tap_node(node)
+        wait_for_focus()
+        self.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+        self.shell("input", "keyevent", "KEYCODE_DEL")
+        # RN's controlled value can still be applying the deletion after the ADB
+        # command returns. Observe it before sending one replacement sequence.
+        wait_for_focus(cleared=True)
+        if text:
+            self.shell("input", "text", text.replace(" ", "%s"))
+        # A hardware text command does not guarantee the software keyboard opened.
+        # Back on a closed IME would navigate the app, rather than dismiss typing.
+        state = self.shell("dumpsys", "input_method")
+        if re.search(r"\bmInputShown=true\b", state):
+            self.shell("input", "keyevent", "KEYCODE_BACK")
+        deadline = time.monotonic() + 10
+        while not re.search(r"\bmInputShown=false\b", state):
+            assert time.monotonic() < deadline, "Keyboard did not close after text entry"
+            time.sleep(0.2)
+            state = self.shell("dumpsys", "input_method")
+
     def scroll_to(self, label, attempts=7):
         for _ in range(attempts):
             tree = self.tree()

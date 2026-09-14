@@ -1747,6 +1747,7 @@ function WatermarkEditorBody() {
             {isTextSel ? (
               <TextInput
                 value={selText?.text ?? ""}
+                accessibilityLabel="编辑水印文字"
                 onChangeText={(v) => setText(selected.id, v)}
                 placeholder="输入文字"
                 placeholderTextColor={E.muted}
@@ -1862,6 +1863,7 @@ function WatermarkEditorBody() {
         >
           <ScrollView
             horizontal
+            keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{
               paddingHorizontal: 22,

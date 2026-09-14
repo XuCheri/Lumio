@@ -27,6 +27,9 @@ await new Promise((resolveRun, reject) => {
       ":expo-image-picker:testDebugUnitTest",
       "--tests",
       "expo.modules.imagepicker.LumioImagePickerPendingTest",
+      ":expo:testDebugUnitTest",
+      "--tests",
+      "expo.modules.LumioActivityResultContextTest",
       ":lumio-app-links:testDebugUnitTest",
       "--tests",
       "com.lumio.applinks.*",
@@ -63,6 +66,13 @@ await new Promise((resolveRun, reject) => {
     else reject(new Error(`Native recovery unit tests failed (${code})`));
   });
 });
+await copyFile(
+  resolve(
+    root,
+    "apps/mobile/node_modules/expo/android/build/test-results/testDebugUnitTest/TEST-expo.modules.LumioActivityResultContextTest.xml",
+  ),
+  resolve(output, "activity-context-kotlin-tests.xml"),
+);
 await copyFile(
   resolve(
     root,

@@ -114,6 +114,18 @@ export async function createNativeFixture(apiBase, output) {
     }
     await halves(paintAuthorPath, 600, 400, "#ff0000", "#0000ff");
     await halves(paintBuyerPath, 400, 600, "#00ff00", "#ffff00");
+    const inputsTitle = `Inputs-${randomUUID().slice(0, 8)}`;
+    const inputsAuthorPath = resolve(output, "inputs-author.png");
+    const inputsBuyerPath = resolve(output, "inputs-buyer.png");
+    const inputsBasePath = resolve(output, "inputs-base.png");
+    for (const [path, color, width, height] of [
+      [inputsAuthorPath, "#ff0000", 48, 32],
+      [inputsBuyerPath, "#00ff00", 48, 32],
+      [inputsBasePath, "#222222", 160, 240],
+    ])
+      await sharp({ create: { width, height, channels: 4, background: color } })
+        .png()
+        .toFile(path);
     return {
       data: {
         apiBase,
@@ -123,6 +135,10 @@ export async function createNativeFixture(apiBase, output) {
         paintTitle,
         paintAuthorPath,
         paintBuyerPath,
+        inputsTitle,
+        inputsAuthorPath,
+        inputsBuyerPath,
+        inputsBasePath,
         observerToken: accessToken,
         a: { phone: a.user.phone, password: a.password },
         b: { phone: b.user.phone, password: b.password },
@@ -229,6 +245,144 @@ export async function createNativeFixture(apiBase, output) {
       },
       async cleanup() {
         for (const account of accounts.reverse()) await account.cleanup();
+      },
+      async verifyInputImage() {
+        const headers = { authorization: `Bearer ${accessToken}` };
+        const response = await fetch(`${apiBase}/me/watermark/renders`, {
+          headers,
+        });
+        assert.equal(response.status, 200);
+        const jobs = (await response.json()).items.filter(
+          (job) => job.title === inputsTitle,
+        );
+        assert.equal(jobs.length, 1);
+        assert.equal(jobs[0].status, "succeeded");
+        const prisma = new PrismaClient({
+          datasources: {
+            db: { url: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) },
+          },
+        });
+        let persistedTextInputs;
+        try {
+          const job = await prisma.watermarkRenderJob.findFirstOrThrow({
+            where: { id: jobs[0].id, userId: a.user.id },
+            select: {
+              status: true,
+              sourceRevisionId: true,
+              slotValues: true,
+              source: {
+                select: { draftId: true, revision: true, recipe: true },
+              },
+            },
+          });
+          assert.equal(job.status, "succeeded");
+          assert.equal(job.source.draftId, jobs[0].draftId);
+          assert.equal(job.source.revision, jobs[0].draftRevision);
+          const recipe = job.source.recipe;
+          const textSlots = recipe.slots.filter(
+            (slot) => slot.kind === "text" && slot.label === "YourName",
+          );
+          assert.equal(
+            textSlots.length,
+            1,
+            "The job must bind one YourName text input",
+          );
+          const slot = textSlots[0];
+          assert.equal(slot.required, true);
+          assert.equal(
+            job.slotValues[slot.id],
+            "NativeOwner",
+            "The successful job did not persist the entered replacement text",
+          );
+          const tiled = recipe.doc.layers.filter(
+            (layer) =>
+              layer.content?.kind === "tile" &&
+              layer.content.unit.kind === "text" &&
+              layer.content.unit.textSlotId === slot.id,
+          );
+          assert.equal(
+            tiled.length,
+            1,
+            "The job's tiled text lost its YourName binding",
+          );
+          const fixed = recipe.doc.layers.filter(
+            (layer) =>
+              layer.content?.kind === "text" &&
+              layer.content.text === "FixedMaker",
+          );
+          assert.equal(
+            fixed.length,
+            1,
+            "The job lost the fixed author signature",
+          );
+          assert.ok(
+            !fixed[0].content.textSlotId,
+            "The author signature became replaceable",
+          );
+          persistedTextInputs = {
+            scope:
+              "Persisted successful-job inputs and source recipe; text pixels not verified",
+            sourceRevisionId: job.sourceRevisionId,
+            draftRevision: job.source.revision,
+            replacementText: {
+              slotId: slot.id,
+              label: slot.label,
+              required: slot.required,
+              value: job.slotValues[slot.id],
+              tiledLayerId: tiled[0].id,
+            },
+            fixedSignature: {
+              layerId: fixed[0].id,
+              text: fixed[0].content.text,
+              replaceable: false,
+            },
+          };
+        } finally {
+          await prisma.$disconnect();
+        }
+        const remote = await fetch(
+          `${apiBase}/me/watermark/renders/${jobs[0].id}/content`,
+          { headers },
+        );
+        assert.equal(remote.status, 200);
+        const { readFile } = await import("node:fs/promises");
+        const bytes = await readFile(
+          resolve(output, "inputs-worker-result.png"),
+        );
+        assert.deepEqual(bytes, Buffer.from(await remote.arrayBuffer()));
+        const { data, info } = await sharp(bytes)
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        assert.equal(info.width, 160);
+        assert.equal(info.height, 240);
+        let green = 0,
+          red = 0;
+        for (let i = 0; i < data.length; i += 3) {
+          if (data[i] < 20 && data[i + 1] > 230 && data[i + 2] < 20) green++;
+          if (data[i] > 230 && data[i + 1] < 20 && data[i + 2] < 20) red++;
+        }
+        assert.ok(
+          green > 1000,
+          "The user-selected green logo is absent from the actual PNG",
+        );
+        assert.equal(red, 0, "The original red logo remains in the actual PNG");
+        const result = {
+          title: inputsTitle,
+          jobId: jobs[0].id,
+          draftId: jobs[0].draftId,
+          width: info.width,
+          height: info.height,
+          greenPixels: green,
+          originalRedPixels: red,
+          identicalToWorker: true,
+          persistedTextInputs,
+        };
+        await writeFile(
+          resolve(output, "inputs-image-verification.json"),
+          JSON.stringify(result, null, 2) + "\n",
+        );
+        return result;
       },
       async verifyPaintImages() {
         const { readFile } = await import("node:fs/promises");

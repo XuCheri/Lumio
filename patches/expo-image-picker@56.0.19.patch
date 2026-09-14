@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/imagepicker/ImagePickerModule.kt b/android/src/main/java/expo/modules/imagepicker/ImagePickerModule.kt
-index 50663d81d25054ebf5456fa465ba4d17a14bbe34..78dd296af8ed9f4b2b25712a4572170a71002eaa 100644
+index 50663d81d25054ebf5456fa465ba4d17a14bbe34..b682f728d77bafbd8b74f0f85b58e35f11045b1c 100644
 --- a/android/src/main/java/expo/modules/imagepicker/ImagePickerModule.kt
 +++ b/android/src/main/java/expo/modules/imagepicker/ImagePickerModule.kt
 @@ -16,7 +16,6 @@ import expo.modules.imagepicker.contracts.CropImageContractOptions
@@ -18,7 +18,16 @@ index 50663d81d25054ebf5456fa465ba4d17a14bbe34..78dd296af8ed9f4b2b25712a4572170a
  import kotlin.coroutines.resume
  import kotlin.coroutines.resumeWithException
  
-@@ -88,11 +88,12 @@ class ImagePickerModule : Module() {
+@@ -44,6 +44,8 @@ class ImagePickerModule : Module() {
+   override fun definition() = ModuleDefinition {
+     Name(moduleName)
+ 
++    Events("onPendingResultAvailable")
++
+     // region JS API
+ 
+     AsyncFunction("requestMediaLibraryPermissionsAsync") { writeOnly: Boolean, promise: Promise ->
+@@ -88,11 +90,12 @@ class ImagePickerModule : Module() {
      }
  
      AsyncFunction("getPendingResultAsync") Coroutine { ->
@@ -36,7 +45,7 @@ index 50663d81d25054ebf5456fa465ba4d17a14bbe34..78dd296af8ed9f4b2b25712a4572170a
      }
  
      // endregion
-@@ -127,11 +128,12 @@ class ImagePickerModule : Module() {
+@@ -127,11 +130,12 @@ class ImagePickerModule : Module() {
  
    /**
     * Stores result for an operation that has been interrupted by the activity destruction.
@@ -52,7 +61,7 @@ index 50663d81d25054ebf5456fa465ba4d17a14bbe34..78dd296af8ed9f4b2b25712a4572170a
  
    private var isPickerOpen = false
  
-@@ -205,6 +207,7 @@ class ImagePickerModule : Module() {
+@@ -205,6 +209,7 @@ class ImagePickerModule : Module() {
        }
  
        isPickerOpen = true
@@ -60,7 +69,7 @@ index 50663d81d25054ebf5456fa465ba4d17a14bbe34..78dd296af8ed9f4b2b25712a4572170a
        var result = launchPicker(pickerLauncher)
        if (
          !options.allowsMultipleSelection &&
-@@ -233,9 +236,7 @@ class ImagePickerModule : Module() {
+@@ -233,9 +238,10 @@ class ImagePickerModule : Module() {
     * destroy the launching application that is backgrounded.
     */
    private fun handleResultUponActivityDestruction(result: ImagePickerContractResult, options: ImagePickerOptions) {
@@ -68,10 +77,13 @@ index 50663d81d25054ebf5456fa465ba4d17a14bbe34..78dd296af8ed9f4b2b25712a4572170a
 -      pendingMediaPickingResult = PendingMediaPickingResult(result.data, options)
 -    }
 +    pendingMediaPickingResult.set(PendingMediaPickingResult(result, options))
++    // Notify after retaining the result. JS subscribes before draining existing
++    // results, so a fallback arriving after its first probe is not left waiting.
++    sendEvent("onPendingResultAvailable")
    }
  
    /**
-@@ -309,6 +310,6 @@ class ImagePickerModule : Module() {
+@@ -309,6 +315,6 @@ class ImagePickerModule : Module() {
   * Simple data structure to hold the data that has to be preserved after the Activity is destroyed.
   */
  internal data class PendingMediaPickingResult(
