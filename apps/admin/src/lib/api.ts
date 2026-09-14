@@ -1,3 +1,4 @@
+import { HomeAdImageView as HomeAdImageSchema } from "@lumio/shared";
 import type {
   WatermarkRenderQuery,
   WatermarkRenderPage,
@@ -22,6 +23,7 @@ import type {
   HomeAdQuery,
   HomeAdView,
   HomeAdTargetOption,
+  HomeAdImageView,
 } from "@lumio/shared";
 import type {
   CustomerAsset,
@@ -210,6 +212,28 @@ export const adminApi = {
       method: "PUT",
       body: JSON.stringify(input),
     }),
+  uploadHomeAdImage: async (
+    adId: string,
+    requestId: string,
+    file: File,
+    signal?: AbortSignal,
+  ): Promise<HomeAdImageView> => {
+    const form = new FormData();
+    form.append("requestId", requestId);
+    form.append("file", file);
+    const response = await request<unknown>(
+      `/home-ads/${encodeURIComponent(adId)}/images`,
+      { method: "POST", body: form, signal },
+    );
+    const parsed = HomeAdImageSchema.safeParse(response);
+    if (
+      !parsed.success ||
+      parsed.data.adId !== adId ||
+      parsed.data.id !== requestId
+    )
+      throw new AdminApiError(502, "上传结果暂未确认，请重试");
+    return parsed.data;
+  },
   customers: (query: CustomerQuery, signal?: AbortSignal) =>
     request<CustomerPage<CustomerSummary>>(`/users?${customerSearch(query)}`, {
       signal,

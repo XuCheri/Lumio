@@ -13,7 +13,19 @@ import {
   ValidateIf,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { HomeAdPlacement, HomeAdStatus, HomeAdTarget } from "@lumio/shared";
+import {
+  HOME_AD_IMAGE_MAX_BYTES,
+  HOME_AD_IMAGE_MAX_EDGE,
+  HomeAdPlacement,
+  HomeAdStatus,
+  HomeAdTarget,
+} from "@lumio/shared";
+const imageUuidPattern =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+const adUuidPattern =
+  "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const imageUrlDescription =
+  "公开 HTTPS 图片地址，或本广告上传接口返回的 /api/catalog/home-ads/{adId}/images/{imageId}；adId 保留广告编号原有大小写，imageId 须为小写 UUID；不接受查询参数、片段或其他相对路径";
 const trim = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim() : value;
 export class HomeAdFieldsDto {
@@ -27,7 +39,11 @@ export class HomeAdFieldsDto {
   @IsString()
   @MaxLength(120)
   subtitle!: string;
-  @ApiProperty({ format: "uri", maxLength: 2048 })
+  @ApiProperty({
+    format: "uri-reference",
+    maxLength: 2048,
+    description: imageUrlDescription,
+  })
   @Transform(trim)
   @IsString()
   @MaxLength(2048)
@@ -121,7 +137,12 @@ export class PublicHomeAdDto {
   @ApiProperty() id!: string;
   @ApiProperty() title!: string;
   @ApiProperty() subtitle!: string;
-  @ApiProperty({ format: "uri" }) imageUrl!: string;
+  @ApiProperty({
+    format: "uri-reference",
+    maxLength: 2048,
+    description: imageUrlDescription,
+  })
+  imageUrl!: string;
   @ApiProperty({ enum: HomeAdPlacement.options }) placement!: HomeAdPlacement;
   @ApiProperty() sortOrder!: number;
   @ApiProperty({ enum: HomeAdTarget.options }) targetKind!: HomeAdTarget;
@@ -158,4 +179,44 @@ export class HomeAdPageDto {
   @ApiProperty() total!: number;
   @ApiProperty() page!: number;
   @ApiProperty() pageSize!: number;
+}
+
+export class UploadHomeAdImageDto {
+  @ApiProperty({ format: "uuid" })
+  @IsUUID()
+  requestId!: string;
+}
+export class HomeAdImageViewDto {
+  @ApiProperty({ format: "uuid", pattern: `^${imageUuidPattern}$` })
+  id!: string;
+  @ApiProperty({
+    format: "uuid",
+    pattern: `^${adUuidPattern}$`,
+    description: "区分大小写，保持广告原有编号",
+  })
+  adId!: string;
+  @ApiProperty({ enum: ["ready"] }) status!: string;
+  @ApiProperty({
+    format: "uri-reference",
+    pattern: `^/api/catalog/home-ads/${adUuidPattern}/images/${imageUuidPattern}$`,
+    description: "与 adId、id 一致；仅当前引用此图片且可见的广告允许匿名读取",
+  })
+  imageUrl!: string;
+  @ApiProperty({
+    format: "uri-reference",
+    pattern: `^/api/admin/home-ads/${adUuidPattern}/images/${imageUuidPattern}$`,
+    description: "与 adId、id 一致；需要后台 owner 或 viewer 会话",
+  })
+  previewUrl!: string;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: HOME_AD_IMAGE_MAX_EDGE })
+  width!: number;
+  @ApiProperty({ type: "integer", minimum: 1, maximum: HOME_AD_IMAGE_MAX_EDGE })
+  height!: number;
+  @ApiProperty({
+    type: "integer",
+    minimum: 1,
+    maximum: HOME_AD_IMAGE_MAX_BYTES,
+  })
+  bytes!: number;
+  @ApiProperty({ enum: ["image/webp"] }) mime!: string;
 }

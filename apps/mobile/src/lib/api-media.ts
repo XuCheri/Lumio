@@ -1,3 +1,12 @@
+import { parseHomeAdImageUrl } from "@lumio/shared";
+
+/** Resolve after feed validation, keeping the write contract independent of a device's API origin. */
+export function resolveHomeAdImageUrl(imageUrl: string, apiBase: string) {
+  if (!parseHomeAdImageUrl(imageUrl) || !/^https?:\/\//.test(apiBase))
+    return imageUrl;
+  return new URL(imageUrl, apiBase).toString();
+}
+
 /** Keep API-relative preview references usable on native clients and separately hosted H5. */
 export function normalizeApiMedia<T>(value: T, base: string): T {
   if (!/^https?:\/\//.test(base)) return value;

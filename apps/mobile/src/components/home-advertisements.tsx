@@ -10,6 +10,8 @@ import {
   type PublicHomeAd,
 } from "@lumio/shared";
 import { api } from "@/lib/api";
+import { resolveHomeAdImageUrl } from "@/lib/api-media";
+import { API_BASE } from "@/lib/http";
 import { WhiteEdgeWash } from "@/components/ui";
 import {
   displayFont,
@@ -95,9 +97,10 @@ export function HomeAdSlot({
         })}
       >
         <Image
-          source={ad.imageUrl}
+          source={resolveHomeAdImageUrl(ad.imageUrl, API_BASE)}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
+          cachePolicy="none"
         />
         <LinearGradient
           colors={imageTitleWashColors}

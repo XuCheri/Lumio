@@ -1,7 +1,65 @@
 import { describe, it, expect } from "vitest";
-import { normalizeApiMedia } from "./api-media";
+import { normalizeApiMedia, resolveHomeAdImageUrl } from "./api-media";
 import { poolThemes } from "./pool-meta";
-import { mockPools } from "@lumio/shared";
+import { mockPools, PublicHomeAds, PublicAdImageUrl } from "@lumio/shared";
+describe("managed advertisement media", () => {
+  const path =
+    "/api/catalog/home-ads/ea768601-55f5-49ac-8cfa-2e2f80a15dc5/images/35a06813-3215-4b02-aa57-2c2498c4130d";
+  it("validates raw feed URLs before resolving native or separately hosted H5 origins", () => {
+    const feed = {
+      serverTime: "2026-09-14T00:00:00.000Z",
+      items: [
+        {
+          id: "ea768601-55f5-49ac-8cfa-2e2f80a15dc5",
+          title: "广告",
+          subtitle: "",
+          imageUrl: path,
+          placement: "hero",
+          sortOrder: 0,
+          targetKind: "none",
+          targetId: null,
+          endsAt: null,
+        },
+      ],
+    };
+    const normalized = normalizeApiMedia(feed, "http://10.0.2.2:8080/api");
+    const parsed = PublicHomeAds.parse(normalized);
+    expect(parsed.items[0].imageUrl).toBe(path);
+    expect(
+      resolveHomeAdImageUrl(
+        parsed.items[0].imageUrl,
+        "http://10.0.2.2:8080/api",
+      ),
+    ).toBe("http://10.0.2.2:8080" + path);
+    expect(resolveHomeAdImageUrl(path, "https://api.litewater.cn/api")).toBe(
+      "https://api.litewater.cn" + path,
+    );
+    expect(resolveHomeAdImageUrl(path, "/api")).toBe(path);
+    expect(resolveHomeAdImageUrl(path, "")).toBe(path);
+    // A local development origin is an app configuration, never an allowed submitted ad image URL.
+    expect(
+      PublicAdImageUrl.safeParse("http://10.0.2.2:8080" + path).success,
+    ).toBe(false);
+  });
+  it("does not rewrite external HTTPS images or make arbitrary relative paths into trusted ad sources", () => {
+    const external = "https://cdn.example.com/banner.webp?version=2";
+    expect(
+      resolveHomeAdImageUrl(external, "https://api.litewater.cn/api"),
+    ).toBe(external);
+    for (const invalid of [
+      "/api/admin/home-ads/a/images/b",
+      path + "/../private",
+      path + "?secret=1",
+      path.replace("/images/", "/images%2f"),
+      "//other.example.com/ad.webp",
+    ]) {
+      expect(PublicAdImageUrl.safeParse(invalid).success).toBe(false);
+      expect(
+        resolveHomeAdImageUrl(invalid, "https://api.litewater.cn/api"),
+      ).toBe(invalid);
+    }
+  });
+});
 describe("published pool media and themes", () => {
   it("resolves nested preview URLs against the actual API origin for native clients", () => {
     const value = {

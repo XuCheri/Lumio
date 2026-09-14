@@ -141,6 +141,7 @@ model AdminAccount {
   sessions       AdminSession[]
   auditLogs      AdminAuditLog[]
   artworkUploads ArtworkUpload[]
+  homeAdImages   HomeAdImage[]
 }
 
 model AdminSession {
@@ -1033,4 +1034,35 @@ model HomeAdvertisement {
 
   @@index([status, placement, sortOrder, id])
   @@index([createdAt, id])
+}
+
+
+// Uploads can precede advertisement creation. adId is therefore a binding,
+// not a foreign key to an advertisement that may not yet exist.
+enum HomeAdImageStatus {
+  pending
+  ready
+  failed
+}
+
+model HomeAdImage {
+  id          String            @id @db.Uuid
+  adId        String
+  actorId     String
+  actor       AdminAccount      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  status      HomeAdImageStatus  @default(pending)
+  requestHash String
+  objectKey   String            @unique
+  sha256      String
+  bytes       Int
+  width       Int
+  height      Int
+  leaseToken  String?           @db.Uuid
+  leaseUntil  DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([adId, createdAt, id])
+  @@index([status, leaseUntil])
+  @@index([actorId])
 }

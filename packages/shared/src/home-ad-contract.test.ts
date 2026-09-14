@@ -6,6 +6,13 @@ import {
   homeAdHref,
   PublicAdImageUrl,
   PublicHomeAds,
+  HOME_AD_IMAGE_MAX_BYTES,
+  HOME_AD_IMAGE_MAX_PIXELS,
+  HOME_AD_IMAGE_MAX_EDGE,
+  HomeAdImageView,
+  parseHomeAdImageUrl,
+  homeAdImageUrl,
+  homeAdImagePreviewUrl,
 } from "./home-ad-contract";
 const fields = {
   title: " 广告 ",
@@ -99,5 +106,134 @@ describe("首页广告边界", () => {
     });
     expect(result.items[0]).not.toHaveProperty("revision");
     expect(result.items[0]).not.toHaveProperty("status");
+  });
+});
+
+const adId = "abcdefab-1234-4234-8234-abcdefabcdef";
+const imageId = "12345678-abcd-4def-8abc-0123456789ab";
+const managedUrl = `/api/catalog/home-ads/${adId}/images/${imageId}`;
+const previewUrl = `/api/admin/home-ads/${adId}/images/${imageId}`;
+describe("首页广告托管图片契约", () => {
+  it("只解析规范图片路径，后台预览转换不改变旧HTTPS地址", () => {
+    expect(homeAdImageUrl(adId, imageId)).toBe(managedUrl);
+    expect(parseHomeAdImageUrl(managedUrl)).toEqual({ adId, imageId });
+    expect(PublicAdImageUrl.parse(managedUrl)).toBe(managedUrl);
+    expect(homeAdImagePreviewUrl(managedUrl)).toBe(previewUrl);
+    expect(parseHomeAdImageUrl(fields.imageUrl)).toBeNull();
+    expect(homeAdImagePreviewUrl(fields.imageUrl)).toBe(fields.imageUrl);
+    expect(PublicAdImageUrl.parse(fields.imageUrl)).toBe(fields.imageUrl);
+    expect(HOME_AD_IMAGE_MAX_BYTES).toBe(8 * 1024 * 1024);
+    expect(HOME_AD_IMAGE_MAX_PIXELS).toBe(24_000_000);
+    expect(HOME_AD_IMAGE_MAX_EDGE).toBe(2048);
+  });
+  it("拒绝图片编号大写、编码、穿越、额外参数、其他API与非规范UUID路径", () => {
+    const invalid = [
+      managedUrl.toUpperCase(),
+      managedUrl.replace(imageId, imageId.toUpperCase()),
+      `${managedUrl}?token=secret`,
+      `${managedUrl}#fragment`,
+      `${managedUrl}/`,
+      managedUrl.replace("/images/", "//images/"),
+      managedUrl.replace("/images/", "/../images/"),
+      managedUrl.replace("/images/", "%2fimages%2f"),
+      managedUrl.replace(adId, "not-a-uuid"),
+      managedUrl.replace(imageId, "00000000-0000-0000-0000-000000000000"),
+      previewUrl,
+      "/api/catalog/home-ads/",
+      "/api/admin/artworks/private",
+      `//evil.example.com${managedUrl}`,
+      `http://example.com${managedUrl}`,
+    ];
+    for (const url of invalid) {
+      expect(parseHomeAdImageUrl(url), url).toBeNull();
+      expect(PublicAdImageUrl.safeParse(url).success, url).toBe(false);
+      expect(homeAdImagePreviewUrl(url), url).toBeNull();
+    }
+    expect(parseHomeAdImageUrl(` ${managedUrl}`)).toBeNull();
+    for (const id of ["../secret", "not-a-uuid"])
+      expect(() => homeAdImageUrl(id, imageId)).toThrow();
+    expect(() => homeAdImageUrl(adId, imageId.toUpperCase())).toThrow();
+  });
+  it("直接路径与UUID辅助函数拒绝尾随换行，字段仍保留输入trim", () => {
+    for (const suffix of ["\n", "\r\n"]) {
+      expect(parseHomeAdImageUrl(`${managedUrl}${suffix}`)).toBeNull();
+      expect(homeAdImagePreviewUrl(`${managedUrl}${suffix}`)).toBeNull();
+      expect(() => homeAdImageUrl(`${adId}${suffix}`, imageId)).toThrow();
+      expect(() => homeAdImageUrl(adId, `${imageId}${suffix}`)).toThrow();
+      expect(PublicAdImageUrl.parse(`${managedUrl}${suffix}`)).toBe(managedUrl);
+    }
+  });
+  it("保留既有TEXT广告UUID大小写，路径与创建请求使用同一精确身份", () => {
+    const upperAdId = adId.toUpperCase();
+    const upperUrl = managedUrl.replace(adId, upperAdId);
+    const input = CreateHomeAdInput.parse({
+      ...fields,
+      id: upperAdId,
+      imageUrl: upperUrl,
+    });
+    expect(input.id).toBe(upperAdId);
+    expect(parseHomeAdImageUrl(input.imageUrl)?.adId).toBe(input.id);
+    expect(homeAdImageUrl(upperAdId, imageId)).toBe(upperUrl);
+    expect(homeAdImagePreviewUrl(upperUrl)).toBe(
+      previewUrl.replace(adId, upperAdId),
+    );
+    expect(PublicAdImageUrl.parse(upperUrl)).toBe(upperUrl);
+    expect(CreateHomeAdInput.parse({ ...input, id: adId }).id).not.toBe(
+      input.id,
+    );
+    expect(parseHomeAdImageUrl(managedUrl)?.adId).not.toBe(input.id);
+    expect(
+      UpdateHomeAdInput.parse({
+        ...fields,
+        imageUrl: managedUrl,
+        status: "live",
+        revision: 1,
+      }).imageUrl,
+    ).toBe(managedUrl);
+  });
+  it("上传响应只接受绑定的WebP路径和可用元数据，不容许原文件与存储键", () => {
+    const value = {
+      id: imageId,
+      adId,
+      status: "ready",
+      imageUrl: managedUrl,
+      previewUrl,
+      width: 2048,
+      height: 1024,
+      bytes: 8192,
+      mime: "image/webp",
+    };
+    expect(HomeAdImageView.parse(value)).toEqual(value);
+    expect(
+      HomeAdImageView.parse({
+        ...value,
+        adId: adId.toUpperCase(),
+        imageUrl: managedUrl.replace(adId, adId.toUpperCase()),
+        previewUrl: previewUrl.replace(adId, adId.toUpperCase()),
+      }).adId,
+    ).toBe(adId.toUpperCase());
+    for (const changes of [
+      { status: "pending" },
+      { status: "failed" },
+      { mime: "image/png" },
+      { imageUrl: fields.imageUrl },
+      { previewUrl: managedUrl },
+      { adId: imageId },
+      { adId: adId.toUpperCase() },
+      { id: adId },
+      { id: imageId.toUpperCase() },
+      { objectKey: "private/home-ads/original.png" },
+      { originalUrl: "https://example.com/original.png" },
+      { width: 0 },
+      { width: 2049 },
+      { height: 0.5 },
+      { height: 2049 },
+      { bytes: 0 },
+      { bytes: HOME_AD_IMAGE_MAX_BYTES + 1 },
+    ])
+      expect(
+        HomeAdImageView.safeParse({ ...value, ...changes }).success,
+        JSON.stringify(changes),
+      ).toBe(false);
   });
 });

@@ -868,6 +868,150 @@
         ]
       }
     },
+    "/api/admin/home-ads/{adId}/images": {
+      "post": {
+        "operationId": "HomeAdsController_upload",
+        "parameters": [
+          {
+            "name": "adId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "requestId"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "静态 JPEG/PNG/WebP，不超过 8388608 字节、24000000 像素；自动校正方向、移除元数据并输出最长边 2048 像素以内的 WebP"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "本次上传的客户端 UUID，同一广告和原文件重试时复用；响应 id 为其小写形式，不同文件复用返回 409"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAdImageViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          },
+          "413": {
+            "description": "上传文件超过 8 MiB"
+          },
+          "429": {
+            "description": "图片处理容量或请求频率已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      }
+    },
+    "/api/admin/home-ads/{adId}/images/{imageId}": {
+      "get": {
+        "operationId": "HomeAdsController_preview",
+        "parameters": [
+          {
+            "name": "adId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-home-ads"
+        ]
+      }
+    },
     "/api/admin/home-ads": {
       "get": {
         "operationId": "HomeAdsController_list",
@@ -3300,6 +3444,52 @@
         ],
         "tags": [
           "admin-cooperation"
+        ]
+      }
+    },
+    "/api/catalog/home-ads/{adId}/images/{imageId}": {
+      "get": {
+        "operationId": "HomeAdsPublicController_image",
+        "parameters": [
+          {
+            "name": "adId",
+            "required": true,
+            "in": "path",
+            "description": "区分大小写，保持广告原有 UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "description": "小写 UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "图片未就绪、不是广告当前图片，或广告状态、排期、跳转目标不可见"
+          }
+        },
+        "tags": [
+          "catalog"
         ]
       }
     },
@@ -6552,6 +6742,72 @@
           "status"
         ]
       },
+      "HomeAdImageViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "adId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "description": "区分大小写，保持广告原有编号"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri-reference",
+            "pattern": "^/api/catalog/home-ads/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/images/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "description": "与 adId、id 一致；仅当前引用此图片且可见的广告允许匿名读取"
+          },
+          "previewUrl": {
+            "type": "string",
+            "format": "uri-reference",
+            "pattern": "^/api/admin/home-ads/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/images/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "description": "与 adId、id 一致；需要后台 owner 或 viewer 会话"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2048
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8388608
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/webp"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "adId",
+          "status",
+          "imageUrl",
+          "previewUrl",
+          "width",
+          "height",
+          "bytes",
+          "mime"
+        ]
+      },
       "Object": {
         "type": "object",
         "properties": {}
@@ -6570,8 +6826,9 @@
           },
           "imageUrl": {
             "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+            "format": "uri-reference",
+            "maxLength": 2048,
+            "description": "公开 HTTPS 图片地址，或本广告上传接口返回的 /api/catalog/home-ads/{adId}/images/{imageId}；adId 保留广告编号原有大小写，imageId 须为小写 UUID；不接受查询参数、片段或其他相对路径"
           },
           "placement": {
             "type": "string",
@@ -6731,8 +6988,9 @@
           },
           "imageUrl": {
             "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+            "format": "uri-reference",
+            "maxLength": 2048,
+            "description": "公开 HTTPS 图片地址，或本广告上传接口返回的 /api/catalog/home-ads/{adId}/images/{imageId}；adId 保留广告编号原有大小写，imageId 须为小写 UUID；不接受查询参数、片段或其他相对路径"
           },
           "placement": {
             "type": "string",
@@ -6807,8 +7065,9 @@
           },
           "imageUrl": {
             "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+            "format": "uri-reference",
+            "maxLength": 2048,
+            "description": "公开 HTTPS 图片地址，或本广告上传接口返回的 /api/catalog/home-ads/{adId}/images/{imageId}；adId 保留广告编号原有大小写，imageId 须为小写 UUID；不接受查询参数、片段或其他相对路径"
           },
           "placement": {
             "type": "string",
@@ -8360,7 +8619,9 @@
           },
           "imageUrl": {
             "type": "string",
-            "format": "uri"
+            "format": "uri-reference",
+            "maxLength": 2048,
+            "description": "公开 HTTPS 图片地址，或本广告上传接口返回的 /api/catalog/home-ads/{adId}/images/{imageId}；adId 保留广告编号原有大小写，imageId 须为小写 UUID；不接受查询参数、片段或其他相对路径"
           },
           "placement": {
             "type": "string",

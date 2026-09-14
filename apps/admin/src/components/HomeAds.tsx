@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -17,7 +17,9 @@ import {
   HomeAdPlacement,
   HomeAdStatus,
   HomeAdTarget,
+  HOME_AD_IMAGE_MAX_BYTES,
   PublicAdImageUrl,
+  homeAdImagePreviewUrl,
   homeAdPlacementLabel,
   homeAdStatusLabel,
   homeAdTargetLabel,
@@ -51,6 +53,12 @@ const isoTime = (value: string) =>
   value ? new Date(value + "+08:00").toISOString() : null;
 const displayTime = (value: string | null, fallback: string) =>
   value ? localTime(value).replace("T", " ") : fallback;
+type ImageSelection = { adId: string; file: File; requestId: string };
+type ImageUpload = {
+  status: "uploading" | "failed" | "ready";
+  message: string;
+  canRetry?: boolean;
+};
 export function HomeAds() {
   const profile = useAdminProfile();
   const owner = profile?.role === "owner";
@@ -75,6 +83,27 @@ export function HomeAds() {
   const [targetError, setTargetError] = useState("");
   const [targetLoading, setTargetLoading] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [imageUpload, setImageUpload] = useState<ImageUpload>();
+  const imageSelection = useRef<ImageSelection>();
+  const imageController = useRef<AbortController>();
+  const imageGeneration = useRef(0);
+  const imageUploading = useRef(false);
+  const uploading = imageUpload?.status === "uploading";
+  const resetImageUpload = () => {
+    imageGeneration.current += 1;
+    imageController.current?.abort();
+    imageController.current = undefined;
+    imageSelection.current = undefined;
+    imageUploading.current = false;
+    setImageUpload(undefined);
+  };
+  useEffect(
+    () => () => {
+      imageGeneration.current += 1;
+      imageController.current?.abort();
+    },
+    [],
+  );
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -124,6 +153,8 @@ export function HomeAds() {
   }, [editing?.id, fields.targetKind, targetSearch, targetRefresh]);
   useEffect(() => setImageFailed(false), [fields.imageUrl]);
   const open = (record?: HomeAdView) => {
+    resetImageUpload();
+    setImageFailed(false);
     setEditing({ id: record?.id ?? crypto.randomUUID(), record });
     setFields(
       record
@@ -145,6 +176,82 @@ export function HomeAds() {
     setCanReload(false);
     setTargetSearch("");
   };
+  const close = () => {
+    if (saving) return;
+    resetImageUpload();
+    setEditing(undefined);
+  };
+  const uploadImage = async (selection: ImageSelection) => {
+    if (!owner || saving || imageUploading.current) return;
+    const generation = imageGeneration.current;
+    const controller = new AbortController();
+    imageController.current = controller;
+    imageUploading.current = true;
+    setImageUpload({ status: "uploading", message: "正在上传图片…" });
+    const current = () =>
+      generation === imageGeneration.current &&
+      imageSelection.current === selection &&
+      !controller.signal.aborted;
+    try {
+      const result = await adminApi.uploadHomeAdImage(
+        selection.adId,
+        selection.requestId,
+        selection.file,
+        controller.signal,
+      );
+      if (!current()) return;
+      setFields((previous) => ({ ...previous, imageUrl: result.imageUrl }));
+      setImageFailed(false);
+      imageSelection.current = undefined;
+      setImageUpload({ status: "ready", message: "图片已上传，请保存广告。" });
+    } catch (error) {
+      if (!current()) return;
+      const detail =
+        error instanceof AdminApiError
+          ? error.message
+          : "网络连接中断，请检查网络后重试";
+      setImageUpload({
+        status: "failed",
+        message: `${detail}。原图片保持不变。`,
+        canRetry: true,
+      });
+    } finally {
+      if (generation === imageGeneration.current) {
+        imageUploading.current = false;
+        imageController.current = undefined;
+      }
+    }
+  };
+  const selectImage = (file?: File) => {
+    if (!file || !editing || !owner || saving) return;
+    resetImageUpload();
+    if (!file.size || file.size > HOME_AD_IMAGE_MAX_BYTES) {
+      setImageUpload({
+        status: "failed",
+        message: "请选择不超过 8 MB 的非空图片。原图片保持不变。",
+      });
+      return;
+    }
+    if (
+      !(
+        ["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
+        (!file.type && /\.(png|jpe?g|webp)$/i.test(file.name))
+      )
+    ) {
+      setImageUpload({
+        status: "failed",
+        message: "请选择 PNG、JPEG 或 WebP 图片。原图片保持不变。",
+      });
+      return;
+    }
+    const selection = {
+      adId: editing.id,
+      file,
+      requestId: crypto.randomUUID(),
+    };
+    imageSelection.current = selection;
+    void uploadImage(selection);
+  };
   const reload = async () => {
     if (!editing) return;
     setSaving(true);
@@ -157,7 +264,7 @@ export function HomeAds() {
     }
   };
   const save = async () => {
-    if (!editing || !owner || saving) return;
+    if (!editing || !owner || saving || imageUploading.current) return;
     const parsed = HomeAdFields.safeParse(fields);
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "请检查广告配置");
@@ -174,6 +281,7 @@ export function HomeAds() {
           status: draftStatus,
         });
       else await adminApi.createHomeAd({ ...parsed.data, id: editing.id });
+      resetImageUpload();
       setEditing(undefined);
       setRefresh((v) => v + 1);
     } catch (e) {
@@ -340,9 +448,7 @@ export function HomeAds() {
       <Modal
         title={editing?.record ? (owner ? "编辑广告" : "查看广告") : "新建广告"}
         open={Boolean(editing)}
-        onCancel={() => {
-          if (!saving) setEditing(undefined);
-        }}
+        onCancel={close}
         width={660}
         styles={{
           body: {
@@ -358,14 +464,14 @@ export function HomeAds() {
                 重新载入
               </Button>
             )}
-            <Button disabled={saving} onClick={() => setEditing(undefined)}>
+            <Button disabled={saving} onClick={close}>
               关闭
             </Button>
             {owner && (
               <Button
                 type="primary"
                 aria-label={editing?.record ? "保存广告" : "保存草稿"}
-                disabled={saving}
+                disabled={saving || uploading}
                 loading={saving}
                 onClick={() => void save()}
               >
@@ -489,18 +595,68 @@ export function HomeAds() {
                 disabled={
                   !owner ||
                   saving ||
+                  uploading ||
                   !targets.some((t) => t.id === fields.targetId)
                 }
-                onClick={() =>
+                onClick={() => {
+                  resetImageUpload();
                   change(
                     "imageUrl",
                     targets.find((t) => t.id === fields.targetId)!.imageUrl,
-                  )
-                }
+                  );
+                }}
               >
                 使用目标封面
               </Button>
             </>
+          )}
+          {owner && (
+            <Space direction="vertical" style={{ width: "100%" }}>
+              <label>
+                上传广告图片
+                <input
+                  type="file"
+                  aria-label="选择广告图片"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={saving}
+                  style={{ display: "block", maxWidth: "100%", marginTop: 6 }}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    selectImage(file);
+                  }}
+                />
+              </label>
+              <Typography.Text type="secondary">
+                支持 PNG、JPEG、WebP，最大 8
+                MB。选择图片后自动上传，上传完成后请保存广告。
+              </Typography.Text>
+              {imageUpload && (
+                <Alert
+                  type={
+                    imageUpload.status === "failed"
+                      ? "error"
+                      : imageUpload.status === "ready"
+                        ? "success"
+                        : "info"
+                  }
+                  showIcon
+                  message={imageUpload.message}
+                  action={
+                    imageUpload.canRetry && (
+                      <Button
+                        onClick={() => {
+                          if (imageSelection.current)
+                            void uploadImage(imageSelection.current);
+                        }}
+                      >
+                        重试上传
+                      </Button>
+                    )
+                  }
+                />
+              )}
+            </Space>
           )}
           <label>
             图片地址
@@ -509,14 +665,18 @@ export function HomeAds() {
               placeholder="可公开访问的 HTTPS 图片地址"
               value={fields.imageUrl}
               maxLength={2048}
-              disabled={!owner || saving}
-              onChange={(e) => change("imageUrl", e.target.value)}
+              disabled={!owner || saving || uploading}
+              onChange={(e) => {
+                resetImageUpload();
+                change("imageUrl", e.target.value);
+              }}
             />
           </label>
           {PublicAdImageUrl.safeParse(fields.imageUrl).success &&
             !imageFailed && (
               <img
-                src={fields.imageUrl}
+                key={fields.imageUrl}
+                src={homeAdImagePreviewUrl(fields.imageUrl) ?? undefined}
                 alt="广告图片预览"
                 onError={() => setImageFailed(true)}
                 style={{

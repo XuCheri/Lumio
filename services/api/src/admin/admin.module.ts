@@ -1,5 +1,5 @@
 import { HomeAdsModule } from "../home-ads/home-ads.module";
-import { HomeAdsController } from "./home-ads.controller";
+import { HomeAdsController, HomeAdUploadCapacity } from "./home-ads.controller";
 import { CustomerController } from "./customer.controller";
 import { CustomerService } from "./customer.service";
 import { AttributionController } from "./attribution.controller";
@@ -48,6 +48,7 @@ import { AdminWatermarkRenderController } from "./watermark-render.controller";
     CooperationController,
   ],
   providers: [
+    HomeAdUploadCapacity,
     PoolPublishingService,
     PoolDraftService,
     CustomerService,

@@ -42,6 +42,11 @@ export async function createAdminFixture(
         },
       },
     });
+    // Uploads may belong to an unsaved advertisement; scope cleanup to accounts
+    // created by this fixture rather than the advertisement audit log.
+    await prisma.homeAdImage.deleteMany({
+      where: { actorId: { in: ids } },
+    });
     const artworkLogs = await prisma.adminAuditLog.findMany({
       where: { actorId: { in: ids }, action: "artwork.create" },
       select: { targetId: true },

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -11,11 +12,14 @@ import {
   UpdateHomeAdInput,
   HomeAdPlacement,
   isHomeAdEntityTarget,
+  homeAdImageUrl,
+  parseHomeAdImageUrl,
   type HomeAdFields,
   type HomeAdView,
   type HomeAdTargetOption,
   type PublicHomeAds,
 } from "@lumio/shared";
+import { HomeAdImagesService } from "./home-ad-images.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CatalogService } from "../catalog/catalog.service";
 import type { HomeAdQueryDto, HomeAdTargetsQueryDto } from "./home-ads.dto";
@@ -76,7 +80,14 @@ export class HomeAdsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(HomeAdImagesService) private readonly images: HomeAdImagesService,
   ) {}
+
+  private async writer(tx: Prisma.TransactionClient, actorId: string) {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "AdminAccount" WHERE id=${actorId} AND role='owner' AND "disabledAt" IS NULL FOR SHARE`;
+    if (!rows.length) throw new ForbiddenException("后台操作权限已失效");
+  }
 
   private async targetMaps(now: Date): Promise<Targets> {
     // Reuse the actual public catalog's version/product visibility rules.
@@ -190,10 +201,13 @@ export class HomeAdsService {
         parsed.error.issues[0]?.message ?? "广告配置不合法",
       );
     const data = parsed.data;
+    await this.images.validateReference(data.id, data.imageUrl);
     const now = new Date();
     const targets = await this.targetMaps(now);
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await this.writer(tx, actorId);
+        await this.images.validateReference(data.id, data.imageUrl, false, tx);
         const row = await tx.homeAdvertisement.create({
           data: {
             ...data,
@@ -237,9 +251,17 @@ export class HomeAdsService {
         parsed.error.issues[0]?.message ?? "广告配置不合法",
       );
     const data = parsed.data;
+    // Storage checks precede locks; the immutable ready record is checked again inside the write transaction.
+    await this.images.validateReference(
+      id,
+      data.imageUrl,
+      data.status === "live",
+    );
     const now = new Date();
     const targets = await this.targetMaps(now);
     return this.prisma.$transaction(async (tx) => {
+      await this.writer(tx, actorId);
+      await this.images.validateReference(id, data.imageUrl, false, tx);
       await tx.$queryRaw`SELECT id FROM "HomeAdvertisement" WHERE id = ${id} FOR UPDATE`;
       const row = await this.record(id, tx);
       const same = sameFields(row, data) && row.status === data.status;
@@ -283,6 +305,28 @@ export class HomeAdsService {
       return after;
     });
   }
+  async publicImage(adId: string, imageId: string): Promise<Buffer> {
+    if (!parseHomeAdImageUrl(`/api/catalog/home-ads/${adId}/images/${imageId}`))
+      throw new NotFoundException("广告图片不存在");
+    const imageUrl = homeAdImageUrl(adId, imageId);
+    const authorize = async () => {
+      const now = new Date();
+      const row = await this.record(adId);
+      const targets = await this.targetMaps(now);
+      if (
+        row.imageUrl !== imageUrl ||
+        view(row, targets, now).visibility !== "visible" ||
+        (!isHomeAdEntityTarget(row.targetKind) && row.targetId !== null)
+      )
+        throw new NotFoundException("广告图片当前不可公开访问");
+    };
+    await authorize();
+    const buffer = await this.images.read(adId, imageId);
+    // A replacement, withdrawal, elapsed schedule or target removal during storage I/O revokes this response.
+    await authorize();
+    return buffer;
+  }
+
   async publicFeed(now = new Date()): Promise<PublicHomeAds> {
     const targets = await this.targetMaps(now);
     const groups = await Promise.all(

@@ -46,29 +46,103 @@ export const homeAdVisibilityLabel = {
 } as const;
 export const isHomeAdEntityTarget = (kind: string) =>
   ["pool", "artist", "merchant"].includes(kind);
+export const HOME_AD_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+export const HOME_AD_IMAGE_MAX_PIXELS = 24_000_000;
+export const HOME_AD_IMAGE_MAX_EDGE = 2048;
+const IMAGE_UUID_SOURCE =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+// Advertisement IDs predate this upload feature and are case-sensitive TEXT.
+// Preserve the existing z.string().uuid() identity instead of normalizing it.
+const AD_UUID_SOURCE =
+  "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const adUuid = z.string().length(36).uuid();
+const imageUuid = z
+  .string()
+  .length(36, "图片编号须为小写 UUID")
+  .regex(new RegExp(`^${IMAGE_UUID_SOURCE}$`), "图片编号须为小写 UUID");
+const managedImagePath = new RegExp(
+  `^/api/catalog/home-ads/(${AD_UUID_SOURCE})/images/(${IMAGE_UUID_SOURCE})$`,
+);
+
+/** No URL normalization: encoded slashes, query strings and alternate paths must not become managed URLs. */
+export function parseHomeAdImageUrl(
+  url: string,
+): { adId: string; imageId: string } | null {
+  const matched = managedImagePath.exec(url);
+  return matched && matched[0] === url
+    ? { adId: matched[1]!, imageId: matched[2]! }
+    : null;
+}
+export function homeAdImageUrl(adId: string, imageId: string): string {
+  return `/api/catalog/home-ads/${adUuid.parse(adId)}/images/${imageUuid.parse(imageId)}`;
+}
+function httpsAdImageUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.hash &&
+      (!url.port || url.port === "443") &&
+      /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(
+        url.hostname,
+      ) &&
+      !/\.(local|localhost|internal)$/i.test(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
 export const PublicAdImageUrl = z
   .string()
   .trim()
   .max(2048, "图片地址过长")
-  .url("请填写有效的 HTTPS 图片地址")
-  .refine((value) => {
-    try {
-      const url = new URL(value);
-      return (
-        url.protocol === "https:" &&
-        !url.username &&
-        !url.password &&
-        !url.hash &&
-        (!url.port || url.port === "443") &&
-        /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(
-          url.hostname,
-        ) &&
-        !/\.(local|localhost|internal)$/i.test(url.hostname)
-      );
-    } catch {
-      return false;
-    }
-  }, "请填写可公开访问的 HTTPS 图片地址");
+  .refine(
+    (value) => parseHomeAdImageUrl(value) !== null || httpsAdImageUrl(value),
+    "请上传广告图片，或填写可公开访问的 HTTPS 图片地址",
+  );
+
+/** Admin images require the session cookie; legacy HTTPS images retain their original URL. */
+export function homeAdImagePreviewUrl(url: string): string | null {
+  const reference = parseHomeAdImageUrl(url);
+  if (reference)
+    return `/api/admin/home-ads/${reference.adId}/images/${reference.imageId}`;
+  return httpsAdImageUrl(url) ? url : null;
+}
+export const HomeAdImageView = z
+  .object({
+    id: imageUuid,
+    adId: adUuid,
+    status: z.literal("ready"),
+    imageUrl: z.string(),
+    previewUrl: z.string(),
+    width: z.number().int().min(1).max(HOME_AD_IMAGE_MAX_EDGE),
+    height: z.number().int().min(1).max(HOME_AD_IMAGE_MAX_EDGE),
+    bytes: z.number().int().min(1).max(HOME_AD_IMAGE_MAX_BYTES),
+    mime: z.literal("image/webp"),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const imageUrl = `/api/catalog/home-ads/${value.adId}/images/${value.id}`;
+    if (value.imageUrl !== imageUrl)
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["imageUrl"],
+        message: "图片地址与广告及上传编号不一致",
+      });
+    if (
+      value.previewUrl !==
+      `/api/admin/home-ads/${value.adId}/images/${value.id}`
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["previewUrl"],
+        message: "图片预览地址不一致",
+      });
+  });
+export type HomeAdImageView = z.infer<typeof HomeAdImageView>;
+
 const timestamp = z
   .string()
   .datetime({ offset: true, message: "请填写有效的日期时间" })
@@ -113,7 +187,9 @@ function validate(value: z.infer<typeof fields>, ctx: z.RefinementCtx) {
 }
 export const HomeAdFields = fields.strict().superRefine(validate);
 export const CreateHomeAdInput = fields
-  .extend({ id: z.string().uuid() })
+  .extend({
+    id: z.string().uuid(),
+  })
   .strict()
   .superRefine(validate);
 export const UpdateHomeAdInput = fields
