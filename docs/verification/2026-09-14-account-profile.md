@@ -1,6 +1,6 @@
 # 账号资料验证
 
-初验 2026-09-14，复验 2026-09-18；最初基线 `b4438b0`，复验基线 `09f97cb`，工作分支 `codex/account-profile-media`。功能说明见[账号头像与签名](../account-profile.md)。业务代码及完整本机回归已完成，推送与对应 CI 状态在取得实际回执后记录。
+初验 2026-09-14，复验 2026-09-18；最初基线 `b4438b0`，复验基线 `09f97cb`，工作分支 `codex/account-profile-media`。功能说明见[账号头像与签名](../account-profile.md)。业务代码及完整本机回归已完成，功能提交 `1de7524` 已推送；对应 [CI 35264021667](https://github.com/XuCheri/Lumio/actions/runs/35264021667) 的 6 个 job 均未启动，原因见下方交付记录。
 
 ## 9/18 复验
 
@@ -17,6 +17,13 @@
 - 接口、H5、原生测试自建的 PostgreSQL、API、前端、Metro、ADB、模拟器、子进程及临时数据均已退出／删除。H5 端口 3411/3412/3422、原生端口 3411/8081/5038/5570/5571/56815 无残留监听，清理错误与存活的自建进程均为空。
 
 本轮接口与静态证据位于 `out/verification/account-profile-media-2026-09-18/`，H5 证据位于 `out/verification/profile-media-2026-09-18/runs/20260917T183009Z-ea2d70/`，27 个生产源文件在该轮执行前后哈希一致。完整原生证据为 `out/verification/account-profile-media-2026-09-18/native-runs/20260917T183734Z-d2e145/`：外层 `result.json`、`cleanup.json` 与 `native-complete/result.json` 均证明完成；27 个生产源文件在原生运行后及提交前再次核对哈希一致。下列 9/14 记录保留为历史证据，其中未完成的原生收尾已由此次完整运行补齐。
+
+## 提交与部署核对
+
+- 功能提交 `1de75242cbca6768527312a326c4b8ed25121c0c` 已推送至 `codex/account-profile-media`，包含 59 个公开源码、测试和文档文件；私人申请资料及 `output/` 未提交。
+- [CI 35264021667](https://github.com/XuCheri/Lumio/actions/runs/35264021667) 于 9/18 03:17（Asia/Shanghai）创建，6 个 job 均 completed/failure、steps=0。逐个注释均提示 GitHub 近期账户付款失败或需要提高消费上限；这是任务未执行，不能称为代码测试失败或远端验证通过。证据：`out/verification/account-profile-media-2026-09-18/feature-ci.json`。
+- 当前 `codex/**` 分支触发 CI；API／H5 部署工作流仅对 `main` 自动触发（另有手动入口）。本次分支推送没有自动升级业务服务器。
+- 同日只读核对：H5 与管理后台仍标记 `0d950e1`；API 健康、数据库可达，但其提交号无法从现有标签确认。Docker 未见 Worker 容器，未检查独立主机进程。官网 `09f97cb` 已单独部署于 3081，并已核对 HTTP 200 与首页哈希。
 
 ## 9/14 已执行结果
 
