@@ -219,6 +219,12 @@ function RenderList() {
             第 {row.draftRevision} 版 · {renderStatusLabel[row.status]} ·{" "}
             {row.width}×{row.height}
           </Text>
+          {row.sourceProduct ? (
+            <Text style={{ color: t.fgMuted }}>
+              商品固定版本：{row.sourceProduct.title} · 第{" "}
+              {row.sourceProduct.version} 版（作者试运行）
+            </Text>
+          ) : null}
           {row.errorCode ? (
             <Text style={{ color: t.fgMuted }}>
               {renderErrorLabel[row.errorCode]}

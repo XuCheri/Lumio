@@ -118,12 +118,12 @@ export function createSelectionManager(options: {
       typeof r.route === "string" &&
       r.route.length <= 2000 &&
       (r.route === "/profile/edit" ||
-        /^\/watermark\/(apply|editor)(\?|$)/.test(r.route)) &&
+        /^\/watermark\/(apply|product-apply|editor)(\?|$)/.test(r.route)) &&
       typeof r.target === "string" &&
       r.target.length <= 200 &&
       (r.route === "/profile/edit"
         ? r.target === "avatar"
-        : r.route.startsWith("/watermark/apply")
+        : /^\/watermark\/(apply|product-apply)(\?|$)/.test(r.route)
           ? /^(base|logo:.+)$/.test(r.target)
           : ["base", "image", "paint"].includes(r.target)) &&
       Number.isInteger(r.maxLong) &&

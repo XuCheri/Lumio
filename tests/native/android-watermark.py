@@ -11,6 +11,7 @@ from android_ui import AndroidUI
 from android_paint import verify_paint
 from android_inputs import verify_inputs
 from android_profile import verify_profile, verify_other_profile
+from android_product_trial import verify_product_trial, verify_other_product_trial
 from android_picker import destroy_activities, recreate_picker
 
 
@@ -24,7 +25,9 @@ def main():
     parser.add_argument("--paint-only", action="store_true")
     parser.add_argument("--inputs-only", action="store_true")
     parser.add_argument("--profile-only", action="store_true")
+    parser.add_argument("--product-trial-only", action="store_true")
     args = parser.parse_args()
+    assert sum((args.paint_only, args.inputs_only, args.profile_only, args.product_trial_only)) <= 1, "Choose only one targeted journey"
     output = Path(args.output)
     fixture = json.loads(Path(args.fixture).read_text())
     device = AndroidUI(args.adb, args.serial, args.port, output)
@@ -71,7 +74,7 @@ def main():
                      f"test ! -e {debug_preferences} && printf '%s' '{preference_xml}' > {debug_preferences}")
         configured_debug_host = True
         assert device.shell("run-as", "com.lumio.app", "cat", debug_preferences) == preference_xml
-        destroy_activities(device, not (args.paint_only or args.inputs_only or args.profile_only))
+        destroy_activities(device, not (args.paint_only or args.inputs_only or args.profile_only or args.product_trial_only))
         # Reanimated checks TRANSITION_ANIMATION_SCALE for reduced motion. Setting it
         # to 0 shows a debug LogBox over the editor toolbar. Use ordinary animation
         # settings and wait for actual UI states, without suppressing runtime warnings.
@@ -80,6 +83,19 @@ def main():
         device.shell("input", "keyevent", "KEYCODE_WAKEUP")
         device.shell("wm", "dismiss-keyguard")
         device.shell("mkdir", "-p", "/sdcard/Pictures/LumioNative")
+        if args.product_trial_only:
+            device.open("/watermark/products")
+            device.find("请输入手机号", timeout=60)
+            login(fixture["a"])
+            verify_product_trial(device, fixture, output, passed, media, created_media_ids)
+            device.open("/profile")
+            device.tap_node(device.scroll_to("退出登录"))
+            device.find("登录 / 注册")
+            device.open("/watermark/products")
+            device.find("请输入手机号")
+            login(fixture["b"])
+            verify_other_product_trial(device, fixture, output, passed)
+            return
         if args.profile_only:
             device.open(f"/watermark/apply?draftId={fixture['draftId']}")
             device.find("请输入手机号", timeout=60)
@@ -221,6 +237,7 @@ def main():
         device.find("支付宝支付暂未开放，请稍后再试。")
         device.screenshot("14-membership-unavailable")
         passed("Android recharge and membership clearly disable unavailable payment channels")
+        verify_product_trial(device, fixture, output, passed, media, created_media_ids)
         verify_profile(device, fixture, output, passed, media, created_media_ids)
         device.open("/profile")
         device.tap_node(device.scroll_to("退出登录"))
@@ -238,6 +255,7 @@ def main():
         device.screenshot("08-account-isolation")
         passed("A second real account cannot see the first account's history or apply its private draft")
         verify_other_profile(device, passed)
+        verify_other_product_trial(device, fixture, output, passed)
     except BaseException:
         try:
             if device.last_tree is not None:

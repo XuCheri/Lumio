@@ -6,6 +6,7 @@ import { test } from "./fixtures";
 import { createProfileFixture } from "../../services/api/src/testing/profile-fixture";
 import { reviewRecipe } from "../../services/api/src/testing/watermark-review-fixture";
 import { requireTestDatabaseUrl } from "../../services/api/src/testing/postgres";
+import { createOwnWatermarkProductFixture } from "../../services/api/src/testing/own-watermark-product-fixture";
 
 const requireApi = createRequire(
   resolve(process.cwd(), "services/api/package.json"),
@@ -32,6 +33,9 @@ test("出图管理：取消排队任务、恢复失败任务、响应丢失后�
   const api = "http://127.0.0.1:3412/api",
     title = `云端出图-${randomUUID().slice(0, 8)}`;
   const errors: string[] = [];
+  let productFixture: Awaited<
+    ReturnType<typeof createOwnWatermarkProductFixture>
+  > | null = null;
   page.on("pageerror", (e) => errors.push(e.message));
   try {
     const login = await context.request.post(`${api}/auth/login`, {
@@ -202,6 +206,59 @@ test("出图管理：取消排队任务、恢复失败任务、响应丢失后�
       path: "test-results/admin-watermark-renders.png",
       fullPage: true,
     });
+    productFixture = await createOwnWatermarkProductFixture(
+      prisma,
+      account.user.id,
+    );
+    const productRender = await context.request.post(
+      `${api}/me/watermark/products/${productFixture.productId}/versions/${productFixture.versionId}/renders`,
+      {
+        headers,
+        data: {
+          id: randomUUID(),
+          inputMaterialId: materialId,
+          slotValues: {
+            [productFixture.slots.text]: "作者后台来源验证",
+            [productFixture.slots.logo]: `wm-asset:${materialId}`,
+          },
+        },
+      },
+    );
+    expect(productRender.status(), await productRender.text()).toBe(201);
+    const productJob = await productRender.json();
+    await expect
+      .poll(
+        async () =>
+          (
+            await prisma.watermarkRenderJob.findUniqueOrThrow({
+              where: { id: productJob.id },
+            })
+          ).status,
+        { timeout: 30000 },
+      )
+      .toBe("succeeded");
+    await page.getByRole("button", { name: "刷新出图任务" }).click();
+    const productRow = page
+      .getByRole("row")
+      .filter({ hasText: productFixture.versionTitle });
+    await expect(productRow).toHaveCount(1);
+    const sourceLabel = `商品固定版本：${productFixture.versionTitle} · 第 1 版（作者试运行）`;
+    await expect(productRow).toContainText(sourceLabel);
+    await expect(productRow.locator("img")).toHaveCount(0);
+    await productRow
+      .getByRole("button", {
+        name: `查看出图任务：${productFixture.versionTitle}`,
+        exact: true,
+      })
+      .click();
+    const detail = page.getByRole("dialog");
+    await expect(detail).toContainText(sourceLabel);
+    await expect(detail.locator("img")).toHaveCount(0);
+    await page.screenshot({
+      path: "test-results/admin-product-trial-source.png",
+      fullPage: true,
+    });
+    await detail.getByRole("button", { name: "关闭详情", exact: true }).click();
     const readonly = await browser.newContext({ storageState: viewerState });
     try {
       const viewer = await readonly.newPage();
@@ -231,6 +288,7 @@ test("出图管理：取消排队任务、恢复失败任务、响应丢失后�
     }
     expect(errors).toEqual([]);
   } finally {
+    await productFixture?.cleanup();
     await account.cleanup();
     await prisma.$disconnect();
   }

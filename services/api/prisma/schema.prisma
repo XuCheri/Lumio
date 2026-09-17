@@ -280,6 +280,7 @@ model WatermarkReview {
   productVersion   WatermarkProductVersion?
 
   @@unique([sourceRevisionId, userId])
+  @@unique([id, sourceRevisionId, userId], map: "WatermarkReview_id_source_user_key")
   @@index([userId, createdAt, id])
   @@index([status, createdAt, id])
 }
@@ -300,6 +301,7 @@ model WatermarkProduct {
   receipts    WatermarkProductReceipt[]
 
   @@unique([draftId, userId])
+  @@unique([id, userId])
   @@index([status, createdAt, id])
   @@index([userId, createdAt, id])
 }
@@ -308,15 +310,21 @@ model WatermarkProduct {
 model WatermarkProductVersion {
   id          String           @id @default(uuid()) @db.Uuid
   productId   String           @db.Uuid
-  product     WatermarkProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  product     WatermarkProduct @relation(fields: [productId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  userId      String
+  sourceRevisionId String
   reviewId    String           @unique @db.Uuid
-  review      WatermarkReview  @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  review      WatermarkReview  @relation(fields: [reviewId, sourceRevisionId, userId], references: [id, sourceRevisionId, userId], onDelete: Restrict, onUpdate: Restrict, map: "WatermarkProductVersion_review_source_user_fkey")
   version     Int
   title       String
   description String
   createdAt   DateTime         @default(now())
 
+  renders     WatermarkRenderJob[]
+
   @@unique([productId, version])
+  @@unique([id, sourceRevisionId, userId], map: "WatermarkProductVersion_id_source_user_key")
+  @@unique([reviewId, sourceRevisionId, userId], map: "WatermarkProductVersion_review_source_user_key")
 }
 
 // Persistent receipts cover all mutations, including retries after later edits.
@@ -382,6 +390,8 @@ model WatermarkRenderJob {
   id                String                 @id @db.Uuid
   userId            String
   user              User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  productVersionId  String?                @db.Uuid
+  productVersion    WatermarkProductVersion? @relation(fields: [productVersionId, sourceRevisionId, userId], references: [id, sourceRevisionId, userId], onDelete: Restrict, onUpdate: Restrict, map: "WatermarkRenderJob_product_source_user_fkey")
   sourceRevisionId  String
   source            WatermarkDraftRevision @relation(fields: [sourceRevisionId, userId], references: [id, userId], onDelete: Restrict)
   inputMaterialId   String
@@ -411,6 +421,7 @@ model WatermarkRenderJob {
   inputs            WatermarkRenderInput[]
 
   @@unique([id, userId])
+  @@index([productVersionId])
   @@index([status, availableAt, leaseUntil])
   @@index([userId, createdAt, id])
 }

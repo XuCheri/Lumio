@@ -67,7 +67,17 @@ export const WatermarkRenderQuery = z
   })
   .strict();
 export type WatermarkRenderQuery = z.infer<typeof WatermarkRenderQuery>;
+export const WatermarkRenderSourceProduct = z.object({
+  id: z.string().uuid(),
+  versionId: z.string().uuid(),
+  version: revision,
+  title: z.string(),
+});
+export type WatermarkRenderSourceProduct = z.infer<
+  typeof WatermarkRenderSourceProduct
+>;
 export const WatermarkRenderSummary = z.object({
+  sourceProduct: WatermarkRenderSourceProduct.nullable().default(null),
   id: z.string().uuid(),
   draftId: z.string().uuid(),
   draftRevision: revision,

@@ -33,6 +33,8 @@ pnpm test:android-native
 
 仅诊断账号资料时可执行 `node scripts/test-android-native.mjs --profile-only`，结果写入 `out/verification/android-native/journey-profile/`。通过实际控件修改昵称／签名、取消及重新选头像、回收后台进程、恢复未保存资料、保存、冷启动、移除头像与换账号。HTTP 只观察账号及图片，不替代界面提交；另解码实际公开 WebP，核对 512×512、裁切后像素和移除后的 404。本模式不执行完整水印回归，执行结果见[本包验证记录](verification/2026-09-14-account-profile.md)。
 
+仅诊断作者固定商品版本时可执行 `node scripts/test-android-native.mjs --product-trial-only`，结果写入 `out/verification/android-native/journey-product-trial/`。通过实际商品列表选择旧 v1，在 LOGO 选图期间回收进程并恢复底图／文字，再提交真实 Worker、保存相册和切号检查；任务来源、相册字节、红色 v1 标记／绿色 LOGO／灰色底图像素由观察器核对。完整入口也包含这四项检查，执行结果见[作者试运行验证](verification/2026-09-18-watermark-product-trials.md)。
+
 专用模拟器应先开启开发者选项及 ADB。入口会检查开发者选项为开启状态，避免测试最后恢复为关闭状态时切断连接，造成其余清理和出图核验无法完成。
 
 原生入口先读取本机 Expo 的 Android manifest，按其 `launchAsset.url` 完整编译开发包并写入 `metro-bundle.json`，再创建测试账号和启动界面旅程；只接受同源本地地址和 JavaScript 响应。首次编译耗时不占用登录页等待时间，界面断言及失败保留机制不变。
@@ -81,6 +83,10 @@ Android 36 的 UIAutomator 命令可能在退出时遇到 Binder 错误。驱动
 26. 点击保存后云端资料更新，公开头像返回实际 WebP；解码检查尺寸、元数据和选中图片的裁切像素。
 27. 冷启动后恢复云端资料，移除头像在点击保存后生效，旧公开地址返回 404。
 28. 第二个真实账号不继承前一账号的头像或签名。
+29. 作者从商品列表选择固定 v1，同时确认其可变草稿已经是 v2。
+30. 固定商品页面填写底图与文字，在系统 LOGO 选图期间实际回收 App 进程；恢复后保留商品版本和输入。
+31. 固定商品任务经过真实 Worker 后保存实际 PNG 到相册，核对 v1 标记、替换 LOGO、底图和持久任务中的文字。
+32. 第二个账号没有前一作者的商品记录，直接打开其私有版本也无法试运行。
 
 最后逐字节比较相册 PNG 与 Worker 私有成品，并使用 Sharp 解码检查尺寸、原图背景、笔画及模糊像素；换图后的模糊必须使用新图片颜色，两次本地编辑器导出也分别解码检查。仅出现成功提示不能算通过。截图和失败 logcat 保存在 `out/verification/android-native/journey/`；`result.json` 只在全部通过后生成，包含源码提交、是否有未提交改动、APK SHA-256 及图像核对结果。夹具口令文件会清理，报告、APK 和截图均留在 Git 忽略目录。
 
@@ -98,6 +104,6 @@ CI 已加入独立 `android-functional` job，使用相同完整入口并纳入�
 
 ## 尚未覆盖
 
-iOS 原生安装、真实 iPhone／Android 手机、商店签名包、真实支付、HEIC 方向和透明 Logo 的设备验证、拒绝权限后的设置恢复、磁盘不足及完整原生创作工具仍需后续验收。当前测试只应用自己的私有草稿，不授予购买授权，也不等于扭蛋打码交付已完成。
+iOS 原生安装、真实 iPhone／Android 手机、商店签名包、真实支付、HEIC 方向和透明 Logo 的设备验证、拒绝权限后的设置恢复、磁盘不足及完整原生创作工具仍需后续验收。当前测试应用自己的私有草稿和本人商品固定版本，不授予买家购买授权，也不等于扭蛋打码交付已完成。
 
 Android Activity／进程回收恢复见[选图恢复验证](verification/2026-09-12-android-picker-recovery.md)。新深链、重复相同链接、普通返回和 UI 导航后的进程恢复，见[页面恢复验证](verification/2026-09-12-android-activity-links.md)。当前绘制场景从水印坊按钮进入编辑器，随后实际触发选图期间的进程回收；不再以冷启动到编辑器作为前置条件。

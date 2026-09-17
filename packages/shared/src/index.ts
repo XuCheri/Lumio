@@ -74,3 +74,5 @@ export * from "./watermark-review-contract";
 export * from "./watermark-product-contract";
 export * from "./watermark-render-contract";
 export * from "./pool-collection-contract";
+
+export * from "./own-watermark-product-contract";

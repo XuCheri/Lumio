@@ -1,3 +1,5 @@
+import { OwnWatermarkProductService } from "./own-watermark-product.service";
+import { OwnWatermarkProductController } from "./own-watermark-product.controller";
 import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
 import { StorageModule } from "../storage/storage.module";
@@ -18,12 +20,14 @@ import {
 @Module({
   imports: [AuthModule, StorageModule],
   controllers: [
+    OwnWatermarkProductController,
     WatermarkDraftController,
     WatermarkReviewController,
     WatermarkRenderController,
     WatermarkWorkerController,
   ],
   providers: [
+    OwnWatermarkProductService,
     WatermarkDraftService,
     WatermarkUploadCapacity,
     WatermarkReviewService,

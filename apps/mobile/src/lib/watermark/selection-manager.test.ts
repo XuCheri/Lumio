@@ -537,3 +537,26 @@ describe("Android image selection recovery", () => {
     });
   });
 });
+
+describe("fixed product image selection recovery", () => {
+  it("recovers only the original account and fixed version after recreating the manager", async () => {
+    const s = setup();
+    await s.manager.bind("account-a");
+    const selection = {
+      ...intent(),
+      route: "/watermark/product-apply?productId=product&versionId=v1",
+      target: "logo:signature",
+    };
+    await s.manager.select(selection);
+    const recreated = createSelectionManager(s.options);
+    await recreated.bind("account-a");
+    expect(
+      recreated.take(
+        "account-a",
+        "/watermark/product-apply?productId=product&versionId=v2",
+      ),
+    ).toBeNull();
+    expect(recreated.take("account-b", selection.route)).toBeNull();
+    expect(recreated.take("account-a", selection.route)?.image).toEqual(image);
+  });
+});

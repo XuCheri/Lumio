@@ -16,6 +16,7 @@ import sharp from "sharp";
 import {
   ChangeWatermarkRender,
   CreateWatermarkRender,
+  CreateOwnWatermarkProductRender,
   RenderErrorCode,
   RENDER_MAX_ATTEMPTS,
   RENDER_MAX_OUTPUT_BYTES,
@@ -33,6 +34,7 @@ const hash = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const include = {
   source: true,
+  productVersion: true,
   user: { select: { id: true, nickname: true, deletedAt: true } },
 } satisfies Prisma.WatermarkRenderJobInclude;
 type Job = Prisma.WatermarkRenderJobGetPayload<{ include: typeof include }>;
@@ -43,6 +45,14 @@ const MAX_RESULT_SPACE = 256 * 1024 * 1024;
 const view = (row: Job): WatermarkRenderSummary =>
   WatermarkRenderSummary.parse({
     id: row.id,
+    sourceProduct: row.productVersion
+      ? {
+          id: row.productVersion.productId,
+          versionId: row.productVersion.id,
+          version: row.productVersion.version,
+          title: row.productVersion.title,
+        }
+      : null,
     draftId: row.source.draftId,
     draftRevision: row.source.revision,
     title: row.source.title,
@@ -154,11 +164,52 @@ export class WatermarkRenderService {
   }
 
   async create(userId: string, value: unknown) {
-    this.workerKey();
     const input = CreateWatermarkRender.safeParse(value);
     if (!input.success) throw new BadRequestException("出图请求无效");
-    const data = input.data,
-      requestHash = hash(data);
+    return this.createForSource(userId, input.data, null);
+  }
+  async createProductVersion(
+    userId: string,
+    productId: string,
+    versionId: string,
+    value: unknown,
+  ) {
+    const input = CreateOwnWatermarkProductRender.safeParse(value);
+    if (!input.success) throw new BadRequestException("固定版本试运行请求无效");
+    return this.createForSource(userId, input.data, {
+      productId: productId.toLowerCase(),
+      versionId: versionId.toLowerCase(),
+    });
+  }
+  private async productSource(
+    userId: string,
+    productId: string,
+    versionId: string,
+    tx: Prisma.TransactionClient = this.prisma,
+    lock = false,
+  ) {
+    if (lock)
+      await tx.$queryRaw`SELECT id FROM "WatermarkProduct" WHERE id=${productId}::uuid AND "userId"=${userId} FOR SHARE`;
+    const version = await tx.watermarkProductVersion.findFirst({
+      where: { id: versionId, productId, userId },
+      include: { product: true, review: { include: { source: true } } },
+    });
+    if (!version) throw new NotFoundException("自己的商品版本不存在");
+    if (version.product.status !== "draft")
+      throw new ConflictException("商品已归档，请联系平台恢复后再试运行");
+    if (version.review.status !== "approved")
+      throw new ConflictException("该固定版本尚未通过审核");
+    return version.review.source;
+  }
+  private async createForSource(
+    userId: string,
+    data: CreateWatermarkRender | CreateOwnWatermarkProductRender,
+    product: { productId: string; versionId: string } | null,
+  ) {
+    this.workerKey();
+    const requestHash = product
+      ? hash({ source: "own_product_version", ...product, ...data })
+      : hash(data);
     const replay = await this.prisma.watermarkRenderJob.findUnique({
       where: { id: data.id },
       include,
@@ -166,13 +217,25 @@ export class WatermarkRenderService {
     if (replay) {
       if (replay.userId !== userId)
         throw new NotFoundException("出图任务不存在");
-      if (replay.requestHash !== requestHash)
+      if (replay.user.deletedAt)
+        throw new UnauthorizedException("用户账号已不可用");
+      if (
+        replay.productVersionId !== (product?.versionId ?? null) ||
+        replay.requestHash !== requestHash
+      )
         throw new ConflictException("请求编号已用于其他出图内容");
       return view(replay);
     }
-    const source = await this.prisma.watermarkDraftRevision.findFirst({
-      where: { draftId: data.draftId, revision: data.draftRevision, userId },
-    });
+    const draftData = data as CreateWatermarkRender;
+    const source = product
+      ? await this.productSource(userId, product.productId, product.versionId)
+      : await this.prisma.watermarkDraftRevision.findFirst({
+          where: {
+            draftId: draftData.draftId,
+            revision: draftData.draftRevision,
+            userId,
+          },
+        });
     if (!source) throw new NotFoundException("自己的已保存流程版本不存在");
     let inputs: ReturnType<typeof renderInputs>;
     try {
@@ -205,18 +268,33 @@ export class WatermarkRenderService {
         if (prior) {
           if (prior.userId !== userId)
             throw new NotFoundException("出图任务不存在");
-          if (prior.requestHash !== requestHash)
+          if (
+            prior.productVersionId !== (product?.versionId ?? null) ||
+            prior.requestHash !== requestHash
+          )
             throw new ConflictException("请求编号已用于其他出图内容");
           return view(prior);
         }
-        const draft = await tx.watermarkDraft.findFirst({
-          where: { id: data.draftId, userId, status: "draft" },
-        });
-        if (!draft) throw new BadRequestException("请先恢复自己的流程草稿");
-        if (draft.revision !== data.draftRevision)
-          throw new ConflictException(
-            "流程已更新，请重新读取后确认要使用的版本",
+        if (product) {
+          const currentSource = await this.productSource(
+            userId,
+            product.productId,
+            product.versionId,
+            tx,
+            true,
           );
+          if (currentSource.id !== source.id)
+            throw new ConflictException("固定版本来源已变化");
+        } else {
+          const draft = await tx.watermarkDraft.findFirst({
+            where: { id: draftData.draftId, userId, status: "draft" },
+          });
+          if (!draft) throw new BadRequestException("请先恢复自己的流程草稿");
+          if (draft.revision !== draftData.draftRevision)
+            throw new ConflictException(
+              "流程已更新，请重新读取后确认要使用的版本",
+            );
+        }
         const [total, active, recent] = await Promise.all([
           tx.watermarkRenderJob.count({ where: { userId } }),
           tx.watermarkRenderJob.count({
@@ -239,6 +317,7 @@ export class WatermarkRenderService {
             id: data.id,
             userId,
             sourceRevisionId: source.id,
+            productVersionId: product?.versionId ?? null,
             inputMaterialId: base.id,
             slotValues: json(inputs.slotValues),
             requestHash,
@@ -256,6 +335,8 @@ export class WatermarkRenderService {
         });
         await this.audit(tx, "create", row, {
           sourceRevisionId: source.id,
+          sourceKind: product ? "own_product_version" : "own_draft",
+          productVersionId: product?.versionId ?? null,
           recipeHash: hash(source.recipe),
         });
         return view(row);
@@ -289,6 +370,19 @@ export class WatermarkRenderService {
           throw new ForbiddenException("当前账号无任务操作权限");
       }
       await this.lockUser(tx, userId, Boolean(actorId));
+      const candidate = await this.row(id, userId, tx);
+      if (
+        action === "retry" &&
+        candidate.productVersion &&
+        candidate.actionRequestId !== input.data.requestId
+      )
+        await this.productSource(
+          userId,
+          candidate.productVersion.productId,
+          candidate.productVersion.id,
+          tx,
+          true,
+        );
       await tx.$queryRaw`SELECT id FROM "WatermarkRenderJob" WHERE id=${id}::uuid FOR UPDATE`;
       const row = await this.row(id, userId, tx);
       if (row.actionRequestId === input.data.requestId) {
@@ -448,7 +542,9 @@ export class WatermarkRenderService {
     });
     if (!linked || linked.userId !== row.userId)
       throw new NotFoundException("此任务未引用该素材");
-    return this.drafts.readMaterial(row.userId, materialId);
+    const bytes = await this.drafts.readMaterial(row.userId, materialId);
+    this.assertLease(await this.row(id), lease);
+    return bytes;
   }
   async fail(id: string, lease: string, code: unknown) {
     const parsed = RenderErrorCode.safeParse(code);
@@ -586,11 +682,21 @@ export class WatermarkRenderService {
       throw new ConflictException("出图尚未完成");
     await this.storage.assertPrivateBucket();
     await this.storage.assertAnonymousDenied(row.resultKey);
-    return this.storage.readPrivate(
+    const bytes = await this.storage.readPrivate(
       row.resultKey,
       row.resultBytes,
       row.resultSha256,
       RENDER_MAX_OUTPUT_BYTES,
     );
+    const current = await this.row(id, userId);
+    if (current.user.deletedAt)
+      throw new UnauthorizedException("用户账号已不可用");
+    if (
+      current.status !== "succeeded" ||
+      current.resultKey !== row.resultKey ||
+      current.resultSha256 !== row.resultSha256
+    )
+      throw new ConflictException("成品状态已变化，请重新读取");
+    return bytes;
   }
 }

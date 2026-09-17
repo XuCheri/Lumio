@@ -142,6 +142,12 @@ export function WatermarkRenders() {
                 <div>
                   第 {row.draftRevision} 版 · {row.width}×{row.height}
                 </div>
+                {row.sourceProduct ? (
+                  <div>
+                    商品固定版本：{row.sourceProduct.title} · 第{" "}
+                    {row.sourceProduct.version} 版（作者试运行）
+                  </div>
+                ) : null}
               </>
             ),
           },
@@ -179,6 +185,36 @@ export function WatermarkRenders() {
             key: "actions",
             render: (_, row: WatermarkRenderSummary) => (
               <Space>
+                <Button
+                  aria-label={`查看出图任务：${row.title}`}
+                  onClick={() =>
+                    Modal.info({
+                      title: row.title,
+                      okText: "关闭详情",
+                      content: (
+                        <div>
+                          <p>状态：{renderStatusLabel[row.status]}</p>
+                          <p>作者：{row.author.nickname}</p>
+                          <p>来源草稿第 {row.draftRevision} 版</p>
+                          <p>
+                            {row.sourceProduct
+                              ? `商品固定版本：${row.sourceProduct.title} · 第 ${row.sourceProduct.version} 版（作者试运行）`
+                              : "来源：作者私有草稿"}
+                          </p>
+                          <p>
+                            成品尺寸：{row.width}×{row.height}
+                          </p>
+                          <p>
+                            创建时间：
+                            {new Date(row.createdAt).toLocaleString("zh-CN")}
+                          </p>
+                        </div>
+                      ),
+                    })
+                  }
+                >
+                  任务详情
+                </Button>
                 {row.status === "failed" ? (
                   <Button
                     aria-label="重试出图"

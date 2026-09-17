@@ -23,14 +23,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const paintOnly = process.argv.includes("--paint-only");
 const inputsOnly = process.argv.includes("--inputs-only");
 const profileOnly = process.argv.includes("--profile-only");
+const productTrialOnly = process.argv.includes("--product-trial-only");
 assert.ok(
-  [paintOnly, inputsOnly, profileOnly].filter(Boolean).length <= 1,
+  [paintOnly, inputsOnly, profileOnly, productTrialOnly].filter(Boolean)
+    .length <= 1,
   "Choose only one targeted journey",
 );
-const targeted = paintOnly || inputsOnly || profileOnly;
+const targeted = paintOnly || inputsOnly || profileOnly || productTrialOnly;
 const output = resolve(
   root,
-  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : "journey"}`,
+  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : productTrialOnly ? "journey-product-trial" : "journey"}`,
 );
 const serial = process.env.LUMIO_ANDROID_SERIAL;
 assert.match(
@@ -333,7 +335,9 @@ try {
   console.log(
     `Android bundle ready: ${preparedBundle.bytes} bytes in ${preparedBundle.elapsedMs} ms`,
   );
-  fixture = await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output);
+  fixture = await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output, {
+    productTrial: !targeted || productTrialOnly,
+  });
   await writeFile(
     resolve(output, "fixture.json"),
     JSON.stringify(fixture.data),
@@ -371,6 +375,7 @@ try {
       ...(paintOnly ? ["--paint-only"] : []),
       ...(inputsOnly ? ["--inputs-only"] : []),
       ...(profileOnly ? ["--profile-only"] : []),
+      ...(productTrialOnly ? ["--product-trial-only"] : []),
     ],
     "journey",
   );
@@ -401,14 +406,23 @@ try {
     ? undefined
     : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
   const paint =
-    inputsOnly || profileOnly ? undefined : await fixture.verifyPaintImages();
+    inputsOnly || profileOnly || productTrialOnly
+      ? undefined
+      : await fixture.verifyPaintImages();
   const inputs =
-    paintOnly || profileOnly ? undefined : await fixture.verifyInputImage();
+    paintOnly || profileOnly || productTrialOnly
+      ? undefined
+      : await fixture.verifyInputImage();
   const profile =
-    paintOnly || inputsOnly ? undefined : await fixture.verifyProfile();
-  const unavailablePayment = targeted
-    ? undefined
-    : await fixture.verifyNoPayment();
+    paintOnly || inputsOnly || productTrialOnly
+      ? undefined
+      : await fixture.verifyProfile();
+  const productTrial =
+    !targeted || productTrialOnly
+      ? await fixture.verifyProductTrialImage()
+      : undefined;
+  const unavailablePayment =
+    targeted && !productTrialOnly ? undefined : await fixture.verifyNoPayment();
   const checks = JSON.parse(
     await readFile(resolve(output, "ui-checks.json"), "utf8"),
   );
@@ -418,7 +432,7 @@ try {
       {
         status: "passed",
         scope: targeted
-          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : "creator-paint"} journey only; not the complete native regression`
+          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : productTrialOnly ? "own-product-trial" : "creator-paint"} journey only; not the complete native regression`
           : "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
         serial,
         avd,
@@ -436,6 +450,7 @@ try {
         paint,
         inputs,
         profile,
+        productTrial,
         unavailablePayment,
       },
       null,

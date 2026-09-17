@@ -4054,6 +4054,353 @@
         ]
       }
     },
+    "/api/me/watermark/products": {
+      "get": {
+        "operationId": "OwnWatermarkProductController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "archived"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWatermarkProductPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或查询参数无效"
+          },
+          "401": {
+            "description": "需要有效作者账号"
+          },
+          "404": {
+            "description": "自己的商品或固定版本不存在"
+          },
+          "409": {
+            "description": "商品归档、版本未审核通过或请求编号冲突"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "own-watermark-products"
+        ]
+      }
+    },
+    "/api/me/watermark/products/{id}": {
+      "get": {
+        "operationId": "OwnWatermarkProductController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWatermarkProductViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或查询参数无效"
+          },
+          "401": {
+            "description": "需要有效作者账号"
+          },
+          "404": {
+            "description": "自己的商品或固定版本不存在"
+          },
+          "409": {
+            "description": "商品归档、版本未审核通过或请求编号冲突"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "own-watermark-products"
+        ]
+      }
+    },
+    "/api/me/watermark/products/{id}/versions": {
+      "get": {
+        "operationId": "OwnWatermarkProductController_versions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWatermarkProductVersionPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或查询参数无效"
+          },
+          "401": {
+            "description": "需要有效作者账号"
+          },
+          "404": {
+            "description": "自己的商品或固定版本不存在"
+          },
+          "409": {
+            "description": "商品归档、版本未审核通过或请求编号冲突"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "own-watermark-products"
+        ]
+      }
+    },
+    "/api/me/watermark/products/{id}/versions/{versionId}": {
+      "get": {
+        "operationId": "OwnWatermarkProductController_version",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWatermarkProductVersionViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或查询参数无效"
+          },
+          "401": {
+            "description": "需要有效作者账号"
+          },
+          "404": {
+            "description": "自己的商品或固定版本不存在"
+          },
+          "409": {
+            "description": "商品归档、版本未审核通过或请求编号冲突"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "own-watermark-products"
+        ]
+      }
+    },
+    "/api/me/watermark/products/{id}/versions/{versionId}/renders": {
+      "post": {
+        "operationId": "OwnWatermarkProductController_render",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "inputMaterialId"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "inputMaterialId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "slotValues": {
+                    "type": "object",
+                    "maxProperties": 120,
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenderSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入或查询参数无效"
+          },
+          "401": {
+            "description": "需要有效作者账号"
+          },
+          "404": {
+            "description": "自己的商品或固定版本不存在"
+          },
+          "409": {
+            "description": "商品归档、版本未审核通过或请求编号冲突"
+          },
+          "422": {
+            "description": "任务或存储工程上限"
+          },
+          "503": {
+            "description": "Worker或私有对象存储未配置"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "own-watermark-products"
+        ]
+      }
+    },
     "/api/me/watermark/drafts": {
       "get": {
         "operationId": "WatermarkDraftController_list",
@@ -7129,6 +7476,31 @@
           "review"
         ]
       },
+      "RenderSourceProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "versionId",
+          "version",
+          "title"
+        ]
+      },
       "RenderAuthorDto": {
         "type": "object",
         "properties": {
@@ -7151,6 +7523,14 @@
       "RenderSummaryDto": {
         "type": "object",
         "properties": {
+          "sourceProduct": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RenderSourceProductDto"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7225,6 +7605,7 @@
           }
         },
         "required": [
+          "sourceProduct",
           "id",
           "draftId",
           "draftRevision",
@@ -10312,6 +10693,321 @@
           "categories",
           "directPicks",
           "freshCreators"
+        ]
+      },
+      "OwnWatermarkProductSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ProductAuthorDto"
+          },
+          "versionCount": {
+            "type": "number"
+          },
+          "latestVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canRender": {
+            "type": "boolean"
+          },
+          "unavailableReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "author",
+          "versionCount",
+          "latestVersionId",
+          "createdAt",
+          "updatedAt",
+          "canRender",
+          "unavailableReason"
+        ]
+      },
+      "OwnWatermarkProductPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnWatermarkProductSummaryDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "OwnWatermarkProductViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ProductAuthorDto"
+          },
+          "versionCount": {
+            "type": "number"
+          },
+          "latestVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canRender": {
+            "type": "boolean"
+          },
+          "unavailableReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "versions": {
+            "maxItems": 20,
+            "description": "最新20个版本，完整历史通过版本分页读取",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatermarkProductVersionSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "author",
+          "versionCount",
+          "latestVersionId",
+          "createdAt",
+          "updatedAt",
+          "canRender",
+          "unavailableReason",
+          "versions"
+        ]
+      },
+      "OwnWatermarkProductVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatermarkProductVersionSummaryDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "OwnWatermarkProductInputDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "color",
+              "logoImage"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "hasDefault": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "type": "string",
+            "nullable": true,
+            "description": "仅文字/颜色默认值；默认图片不向客户端暴露素材引用"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "required",
+          "hasDefault",
+          "defaultValue"
+        ]
+      },
+      "OwnWatermarkProductVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "canRender": {
+            "type": "boolean"
+          },
+          "unavailableReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "slots": {
+            "maxItems": 119,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnWatermarkProductInputDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "reviewId",
+          "sourceRevisionId",
+          "draftRevision",
+          "title",
+          "description",
+          "createdAt",
+          "productId",
+          "draftId",
+          "productStatus",
+          "canRender",
+          "unavailableReason",
+          "slots"
         ]
       },
       "DraftSummaryDto": {

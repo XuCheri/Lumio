@@ -2,7 +2,7 @@
 
 原创图片扭蛋与水印流程交易应用。一期聚焦：自营／入驻商家的多画师奖池，用户抽取后打码下载；创作者制作并售卖水印流程，买家一键应用到自己的图片。首页和会员配套，运营后台管理商家、画师、内容与交易。
 
-**当前状态：账号、商家／画师、奖池发布、私有水印草稿、内容审核和云端出图已接入；Apple 服务端验签与 App 购买恢复、安卓支付宝下单／验签／恢复已实现，真实渠道验收、流程商品授权及抽取后交付仍待补齐。** 状态核对日期：2026-09-12；各包本地、原生和部署证据见[开发现状](docs/project-status.md)，不代表已完成线上验收。
+**当前状态：账号、商家／画师、奖池发布、私有水印草稿、内容审核、商品固定版本及作者私有试运行已接入；Apple 服务端验签与 App 购买恢复、安卓支付宝下单／验签／恢复已实现。真实渠道验收、公开定价、买家购买授权、D05 规则及抽取后交付仍待完成。** 状态核对日期：2026-09-18；各包本地、原生和部署证据见[开发现状](docs/project-status.md)，不代表已完成线上验收。
 
 ## 先读什么
 
@@ -49,6 +49,8 @@ pnpm test
 ```
 
 当前测试包括 shared Vitest、API Node runner、真实 PostgreSQL／HTTP、后台与 H5 Playwright、Android APK／模拟器，以及部署故障保护。默认 `pnpm test` 不连接数据库；专用 `TEST_DATABASE_URL` 配好后分别运行 `pnpm test:integration`、`pnpm test:e2e` 和 `pnpm test:e2e:mobile`。`pnpm test:mobile-native` 检查双平台 CNG／Hermes；`pnpm test:android-native` 运行[Android 实际安装和系统图片流程](docs/android-native-testing.md)。浏览器与 Android 套件共用 API 端口，应顺序执行。CI 已接入这些检查及生产镜像验证，是否实际执行须核对对应提交；各包证据见[测试方案](docs/testing.md)和[现状](docs/project-status.md)。模拟器测试不能替代双端实体手机及商店验收。
+
+T06b2b 作者固定商品版本试运行：本地 API 34 文件、288 个 runner 检查及 25 份迁移，后台 21 条、H5 42 条旅程均通过；双平台 Hermes 与 Android APK 构建通过，Android 模拟器完整 32 个界面检查点及相册 PNG 字节／像素核对通过。本包尚未部署，见[验证记录](docs/verification/2026-09-18-watermark-product-trials.md)。
 
 修改 API DTO／控制器后运行 `pnpm openapi` 更新共享快照。修改 Prisma 模型时提交迁移并验证存量数据。
 

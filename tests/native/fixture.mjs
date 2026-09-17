@@ -17,9 +17,18 @@ const { createProfileFixture } = requireApi(
 const { compileFlow, AuthUser } = requireApi("@lumio/shared");
 
 // The existing fixture rejects every database except an explicit lumio_test* database.
-export async function createNativeFixture(apiBase, output) {
+export async function createNativeFixture(apiBase, output, options = {}) {
   assert.equal(new URL(apiBase).hostname, "127.0.0.1");
   const accounts = [];
+  let productTrial;
+  let productPrisma;
+  async function cleanupProductTrial() {
+    try {
+      await productTrial?.cleanup();
+    } finally {
+      await productPrisma?.$disconnect();
+    }
+  }
   try {
     accounts.push(await createProfileFixture("Native author"));
     accounts.push(await createProfileFixture("Native viewer"));
@@ -159,6 +168,37 @@ export async function createNativeFixture(apiBase, output) {
       await sharp({ create: { width, height, channels: 4, background: color } })
         .png()
         .toFile(path);
+    let productTrialData;
+    if (options.productTrial) {
+      const { createOwnWatermarkProductFixture } = requireApi(
+        "./dist/testing/own-watermark-product-fixture.js",
+      );
+      productPrisma = new PrismaClient({
+        datasources: {
+          db: { url: requireTestDatabaseUrl(process.env.TEST_DATABASE_URL) },
+        },
+      });
+      productTrial = await createOwnWatermarkProductFixture(
+        productPrisma,
+        a.user.id,
+      );
+      const text = productTrial.v1Recipe.slots.find(
+        (slot) => slot.id === productTrial.slots.text,
+      );
+      const logo = productTrial.v1Recipe.slots.find(
+        (slot) => slot.id === productTrial.slots.logo,
+      );
+      assert.ok(text?.required && logo?.required);
+      productTrialData = {
+        productId: productTrial.productId,
+        versionId: productTrial.versionId,
+        title: productTrial.title,
+        versionTitle: productTrial.versionTitle,
+        textLabel: text.label,
+        logoLabel: logo.label,
+        replacementText: "NativeProductOwner",
+      };
+    }
     return {
       data: {
         apiBase,
@@ -173,6 +213,7 @@ export async function createNativeFixture(apiBase, output) {
         inputsBuyerPath,
         inputsBasePath,
         profileAvatarPath,
+        productTrial: productTrialData,
         observerToken: accessToken,
         a: { id: a.user.id, phone: a.user.phone, password: a.password },
         b: { phone: b.user.phone, password: b.password },
@@ -340,7 +381,138 @@ export async function createNativeFixture(apiBase, output) {
         return evidence;
       },
       async cleanup() {
-        for (const account of accounts.reverse()) await account.cleanup();
+        try {
+          await cleanupProductTrial();
+        } finally {
+          for (const account of accounts.reverse()) await account.cleanup();
+        }
+      },
+      async verifyProductTrialImage() {
+        assert.ok(productTrial && productPrisma && productTrialData);
+        const response = await observer.get("/me/watermark/renders");
+        const jobs = (await response.json()).items.filter(
+          (job) => job.sourceProduct?.id === productTrial.productId,
+        );
+        assert.equal(
+          jobs.length,
+          1,
+          "The UI must submit exactly one product trial",
+        );
+        const summary = jobs[0];
+        assert.equal(summary.status, "succeeded");
+        assert.equal(summary.draftId, productTrial.draftId);
+        assert.equal(summary.draftRevision, 1);
+        assert.equal(summary.title, productTrial.versionTitle);
+        assert.deepEqual(summary.sourceProduct, {
+          id: productTrial.productId,
+          versionId: productTrial.versionId,
+          version: 1,
+          title: productTrial.versionTitle,
+        });
+        const job = await productPrisma.watermarkRenderJob.findFirstOrThrow({
+          where: { id: summary.id, userId: a.user.id },
+          select: {
+            status: true,
+            productVersionId: true,
+            sourceRevisionId: true,
+            slotValues: true,
+            source: { select: { revision: true, recipe: true } },
+          },
+        });
+        assert.equal(job.status, "succeeded");
+        assert.equal(job.productVersionId, productTrial.versionId);
+        assert.equal(job.sourceRevisionId, productTrial.sourceRevisionId);
+        assert.equal(job.source.revision, 1);
+        assert.deepEqual(job.source.recipe, productTrial.v1Recipe);
+        assert.equal(
+          job.slotValues[productTrial.slots.text],
+          productTrialData.replacementText,
+          "Product trial did not persist the text entered through native controls",
+        );
+        assert.match(
+          job.slotValues[productTrial.slots.logo],
+          /^wm-asset:[0-9a-f-]{36}$/,
+          "Product trial must persist the uploaded private LOGO reference",
+        );
+        const currentDraft =
+          await productPrisma.watermarkDraft.findUniqueOrThrow({
+            where: { id: productTrial.draftId },
+            select: { revision: true, recipe: true },
+          });
+        assert.equal(currentDraft.revision, 2);
+        assert.deepEqual(currentDraft.recipe, productTrial.v2Recipe);
+        const version =
+          await productPrisma.watermarkProductVersion.findUniqueOrThrow({
+            where: { id: productTrial.versionId },
+            select: { sourceRevisionId: true, version: true },
+          });
+        assert.equal(version.sourceRevisionId, productTrial.sourceRevisionId);
+        assert.equal(version.version, 1);
+        const remote = await observer.get(
+          `/me/watermark/renders/${summary.id}/content`,
+        );
+        const { readFile } = await import("node:fs/promises");
+        const gallery = await readFile(
+          resolve(output, "product-trial-result.png"),
+        );
+        assert.deepEqual(
+          gallery,
+          Buffer.from(await remote.arrayBuffer()),
+          "Product trial gallery file differs from its private Worker result",
+        );
+        const { data, info } = await sharp(gallery)
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        assert.equal(info.width, 160);
+        assert.equal(info.height, 240);
+        assert.equal(info.channels, 3);
+        const pixel = (x, y) => [
+          ...data.subarray(
+            (y * info.width + x) * 3,
+            (y * info.width + x) * 3 + 3,
+          ),
+        ];
+        assert.deepEqual(
+          pixel(40, 60),
+          [255, 0, 0],
+          "Actual output used the changed blue draft instead of the fixed red product version",
+        );
+        assert.deepEqual(
+          pixel(120, 60),
+          [0, 255, 0],
+          "The native selected replacement LOGO is absent from the product PNG",
+        );
+        assert.deepEqual(
+          pixel(0, 0),
+          [34, 34, 34],
+          "The native selected base image is absent from the product PNG",
+        );
+        const result = {
+          jobId: summary.id,
+          productId: productTrial.productId,
+          versionId: productTrial.versionId,
+          productVersion: 1,
+          sourceRevisionId: job.sourceRevisionId,
+          sourceDraftRevision: 1,
+          currentDraftRevision: 2,
+          currentDraftUnchanged: true,
+          fixedVersionUnchanged: true,
+          replacementText: productTrialData.replacementText,
+          textScope:
+            "Persisted UI-entered text; text glyph pixels not verified",
+          width: info.width,
+          height: info.height,
+          fixedRedVersionPixels: pixel(40, 60),
+          replacementLogoPixels: pixel(120, 60),
+          baseImagePixels: pixel(0, 0),
+          identicalToWorker: true,
+        };
+        await writeFile(
+          resolve(output, "product-trial-image-verification.json"),
+          JSON.stringify(result, null, 2) + "\n",
+        );
+        return result;
       },
       async verifyInputImage() {
         const response = await observer.get("/me/watermark/renders");
@@ -543,7 +715,11 @@ export async function createNativeFixture(apiBase, output) {
       },
     };
   } catch (error) {
-    for (const account of accounts.reverse()) await account.cleanup();
+    try {
+      await cleanupProductTrial();
+    } finally {
+      for (const account of accounts.reverse()) await account.cleanup();
+    }
     throw error;
   }
 }

@@ -323,6 +323,7 @@ export class WatermarkProductService {
           versions: {
             create: {
               reviewId: review.id,
+              sourceRevisionId: review.sourceRevisionId,
               version: 1,
               title: review.source.title,
               description: review.description,
@@ -446,6 +447,8 @@ export class WatermarkProductService {
         data: {
           productId: id,
           reviewId: review.id,
+          sourceRevisionId: review.sourceRevisionId,
+          userId: review.userId,
           version: row._count.versions + 1,
           title: review.source.title,
           description: review.description,

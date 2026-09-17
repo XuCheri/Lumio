@@ -216,6 +216,17 @@ artwork-media.spec.ts 经 Next 生产代理上传真实大图，验证成功响�
 
 同一专用测试库的 PostgreSQL 全量套件、后台和 H5 应顺序执行，避免共有夹具互相干扰。独立并行作业必须使用各自数据库；失败残留时只重建该次创建的临时库，禁止清理用户原有库。
 
+## T06b2b 作者固定商品版本试运行
+
+新增回归与执行结果集中在[作者试运行验收](verification/2026-09-18-watermark-product-trials.md)，操作及权限边界见[功能说明](watermark-product-trials.md)。作者试运行不等同于 E2E06 的买家购买、授权与使用链路。
+
+- `own-product-migration.integration.test.ts` 在专用库内创建随机旧版 schema，验证历史版本／任务原列保留、复合来源外键、拒绝历史作者错绑与失败迁移整体回滚。
+- `own-watermark-product.integration.test.ts` 使用真实 PostgreSQL、HTTP、私有对象存储和 Worker，覆盖本人商品查询、固定版本出图、幂等重试、归档／注销与异步读取竞态。
+- H5 `watermark-product-trials.spec.ts` 覆盖固定 v1 成品像素、替换项、提交响应丢失后同编号重试、账号隔离及 21 个版本的翻页和输入清空；后台出图旅程验证商品版本来源。
+- Android 完整旅程包含作者商品试运行；可用 `node scripts/test-android-native.mjs --product-trial-only` 在已准备的隔离原生环境执行专项。实际选图、进程回收、Worker 和相册文件均须验证，不以单元或双端打包替代设备结果。
+
+上述为测试范围与入口；是否已执行通过以本包验收记录为准。
+
 ## T08a 云端出图回归
 
 真实 PostgreSQL／HTTP／MinIO 与独立 Worker 覆盖请求幂等、不可变源版本、复合归属外键、并发领取、续租、过期接手、取消、三次自动失败、人工重试、容量、审计回滚、旧回传迟到、重复完成及私有下载。下载后实际解码 PNG，对比输入背景和水印图层像素。

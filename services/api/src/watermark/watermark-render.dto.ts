@@ -68,7 +68,15 @@ class RenderAuthorDto {
   @ApiProperty() nickname!: string;
   @ApiProperty() active!: boolean;
 }
+export class RenderSourceProductDto {
+  @ApiProperty({ format: "uuid" }) id!: string;
+  @ApiProperty({ format: "uuid" }) versionId!: string;
+  @ApiProperty() version!: number;
+  @ApiProperty() title!: string;
+}
 export class RenderSummaryDto {
+  @ApiProperty({ type: RenderSourceProductDto, nullable: true })
+  sourceProduct!: RenderSourceProductDto | null;
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty({ format: "uuid" }) draftId!: string;
   @ApiProperty() draftRevision!: number;

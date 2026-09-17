@@ -154,6 +154,10 @@ function CloudDraftListBody() {
         这里保存的是你自己的私有流程，可继续编辑或套用。
       </Text>
       <DraftButton
+        label="我的商品版本"
+        onPress={() => router.push("/watermark/products" as Href)}
+      />
+      <DraftButton
         label="我的审核记录"
         onPress={() => router.push("/watermark/reviews" as Href)}
       />

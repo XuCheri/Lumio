@@ -236,3 +236,63 @@ test("OpenAPI watermark products expose protected preparation and fixed versions
     await app.close();
   }
 });
+
+test("OpenAPI author product trials expose fixed versions, strict inputs and bounded private pagination", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    const prefix = "/api/me/watermark/products";
+    for (const suffix of [
+      "",
+      "/{id}",
+      "/{id}/versions",
+      "/{id}/versions/{versionId}",
+    ]) {
+      const operation = document.paths[prefix + suffix]!.get!;
+      assert.deepEqual(operation.security, [{ bearer: [] }]);
+      for (const status of ["200", "400", "401", "404"])
+        assert.ok(operation.responses[status]);
+    }
+    for (const path of [prefix, prefix + "/{id}/versions"])
+      for (const name of ["page", "pageSize"]) {
+        const p = document.paths[path]!.get!.parameters!.find(
+          (v) => "name" in v && v.name === name,
+        );
+        assert.ok(p && "schema" in p && p.schema && "type" in p.schema);
+        assert.equal(p.schema.type, "number");
+      }
+    const operation =
+      document.paths[prefix + "/{id}/versions/{versionId}/renders"]!.post!;
+    assert.deepEqual(operation.security, [{ bearer: [] }]);
+    for (const status of ["201", "400", "401", "404", "409", "422", "503"])
+      assert.ok(operation.responses[status]);
+    const body = operation.requestBody!;
+    assert.ok(!("$ref" in body));
+    const schema = body.content["application/json"]!.schema!;
+    assert.ok(!("$ref" in schema));
+    assert.equal(schema.additionalProperties, false);
+    assert.deepEqual(schema.required, ["id", "inputMaterialId"]);
+    assert.deepEqual(Object.keys(schema.properties!).sort(), [
+      "id",
+      "inputMaterialId",
+      "slotValues",
+    ]);
+    const schemas = document.components!.schemas as Record<string, JsonSchema>;
+    const fields = Object.keys(
+      schemas.OwnWatermarkProductVersionViewDto!.properties!,
+    );
+    assert.ok(fields.includes("slots") && fields.includes("canRender"));
+    for (const field of [
+      "recipe",
+      "doc",
+      "materials",
+      "price",
+      "entitlementKind",
+    ])
+      assert.ok(!fields.includes(field));
+    assert.ok(schemas.RenderSummaryDto!.properties!.sourceProduct);
+  } finally {
+    await app.close();
+  }
+});

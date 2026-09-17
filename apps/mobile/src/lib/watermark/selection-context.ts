@@ -40,9 +40,11 @@ export function selectionRoute(
 ) {
   if (pathname === "/profile/edit") return pathname;
   const keys =
-    pathname === "/watermark/apply"
-      ? [typeof params.draftId === "string" ? "draftId" : "flowId"]
-      : ["draftId", "fresh", "kind"];
+    pathname === "/watermark/product-apply"
+      ? ["productId", "versionId"]
+      : pathname === "/watermark/apply"
+        ? [typeof params.draftId === "string" ? "draftId" : "flowId"]
+        : ["draftId", "fresh", "kind"];
   const query = keys
     .filter((key) => typeof params[key] === "string" && params[key])
     .map((key) => `${key}=${encodeURIComponent(params[key] as string)}`)
