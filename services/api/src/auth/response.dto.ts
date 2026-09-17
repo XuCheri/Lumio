@@ -21,6 +21,14 @@ export class AuthUserDto implements AuthUserContract {
   })
   avatarUrl!: string | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    default: null,
+    description: "个性签名；旧客户端只改昵称时保留",
+  })
+  bio!: string | null;
+
   @ApiProperty({ type: Number, example: 1, minimum: 1 })
   level!: number;
 

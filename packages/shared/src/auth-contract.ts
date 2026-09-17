@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  PROFILE_BIO_MAX_LENGTH,
+  ProfileAvatarId,
+  ProfileAvatarUrl,
+} from "./profile-contract";
 
 /** 中国大陆手机号：11 位，以 1[3-9] 开头。 */
 export const PHONE_LENGTH = 11;
@@ -43,7 +48,10 @@ export const PasswordSchema = z
   .max(PASSWORD_MAX_LENGTH, `密码最多 ${PASSWORD_MAX_LENGTH} 位`)
   .regex(PASSWORD_RE, "密码需同时包含字母和数字");
 
-export const NicknameSchema = z.string().trim().max(NICKNAME_MAX_LENGTH, `昵称最多 ${NICKNAME_MAX_LENGTH} 个字符`);
+export const NicknameSchema = z
+  .string()
+  .trim()
+  .max(NICKNAME_MAX_LENGTH, `昵称最多 ${NICKNAME_MAX_LENGTH} 个字符`);
 
 export const SendOtpInput = z.object({
   phone: PhoneSchema,
@@ -95,13 +103,24 @@ export const ChangePhoneInput = z.object({
 });
 export type ChangePhoneInput = z.infer<typeof ChangePhoneInput>;
 
-export const UpdateProfileInput = z.object({
-  nickname: z
-    .string()
-    .trim()
-    .min(1, "请填写昵称")
-    .max(NICKNAME_MAX_LENGTH, `昵称最多 ${NICKNAME_MAX_LENGTH} 个字符`),
-});
+export const UpdateProfileInput = z
+  .object({
+    nickname: z
+      .string()
+      .trim()
+      .min(1, "请填写昵称")
+      .max(NICKNAME_MAX_LENGTH, `昵称最多 ${NICKNAME_MAX_LENGTH} 个字符`),
+    bio: z
+      .string()
+      .trim()
+      .max(
+        PROFILE_BIO_MAX_LENGTH,
+        `个性签名最多 ${PROFILE_BIO_MAX_LENGTH} 个字符`,
+      )
+      .optional(),
+    avatarId: ProfileAvatarId.nullable().optional(),
+  })
+  .strict();
 export type UpdateProfileInput = z.infer<typeof UpdateProfileInput>;
 
 /** 鉴权接口对外暴露的用户字段，不包含密码摘要等敏感信息。 */
@@ -109,7 +128,8 @@ export const AuthUser = z.object({
   id: z.string().min(1),
   phone: PhoneSchema.nullable(),
   nickname: NicknameSchema,
-  avatarUrl: z.string().url().nullable(),
+  avatarUrl: ProfileAvatarUrl.nullable(),
+  bio: z.string().nullable().default(null),
   level: z.number().int().min(1),
   ageVerified: z.boolean(),
   isCreator: z.boolean(),

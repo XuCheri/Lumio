@@ -3,6 +3,7 @@ export * from "./types";
 export * from "./labels";
 export * from "./membership";
 export * from "./auth-contract";
+export * from "./profile-contract";
 export * from "./admin-contract";
 export * from "./supply-contract";
 export * from "./cooperation-contract";

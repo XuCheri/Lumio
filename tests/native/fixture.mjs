@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeFile } from "node:fs/promises";
+import { createNativeObserver } from "./observer.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const requireApi = createRequire(resolve(root, "services/api/package.json"));
@@ -30,8 +31,18 @@ export async function createNativeFixture(apiBase, output) {
       body: JSON.stringify({ phone: a.user.phone, password: a.password }),
     });
     assert.equal(response.status, 201, "Native fixture login failed");
-    const { accessToken } = await response.json();
-    assert.equal(typeof accessToken, "string");
+    const session = await response.json();
+    assert.ok(
+      session.user?.id === a.user.id && session.user.phone === a.user.phone,
+      "Native fixture login identity mismatch",
+    );
+    const { accessToken } = session;
+    assert.ok(typeof accessToken === "string" && accessToken.length > 0);
+    const observer = createNativeObserver({
+      apiBase,
+      owner: { id: a.user.id, phone: a.user.phone, password: a.password },
+      accessToken,
+    });
     const flow = compileFlow(
       { schemaVersion: 1, canvas: {}, layers: [] },
       {
@@ -118,6 +129,28 @@ export async function createNativeFixture(apiBase, output) {
     const inputsAuthorPath = resolve(output, "inputs-author.png");
     const inputsBuyerPath = resolve(output, "inputs-buyer.png");
     const inputsBasePath = resolve(output, "inputs-base.png");
+    const profileAvatarPath = resolve(output, "profile-avatar.png");
+    await sharp({
+      create: { width: 1200, height: 800, channels: 3, background: "#224466" },
+    })
+      .composite([
+        {
+          input: await sharp({
+            create: {
+              width: 400,
+              height: 800,
+              channels: 3,
+              background: "#22cc44",
+            },
+          })
+            .png()
+            .toBuffer(),
+          left: 400,
+          top: 0,
+        },
+      ])
+      .png()
+      .toFile(profileAvatarPath);
     for (const [path, color, width, height] of [
       [inputsAuthorPath, "#ff0000", 48, 32],
       [inputsBuyerPath, "#00ff00", 48, 32],
@@ -139,8 +172,9 @@ export async function createNativeFixture(apiBase, output) {
         inputsAuthorPath,
         inputsBuyerPath,
         inputsBasePath,
+        profileAvatarPath,
         observerToken: accessToken,
-        a: { phone: a.user.phone, password: a.password },
+        a: { id: a.user.id, phone: a.user.phone, password: a.password },
         b: { phone: b.user.phone, password: b.password },
       },
       async verifyNoPayment() {
@@ -179,10 +213,75 @@ export async function createNativeFixture(apiBase, output) {
           await prisma.$disconnect();
         }
       },
+      async verifyProfile() {
+        const { readFile } = await import("node:fs/promises");
+        const observation = JSON.parse(
+          await readFile(resolve(output, "profile-observation.json"), "utf8"),
+        );
+        assert.equal(observation.saved.nickname, "Native profile");
+        assert.equal(observation.saved.bio, "Native signature");
+        assert.match(
+          observation.saved.avatarUrl,
+          /^\/api\/profile\/avatars\/[0-9a-f-]{36}$/,
+        );
+        const bytes = await readFile(resolve(output, "profile-avatar.webp"));
+        const meta = await sharp(bytes).metadata();
+        assert.equal(meta.format, "webp");
+        assert.equal(meta.width, 512);
+        assert.equal(meta.height, 512);
+        assert.equal(meta.exif, undefined);
+        const { data, info } = await sharp(bytes)
+          .removeAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        const center = (256 * info.width + 256) * info.channels;
+        assert.ok(
+          data[center] < 50 && data[center + 1] > 190 && data[center + 2] < 85,
+          "Avatar lost the selected image's green center",
+        );
+        assert.ok(
+          data[0] < 50 && data[1] > 50 && data[1] < 85 && data[2] > 85,
+          "Avatar lost the selected image's blue edge",
+        );
+        const current = await a.readUser();
+        assert.equal(current.nickname, "Native profile");
+        assert.equal(current.bio, "Native signature");
+        assert.equal(
+          current.avatarUrl,
+          null,
+          "Clearing the avatar must persist on the server",
+        );
+        assert.equal(
+          (await b.readUser()).bio,
+          null,
+          "A different account must not inherit the signature",
+        );
+        assert.equal(
+          (await b.readUser()).avatarUrl,
+          null,
+          "A different account must not inherit the avatar",
+        );
+        const revoked = await fetch(
+          new URL(observation.saved.avatarUrl, apiBase),
+        );
+        assert.equal(
+          revoked.status,
+          404,
+          "Cleared avatar must no longer be publicly served",
+        );
+        return {
+          width: meta.width,
+          height: meta.height,
+          format: meta.format,
+          bytes: bytes.length,
+          selectedImagePixelsVerified: true,
+          cloudSignaturePersisted: true,
+          publicAfterClear: revoked.status,
+          otherAccountUnchanged: true,
+        };
+      },
       async verifySavedImage(filename) {
-        const jobsResponse = await fetch(`${apiBase}/me/watermark/renders`, {
-          headers: { authorization: `Bearer ${accessToken}` },
-        });
+        const jobsResponse = await observer.get("/me/watermark/renders");
         assert.equal(jobsResponse.status, 200);
         const { items } = await jobsResponse.json();
         const jobs = items.filter((job) => job.draftId === draft.id);
@@ -195,11 +294,8 @@ export async function createNativeFixture(apiBase, output) {
         assert.equal(job.status, "succeeded");
         assert.equal(job.width, 2560);
         assert.equal(job.height, 1707);
-        const remote = await fetch(
-          `${apiBase}/me/watermark/renders/${job.id}/content`,
-          {
-            headers: { authorization: `Bearer ${accessToken}` },
-          },
+        const remote = await observer.get(
+          `/me/watermark/renders/${job.id}/content`,
         );
         assert.equal(remote.status, 200);
         const remoteBytes = Buffer.from(await remote.arrayBuffer());
@@ -247,10 +343,7 @@ export async function createNativeFixture(apiBase, output) {
         for (const account of accounts.reverse()) await account.cleanup();
       },
       async verifyInputImage() {
-        const headers = { authorization: `Bearer ${accessToken}` };
-        const response = await fetch(`${apiBase}/me/watermark/renders`, {
-          headers,
-        });
+        const response = await observer.get("/me/watermark/renders");
         assert.equal(response.status, 200);
         const jobs = (await response.json()).items.filter(
           (job) => job.title === inputsTitle,
@@ -340,9 +433,8 @@ export async function createNativeFixture(apiBase, output) {
         } finally {
           await prisma.$disconnect();
         }
-        const remote = await fetch(
-          `${apiBase}/me/watermark/renders/${jobs[0].id}/content`,
-          { headers },
+        const remote = await observer.get(
+          `/me/watermark/renders/${jobs[0].id}/content`,
         );
         assert.equal(remote.status, 200);
         const { readFile } = await import("node:fs/promises");
@@ -420,19 +512,15 @@ export async function createNativeFixture(apiBase, output) {
         await image("paint-author-export.png", 600, 400, false);
         await image("paint-buyer-export.png", 400, 600, true);
         const gallery = await image("paint-worker-result.png", 400, 600, true);
-        const headers = { authorization: `Bearer ${accessToken}` };
-        const jobsResponse = await fetch(`${apiBase}/me/watermark/renders`, {
-          headers,
-        });
+        const jobsResponse = await observer.get("/me/watermark/renders");
         assert.equal(jobsResponse.status, 200);
         const jobs = (await jobsResponse.json()).items.filter(
           (row) => row.title === paintTitle,
         );
         assert.equal(jobs.length, 1);
         assert.equal(jobs[0].status, "succeeded");
-        const remote = await fetch(
-          `${apiBase}/me/watermark/renders/${jobs[0].id}/content`,
-          { headers },
+        const remote = await observer.get(
+          `/me/watermark/renders/${jobs[0].id}/content`,
         );
         assert.equal(remote.status, 200);
         assert.deepEqual(gallery, Buffer.from(await remote.arrayBuffer()));

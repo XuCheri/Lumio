@@ -15,6 +15,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { OtpStore } from "./otp.store";
 import { SmsDeliveryUncertainException, SmsService } from "./sms.service";
+import { ProfileService } from "./profile.service";
 
 /** @deprecated 新代码请直接使用 shared 的 AuthUser。 */
 export type PublicUser = AuthUser;
@@ -61,6 +62,7 @@ export class AuthService {
     @Inject(OtpStore) private readonly otp: OtpStore,
     @Inject(SmsService) private readonly sms: SmsService,
     @Inject(ConfigService) config: ConfigService,
+    @Inject(ProfileService) private readonly profiles: ProfileService,
   ) {
     this.accessSecret = config.getOrThrow<string>("JWT_ACCESS_SECRET");
     this.refreshSecret = config.getOrThrow<string>("JWT_REFRESH_SECRET");
@@ -72,6 +74,7 @@ export class AuthService {
       phone: u.phone,
       nickname: u.nickname,
       avatarUrl: u.avatarUrl,
+      bio: u.bio,
       level: u.level,
       ageVerified: u.ageVerified,
       isCreator: u.isCreator,
@@ -108,7 +111,10 @@ export class AuthService {
     };
   }
 
-  private async result(u: User, tx: Prisma.TransactionClient): Promise<AuthSession> {
+  private async result(
+    u: User,
+    tx: Prisma.TransactionClient,
+  ): Promise<AuthSession> {
     if (u.deletedAt) throw new UnauthorizedException("用户已注销");
     const issued = this.issueTokens(u.id);
     await tx.refreshSession.create({
@@ -171,26 +177,34 @@ export class AuthService {
     password: string,
     nickname?: string,
   ): Promise<AuthSession> {
-    const outcome = await this.otp.consume(phone, "register", code, async (tx) => {
-      const existing = await tx.user.findUnique({ where: { phone } });
-      if (existing) throw new ConflictException("该手机号已注册");
-      const passwordHash = await bcrypt.hash(password, 10);
-      const user = await tx.user.create({
-        data: {
-          phone,
-          passwordHash,
-          nickname: nickname?.trim() || `旅人${phone.slice(-4)}`,
-          wallet: { create: {} },
-          membership: { create: {} },
-        },
-      });
-      return this.result(user, tx);
-    });
+    const outcome = await this.otp.consume(
+      phone,
+      "register",
+      code,
+      async (tx) => {
+        const existing = await tx.user.findUnique({ where: { phone } });
+        if (existing) throw new ConflictException("该手机号已注册");
+        const passwordHash = await bcrypt.hash(password, 10);
+        const user = await tx.user.create({
+          data: {
+            phone,
+            passwordHash,
+            nickname: nickname?.trim() || `旅人${phone.slice(-4)}`,
+            wallet: { create: {} },
+            membership: { create: {} },
+          },
+        });
+        return this.result(user, tx);
+      },
+    );
     if (!outcome.valid) throw new UnauthorizedException("验证码错误或已过期");
     return outcome.value;
   }
 
-  private async lockUser(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  private async lockUser(
+    tx: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<void> {
     // Serialize credential checks / refresh issuance with password recovery.
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
   }
@@ -205,7 +219,12 @@ export class AuthService {
     return this.prisma.$transaction(async (tx) => {
       await this.lockUser(tx, user.id);
       const current = await tx.user.findUnique({ where: { id: user.id } });
-      if (!current || current.deletedAt || current.phone !== phone || current.passwordHash !== checkedHash)
+      if (
+        !current ||
+        current.deletedAt ||
+        current.phone !== phone ||
+        current.passwordHash !== checkedHash
+      )
         throw new UnauthorizedException("账号或密码错误");
       return this.result(current, tx);
     });
@@ -439,15 +458,12 @@ export class AuthService {
     return this.toPublic(updated);
   }
 
-  async updateProfile(userId: string, nickname: string): Promise<AuthUser> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user || user.deletedAt) {
-      throw new UnauthorizedException("用户不存在或已注销");
-    }
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { nickname: nickname.trim() },
-    });
-    return this.toPublic(updated);
+  async updateProfile(userId: string, input: unknown): Promise<AuthUser> {
+    return this.toPublic(
+      await this.profiles.updateProfile(
+        userId,
+        typeof input === "string" ? { nickname: input } : input,
+      ),
+    );
   }
 }

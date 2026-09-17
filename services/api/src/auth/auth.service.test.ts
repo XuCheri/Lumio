@@ -13,6 +13,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuthService } from "./auth.service";
 import { OtpStore } from "./otp.store";
 import { SmsService } from "./sms.service";
+import { ProfileService } from "./profile.service";
+import type { ObjectStorage } from "../storage/object-storage";
 
 const ACCESS_SECRET = "test-access-secret";
 const REFRESH_SECRET = "test-refresh-secret";
@@ -172,9 +174,17 @@ function fixture(): {
   const jwt = new JwtService();
   const otp = {
     issue: async () => "123456",
-    issueDispatch: async () => ({ code: "123456", generation: "test-dispatch" }),
+    issueDispatch: async () => ({
+      code: "123456",
+      generation: "test-dispatch",
+    }),
     verify: async () => true,
-    consume: async (_phone: string, _scene: string, _code: string, work: (tx: FakePrisma) => Promise<unknown>) => ({ valid: true, value: await work(prisma) }),
+    consume: async (
+      _phone: string,
+      _scene: string,
+      _code: string,
+      work: (tx: FakePrisma) => Promise<unknown>,
+    ) => ({ valid: true, value: await work(prisma) }),
     discard: async () => undefined,
   } as unknown as OtpStore;
   const sms = {
@@ -192,6 +202,10 @@ function fixture(): {
       otp,
       sms,
       config,
+      new ProfileService(
+        prisma as unknown as PrismaService,
+        {} as ObjectStorage,
+      ),
     ),
     jwt,
     prisma,
@@ -311,7 +325,9 @@ test("注销撤销全部会话并去标识化，但保留钱包与交易审计",
 
   assert.deepEqual(await auth.deleteAccount(current.id), { deleted: true });
 
-  assert.ok([...prisma.sessions.values()].every((session) => session.revokedAt));
+  assert.ok(
+    [...prisma.sessions.values()].every((session) => session.revokedAt),
+  );
   assert.equal(prisma.identities.size, 0);
   assert.equal(current.phone, null);
   assert.equal(current.passwordHash, null);
@@ -329,7 +345,10 @@ test("重置密码写入新哈希并撤销全部会话", async () => {
   const current = prisma.users.get("user-1");
   assert.ok(current);
   await auth.loginOtp(current.phone!, "123456");
-  assert.equal([...prisma.sessions.values()].filter((s) => !s.revokedAt).length, 1);
+  assert.equal(
+    [...prisma.sessions.values()].filter((s) => !s.revokedAt).length,
+    1,
+  );
 
   assert.deepEqual(
     await auth.resetPassword(current.phone!, "123456", "Newpass12"),
@@ -337,7 +356,9 @@ test("重置密码写入新哈希并撤销全部会话", async () => {
   );
   assert.ok(current.passwordHash);
   assert.ok(await bcrypt.compare("Newpass12", current.passwordHash));
-  assert.ok([...prisma.sessions.values()].every((session) => session.revokedAt));
+  assert.ok(
+    [...prisma.sessions.values()].every((session) => session.revokedAt),
+  );
 });
 
 test("密码校验与会话写入之间密码已更新，旧密码不能创建会话", async () => {
@@ -351,7 +372,10 @@ test("密码校验与会话写入之间密码已更新，旧密码不能创建�
     current.passwordHash = changedHash;
     return transaction(work);
   };
-  await assert.rejects(() => auth.loginPassword(current.phone!, "Oldpass12"), UnauthorizedException);
+  await assert.rejects(
+    () => auth.loginPassword(current.phone!, "Oldpass12"),
+    UnauthorizedException,
+  );
   assert.equal(prisma.sessions.size, 0);
 });
 
@@ -369,9 +393,12 @@ test("修改密码校验原密码，无密码账号被拒绝", async () => {
     () => auth.changePassword("user-1", "Wrongpass1", "Newpass12"),
     BadRequestException,
   );
-  assert.deepEqual(await auth.changePassword("user-1", "Oldpass12", "Newpass12"), {
-    ok: true,
-  });
+  assert.deepEqual(
+    await auth.changePassword("user-1", "Oldpass12", "Newpass12"),
+    {
+      ok: true,
+    },
+  );
   assert.ok(await bcrypt.compare("Newpass12", current.passwordHash!));
 });
 
@@ -396,4 +423,37 @@ test("更新资料会修剪昵称并返回服务端权威用户", async () => {
 
   assert.equal(updated.nickname, "海盐旅人");
   assert.equal(prisma.users.get("user-1")?.nickname, "海盐旅人");
+});
+
+test("旧客户端只更新昵称保留头像和签名，显式空值才清除", async () => {
+  const { auth, prisma } = fixture();
+  const current = prisma.users.get("user-1")!;
+  current.avatarUrl = "https://example.test/avatar.png";
+  current.bio = "云端签名";
+  const legacy = await auth.updateProfile(current.id, { nickname: "新昵称" });
+  assert.equal(legacy.bio, "云端签名");
+  assert.equal(legacy.avatarUrl, "https://example.test/avatar.png");
+  const changed = await auth.updateProfile(current.id, {
+    nickname: "新昵称",
+    bio: "  新签名  ",
+  });
+  assert.equal(changed.bio, "新签名");
+  const cleared = await auth.updateProfile(current.id, {
+    nickname: "新昵称",
+    bio: "  ",
+    avatarId: null,
+  });
+  assert.equal(cleared.bio, null);
+  assert.equal(cleared.avatarUrl, null);
+});
+
+test("资料更新在事务内拒绝注销账号，不能恢复去标识化资料", async () => {
+  const { auth, prisma } = fixture();
+  await auth.deleteAccount("user-1");
+  await assert.rejects(
+    () => auth.updateProfile("user-1", { nickname: "恢复", bio: "不能写入" }),
+    UnauthorizedException,
+  );
+  assert.equal(prisma.users.get("user-1")?.nickname, "已注销用户");
+  assert.equal(prisma.users.get("user-1")?.bio, null);
 });

@@ -4849,6 +4849,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
           }
         },
         "security": [
@@ -4856,7 +4862,7 @@
             "bearer": []
           }
         ],
-        "summary": "更新当前用户昵称",
+        "summary": "更新昵称、个性签名和已上传的头像；未提供的可选字段保留",
         "tags": [
           "auth"
         ]
@@ -5013,6 +5019,159 @@
         "summary": "注销账号（撤销会话并去标识化，保留交易审计）",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/auth/me/avatars": {
+      "post": {
+        "operationId": "ProfileAvatarController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "requestId"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "静态JPEG/PNG/WebP，不超过8388608字节、24000000像素；自动校正方向、移除元数据，中心裁切为512×512 WebP"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "同一原文件重试复用；响应id为其小写形式，暂存不会自动发布"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileAvatarViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": ""
+          },
+          "413": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/auth/me/avatars/{id}": {
+      "get": {
+        "operationId": "ProfileAvatarController_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "小写UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/api/profile/avatars/{id}": {
+      "get": {
+        "operationId": "ProfileAvatarPublicController_image",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "小写UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "description": "头像未保存为有效账号的当前头像，或账号已注销"
+          }
+        },
+        "tags": [
+          "profile"
         ]
       }
     },
@@ -9531,6 +9690,12 @@
             "example": "https://cdn.example.com/avatar.png",
             "nullable": true
           },
+          "bio": {
+            "type": "string",
+            "nullable": true,
+            "default": null,
+            "description": "个性签名；旧客户端只改昵称时保留"
+          },
           "level": {
             "type": "number",
             "example": 1,
@@ -9550,6 +9715,7 @@
           "phone",
           "nickname",
           "avatarUrl",
+          "bio",
           "level",
           "ageVerified",
           "isCreator"
@@ -9657,7 +9823,22 @@
           "nickname": {
             "type": "string",
             "example": "潮汐旅人",
+            "minLength": 1,
             "maxLength": 16
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "未提供时保留；修剪后的空字符串清除个性签名"
+          },
+          "avatarId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "minLength": 36,
+            "maxLength": 36,
+            "nullable": true,
+            "description": "本人已上传的头像编号；未提供时保留，null清除头像"
           }
         },
         "required": [
@@ -9748,6 +9929,67 @@
         },
         "required": [
           "deleted"
+        ]
+      },
+      "ProfileAvatarViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready"
+            ]
+          },
+          "avatarUrl": {
+            "type": "string",
+            "format": "uri-reference",
+            "pattern": "^/api/profile/avatars/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "previewUrl": {
+            "type": "string",
+            "format": "uri-reference",
+            "pattern": "^/api/auth/me/avatars/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "width": {
+            "type": "number",
+            "enum": [
+              512
+            ]
+          },
+          "height": {
+            "type": "number",
+            "enum": [
+              512
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8388608
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/webp"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "avatarUrl",
+          "previewUrl",
+          "width",
+          "height",
+          "bytes",
+          "mime"
         ]
       },
       "WalletDto": {

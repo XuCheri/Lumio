@@ -117,12 +117,15 @@ export function createSelectionManager(options: {
       r.accountId.length <= 100 &&
       typeof r.route === "string" &&
       r.route.length <= 2000 &&
-      /^\/watermark\/(apply|editor)(\?|$)/.test(r.route) &&
+      (r.route === "/profile/edit" ||
+        /^\/watermark\/(apply|editor)(\?|$)/.test(r.route)) &&
       typeof r.target === "string" &&
       r.target.length <= 200 &&
-      (r.route.startsWith("/watermark/apply")
-        ? /^(base|logo:.+)$/.test(r.target)
-        : ["base", "image", "paint"].includes(r.target)) &&
+      (r.route === "/profile/edit"
+        ? r.target === "avatar"
+        : r.route.startsWith("/watermark/apply")
+          ? /^(base|logo:.+)$/.test(r.target)
+          : ["base", "image", "paint"].includes(r.target)) &&
       Number.isInteger(r.maxLong) &&
       r.maxLong > 0 &&
       r.maxLong <= 4096 &&
@@ -294,11 +297,13 @@ export function createSelectionManager(options: {
     },
     async select(intent: SelectionIntent) {
       await hydration;
-      if (busy || launchInFlight) return;
+      if (busy || launchInFlight)
+        throw new Error("上次选图尚未结束，请关闭系统选图后重试");
       // OS fallback results carry no JS account or intent ID. Drain the previous
       // result before installing a new destination, including immediately after login.
       await this.recover();
-      if (busy || launchInFlight) return;
+      if (busy || launchInFlight)
+        throw new Error("上次选图尚未结束，请关闭系统选图后重试");
       if (
         !account ||
         account !== intent.accountId ||

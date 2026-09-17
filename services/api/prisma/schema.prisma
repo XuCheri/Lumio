@@ -170,6 +170,7 @@ model AdminAuditLog {
 }
 
 model User {
+  profileAvatars ProfileAvatar[]
   id           String    @id @default(cuid())
   phone        String?   @unique
   passwordHash String?
@@ -1065,4 +1066,31 @@ model HomeAdImage {
   @@index([adId, createdAt, id])
   @@index([status, leaseUntil])
   @@index([actorId])
+}
+
+enum ProfileAvatarStatus {
+  pending
+  ready
+  failed
+}
+
+// An uploaded avatar remains private until the active owner saves its URL in User.
+model ProfileAvatar {
+  id          String              @id @db.Uuid
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status      ProfileAvatarStatus @default(pending)
+  requestHash String
+  objectKey   String              @unique
+  sha256      String
+  bytes       Int
+  width       Int
+  height      Int
+  leaseToken  String?             @db.Uuid
+  leaseUntil  DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([userId, createdAt, id])
+  @@index([status, leaseUntil])
 }

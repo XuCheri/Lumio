@@ -7,9 +7,17 @@ import { AuthService } from "./auth.service";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { OtpStore } from "./otp.store";
 import { SmsService } from "./sms.service";
+import { StorageModule } from "../storage/storage.module";
+import { ProfileService } from "./profile.service";
+import {
+  ProfileAvatarController,
+  ProfileAvatarPublicController,
+  ProfileUploadCapacity,
+} from "./profile.controller";
 
 @Module({
   imports: [
+    StorageModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -19,8 +27,19 @@ import { SmsService } from "./sms.service";
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, OtpStore, SmsService, JwtAuthGuard],
+  controllers: [
+    AuthController,
+    ProfileAvatarController,
+    ProfileAvatarPublicController,
+  ],
+  providers: [
+    AuthService,
+    OtpStore,
+    SmsService,
+    JwtAuthGuard,
+    ProfileService,
+    ProfileUploadCapacity,
+  ],
   exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

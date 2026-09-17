@@ -1,6 +1,6 @@
 # Lumio 文档导航
 
-更新：2026-09-14。依据用户明确的一期方向、当前代码及各工作包验证记录整理。
+更新：2026-09-18。依据用户明确的一期方向、当前代码及各工作包验证记录整理。
 
 ## 从这里开始
 
@@ -30,10 +30,12 @@
 | 怎样构建 Android APK 并执行真实系统选图／保存测试？     | [Android 原生功能测试](android-native-testing.md)                                                   |
 | App 如何处理登录恢复、过期和账号切换？                  | [App 会话说明](mobile-session-lifecycle.md)                                                         |
 | 改密、换号填错为何保留登录，怎样验证？                  | [账号操作说明](account-management.md)                                                               |
+| 怎样更换头像、同步签名与导入旧本机草稿？                | [账号头像与个性签名](account-profile.md)                                                            |
 | 如何配置阿里云短信、处理发送失败和验证码并发？          | [阿里云验证码接入](aliyun-sms.md)                                                                   |
 | 注册失败怎样重试，找回密码后旧会话怎样失效？            | [注册与密码恢复](registration-recovery.md)                                                          |
 | 发布失败、磁盘不足或需要恢复页面？                      | [容量保护与 H5 恢复](deployment-recovery.md)                                                        |
 | 如何部署现有服务？                                      | [API 部署](DEPLOY-API.md)、[管理后台部署](DEPLOY-ADMIN.md)、[H5 部署](aliyun-staging-deployment.md) |
+| 公司官网在哪里、怎样更新与部署？                        | [公司官网](company-website.md)                                                                     |
 
 ## 文档规则
 

@@ -1,15 +1,31 @@
 """Snapshot availability may be retried; actions and crash dialogs must not be."""
 import tempfile
+import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 import xml.etree.ElementTree as ET
 
 from android_ui import AndroidUI, SnapshotUnavailable
-from android_picker import picker_accepts_input, destroy_activities
+from android_picker import picker_accepts_input, destroy_activities, latest_activity_destroyed
 
 
 class AndroidPickerInputTests(unittest.TestCase):
+    def test_old_activity_destruction_does_not_prove_a_recreated_activity_is_gone(self):
+        events = """09-14 07:29:44.898 3163 3163 I wm_on_destroy_called: [193,com.lumio.app.MainActivity,performDestroy,40]
+09-14 07:29:49.100 3163 3163 I wm_on_create_called: [245,com.lumio.app.MainActivity,performCreate,40]
+"""
+        self.assertFalse(latest_activity_destroyed(events, "3163"))
+        events += "09-14 07:30:31.000 3163 3163 I wm_on_destroy_called: [245,com.lumio.app.MainActivity,performDestroy,40]\n"
+        self.assertTrue(latest_activity_destroyed(events, "3163"))
+
+    def test_another_process_or_activity_cannot_prove_lumio_was_destroyed(self):
+        events = """09-14 07:30:31.000 4000 4000 I wm_on_destroy_called: [245,com.lumio.app.MainActivity,performDestroy,40]
+09-14 07:30:32.000 3163 3163 I wm_on_destroy_called: [193,com.android.providers.media.photopicker.PhotoPickerActivity,performDestroy,40]
+"""
+        self.assertFalse(latest_activity_destroyed(events, "3163"))
+        self.assertFalse(latest_activity_destroyed("", "3163"))
+
     def test_an_unset_destruction_setting_is_already_disabled(self):
         device = Mock()
         device.shell.return_value = "null"
@@ -68,6 +84,73 @@ class AndroidUISnapshotTests(unittest.TestCase):
         with self.assertRaises(SnapshotUnavailable):
             driver.find("done", timeout=0)
         self.assertEqual(driver.tree.call_count, 1)
+
+    def test_only_dump_timeout_becomes_unavailable_without_reading_old_xml(self):
+        with tempfile.TemporaryDirectory() as directory:
+            driver = self.driver()
+            driver.output = Path(directory)
+            previous = '<hierarchy><node text="old" /></hierarchy>'
+            (driver.output / "last-window.xml").write_text(previous)
+            driver.last_tree = ET.fromstring(previous)
+            timeout = subprocess.TimeoutExpired(["adb", "shell", "uiautomator dump"], 10)
+            driver.shell = Mock(side_effect=["", timeout])
+            with self.assertRaises(SnapshotUnavailable) as raised:
+                driver.tree()
+            self.assertIs(raised.exception.__cause__, timeout)
+            self.assertEqual([call.args[0] for call in driver.shell.call_args_list], ["rm", "uiautomator"])
+            self.assertEqual(driver.shell.call_args_list[1].kwargs, {"timeout": 10})
+            self.assertEqual((driver.output / "last-window.xml").read_text(), previous)
+            self.assertIn("timed out after 10 seconds", (driver.output / "uiautomator-errors.log").read_text())
+
+    def test_rm_and_cat_timeouts_remain_hard_failures(self):
+        for operation, responses in [("rm", []), ("cat", ["", "dumped"])]:
+            with self.subTest(operation=operation), tempfile.TemporaryDirectory() as directory:
+                driver = self.driver()
+                driver.output = Path(directory)
+                timeout = subprocess.TimeoutExpired(["adb", "shell", operation], 30)
+                driver.shell = Mock(side_effect=responses + [timeout])
+                with self.assertRaises(subprocess.TimeoutExpired) as raised:
+                    driver.find("done")
+                self.assertIs(raised.exception, timeout)
+                self.assertEqual(driver.shell.call_count, len(responses) + 1)
+                self.assertEqual(driver.shell.call_args.kwargs, {})
+
+    def test_dump_timeout_then_fresh_snapshot_taps_only_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            driver = self.driver()
+            driver.output = Path(directory)
+            fresh = '<hierarchy><node text="done" bounds="[0,0][20,20]" /></hierarchy>'
+            driver.shell = Mock(side_effect=[
+                "", subprocess.TimeoutExpired("uiautomator dump", 10),
+                "", "dumped", fresh, "",
+            ])
+            with patch("android_ui.time.sleep"), patch("android_ui.time.monotonic", side_effect=[0, 10]):
+                driver.tap("done")
+            self.assertEqual([call.args[0] for call in driver.shell.call_args_list],
+                             ["rm", "uiautomator", "rm", "uiautomator", "cat", "input"])
+            self.assertEqual(driver.shell.call_args.args, ("input", "tap", 10, 10))
+
+    def test_repeated_dump_timeout_respects_find_deadline_without_action(self):
+        with tempfile.TemporaryDirectory() as directory:
+            driver = self.driver()
+            driver.output = Path(directory)
+            driver.shell = Mock(side_effect=[
+                "", subprocess.TimeoutExpired("uiautomator dump", 10),
+            ] * 3)
+            with patch("android_ui.time.sleep"), patch("android_ui.time.monotonic", side_effect=[0, 10, 20.3, 30.6]):
+                with self.assertRaises(SnapshotUnavailable):
+                    driver.tap("done", timeout=25)
+            self.assertEqual([call.args[0] for call in driver.shell.call_args_list], ["rm", "uiautomator"] * 3)
+
+    def test_action_timeout_is_not_retried_as_a_snapshot(self):
+        driver = self.driver()
+        driver.tree = Mock(return_value=ET.fromstring(
+            '<hierarchy><node text="done" bounds="[0,0][20,20]" /></hierarchy>'))
+        driver.shell = Mock(side_effect=subprocess.TimeoutExpired("input tap", 30))
+        with self.assertRaises(subprocess.TimeoutExpired):
+            driver.tap("done")
+        self.assertEqual(driver.tree.call_count, 1)
+        driver.shell.assert_called_once_with("input", "tap", 10, 10)
 
     def test_missing_dump_is_not_replaced_by_last_tree_and_crashes_fail_immediately(self):
         with tempfile.TemporaryDirectory() as directory:

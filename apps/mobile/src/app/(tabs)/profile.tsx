@@ -195,6 +195,7 @@ export default function ProfileScreen() {
               {isAuthed && user?.avatarUrl ? (
                 <Image
                   source={{ uri: user.avatarUrl }}
+                  accessibilityLabel="个人头像"
                   style={{ width: "100%", height: "100%" }}
                   contentFit="cover"
                 />
@@ -256,7 +257,7 @@ export default function ProfileScreen() {
                   numberOfLines={1}
                 >
                   {isAuthed
-                    ? USE_REAL_API ? "管理你的资料、收藏与资产" : "已购 32 件 · 关注 18 位 · 收藏 48"
+                    ? user?.bio || (USE_REAL_API ? "管理你的资料、收藏与资产" : "已购 32 件 · 关注 18 位 · 收藏 48")
                     : "登录后收藏作品、管理资产与溯源授权"}
                 </Text>
               </View>

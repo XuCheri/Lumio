@@ -7,7 +7,7 @@ import { SessionChangedError } from "@/lib/auth-client";
 import { accountQueryKeys } from "@/lib/account-query";
 import { queryClient } from "@/lib/query";
 import { appStorage } from "@/lib/storage";
-import type { AuthProvider, User } from "@lumio/shared";
+import type { AuthProvider, User, UpdateProfileInput } from "@lumio/shared";
 import { bindEditorAccount } from "./watermark-editor";
 
 /**
@@ -27,6 +27,7 @@ function clearAccountCache(): void {
 }
 
 let operation = 0;
+let profileWrites = { operation, started: 0, applied: 0 };
 let restoration: Promise<void> | null = null;
 const anonymous = { user: null, isAuthed: false, phone: null, pending: null };
 function assertOperation(ticket: number) {
@@ -57,7 +58,10 @@ type SessionState = {
   ) => Promise<{ needsBind: boolean }>;
   bindPhone: (phone: string, code: string) => Promise<void>;
   changePhone: (newPhone: string, code: string) => Promise<void>;
-  updateProfile: (nickname: string) => Promise<User>;
+  updateProfile: (
+    input: UpdateProfileInput,
+    localAvatar?: string,
+  ) => Promise<User>;
   bindProvider: (provider: "wechat" | "qq" | "apple") => Promise<void>;
   unbindProvider: (provider: "wechat" | "qq" | "apple") => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -199,15 +203,23 @@ export const useSession = create<SessionState>()(
         assertOperation(ticket);
         set({ user, phone: newPhone });
       },
-      async updateProfile(nickname) {
+      async updateProfile(input, localAvatar) {
         const ticket = operation;
         const currentUser = get().user;
         if (!get().isAuthed || !currentUser) throw new Error("请先登录");
-        const user = await api.updateProfile(nickname, currentUser);
+        if (profileWrites.operation !== ticket)
+          profileWrites = { operation: ticket, started: 0, applied: 0 };
+        const writes = profileWrites;
+        const sequence = ++writes.started;
+        const user = await api.updateProfile(input, currentUser, localAvatar);
         assertOperation(ticket);
         if (!get().isAuthed || get().user?.id !== currentUser.id) {
           throw new Error("登录状态已变化，请重新进入编辑资料");
         }
+        // A failed newer request must not suppress an earlier successful save.
+        if (sequence < writes.applied)
+          throw new Error("资料已由较新的保存更新，请重新进入编辑资料");
+        writes.applied = sequence;
         set({ user });
         return user;
       },

@@ -51,7 +51,7 @@ export function useImageSelection(options: {
       } catch {
         notify(
           "选图恢复失败",
-          "无法恢复上次编辑内容，请重新打开流程并选择图片",
+          "无法恢复上次编辑内容，请重新进入编辑页面并选择图片",
         );
       }
     }, [

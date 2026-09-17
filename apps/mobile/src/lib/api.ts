@@ -61,7 +61,8 @@ import {
 import { renderFlowToDataURL } from "@/lib/watermark/render-canvas";
 import { withLocalGachaAssets } from "@/lib/gacha-assets";
 
-import { USE_REAL_API, authClient, http } from "./http";
+import { USE_REAL_API, API_BASE, authClient, http } from "./http";
+import { resolveProfileAvatarUrl } from "./api-media";
 import { nextIdempotencyKey } from "./account-query";
 
 /**
@@ -77,7 +78,10 @@ export function fromApiUser(u: AuthUser): User {
   return {
     id: u.id,
     nickname: u.nickname,
-    avatarUrl: u.avatarUrl ?? mockUser.avatarUrl,
+    avatarUrl: u.avatarUrl
+      ? resolveProfileAvatarUrl(u.avatarUrl, API_BASE)
+      : undefined,
+    bio: u.bio ?? null,
     level: u.level,
     isCreator: u.isCreator,
     ageVerified: u.ageVerified,
@@ -235,8 +239,12 @@ export const api = {
     return AuthUserSchema.parse(await http<unknown>("/auth/me", { auth: true }));
   },
 
-  async updateProfile(nickname: string, currentUser: User): Promise<User> {
-    const body = UpdateProfileInput.parse({ nickname });
+  async updateProfile(
+    input: UpdateProfileInput,
+    currentUser: User,
+    localAvatar?: string,
+  ): Promise<User> {
+    const body = UpdateProfileInput.parse(input);
     if (USE_REAL_API) {
       const user = AuthUserSchema.parse(
         await http<unknown>("/auth/me", {
@@ -248,7 +256,15 @@ export const api = {
       return fromApiUser(user);
     }
     await delay();
-    return { ...currentUser, nickname: body.nickname };
+    return {
+      ...currentUser,
+      nickname: body.nickname,
+      bio: body.bio === undefined ? currentUser.bio : body.bio || null,
+      avatarUrl:
+        body.avatarId === null
+          ? undefined
+          : (localAvatar ?? currentUser.avatarUrl),
+    };
   },
 
   async draw(input: {

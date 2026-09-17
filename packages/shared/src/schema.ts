@@ -1,6 +1,7 @@
 import { ArtistCredit, CatalogMerchant } from "./attribution-contract";
 import { z } from "zod";
 import { WatermarkPaintContent } from "./watermark-paint";
+import { ProfileAvatarUrl } from "./profile-contract";
 
 /**
  * 光与水 / 黑潮 — 领域模型（单一事实来源）
@@ -149,7 +150,8 @@ export const RiskAction = z.enum([
 export const User = z.object({
   id: z.string(),
   nickname: z.string(),
-  avatarUrl: z.string().url().optional(),
+  avatarUrl: ProfileAvatarUrl.optional(),
+  bio: z.string().nullable().optional(),
   level: z.number().int().min(1).default(1),
   isCreator: z.boolean().default(false),
   ageVerified: z.boolean().default(false),

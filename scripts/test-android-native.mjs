@@ -17,15 +17,20 @@ import { createServer } from "node:net";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createNativeFixture } from "../tests/native/fixture.mjs";
+import { prepareAndroidBundle } from "../tests/native/metro-bundle.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const paintOnly = process.argv.includes("--paint-only");
 const inputsOnly = process.argv.includes("--inputs-only");
-assert.ok(!(paintOnly && inputsOnly), "Choose only one targeted journey");
-const targeted = paintOnly || inputsOnly;
+const profileOnly = process.argv.includes("--profile-only");
+assert.ok(
+  [paintOnly, inputsOnly, profileOnly].filter(Boolean).length <= 1,
+  "Choose only one targeted journey",
+);
+const targeted = paintOnly || inputsOnly || profileOnly;
 const output = resolve(
   root,
-  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : "journey"}`,
+  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : "journey"}`,
 );
 const serial = process.env.LUMIO_ANDROID_SERIAL;
 assert.match(
@@ -236,6 +241,21 @@ try {
     ]),
     "1",
   );
+  assert.equal(
+    await run(adb, [
+      "-P",
+      adbPort,
+      "-s",
+      serial,
+      "shell",
+      "settings",
+      "get",
+      "global",
+      "development_settings_enabled",
+    ]),
+    "1",
+    "Enable developer options on the disposable test AVD before the journey; restoring a disabled baseline would disconnect ADB during cleanup",
+  );
   // All modes share ports and one emulator. Refuse a duplicate before moving
   // its evidence directory or deleting its still-live fixture credentials.
   await mkdir(dirname(output), { recursive: true });
@@ -288,6 +308,8 @@ try {
       requireMobile.resolve("expo/bin/cli"),
       "start",
       "--localhost",
+      "--max-workers",
+      "2",
       "--port",
       "8081",
     ],
@@ -298,6 +320,19 @@ try {
     ready("http://127.0.0.1:3411/api/health", api),
     ready("http://127.0.0.1:8081/status", metro),
   ]);
+  console.log(
+    "Preparing the Expo Android launch bundle before starting App UI",
+  );
+  const preparedBundle = await prepareAndroidBundle({
+    metroUrl: "http://127.0.0.1:8081/",
+  });
+  await writeFile(
+    resolve(output, "metro-bundle.json"),
+    JSON.stringify(preparedBundle, null, 2),
+  );
+  console.log(
+    `Android bundle ready: ${preparedBundle.bytes} bytes in ${preparedBundle.elapsedMs} ms`,
+  );
   fixture = await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output);
   await writeFile(
     resolve(output, "fixture.json"),
@@ -335,6 +370,7 @@ try {
       resolve(output, "fixture.json"),
       ...(paintOnly ? ["--paint-only"] : []),
       ...(inputsOnly ? ["--inputs-only"] : []),
+      ...(profileOnly ? ["--profile-only"] : []),
     ],
     "journey",
   );
@@ -364,8 +400,12 @@ try {
   const image = targeted
     ? undefined
     : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
-  const paint = inputsOnly ? undefined : await fixture.verifyPaintImages();
-  const inputs = paintOnly ? undefined : await fixture.verifyInputImage();
+  const paint =
+    inputsOnly || profileOnly ? undefined : await fixture.verifyPaintImages();
+  const inputs =
+    paintOnly || profileOnly ? undefined : await fixture.verifyInputImage();
+  const profile =
+    paintOnly || inputsOnly ? undefined : await fixture.verifyProfile();
   const unavailablePayment = targeted
     ? undefined
     : await fixture.verifyNoPayment();
@@ -378,7 +418,7 @@ try {
       {
         status: "passed",
         scope: targeted
-          ? `Android ${inputsOnly ? "configured-inputs" : "creator-paint"} journey only; not the complete native regression`
+          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : "creator-paint"} journey only; not the complete native regression`
           : "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
         serial,
         avd,
@@ -395,6 +435,7 @@ try {
         image,
         paint,
         inputs,
+        profile,
         unavailablePayment,
       },
       null,
@@ -402,7 +443,7 @@ try {
     ) + "\n",
   );
   console.log(
-    `Android native journey passed: ${checks.length} UI checks and exact saved PNG verification`,
+    `Android native journey passed: ${checks.length} UI checks and ${profileOnly ? "avatar WebP pixels" : "saved PNG"} verification`,
   );
 } finally {
   await cleanup();

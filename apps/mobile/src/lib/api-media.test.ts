@@ -1,7 +1,49 @@
 import { describe, it, expect } from "vitest";
-import { normalizeApiMedia, resolveHomeAdImageUrl } from "./api-media";
+import {
+  normalizeApiMedia,
+  resolveHomeAdImageUrl,
+  resolveProfileAvatarUrl,
+} from "./api-media";
 import { poolThemes } from "./pool-meta";
 import { mockPools, PublicHomeAds, PublicAdImageUrl } from "@lumio/shared";
+describe("managed account avatars", () => {
+  const path = "/api/profile/avatars/35a06813-3215-4b02-aa57-2c2498c4130d";
+  it("only resolves canonical public avatar paths against the configured API origin", () => {
+    expect(resolveProfileAvatarUrl(path, "http://10.0.2.2:8080/api")).toBe(
+      "http://10.0.2.2:8080" + path,
+    );
+    expect(resolveProfileAvatarUrl(path, "/api")).toBe(path);
+    for (const other of [
+      path + "\n",
+      path + "?token=x",
+      path + "/../private",
+      "/api/auth/me/avatars/35a06813-3215-4b02-aa57-2c2498c4130d",
+      "https://cdn.test/avatar.webp",
+    ])
+      expect(resolveProfileAvatarUrl(other, "http://10.0.2.2:8080/api")).toBe(
+        other,
+      );
+  });
+  it("resolves a bond partner's nested avatar on native without rewriting private or unrelated paths", () => {
+    const value = {
+      partner: { avatarUrl: path },
+      people: [
+        { avatarUrl: path },
+        { avatarUrl: path + "?other=1" },
+        { avatarUrl: "/api/auth/me/avatars/private" },
+      ],
+      other: { imageUrl: path },
+    };
+    const resolved = normalizeApiMedia(value, "http://10.0.2.2:8080/api");
+    expect(resolved.partner.avatarUrl).toBe("http://10.0.2.2:8080" + path);
+    expect(resolved.people[0].avatarUrl).toBe(resolved.partner.avatarUrl);
+    expect(resolved.people[1]).toEqual(value.people[1]);
+    expect(resolved.people[2]).toEqual(value.people[2]);
+    expect(resolved.other).toEqual(value.other);
+    expect(value.partner.avatarUrl).toBe(path);
+    expect(normalizeApiMedia(value, "/api")).toBe(value);
+  });
+});
 describe("managed advertisement media", () => {
   const path =
     "/api/catalog/home-ads/ea768601-55f5-49ac-8cfa-2e2f80a15dc5/images/35a06813-3215-4b02-aa57-2c2498c4130d";

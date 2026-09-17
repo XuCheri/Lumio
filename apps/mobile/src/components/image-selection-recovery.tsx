@@ -64,14 +64,18 @@ export function ImageSelectionRecovery() {
   return (
     <View style={{ backgroundColor: t.surfaceMuted, padding: 12 }}>
       <Text style={{ color: t.ink }}>
-        上次选图尚未完成，可以回到原流程继续。
+        {pending.route === "/profile/edit"
+          ? "上次头像选图尚未完成，可以回到编辑资料继续。"
+          : "上次选图尚未完成，可以回到原流程继续。"}
       </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="返回上次选图流程"
         onPress={() => router.push(pending.route as Href)}
       >
-        <Text style={{ color: t.ink }}>返回流程</Text>
+        <Text style={{ color: t.ink }}>
+          {pending.route === "/profile/edit" ? "返回编辑资料" : "返回流程"}
+        </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"

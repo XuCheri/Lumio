@@ -29,7 +29,15 @@ pnpm test:android-native
 
 仅诊断新增绘制链路时可执行 `node scripts/test-android-native.mjs --paint-only`，结果写入 `out/verification/android-native/journey-paint/`。这个模式只检查选图进程恢复、取消恢复及四个绘制步骤，报告会明确注明不等于完整原生回归。它依然需要与当前源码匹配的 APK、服务构建、专用模拟器和测试数据库。
 
-仅诊断创作者替换项时可执行 `node scripts/test-android-native.mjs --inputs-only`，结果写入 `out/verification/android-native/journey-inputs/`。它检查固定署名、必填平铺文字／LOGO、未保存配置及套用输入在选图进程回收后的恢复、云端保存／冷启动重开，以及 Worker 成品和真实相册 PNG。两个定向模式不能同时启用，也不替代完整旅程；完整入口包含这四项新检查。文字证据核对持久任务中的替换值和不可变源配方，像素检查只验证 LOGO 替换，不将它表述为文字视觉验收。
+仅诊断创作者替换项时可执行 `node scripts/test-android-native.mjs --inputs-only`，结果写入 `out/verification/android-native/journey-inputs/`。它检查固定署名、必填平铺文字／LOGO、未保存配置及套用输入在选图进程回收后的恢复、云端保存／冷启动重开，以及 Worker 成品和真实相册 PNG。定向模式不能同时启用，也不替代完整旅程；完整入口包含这四项新检查。文字证据核对持久任务中的替换值和不可变源配方，像素检查只验证 LOGO 替换，不将它表述为文字视觉验收。
+
+仅诊断账号资料时可执行 `node scripts/test-android-native.mjs --profile-only`，结果写入 `out/verification/android-native/journey-profile/`。通过实际控件修改昵称／签名、取消及重新选头像、回收后台进程、恢复未保存资料、保存、冷启动、移除头像与换账号。HTTP 只观察账号及图片，不替代界面提交；另解码实际公开 WebP，核对 512×512、裁切后像素和移除后的 404。本模式不执行完整水印回归，执行结果见[本包验证记录](verification/2026-09-14-account-profile.md)。
+
+专用模拟器应先开启开发者选项及 ADB。入口会检查开发者选项为开启状态，避免测试最后恢复为关闭状态时切断连接，造成其余清理和出图核验无法完成。
+
+原生入口先读取本机 Expo 的 Android manifest，按其 `launchAsset.url` 完整编译开发包并写入 `metro-bundle.json`，再创建测试账号和启动界面旅程；只接受同源本地地址和 JavaScript 响应。首次编译耗时不占用登录页等待时间，界面断言及失败保留机制不变。
+
+原生测试的 HTTP 观察器使用独立测试账号会话。读取返回 401 时只重新登录同一账号并重试一次，严格校验用户 ID 与手机号；第二次 401、其他错误及身份错配仍失败。不会改动 App 会话、延长服务端令牌有效期或替代界面提交。
 
 测试清除专用模拟器中的 App 测试数据后，在首次启动前设置 React Native 的 `debug_http_host` 为 `127.0.0.1:8081`，让脚本包、Expo HMR 和进程恢复均走本次 `adb reverse`。使用 Debug App 自己的偏好文件，不修改受保护的系统属性；结束先停止 App 再删除本次调试配置。不会通过关闭 LogBox 或屏蔽连接警告让测试通过。
 
@@ -43,7 +51,7 @@ Android 36 的 UIAutomator 命令可能在退出时遇到 Binder 错误。驱动
 
 ## 检查范围
 
-完整旅程包含以下二十三个检查点，任一步失败均返回非零退出码。绘制包的实际验证状态见[绘制验证记录](verification/2026-09-10-replayable-paint.md)，新增购买入口检查见 [T07b 验证](verification/2026-09-12-apple-purchase-client.md)：
+完整旅程包含以下检查点，任一步失败均返回非零退出码。绘制包的实际验证状态见[绘制验证记录](verification/2026-09-10-replayable-paint.md)，新增购买入口检查见 [T07b 验证](verification/2026-09-12-apple-purchase-client.md)，头像／签名检查实际执行状态见[账号资料验证](verification/2026-09-14-account-profile.md)：
 
 1. 私有流程深链要求真实登录，成功后回到原流程。
 2. 打开系统照片选择器并取消，导出按钮保持不可用，仍可重新选图。
@@ -68,6 +76,11 @@ Android 36 的 UIAutomator 命令可能在退出时遇到 Binder 错误。驱动
 21. 使用新署名及 LOGO 提交真实 Worker 任务，持久任务保存正确替换值，相册实际 PNG 与私有成品一致且包含新 LOGO 像素。
 22. Android 充值及会员页明确禁用未开放渠道；结束后直接核对两个真实测试账号的数据库，订单、流水及钻石均为零，不出现开发赠钻。
 23. 退出后仍停留个人中心；进入出图历史并登录第二个真实测试账号后回到历史页，不能看到前一账号的任务或套用其私有草稿。
+24. 头像系统选图取消后保留服务端资料，并可重新选择。
+25. 编辑昵称与签名后选择头像，实际回收 App 进程；恢复未保存资料和私有预览，不自动发布。
+26. 点击保存后云端资料更新，公开头像返回实际 WebP；解码检查尺寸、元数据和选中图片的裁切像素。
+27. 冷启动后恢复云端资料，移除头像在点击保存后生效，旧公开地址返回 404。
+28. 第二个真实账号不继承前一账号的头像或签名。
 
 最后逐字节比较相册 PNG 与 Worker 私有成品，并使用 Sharp 解码检查尺寸、原图背景、笔画及模糊像素；换图后的模糊必须使用新图片颜色，两次本地编辑器导出也分别解码检查。仅出现成功提示不能算通过。截图和失败 logcat 保存在 `out/verification/android-native/journey/`；`result.json` 只在全部通过后生成，包含源码提交、是否有未提交改动、APK SHA-256 及图像核对结果。夹具口令文件会清理，报告、APK 和截图均留在 Git 忽略目录。
 

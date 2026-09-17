@@ -86,6 +86,7 @@ export async function createProfileFixture(
           });
           await prisma.gachaDraw.deleteMany({ where: { userId: user.id } });
           await prisma.ledgerEntry.deleteMany({ where: { userId: user.id } });
+          await prisma.profileAvatar.deleteMany({ where: { userId: user.id } });
           await prisma.user.delete({ where: { id: user.id } });
         } finally {
           await prisma.$disconnect();

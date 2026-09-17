@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Inject,
   Patch,
   Post,
@@ -52,9 +53,7 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: "发送短信验证码(dev 返回 devCode)" })
   @ApiCreatedResponse({ type: OtpSentDto })
-  sendOtp(
-    @Body() dto: SendOtpDto,
-  ): Promise<{ sent: true; devCode?: string }> {
+  sendOtp(@Body() dto: SendOtpDto): Promise<{ sent: true; devCode?: string }> {
     return this.auth.sendOtp(dto.phone, dto.scene);
   }
 
@@ -99,6 +98,7 @@ export class AuthController {
   }
 
   @Get("me")
+  @Header("Cache-Control", "no-store")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "当前登录用户资料" })
@@ -108,15 +108,20 @@ export class AuthController {
   }
 
   @Patch("me")
+  @Header("Cache-Control", "no-store")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: "更新当前用户昵称" })
+  @ApiOperation({
+    summary: "更新昵称、个性签名和已上传的头像；未提供的可选字段保留",
+  })
+  @ApiBadRequestResponse()
+  @ApiUnauthorizedResponse()
   @ApiOkResponse({ type: AuthUserDto })
   updateProfile(
     @CurrentUserId() userId: string,
     @Body() dto: UpdateProfileDto,
   ): Promise<PublicUser> {
-    return this.auth.updateProfile(userId, dto.nickname);
+    return this.auth.updateProfile(userId, dto);
   }
 
   @Post("password/reset")
@@ -134,7 +139,9 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "登录态下修改密码" })
   @ApiCreatedResponse({ type: OkDto })
-  @ApiBadRequestResponse({ description: "原密码错误、新旧密码相同或参数无效；保留登录态" })
+  @ApiBadRequestResponse({
+    description: "原密码错误、新旧密码相同或参数无效；保留登录态",
+  })
   @ApiUnauthorizedResponse({ description: "未登录、令牌失效或账号已注销" })
   changePassword(
     @CurrentUserId() userId: string,
@@ -148,7 +155,9 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "换绑手机号（验证码发到新号）" })
   @ApiCreatedResponse({ type: AuthUserDto })
-  @ApiBadRequestResponse({ description: "验证码错误或过期、号码未改变或参数无效；保留登录态" })
+  @ApiBadRequestResponse({
+    description: "验证码错误或过期、号码未改变或参数无效；保留登录态",
+  })
   @ApiConflictResponse({ description: "手机号已被其他账号绑定；保留登录态" })
   @ApiUnauthorizedResponse({ description: "未登录、令牌失效或账号已注销" })
   changePhone(

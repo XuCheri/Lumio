@@ -1,4 +1,13 @@
-import { parseHomeAdImageUrl } from "@lumio/shared";
+import { parseHomeAdImageUrl, parseProfileAvatarUrl } from "@lumio/shared";
+
+export function resolveProfileAvatarUrl(
+  imageUrl: string,
+  apiBase: string,
+): string {
+  if (!parseProfileAvatarUrl(imageUrl) || !/^https?:\/\//.test(apiBase))
+    return imageUrl;
+  return new URL(imageUrl, apiBase).toString();
+}
 
 /** Resolve after feed validation, keeping the write contract independent of a device's API origin. */
 export function resolveHomeAdImageUrl(imageUrl: string, apiBase: string) {
@@ -16,9 +25,10 @@ export function normalizeApiMedia<T>(value: T, base: string): T {
     return Object.fromEntries(
       Object.entries(input).map(([key, item]) => [
         key,
-        (key === "coverUrl" || key === "thumbUrl") &&
         typeof item === "string" &&
-        item.startsWith("/api/")
+        (((key === "coverUrl" || key === "thumbUrl") &&
+          item.startsWith("/api/")) ||
+          (key === "avatarUrl" && parseProfileAvatarUrl(item)))
           ? new URL(item, base).toString()
           : visit(item),
       ]),

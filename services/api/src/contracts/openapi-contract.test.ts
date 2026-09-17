@@ -62,6 +62,7 @@ test("OpenAPI auth contract stays aligned with Shared", async () => {
     assert.deepEqual(authUser?.required?.sort(), [
       "ageVerified",
       "avatarUrl",
+      "bio",
       "id",
       "isCreator",
       "level",

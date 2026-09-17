@@ -42,9 +42,18 @@ class AndroidUI:
             try:
                 # Never consume an earlier snapshot if the new dump fails.
                 self.shell("rm", "-f", "/sdcard/lumio-native-window.xml")
-                dump = self.shell("uiautomator", "dump", "/sdcard/lumio-native-window.xml")
+                try:
+                    dump = self.shell("uiautomator", "dump", "/sdcard/lumio-native-window.xml", timeout=10)
+                except subprocess.TimeoutExpired as error:
+                    with (self.output / "uiautomator-errors.log").open("a") as log:
+                        log.write(f"Snapshot dump timed out after 10 seconds: {error}\n")
+                    # Let find's existing deadline control another observation.
+                    # Do not read a file the timed-out process may have left.
+                    raise SnapshotUnavailable("UIAutomator current hierarchy timed out") from error
                 xml = self.shell("cat", "/sdcard/lumio-native-window.xml")
                 break
+            except SnapshotUnavailable:
+                raise
             except RuntimeError as error:
                 with (self.output / "uiautomator-errors.log").open("a") as log:
                     log.write(f"Snapshot attempt {attempt + 1}: {error}\n")

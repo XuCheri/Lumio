@@ -26,6 +26,16 @@ def destroy_activities(device, enabled):
         time.sleep(0.2)
 
 
+def latest_activity_destroyed(events, pid):
+    """Old Activity instances and other processes cannot prove this one is gone."""
+    lifecycle = re.findall(
+        rf"^\S+\s+\S+\s+{re.escape(pid)}\s+\d+\s+\S+\s+"
+        r"wm_on_(create|destroy)_called:.*com\.lumio\.app\.MainActivity",
+        events, re.MULTILINE,
+    )
+    return bool(lifecycle and lifecycle[-1] == "destroy")
+
+
 def background_destroyed_activity(device, output, name):
     """Require actual Activity destruction while retaining the process."""
     pid = device.shell("pidof", "com.lumio.app")
@@ -35,7 +45,7 @@ def background_destroyed_activity(device, output, name):
     while True:
         events = device.run("logcat", "-b", "events", "-d")
         (output / f"{name}-events.log").write_text(events, encoding="utf-8")
-        if re.search(r"wm_on_destroy_called:.*com\.lumio\.app\.MainActivity", events):
+        if latest_activity_destroyed(events, pid):
             break
         assert time.monotonic() < deadline, "MainActivity was not actually destroyed"
         time.sleep(0.3)

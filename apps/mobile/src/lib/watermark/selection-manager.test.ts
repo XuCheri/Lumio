@@ -68,6 +68,38 @@ function setup() {
 }
 
 describe("Android image selection recovery", () => {
+  it("restores profile avatar selection only to the exact profile route and target", async () => {
+    const s = setup();
+    const draft = {
+      ...intent(),
+      route: "/profile/edit",
+      target: "avatar",
+      context: { name: "未保存昵称", bio: "未保存签名", avatar: { id: null } },
+    };
+    await s.manager.bind("account-a");
+    await s.manager.select(draft);
+    expect(s.manager.take("account-a", "/watermark/editor")).toBeNull();
+    expect(s.manager.take("account-a", "/profile/edit")).toMatchObject({
+      ...draft,
+      image,
+    });
+    expect(selectionRoute("/profile/edit", { draftId: "irrelevant" })).toBe(
+      "/profile/edit",
+    );
+    for (const bad of [
+      { route: "/profile/edit?x=1", target: "avatar" },
+      { route: "/profile/edit\n", target: "avatar" },
+      { route: "/profile/edit", target: "base" },
+    ]) {
+      const other = setup();
+      other.values.set(
+        "lumio-image-selection-v1",
+        JSON.stringify({ ...draft, ...bad, phase: "ready", image }),
+      );
+      await other.manager.bind("account-a");
+      expect(other.manager.peek()).toBeNull();
+    }
+  });
   it("distinguishes another draft on the same screen when offering return navigation", () => {
     expect(selectionRoute("/watermark/apply", { draftId: "private-a" })).toBe(
       intent().route,
@@ -344,7 +376,9 @@ describe("Android image selection recovery", () => {
     await s.manager.bind("account-a");
     const task = s.manager.select(intent());
     await vi.waitFor(() => expect(s.launch).toHaveBeenCalledOnce());
-    await s.manager.select(intent("two"));
+    await expect(s.manager.select(intent("two"))).rejects.toThrow(
+      "上次选图尚未结束",
+    );
     expect(s.launch).toHaveBeenCalledOnce();
     wait.resolve(result);
     await task;
@@ -357,11 +391,32 @@ describe("Android image selection recovery", () => {
     const task = s.manager.select(intent());
     await vi.waitFor(() => expect(s.launch).toHaveBeenCalledOnce());
     await s.manager.recover();
-    await s.manager.select(intent("two"));
+    await expect(s.manager.select(intent("two"))).rejects.toThrow(
+      "上次选图尚未结束",
+    );
     expect(s.launch).toHaveBeenCalledOnce();
     expect(s.manager.peek()?.id).toBe("one");
     wait.resolve(result);
     await task;
+    expect(s.manager.take("account-a", intent().route)?.id).toBe("one");
+  });
+  it("rejects a competing selection that passed the initial check before recovery completed", async () => {
+    const s = setup();
+    const reading = deferred<SelectionResult | null>();
+    const waiting = deferred<SelectionResult>();
+    s.pending.mockReturnValueOnce(reading.promise);
+    s.launch.mockReturnValueOnce(waiting.promise);
+    await s.manager.bind("account-a");
+    const first = s.manager.select(intent());
+    const second = s.manager.select(intent("two"));
+    const rejectedSecond = expect(second).rejects.toThrow("上次选图尚未结束");
+    await vi.waitFor(() => expect(s.pending).toHaveBeenCalledOnce());
+    reading.resolve(null);
+    await rejectedSecond;
+    expect(s.launch).toHaveBeenCalledOnce();
+    expect(s.manager.peek()?.id).toBe("one");
+    waiting.resolve({ canceled: true });
+    await first;
     expect(s.manager.take("account-a", intent().route)?.id).toBe("one");
   });
   it("does not open a second system picker after switching accounts while the first is open", async () => {
@@ -372,7 +427,9 @@ describe("Android image selection recovery", () => {
     const task = s.manager.select(intent());
     await vi.waitFor(() => expect(s.launch).toHaveBeenCalledOnce());
     await s.manager.bind("account-b");
-    await s.manager.select(intent("two", "account-b"));
+    await expect(
+      s.manager.select(intent("two", "account-b")),
+    ).rejects.toThrow("上次选图尚未结束");
     expect(s.launch).toHaveBeenCalledOnce();
     wait.resolve(result);
     await task;

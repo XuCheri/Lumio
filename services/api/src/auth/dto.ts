@@ -1,4 +1,5 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
 import {
   CODE_RE,
   NICKNAME_MAX_LENGTH,
@@ -10,14 +11,18 @@ import {
   PASSWORD_RE,
   PHONE_LENGTH,
   PHONE_RE,
+  PROFILE_BIO_MAX_LENGTH,
+  PROFILE_AVATAR_UUID_PATTERN,
 } from "@lumio/shared";
 import {
   IsOptional,
   IsIn,
   IsString,
+  IsUUID,
   Length,
   Matches,
   MaxLength,
+  ValidateIf,
 } from "class-validator";
 
 export class RegisterDto {
@@ -233,9 +238,47 @@ export class UpdateProfileDto {
   @ApiProperty({
     type: String,
     example: "潮汐旅人",
+    minLength: 1,
     maxLength: NICKNAME_MAX_LENGTH,
   })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @Length(1, NICKNAME_MAX_LENGTH)
   nickname!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: PROFILE_BIO_MAX_LENGTH,
+    description: "未提供时保留；修剪后的空字符串清除个性签名",
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
+  @IsString()
+  @MaxLength(PROFILE_BIO_MAX_LENGTH)
+  bio?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: "uuid",
+    pattern: `^${PROFILE_AVATAR_UUID_PATTERN}$`,
+    minLength: 36,
+    maxLength: 36,
+    nullable: true,
+    description: "本人已上传的头像编号；未提供时保留，null清除头像",
+  })
+  @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @IsString()
+  @Length(36, 36)
+  @Matches(new RegExp(`^${PROFILE_AVATAR_UUID_PATTERN}$`))
+  avatarId?: string | null;
+}
+
+export class UploadProfileAvatarDto {
+  @ApiProperty({ format: "uuid" })
+  @IsUUID()
+  requestId!: string;
 }

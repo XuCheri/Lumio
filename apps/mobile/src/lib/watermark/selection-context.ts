@@ -38,6 +38,7 @@ export function selectionRoute(
   pathname: string,
   params: Record<string, unknown>,
 ) {
+  if (pathname === "/profile/edit") return pathname;
   const keys =
     pathname === "/watermark/apply"
       ? [typeof params.draftId === "string" ? "draftId" : "flowId"]
