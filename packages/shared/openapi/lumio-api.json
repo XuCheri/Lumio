@@ -6213,8 +6213,10 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "上一页响应返回的账本条目 ID",
+            "description": "上一页响应返回的本人记录 ID",
             "schema": {
+              "minLength": 1,
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -6274,6 +6276,146 @@
           }
         ],
         "summary": "开发环境钻石入账（生产拒绝）",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/orders": {
+      "get": {
+        "operationId": "AccountFinanceController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "上一页响应返回的本人记录 ID",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending",
+                "paid",
+                "fulfilled",
+                "cancelled",
+                "refunding",
+                "refunded",
+                "failed"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnOrderPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人分页游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人历史订单（保存的金额与状态，不重算现价）",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/orders/{id}": {
+      "get": {
+        "operationId": "AccountFinanceController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "上一页响应返回的本人记录 ID",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnOrderDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人分页游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "订单不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人订单及该订单关联的到账流水",
         "tags": [
           "me"
         ]
@@ -11810,6 +11952,21 @@
           "tickets": {
             "type": "number"
           },
+          "balanceDiamonds": {
+            "type": "number",
+            "nullable": true,
+            "description": "该条流水提交后的钻石余额"
+          },
+          "balanceTickets": {
+            "type": "number",
+            "nullable": true,
+            "description": "该条流水提交后的抽取券余额"
+          },
+          "orderId": {
+            "type": "string",
+            "nullable": true,
+            "description": "仅在核对同账号真实订单后返回"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -11821,6 +11978,9 @@
           "title",
           "diamonds",
           "tickets",
+          "balanceDiamonds",
+          "balanceTickets",
+          "orderId",
           "createdAt"
         ]
       },
@@ -11860,6 +12020,94 @@
         },
         "required": [
           "diamonds"
+        ]
+      },
+      "OwnOrderSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "skuId": {
+            "type": "string"
+          },
+          "amountCny": {
+            "type": "number",
+            "minimum": 0,
+            "description": "下单时保存的人民币元金额"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "fulfilled",
+              "cancelled",
+              "refunding",
+              "refunded",
+              "failed"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "skuId",
+          "amountCny",
+          "status",
+          "channel",
+          "createdAt",
+          "paidAt"
+        ]
+      },
+      "OwnOrderPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnOrderSummaryDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "OwnOrderDetailDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OwnOrderSummaryDto"
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/LedgerPageDto"
+          }
+        },
+        "required": [
+          "order",
+          "ledger"
         ]
       },
       "OwnedItemDto": {

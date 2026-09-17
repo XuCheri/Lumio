@@ -43,10 +43,13 @@ export class LedgerQueryDto {
 
   @ApiPropertyOptional({
     type: String,
-    description: "上一页响应返回的账本条目 ID",
+    description: "上一页响应返回的本人记录 ID",
+    minLength: 1,
+    maxLength: 200,
   })
   @IsOptional()
   @IsString()
+  @Length(1, 200)
   cursor?: string;
 }
 
@@ -66,6 +69,24 @@ export class LedgerEntryDto {
   @ApiProperty({ type: Number })
   tickets!: number;
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "该条流水提交后的钻石余额",
+  })
+  balanceDiamonds!: number | null;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: "该条流水提交后的抽取券余额",
+  })
+  balanceTickets!: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "仅在核对同账号真实订单后返回",
+  })
+  orderId!: string | null;
   @ApiProperty({ type: String, format: "date-time" })
   createdAt!: string;
 }

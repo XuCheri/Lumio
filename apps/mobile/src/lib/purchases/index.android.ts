@@ -33,7 +33,10 @@ export const purchases = createAlipayFlow({
       queryKey: accountQueryKeys.membership(userId),
     });
     void queryClient.invalidateQueries({
-      queryKey: accountQueryKeys.ledger(userId, 50),
+      queryKey: accountQueryKeys.ledgerRoot(userId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: accountQueryKeys.orders(userId),
     });
   },
 });

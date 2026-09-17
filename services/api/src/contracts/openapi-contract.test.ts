@@ -13,6 +13,7 @@ import {
   PASSWORD_RE,
   PHONE_LENGTH,
   PHONE_RE,
+  OwnOrderStatus,
 } from "@lumio/shared";
 
 import { AppModule } from "../app.module";
@@ -62,6 +63,80 @@ test("OpenAPI account collections use private identity, explicit desired state a
     assert.equal(schema.additionalProperties, false);
     const view = document.paths[prefix + "/{poolId}/view"]!.post!;
     assert.equal(view.responses["201"], undefined);
+  } finally {
+    await app.close();
+  }
+});
+
+test("OpenAPI own finance queries preserve historical fields and omit private payment data", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    for (const path of [
+      "/api/me/orders",
+      "/api/me/orders/{id}",
+      "/api/me/ledger",
+    ]) {
+      const operation = document.paths[path]?.get;
+      assert.ok(operation);
+      assert.deepEqual(operation.security, [{ bearer: [] }]);
+      assert.ok(operation.responses["200"]);
+      assert.equal(
+        operation.parameters?.some((p) => "name" in p && p.name === "userId"),
+        false,
+      );
+      const limit = operation.parameters?.find(
+        (p) => "name" in p && p.name === "limit",
+      );
+      assert.ok(
+        limit && "schema" in limit && limit.schema && !("$ref" in limit.schema),
+      );
+      assert.equal(limit.schema.minimum, 1);
+      assert.equal(limit.schema.maximum, 100);
+      assert.equal(limit.schema.default, 20);
+      const cursor = operation.parameters?.find(
+        (p) => "name" in p && p.name === "cursor",
+      );
+      assert.ok(
+        cursor &&
+          "schema" in cursor &&
+          cursor.schema &&
+          !("$ref" in cursor.schema),
+      );
+      assert.equal(cursor.schema.maxLength, 200);
+    }
+    const detail = document.paths["/api/me/orders/{id}"]!.get!;
+    for (const status of ["400", "401", "404"])
+      assert.ok(detail.responses[status]);
+    const schemas = document.components!.schemas!;
+    const order = schemas.OwnOrderSummaryDto!;
+    assert.ok(!("$ref" in order));
+    assert.deepEqual(Object.keys(order.properties!).sort(), [
+      "amountCny",
+      "channel",
+      "createdAt",
+      "id",
+      "kind",
+      "paidAt",
+      "skuId",
+      "status",
+    ]);
+    const status = order.properties!.status!;
+    assert.ok(!("$ref" in status));
+    assert.deepEqual(status.enum, OwnOrderStatus.options);
+    const ledger = schemas.LedgerEntryDto!;
+    assert.ok(!("$ref" in ledger));
+    for (const field of ["balanceDiamonds", "balanceTickets", "orderId"]) {
+      const schema: { nullable?: boolean; $ref?: string } | undefined =
+        ledger.properties?.[field];
+      assert.ok(schema && !("$ref" in schema));
+      assert.equal(schema.nullable, true);
+    }
+    for (const field of ["userId", "raw", "externalId", "appAccountToken"]) {
+      assert.equal(order.properties![field], undefined);
+      assert.equal(ledger.properties![field], undefined);
+    }
   } finally {
     await app.close();
   }

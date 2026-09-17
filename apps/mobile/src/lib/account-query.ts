@@ -9,6 +9,8 @@ export const accountQueryKeys = {
   collectionList: (userId: string | null, kind: "favorites" | "history", page: number) => ["account", "collections", userId ?? "anonymous", kind, page] as const,
   collectionState: (userId: string | null, poolId: string) => ["account", "collection-state", userId ?? "anonymous", poolId] as const,
   wallet: (userId: string | null) => ["account", "wallet", userId ?? "anonymous"] as const,
+  ledgerRoot: (userId: string | null) => ["account", "ledger", userId ?? "anonymous"] as const,
+  orders: (userId: string | null) => ["account", "orders", userId ?? "anonymous"] as const,
   ledger: (userId: string | null, limit: number, cursor?: string) =>
     ["account", "ledger", userId ?? "anonymous", limit, cursor ?? null] as const,
   assets: (userId: string | null) => ["account", "assets", userId ?? "anonymous"] as const,
@@ -70,7 +72,8 @@ export function applyDrawResult(
       },
     };
   });
-  void queryClient.invalidateQueries({ queryKey: accountQueryKeys.ledger(userId, 50) });
+  void queryClient.invalidateQueries({ queryKey: accountQueryKeys.wallet(userId) });
+  void queryClient.invalidateQueries({ queryKey: accountQueryKeys.ledgerRoot(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.assets(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.entitlements(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.draws(userId) });

@@ -20,6 +20,9 @@ export const LedgerEntryView = z.object({
   title: z.string(),
   diamonds: z.number().int(),
   tickets: z.number().int(),
+  balanceDiamonds: z.number().int().nullable().default(null),
+  balanceTickets: z.number().int().nullable().default(null),
+  orderId: z.string().min(1).nullable().default(null),
   createdAt: z.string(),
 });
 export type LedgerEntryView = z.infer<typeof LedgerEntryView>;
@@ -58,12 +61,7 @@ export const DrawRequest = z.object({
   poolId: z.string().trim().min(1).max(128),
   poolVersionId: z.string().trim().min(1).max(128),
   mode: S.DrawMode,
-  idempotencyKey: z
-    .string()
-    .trim()
-    .min(8)
-    .max(128)
-    .regex(IDEMPOTENCY_KEY_RE),
+  idempotencyKey: z.string().trim().min(8).max(128).regex(IDEMPOTENCY_KEY_RE),
 });
 export type DrawRequest = z.infer<typeof DrawRequest>;
 

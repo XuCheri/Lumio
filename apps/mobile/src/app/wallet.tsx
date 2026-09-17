@@ -3,13 +3,25 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { ChevronLeft, ReceiptText } from "lucide-react-native";
 
 import { RechargeSheet } from "@/components/recharge-sheet";
 import { SceneBackground } from "@/components/scene-bg";
 import { WhiteEdgeWash } from "@/components/ui";
-import { useAccountLedger, useAccountWallet } from "@/hooks/use-account";
+import {
+  useFinanceAccount,
+  useFinanceLedger,
+  useFinanceWallet,
+} from "@/hooks/use-finance";
+import { AccountRequired } from "@/components/account-required";
+import {
+  FinanceButton,
+  FinanceError,
+  FinanceLedgerRows,
+} from "@/components/finance/ui";
+import { collectedFinanceItems, historicalAmount } from "@/lib/finance-state";
+import { USE_REAL_API } from "@/lib/http";
 import { useGacha } from "@/store/gacha";
 import {
   displayFont,
@@ -22,68 +34,42 @@ import {
   useTokens,
 } from "@/theme/tokens";
 
-type LedgerRow = {
-  id: string;
-  kind: string;
-  title: string;
-  diamonds: number;
-  tickets: number;
-  time: string;
-};
-
-function ledgerIcon(kind: string): string {
-  switch (kind) {
-    case "topup":
-    case "buyer_top_up":
-      return "💎";
-    case "box":
-      return "📦";
-    case "member":
-      return "👑";
-    case "direct_purchase_debit":
-      return "🛍️";
-    case "platform_fee_credit":
-    case "creator_pending_credit":
-    case "refund_credit":
-    case "settlement_paid":
-      return "↗️";
-    default:
-      return "🎰";
-  }
-}
-
-function formatLedgerTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return `${date.getMonth() + 1}.${date.getDate()} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
-
-/** 钱包明细：钻石/扭蛋券余额 + 收支流水（mock 内存态）。 */
 export default function WalletScreen() {
+  const account = useFinanceAccount();
+  if (!USE_REAL_API) return <WalletBody />;
+  return (
+    <AccountRequired returnTo="/wallet">
+      <WalletBody key={`${account.userId}:${account.epoch}`} />
+    </AccountRequired>
+  );
+}
+function WalletBody() {
   const t = useTokens();
   const router = useRouter();
   const localWallet = useGacha((s) => s.wallet);
   const localLedger = useGacha((s) => s.ledger);
-  const walletQuery = useAccountWallet();
-  const ledgerQuery = useAccountLedger();
-  const wallet = walletQuery.account.isRealApi ? walletQuery.data : localWallet;
-  const ledger: LedgerRow[] = walletQuery.account.isRealApi
-    ? (ledgerQuery.data?.items ?? []).map((entry) => ({
+  const walletQuery = useFinanceWallet();
+  const ledgerQuery = useFinanceLedger();
+  const wallet = USE_REAL_API ? walletQuery.data : localWallet;
+  const ledger = USE_REAL_API
+    ? collectedFinanceItems(ledgerQuery.data?.pages)
+    : localLedger.map((entry) => ({
         ...entry,
-        time: formatLedgerTime(entry.createdAt),
-      }))
-    : localLedger;
+        createdAt: entry.time,
+        balanceDiamonds: null,
+        balanceTickets: null,
+        orderId: null,
+      }));
   const balanceLabel = wallet
-    ? `钻石 ${wallet.diamonds} · 扭蛋券 ${wallet.gachaTickets}`
-    : walletQuery.account.enabled
-      ? "余额同步中…"
-      : "登录后查看余额";
+    ? `${walletQuery.error ? "上次同步：" : ""}钻石 ${wallet.diamonds} · 扭蛋券 ${wallet.gachaTickets}\n账户余额 ${historicalAmount(wallet.balanceCny)}`
+    : walletQuery.error
+      ? "余额读取失败"
+      : "余额同步中…";
   const ledgerEmptyText =
-    ledgerQuery.account.isRealApi && ledgerQuery.account.enabled && ledgerQuery.isPending
+    USE_REAL_API && ledgerQuery.isPending
       ? "正在同步收支明细…"
-      : ledgerQuery.account.isRealApi && !ledgerQuery.account.enabled
-        ? "登录后查看收支明细"
-        : "暂无明细，抽一发或充值后这里会有记录。";
+      : "暂无收支明细";
+  const nextError = ledgerQuery.isFetchNextPageError;
   const [recharge, setRecharge] = useState(false);
 
   return (
@@ -107,6 +93,8 @@ export default function WalletScreen() {
                 ? router.back()
                 : router.replace("/(tabs)/profile")
             }
+            accessibilityRole="button"
+            accessibilityLabel="返回"
             hitSlop={10}
             style={{
               position: "absolute",
@@ -180,6 +168,8 @@ export default function WalletScreen() {
                 }}
               >
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="充值"
                   onPress={() => setRecharge(true)}
                   style={({ pressed }) => ({
                     height: 38,
@@ -217,7 +207,6 @@ export default function WalletScreen() {
                   可用余额
                 </Text>
                 <Text
-                  numberOfLines={1}
                   style={{
                     color: imageTitleMuted,
                     fontSize: 12,
@@ -229,6 +218,38 @@ export default function WalletScreen() {
                 </Text>
               </View>
             </LinearGradient>
+          </View>
+
+          {!USE_REAL_API ? (
+            <Text style={{ color: t.fgMuted, marginTop: 12 }}>
+              演示模式：余额及流水仅保存在本机。
+            </Text>
+          ) : null}
+          <View style={{ gap: 10, marginTop: 14 }}>
+            <FinanceButton
+              label="我的订单"
+              onPress={() => router.push("/orders" as Href)}
+            />
+            {USE_REAL_API ? (
+              <>
+                <FinanceButton
+                  label="刷新钱包"
+                  disabled={walletQuery.isFetching || ledgerQuery.isFetching}
+                  onPress={() =>
+                    void Promise.all([
+                      walletQuery.refresh(),
+                      ledgerQuery.refresh(),
+                    ])
+                  }
+                />
+                <FinanceError
+                  error={walletQuery.error}
+                  label="重新加载余额"
+                  disabled={walletQuery.isFetching}
+                  onRetry={() => void walletQuery.refresh()}
+                />
+              </>
+            ) : null}
           </View>
 
           <Text
@@ -284,11 +305,25 @@ export default function WalletScreen() {
                   letterSpacing: 1.3,
                 }}
               >
-                {ledger.length} RECORDS
+                {!USE_REAL_API || ledgerQuery.data
+                  ? `已加载 ${ledger.length} 条`
+                  : "尚未读取"}
               </Text>
             </View>
 
-            {ledger.length === 0 ? (
+            {USE_REAL_API ? (
+              <FinanceError
+                error={ledgerQuery.error}
+                label={nextError ? "重试加载更多流水" : "重新加载流水"}
+                disabled={ledgerQuery.isFetching}
+                onRetry={() =>
+                  void (nextError
+                    ? ledgerQuery.fetchNextPage()
+                    : ledgerQuery.refresh())
+                }
+              />
+            ) : null}
+            {ledger.length === 0 && (!USE_REAL_API || !ledgerQuery.error) ? (
               <View
                 style={{ padding: 38, paddingTop: 24, alignItems: "center" }}
               >
@@ -317,77 +352,27 @@ export default function WalletScreen() {
                 </Text>
               </View>
             ) : (
-              <View style={{ gap: 7 }}>
-                {ledger.map((entry) => (
-                  <View
-                    key={entry.id}
-                    style={[
-                      {
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 11,
-                        backgroundColor: "rgba(255,255,255,0.34)",
-                        paddingHorizontal: 13,
-                        paddingVertical: 12,
-                      },
-                      softCardEdge(15),
-                    ]}
-                  >
-                    <Text style={{ fontSize: 19 }}>
-                      {ledgerIcon(entry.kind)}
-                    </Text>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        style={{
-                          fontWeight: "900",
-                          fontSize: 13.5,
-                          color: t.fg,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {entry.title}
-                      </Text>
-                      <Text
-                        style={{
-                          fontSize: 10.5,
-                          fontWeight: "600",
-                          color: t.fgMuted,
-                          marginTop: 3,
-                        }}
-                      >
-                        {entry.time}
-                      </Text>
-                    </View>
-                    <View style={{ alignItems: "flex-end" }}>
-                      {entry.diamonds !== 0 ? (
-                        <Text
-                          style={{
-                            fontWeight: "900",
-                            fontSize: 14,
-                            color: entry.diamonds > 0 ? t.positive : t.fg,
-                          }}
-                        >
-                          {entry.diamonds > 0 ? "+" : ""}
-                          {entry.diamonds} 💎
-                        </Text>
-                      ) : null}
-                      {entry.tickets !== 0 ? (
-                        <Text
-                          style={{
-                            fontWeight: "800",
-                            fontSize: 11.5,
-                            color: entry.tickets > 0 ? t.positive : t.fgMuted,
-                          }}
-                        >
-                          {entry.tickets > 0 ? "+" : ""}
-                          {entry.tickets} 券
-                        </Text>
-                      ) : null}
-                    </View>
-                  </View>
-                ))}
-              </View>
+              <FinanceLedgerRows items={ledger} />
             )}
+            {USE_REAL_API && ledgerQuery.hasNextPage && !nextError ? (
+              <FinanceButton
+                label={
+                  ledgerQuery.isFetchingNextPage
+                    ? "正在加载更多流水…"
+                    : "加载更多流水"
+                }
+                disabled={ledgerQuery.isFetching}
+                onPress={() => void ledgerQuery.fetchNextPage()}
+              />
+            ) : null}
+            {USE_REAL_API &&
+            ledger.length > 0 &&
+            !ledgerQuery.hasNextPage &&
+            !ledgerQuery.error ? (
+              <Text style={{ color: t.fgMuted, padding: 12 }}>
+                已显示全部流水
+              </Text>
+            ) : null}
           </View>
         </ScrollView>
       </SafeAreaView>

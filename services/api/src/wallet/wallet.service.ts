@@ -9,14 +9,14 @@ import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 
+import {
+  financeQuery,
+  financeRead,
+  readAccountLedger,
+} from "./account-finance.read";
 import { PrismaService } from "../prisma/prisma.service";
 import type { LedgerPageDto, WalletDto } from "./dto";
-import {
-  mapLedgerEntry,
-  mapWallet,
-  type LedgerRecord,
-  type WalletRecord,
-} from "./wallet.mapper";
+import { mapWallet, type WalletRecord } from "./wallet.mapper";
 
 const DEV_GRANT_MAX = 10_000;
 
@@ -41,22 +41,10 @@ export class WalletService {
     requestedLimit = 20,
     cursor?: string,
   ): Promise<LedgerPageDto> {
-    const limit = Number.isInteger(requestedLimit)
-      ? Math.min(100, Math.max(1, requestedLimit))
-      : 20;
-    const rows = await this.prisma.ledgerEntry.findMany({
-      where: { userId },
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    });
-    const hasMore = rows.length > limit;
-    const visible = (hasMore ? rows.slice(0, limit) : rows) as LedgerRecord[];
-
-    return {
-      items: visible.map(mapLedgerEntry),
-      nextCursor: hasMore ? (visible.at(-1)?.id ?? null) : null,
-    };
+    const query = financeQuery({ limit: requestedLimit, cursor });
+    return financeRead(this.prisma, userId, (tx) =>
+      readAccountLedger(tx, userId, query),
+    );
   }
 
   /**

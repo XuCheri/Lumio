@@ -431,6 +431,21 @@ export default function ProfileScreen() {
                   充值
                 </Text>
               </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="我的订单"
+                onPress={() => guard({ to: "/orders" as Href })}
+              >
+                <Text
+                  style={{
+                    color: imageTitleInk,
+                    fontSize: 11,
+                    fontWeight: "800",
+                  }}
+                >
+                  我的订单
+                </Text>
+              </Pressable>
               <Pressable onPress={() => guard({ to: "/wallet" as Href })}>
                 <Text
                   style={{

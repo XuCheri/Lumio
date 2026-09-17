@@ -35,6 +35,8 @@ pnpm test:android-native
 
 仅诊断作者固定商品版本时可执行 `node scripts/test-android-native.mjs --product-trial-only`，结果写入 `out/verification/android-native/journey-product-trial/`。通过实际商品列表选择旧 v1，在 LOGO 选图期间回收进程并恢复底图／文字，再提交真实 Worker、保存相册和切号检查；任务来源、相册字节、红色 v1 标记／绿色 LOGO／灰色底图像素由观察器核对。完整入口也包含这四项检查，执行结果见[作者试运行验证](verification/2026-09-18-watermark-product-trials.md)。
 
+本人订单与账本使用独立的 `node scripts/test-android-native.mjs --finance-only`，结果写入 `out/verification/android-native/journey-finance/`。它创建仅用于隔离测试库的两名账号及历史订单／流水，通过 Android 控件完成登录、钱包与订单分页、历史金额／余额、会员赠钻跳转、返回刷新及切号越权检查，结束后核对账务数据完全不变。该模式不创建水印任务或媒体，不包含在默认水印完整旅程中，不能与其他定向标志混用。实际执行证据见[本人订单验证](verification/2026-09-18-account-finance.md)。
+
 专用模拟器应先开启开发者选项及 ADB。入口会检查开发者选项为开启状态，避免测试最后恢复为关闭状态时切断连接，造成其余清理和出图核验无法完成。
 
 原生入口先读取本机 Expo 的 Android manifest，按其 `launchAsset.url` 完整编译开发包并写入 `metro-bundle.json`，再创建测试账号和启动界面旅程；只接受同源本地地址和 JavaScript 响应。首次编译耗时不占用登录页等待时间，界面断言及失败保留机制不变。

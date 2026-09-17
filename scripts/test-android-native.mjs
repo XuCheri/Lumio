@@ -17,6 +17,7 @@ import { createServer } from "node:net";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createNativeFixture } from "../tests/native/fixture.mjs";
+import { createNativeFinanceFixture } from "../tests/native/finance-fixture.mjs";
 import { prepareAndroidBundle } from "../tests/native/metro-bundle.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -24,15 +25,18 @@ const paintOnly = process.argv.includes("--paint-only");
 const inputsOnly = process.argv.includes("--inputs-only");
 const profileOnly = process.argv.includes("--profile-only");
 const productTrialOnly = process.argv.includes("--product-trial-only");
+const financeOnly = process.argv.includes("--finance-only");
 assert.ok(
-  [paintOnly, inputsOnly, profileOnly, productTrialOnly].filter(Boolean)
-    .length <= 1,
+  [paintOnly, inputsOnly, profileOnly, productTrialOnly, financeOnly].filter(
+    Boolean,
+  ).length <= 1,
   "Choose only one targeted journey",
 );
-const targeted = paintOnly || inputsOnly || profileOnly || productTrialOnly;
+const targeted =
+  paintOnly || inputsOnly || profileOnly || productTrialOnly || financeOnly;
 const output = resolve(
   root,
-  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : productTrialOnly ? "journey-product-trial" : "journey"}`,
+  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : productTrialOnly ? "journey-product-trial" : financeOnly ? "journey-finance" : "journey"}`,
 );
 const serial = process.env.LUMIO_ANDROID_SERIAL;
 assert.match(
@@ -335,9 +339,11 @@ try {
   console.log(
     `Android bundle ready: ${preparedBundle.bytes} bytes in ${preparedBundle.elapsedMs} ms`,
   );
-  fixture = await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output, {
-    productTrial: !targeted || productTrialOnly,
-  });
+  fixture = financeOnly
+    ? await createNativeFinanceFixture(env.EXPO_PUBLIC_API_BASE)
+    : await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output, {
+        productTrial: !targeted || productTrialOnly,
+      });
   await writeFile(
     resolve(output, "fixture.json"),
     JSON.stringify(fixture.data),
@@ -361,7 +367,9 @@ try {
   const python = start(
     process.env.LUMIO_TEST_PYTHON || "python3",
     [
-      "tests/native/android-watermark.py",
+      financeOnly
+        ? "tests/native/android_finance.py"
+        : "tests/native/android-watermark.py",
       "--adb",
       adb,
       "--serial",
@@ -406,15 +414,15 @@ try {
     ? undefined
     : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
   const paint =
-    inputsOnly || profileOnly || productTrialOnly
+    inputsOnly || profileOnly || productTrialOnly || financeOnly
       ? undefined
       : await fixture.verifyPaintImages();
   const inputs =
-    paintOnly || profileOnly || productTrialOnly
+    paintOnly || profileOnly || productTrialOnly || financeOnly
       ? undefined
       : await fixture.verifyInputImage();
   const profile =
-    paintOnly || inputsOnly || productTrialOnly
+    paintOnly || inputsOnly || productTrialOnly || financeOnly
       ? undefined
       : await fixture.verifyProfile();
   const productTrial =
@@ -423,6 +431,7 @@ try {
       : undefined;
   const unavailablePayment =
     targeted && !productTrialOnly ? undefined : await fixture.verifyNoPayment();
+  const finance = financeOnly ? await fixture.verifyFinance() : undefined;
   const checks = JSON.parse(
     await readFile(resolve(output, "ui-checks.json"), "utf8"),
   );
@@ -432,7 +441,7 @@ try {
       {
         status: "passed",
         scope: targeted
-          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : productTrialOnly ? "own-product-trial" : "creator-paint"} journey only; not the complete native regression`
+          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : productTrialOnly ? "own-product-trial" : financeOnly ? "account-finance" : "creator-paint"} journey only; not the complete native regression`
           : "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
         serial,
         avd,
@@ -452,13 +461,14 @@ try {
         profile,
         productTrial,
         unavailablePayment,
+        finance,
       },
       null,
       2,
     ) + "\n",
   );
   console.log(
-    `Android native journey passed: ${checks.length} UI checks and ${profileOnly ? "avatar WebP pixels" : "saved PNG"} verification`,
+    `Android native journey passed: ${checks.length} UI checks and ${financeOnly ? "unchanged financial records" : profileOnly ? "avatar WebP pixels" : "saved PNG"} verification`,
   );
 } finally {
   await cleanup();

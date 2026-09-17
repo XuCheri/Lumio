@@ -6,6 +6,7 @@ import { LedgerEntryView } from "@lumio/shared";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { WalletService } from "./wallet.service";
+import { ledgerSelect } from "./account-finance.read";
 
 function config(nodeEnv = "development"): ConfigService {
   return {
@@ -16,6 +17,16 @@ function config(nodeEnv = "development"): ConfigService {
 class FakePrisma {
   walletUpsertArgs: unknown;
   ledgerFindArgs: unknown;
+  ledgerAnchorArgs: unknown;
+  anchor: { id: string; createdAt: Date } | null = {
+    id: "ledger-previous",
+    createdAt: new Date("2026-08-18T04:00:00.000Z"),
+  };
+  readonly user = { findUnique: async () => ({ deletedAt: null }) };
+  readonly order = { findMany: async () => [] };
+  async $transaction<T>(fn: (tx: FakePrisma) => Promise<T>): Promise<T> {
+    return fn(this);
+  }
 
   readonly wallet = {
     upsert: async (args: unknown) => {
@@ -30,6 +41,10 @@ class FakePrisma {
   };
 
   readonly ledgerEntry = {
+    findFirst: async (args: unknown) => {
+      this.ledgerAnchorArgs = args;
+      return this.anchor;
+    },
     findMany: async (args: unknown) => {
       this.ledgerFindArgs = args;
       return [
@@ -39,6 +54,10 @@ class FakePrisma {
           title: "充值",
           diamonds: 30,
           tickets: 0,
+          balanceDiamonds: 123,
+          balanceTickets: 4,
+          referenceType: "gacha",
+          referenceId: "draw",
           createdAt: new Date("2026-08-18T03:00:00.000Z"),
         },
         {
@@ -47,6 +66,10 @@ class FakePrisma {
           title: "扭蛋",
           diamonds: -12,
           tickets: 0,
+          balanceDiamonds: 123,
+          balanceTickets: 4,
+          referenceType: "gacha",
+          referenceId: "draw",
           createdAt: new Date("2026-08-18T02:00:00.000Z"),
         },
         {
@@ -55,6 +78,10 @@ class FakePrisma {
           title: "扭蛋",
           diamonds: -9,
           tickets: 0,
+          balanceDiamonds: 123,
+          balanceTickets: 4,
+          referenceType: "gacha",
+          referenceId: "draw",
           createdAt: new Date("2026-08-18T01:00:00.000Z"),
         },
       ];
@@ -89,13 +116,47 @@ test("账本 service 使用 limit + 1 生成稳定游标分页", async () => {
   assert.equal(page.items.length, 2);
   assert.equal(page.nextCursor, "ledger-2");
   assert.equal(LedgerEntryView.safeParse(page.items[0]).success, true);
+  assert.equal(page.items[0]!.balanceDiamonds, 123);
+  assert.equal(page.items[0]!.orderId, null);
+  assert.deepEqual(fake.ledgerAnchorArgs, {
+    where: { AND: [{ userId: "user-1" }, { id: "ledger-previous" }] },
+    select: { id: true, createdAt: true },
+  });
   assert.deepEqual(fake.ledgerFindArgs, {
-    where: { userId: "user-1" },
+    where: {
+      AND: [
+        { userId: "user-1" },
+        {
+          OR: [
+            { createdAt: { lt: fake.anchor!.createdAt } },
+            {
+              createdAt: fake.anchor!.createdAt,
+              id: { lt: "ledger-previous" },
+            },
+          ],
+        },
+      ],
+    },
     take: 3,
-    cursor: { id: "ledger-previous" },
-    skip: 1,
+    select: ledgerSelect,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
+});
+
+test("账本拒绝非本人或未知游标，不运行不受约束的全局分页", async () => {
+  const fake = new FakePrisma();
+  fake.anchor = null;
+  const service = new WalletService(fake as unknown as PrismaService, config());
+  await assert.rejects(
+    () => service.getLedger("user-1", 2, "foreign"),
+    /分页游标无效/,
+  );
+  assert.equal(fake.ledgerFindArgs, undefined);
+  for (const invalid of [0, 101, 1.2])
+    await assert.rejects(
+      () => service.getLedger("user-1", invalid),
+      /分页参数无效/,
+    );
 });
 
 class GrantPrisma {

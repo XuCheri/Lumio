@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Inject, Post, Query, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -28,6 +37,7 @@ export class WalletController {
   }
 
   @Get("ledger")
+  @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "当前用户账本（游标分页）" })
   @ApiOkResponse({ type: LedgerPageDto })
   getLedger(

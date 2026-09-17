@@ -13,6 +13,8 @@ export type LedgerRecord = {
   title: string;
   diamonds: number;
   tickets: number;
+  balanceDiamonds: number;
+  balanceTickets: number;
   createdAt: Date;
 };
 
@@ -26,13 +28,19 @@ export function mapWallet(wallet: WalletRecord): WalletDto {
   };
 }
 
-export function mapLedgerEntry(entry: LedgerRecord): LedgerEntryDto {
+export function mapLedgerEntry(
+  entry: LedgerRecord,
+  orderId: string | null = null,
+): LedgerEntryDto {
   return {
     id: entry.id,
     kind: entry.kind as LedgerEntryDto["kind"],
     title: entry.title,
     diamonds: entry.diamonds,
     tickets: entry.tickets,
+    balanceDiamonds: entry.balanceDiamonds,
+    balanceTickets: entry.balanceTickets,
+    orderId,
     createdAt: entry.createdAt.toISOString(),
   };
 }

@@ -24,7 +24,21 @@ test("所有者从用户余额核对订单、流水与权益，筛选、刷新�
     page.getByText("1310 钻石 / 0 张抽奖券", { exact: true }),
   ).toBeVisible();
   const userUrl = page.url();
+  const topupResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === `/api/admin/orders/${runId}-topup` &&
+      response.request().method() === "GET",
+  );
   await page.getByRole("link", { name: `${runId}-topup`, exact: true }).click();
+  const response = await topupResponse;
+  expect(response.status()).toBe(200);
+  const topupBody = await response.json();
+  expect(topupBody.id).toBe(`${runId}-topup`);
+  expect(topupBody.externalId).toBe(`${runId}-channel-transaction`);
+  expect(JSON.stringify(topupBody)).not.toContain("SECRET_TEST_RECEIPT");
+  expect(JSON.stringify(topupBody)).not.toMatch(
+    /"(?:raw|receipt|appAccountToken|token|passwordHash)"\s*:/i,
+  );
   await expect(
     page.getByRole("heading", { name: "订单详情", exact: true }),
   ).toBeVisible();
@@ -36,6 +50,9 @@ test("所有者从用户余额核对订单、流水与权益，筛选、刷新�
     page.getByRole("cell", { name: "+300", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("订单充值到账", { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "1290", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("cell", { name: "1310", exact: true }),
   ).toHaveCount(0);
@@ -88,17 +105,40 @@ test("所有者从用户余额核对订单、流水与权益，筛选、刷新�
   await page.getByLabel("搜索订单号", { exact: true }).fill(`${runId}-pending`);
   await page.getByLabel("搜索订单号", { exact: true }).press("Enter");
   await expect(
+    page.getByRole("cell", { name: "legacy_kind / legacy_sku", exact: true }),
+  ).toBeVisible();
+  await expect(
     page.getByRole("link", { name: `${runId}-topup`, exact: true }),
   ).toHaveCount(0);
   await page
     .getByRole("link", { name: `${runId}-pending`, exact: true })
     .click();
   await expect(page.getByText("无支付记录", { exact: true })).toBeVisible();
+  await expect(page.getByText("legacy_sku", { exact: true })).toBeVisible();
   await expect(page.getByText("暂无记录", { exact: true })).toBeVisible();
-  await page.goto(`/orders?id=${runId}-member`);
+  await page.goto(userUrl);
+  await page.getByRole("tab", { name: "余额流水（4）" }).click();
+  const memberRow = page.getByRole("row").filter({ hasText: "会员订单赠钻" });
+  await expect(
+    memberRow.getByRole("cell", { name: "1310", exact: true }),
+  ).toBeVisible();
+  const memberOrder = memberRow.getByRole("link", { name: "查看关联订单" });
+  await expect(memberOrder).toHaveAttribute(
+    "href",
+    `/orders?id=${runId}-member`,
+  );
+  await memberOrder.click();
+  await expect(page).toHaveURL(new RegExp(`/orders\\?id=${runId}-member$`));
+  await expect(page.getByText("test_member", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("cell", { name: "+20", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "1310", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "+300", exact: true }),
+  ).toHaveCount(0);
   await page.goto(userUrl);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
