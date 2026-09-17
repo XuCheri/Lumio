@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760" viewBox="0 0 600 760" role="img" aria-labelledby="night-title night-desc">
+  <title id="night-title">月夜习作</title>
+  <desc id="night-desc">以靛蓝、银白与微金色绘制的原创月夜海报，月光与曲线山峦交叠。</desc>
+  <defs>
+    <linearGradient id="night-sky" x1="0" y1="0" x2="0.9" y2="1">
+      <stop stop-color="#182831"/>
+      <stop offset="1" stop-color="#354955"/>
+    </linearGradient>
+    <linearGradient id="night-moon" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#ece5ca"/>
+      <stop offset="1" stop-color="#c0cabf"/>
+    </linearGradient>
+    <linearGradient id="night-ridge" x1="0" y1="0" x2="1" y2="0.7">
+      <stop stop-color="#8dada8"/>
+      <stop offset="1" stop-color="#4b7180"/>
+    </linearGradient>
+    <pattern id="night-grain" width="17" height="29" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="6" r="0.5" fill="#e4e4d2" opacity="0.12"/>
+      <circle cx="12" cy="21" r="0.5" fill="#091b21" opacity="0.22"/>
+      <path d="M9 13h1" stroke="#e4e4d2" stroke-width="0.5" opacity="0.12"/>
+    </pattern>
+    <clipPath id="night-frame"><path d="M0 0h600v760H0z"/></clipPath>
+    <clipPath id="night-orb"><circle cx="289" cy="277" r="145"/></clipPath>
+  </defs>
+  <g clip-path="url(#night-frame)">
+    <path fill="url(#night-sky)" d="M0 0h600v760H0z"/>
+    <ellipse cx="289" cy="277" rx="217" ry="218" fill="none" stroke="#879c9b" stroke-width="0.7" opacity="0.28"/>
+    <ellipse cx="289" cy="277" rx="184" ry="185" fill="none" stroke="#a4b6a5" stroke-width="0.7" opacity="0.25"/>
+    <path d="M289 40v17M289 498v17M55 277h17M506 277h17" stroke="#9aaead" stroke-width="0.8" opacity="0.5"/>
+    <circle cx="289" cy="277" r="145" fill="url(#night-moon)"/>
+    <g clip-path="url(#night-orb)">
+      <path d="M319 130c-65 41-104 70-110 128-9 83 67 100 90 143 18 34 9 56-7 73h170V110Z" fill="#adbbb3" opacity="0.22"/>
+      <circle cx="220" cy="205" r="32" fill="#b9c3b6" opacity="0.25"/>
+      <circle cx="248" cy="334" r="57" fill="#adbcb3" opacity="0.13"/>
+      <circle cx="347" cy="232" r="18" fill="#a4b5ad" opacity="0.19"/>
+      <path d="M145 158h290M145 170h290M145 182h290M145 194h290M145 206h290M145 218h290M145 230h290M145 242h290M145 254h290M145 266h290M145 278h290M145 290h290M145 302h290M145 314h290M145 326h290M145 338h290M145 350h290M145 362h290M145 374h290M145 386h290M145 398h290M145 410h290" stroke="#8ba49c" stroke-width="0.65" opacity="0.17"/>
+    </g>
+    <path d="M-35 449c141-8 161-75 243-58 55 12 93 71 156 44 111-47 144-157 265-109v434H-35Z" fill="#355869"/>
+    <path d="M-40 513c119-31 166 26 260-13 72-30 120-113 203-95 74 16 138 49 212 13v342H-40Z" fill="url(#night-ridge)"/>
+    <path d="M-40 590c107-70 171-111 268-77 61 22 120 85 183 40 92-65 139-59 218-40v247H-40Z" fill="#294551"/>
+    <path d="M-30 665c113-7 153-60 227-44 67 15 104 32 166 15 92-25 171-25 257 3v121H-30Z" fill="#172f39"/>
+    <g fill="none" stroke="#d0d9c8" stroke-width="0.9" opacity="0.45">
+      <path d="M-12 511c101-15 153 22 230-9 77-31 123-116 205-94"/>
+      <path d="M-11 526c105-20 155 24 234-12 76-35 122-111 201-93M14 538c94-16 140 19 214-13 68-30 119-103 197-91"/>
+    </g>
+    <g fill="none" stroke="#789c9d" stroke-width="0.7" opacity="0.5">
+      <path d="M-20 634c114-54 175-67 245-40 66 26 127 35 184 7 75-37 143-38 210-15M-20 644c116-54 176-63 248-37 69 25 126 31 183 5 77-35 142-37 210-14M-20 654c118-54 180-58 252-33 70 24 124 26 182 2 77-32 141-34 207-12"/>
+    </g>
+    <g fill="#c4c4a5">
+      <circle cx="86" cy="154" r="1.5"/><circle cx="142" cy="83" r="1"/>
+      <circle cx="479" cy="189" r="1.4"/><circle cx="504" cy="112" r="0.9"/>
+      <circle cx="68" cy="343" r="1.1"/><circle cx="530" cy="250" r="0.8"/>
+      <circle cx="422" cy="70" r="0.8"/><circle cx="102" cy="224" r="0.8"/>
+    </g>
+    <path d="M457 88v22M446 99h22" stroke="#ccc4a2" stroke-width="0.8"/>
+    <circle cx="457" cy="99" r="6" fill="none" stroke="#ccc4a2" stroke-width="0.6"/>
+    <path d="M42 112V42h70M488 42h70v70M558 648v70h-70M112 718H42v-70" fill="none" stroke="#afbbb1" stroke-width="0.8" opacity="0.45"/>
+    <path fill="url(#night-grain)" d="M0 0h600v760H0z"/>
+  </g>
+</svg>

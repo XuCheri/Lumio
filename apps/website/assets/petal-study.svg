@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760" viewBox="0 0 600 760" role="img" aria-labelledby="petal-title petal-desc">
+  <title id="petal-title">花叶习作</title>
+  <desc id="petal-desc">以陶红、米白与深橄榄色绘制的原创植物海报，舒展花叶与圆弧构成静谧的自然图景。</desc>
+  <defs>
+    <linearGradient id="petal-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#eee7d9"/>
+      <stop offset="1" stop-color="#ded5c1"/>
+    </linearGradient>
+    <linearGradient id="petal-red" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#c98167"/>
+      <stop offset="1" stop-color="#9f5446"/>
+    </linearGradient>
+    <pattern id="petal-grain" width="23" height="19" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="6" r="0.6" fill="#754e3f" opacity="0.15"/>
+      <circle cx="16" cy="13" r="0.5" fill="#fff" opacity="0.25"/>
+      <path d="M12 3h1M1 16h1" stroke="#fff" stroke-width="0.5" opacity="0.3"/>
+    </pattern>
+    <clipPath id="petal-frame"><path d="M0 0h600v760H0z"/></clipPath>
+  </defs>
+  <g clip-path="url(#petal-frame)">
+    <path fill="url(#petal-paper)" d="M0 0h600v760H0z"/>
+    <path d="M82 612V269a218 218 0 0 1 436 0v343Z" fill="#d5b6a1"/>
+    <path d="M103 612V271a197 197 0 0 1 394 0v341" fill="none" stroke="#f4e5d4" stroke-width="0.8" opacity="0.75"/>
+    <path d="M117 612V271a183 183 0 0 1 366 0v341" fill="none" stroke="#f4e5d4" stroke-width="0.7" opacity="0.5"/>
+    <circle cx="388" cy="210" r="77" fill="#f0dbc0"/>
+    <path d="M-25 665c127-67 246-16 347-34 117-21 167-65 303-32v161H-25Z" fill="#c7b296"/>
+    <ellipse cx="301" cy="656" rx="163" ry="18" fill="#8a7561" opacity="0.12"/>
+    <path d="M278 655c-21-117-10-245 43-353" fill="none" stroke="#4c5b42" stroke-width="7" stroke-linecap="round"/>
+    <path d="M277 539c-32-34-53-74-67-123M286 483c40-28 71-70 87-103M276 594c57-14 99-40 130-75M296 407c-38-30-66-62-82-99" fill="none" stroke="#4c5b42" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M278 568c-106 0-177-64-163-132 91 8 152 54 163 132Z" fill="#596749"/>
+    <path d="M283 597c7-90 62-139 147-133 1 86-63 138-147 133Z" fill="#6c7351"/>
+    <path d="M286 465c-81-16-128-79-104-133 72 21 117 71 104 133Z" fill="#7a7e54"/>
+    <path d="M297 414c8-66 52-114 116-111 8 62-45 112-116 111Z" fill="#4e6045"/>
+    <g fill="none" stroke="#cbd0a7" stroke-width="0.9" opacity="0.55">
+      <path d="M271 558c-42-36-89-75-143-109M130 451l28 37-3-17M158 469l32 46-3-25M190 491l28 43-1-26M217 514l23 35"/>
+      <path d="M292 587c31-35 72-78 125-113M317 560l32-9M341 535l36-11M365 512l27-5"/>
+      <path d="M284 453c-22-35-51-72-91-108M270 429l-2-31M249 401l-1-23M227 375l-3-20"/>
+      <path d="M306 404c21-31 54-66 96-90M327 378l28-6M351 352l27-2M373 331l17 1"/>
+    </g>
+    <path d="M321 328c-42-4-64-33-62-72 29-3 53 15 62 47-12-42-1-82 33-103 30 25 28 66-10 106 31-32 66-37 94-14-11 40-55 50-96 35Z" fill="url(#petal-red)"/>
+    <path d="M333 321c-20-39-19-70 16-110M329 321c-18-29-37-45-61-53M339 325c39-28 67-32 88-28" fill="none" stroke="#e8b49a" stroke-width="1.2"/>
+    <path d="M219 328c-52 1-87-36-75-77 43 6 65 30 75 62-8-44 13-80 43-89 17 35 0 77-30 99Z" fill="#af624e"/>
+    <path d="M224 324c-24-31-46-52-70-62M228 322c18-34 28-63 30-84" fill="none" stroke="#e1a284" stroke-width="1.1"/>
+    <path d="M259 631h56l-8 30h-41Z" fill="#8e5542"/>
+    <path d="M250 644h75v12c0 25-15 43-37 43s-38-18-38-43Z" fill="#a2694f"/>
+    <path d="M260 654c2 18 12 31 27 33" fill="none" stroke="#dab493" stroke-width="1" opacity="0.7"/>
+    <path d="M63 171h26M76 158v26" stroke="#8b765f" stroke-width="0.8"/>
+    <path d="M44 114V42h72M484 42h72v72M556 646v72h-72M116 718H44v-72" fill="none" stroke="#9c8c75" stroke-width="0.8" opacity="0.45"/>
+    <path fill="url(#petal-grain)" d="M0 0h600v760H0z"/>
+  </g>
+</svg>

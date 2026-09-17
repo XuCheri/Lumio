@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760" viewBox="0 0 600 760" role="img" aria-labelledby="tidal-title tidal-desc">
+  <title id="tidal-title">潮汐习作</title>
+  <desc id="tidal-desc">以雾青、深绿与米白色绘制的原创抽象海岸，圆形日光映照层叠潮汐。</desc>
+  <defs>
+    <linearGradient id="tidal-sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#dfe4d6"/>
+      <stop offset="1" stop-color="#aebeb1"/>
+    </linearGradient>
+    <linearGradient id="tidal-water" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#72948a"/>
+      <stop offset="1" stop-color="#28594f"/>
+    </linearGradient>
+    <pattern id="tidal-grain" width="19" height="23" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="5" r="0.6" fill="#fff" opacity="0.2"/>
+      <circle cx="14" cy="17" r="0.55" fill="#233e37" opacity="0.16"/>
+      <path d="M9 12h1M16 4h1" stroke="#fff" stroke-width="0.5" opacity="0.22"/>
+    </pattern>
+    <clipPath id="tidal-frame"><path d="M0 0h600v760H0z"/></clipPath>
+    <clipPath id="tidal-sun"><circle cx="398" cy="209" r="110"/></clipPath>
+  </defs>
+  <g clip-path="url(#tidal-frame)">
+    <path fill="url(#tidal-sky)" d="M0 0h600v760H0z"/>
+    <path d="M0 283c68-27 116-19 169-42s111-21 155 4 126 35 276-26v249H0Z" fill="#bdc9bb"/>
+    <circle cx="398" cy="209" r="110" fill="#eeebd7"/>
+    <g clip-path="url(#tidal-sun)" fill="none" stroke="#c7cdb7" stroke-width="1" opacity="0.5">
+      <path d="M278 173h243M278 181h243M278 189h243M278 197h243M278 205h243M278 213h243M278 221h243M278 229h243M278 237h243M278 245h243M278 253h243M278 261h243M278 269h243M278 277h243M278 285h243M278 293h243M278 301h243M278 309h243"/>
+    </g>
+    <path d="M-36 340c111-38 171 14 247 2 108-17 155-95 220-81 59 13 117 79 205 39v460H-36Z" fill="#92ada0"/>
+    <path d="M-30 405c73-11 127-58 201-41 92 21 147 20 230-29 58-34 119-18 221 11v414H-30Z" fill="url(#tidal-water)"/>
+    <path d="M-16 476c97 22 151-68 271-53 135 17 180-64 361-28v365H-16Z" fill="#416f62"/>
+    <path d="M-20 555c90-105 176-89 236-50s72 95 140 99c105 6 132-129 264-166v322H-20Z" fill="#d4d8be"/>
+    <path d="M-30 600c97-123 177-74 230-34 63 48 89 110 171 106 106-4 121-155 249-181v269H-30Z" fill="#e5e2c9"/>
+    <path d="M-38 658c90-131 173-92 240-19 57 61 94 125 179 110 77-14 113-83 126-131 16-60 64-89 124-94" fill="none" stroke="#a6b1a0" stroke-width="1.1"/>
+    <path d="M-33 680c89-131 174-93 239-18 56 64 99 124 181 108 82-16 114-83 130-133 20-64 63-88 115-91M-30 702c86-128 172-94 237-17 62 73 108 122 187 108 85-16 116-83 132-135 18-63 56-84 105-90M-25 724c83-125 169-94 234-14 67 82 111 119 190 105 85-15 117-85 136-138 20-55 54-81 98-86" fill="none" stroke="#b1baa6" stroke-width="0.8"/>
+    <g fill="none" stroke="#d6dfcf" stroke-width="0.9" opacity="0.65">
+      <path d="M-20 398c106-8 126-56 200-39 81 19 151 13 220-29"/>
+      <path d="M-12 412c89 1 125-51 196-35 79 18 148 13 214-23"/>
+      <path d="M300 442c60-5 109-26 163-33s107-3 159 7M323 455c53-8 96-25 145-29 55-5 98-1 146 8"/>
+    </g>
+    <path d="M47 70h45M69.5 47.5v45" stroke="#527668" stroke-width="0.8" opacity="0.7"/>
+    <circle cx="69.5" cy="70" r="14" fill="none" stroke="#527668" stroke-width="0.8" opacity="0.7"/>
+    <path d="M44 116V42h74M482 42h74v74M556 644v74h-74M118 718H44v-74" fill="none" stroke="#eef0df" stroke-width="0.8" opacity="0.6"/>
+    <path fill="url(#tidal-grain)" d="M0 0h600v760H0z"/>
+  </g>
+</svg>
