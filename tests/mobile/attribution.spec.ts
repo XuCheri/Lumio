@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
+import { reserveAuthRequests } from "./login-pacing";
 
 test("真实目录展示商家和多画师，画师参与奖池与商家页面可访问", async ({
   page,
   playwright,
 }) => {
+  await reserveAuthRequests(0, 0, 1);
   expect(
     (await page.request.get("/_expo/static/missing-attribution.js")).status(),
   ).toBe(404);

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { requireTestDatabaseUrl } from "./services/api/src/testing/postgres";
 
@@ -6,6 +7,7 @@ requireTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 process.env.LUMIO_E2E_RUN_ID ??= `mobile-${randomUUID().slice(0, 8)}`;
 
 export default defineConfig({
+  globalSetup: resolve(__dirname, "tests/mobile/auth-pacing-setup.mjs"),
   testDir: "./tests/mobile",
   testMatch: "*.spec.ts",
   workers: 1,

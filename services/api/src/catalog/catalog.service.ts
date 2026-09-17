@@ -75,8 +75,12 @@ export class CatalogService {
       .filter((pool): pool is CatalogPoolDto => pool !== null);
   }
 
-  async getPool(id: string, now = new Date()): Promise<CatalogPoolDto> {
-    const pool = await this.prisma.pool.findFirst({
+  async getPool(
+    id: string,
+    now = new Date(),
+    database: Prisma.TransactionClient = this.prisma,
+  ): Promise<CatalogPoolDto> {
+    const pool = await database.pool.findFirst({
       where: { id, ...this.activePoolWhere(now) },
       include: {
         creator: true,

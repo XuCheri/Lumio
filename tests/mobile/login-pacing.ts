@@ -1,38 +1,40 @@
-// The real API allows 10 password attempts / minute from this shared loopback proxy.
-// Reserve at case start so no artificial pause occurs inside an in-flight race test.
-const reservations: number[] = [];
-const otpReservations: number[] = [];
+import { test } from "@playwright/test";
+import { AUTH_PACING_MAX_WAIT_MS, reserveAuthBudget } from "./auth-pacing.cjs";
+
+const reservedJourneys = new WeakSet<object>();
+
 export async function reservePasswordLogins(count: number): Promise<void> {
   return reserveAuthRequests(count, 0);
 }
 
-/** Reserve both real throttles together before a journey; never pause an in-flight race. */
+/** Reserve the entire journey once, before requests or race barriers are started. */
 export async function reserveAuthRequests(
   passwordLogins: number,
   otpSends: number,
+  adminLogins = 0,
 ): Promise<void> {
-  if (passwordLogins < 0 || passwordLogins > 9 || otpSends < 0 || otpSends > 4)
-    throw new Error("Invalid auth request budget");
-  while (true) {
-    const now = Date.now();
-    for (const rows of [reservations, otpReservations])
-      while (rows.length && rows[0] <= now - 62_000) rows.shift();
-    if (
-      reservations.length + passwordLogins <= 9 &&
-      otpReservations.length + otpSends <= 4
-    ) {
-      reservations.push(...Array<number>(passwordLogins).fill(now));
-      otpReservations.push(...Array<number>(otpSends).fill(now));
-      return;
-    }
-    const waits = [
-      reservations.length + passwordLogins > 9
-        ? reservations[0] + 62_000 - now
-        : 0,
-      otpReservations.length + otpSends > 4
-        ? otpReservations[0] + 62_000 - now
-        : 0,
-    ];
-    await new Promise((resolve) => setTimeout(resolve, Math.max(...waits)));
+  const info = test.info();
+  if (info.config.workers !== 1)
+    throw new Error("Auth pacing requires exactly one Playwright worker");
+  if (reservedJourneys.has(info))
+    throw new Error(
+      "Combine all auth budgets into one reservation per journey",
+    );
+  const stateFile = process.env.LUMIO_E2E_AUTH_PACING_FILE;
+  if (!stateFile) throw new Error("Missing mobile auth pacing global setup");
+  reservedJourneys.add(info);
+
+  // Keep the original journey timeout available. This only adds actual startup
+  // pacing time, without extending any expect/race deadline in the case.
+  const timeout = info.timeout;
+  const started = performance.now();
+  info.setTimeout(timeout + AUTH_PACING_MAX_WAIT_MS);
+  try {
+    await reserveAuthBudget({
+      stateFile,
+      budget: { passwordLogins, otpSends, adminLogins },
+    });
+  } finally {
+    info.setTimeout(timeout + Math.ceil(performance.now() - started));
   }
 }

@@ -18,6 +18,55 @@ import {
 import { AppModule } from "../app.module";
 import { createOpenApiDocument } from "../openapi";
 
+test("OpenAPI account collections use private identity, explicit desired state and bounded pagination", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    const prefix = "/api/me/collections";
+    for (const [path, method] of [
+      [prefix, "get"],
+      [prefix + "/{poolId}", "get"],
+      [prefix + "/{poolId}/favorite", "put"],
+      [prefix + "/{poolId}/view", "post"],
+    ] as const) {
+      const operation = document.paths[path]?.[method];
+      assert.ok(operation, `${method} ${path} must be published`);
+      assert.deepEqual(operation.security, [{ bearer: [] }]);
+      assert.ok(operation.responses["200"]);
+      assert.ok(operation.responses["401"]);
+      assert.ok(operation.responses["400"]);
+      assert.equal(
+        operation.parameters?.some((p) => "name" in p && p.name === "userId"),
+        false,
+      );
+    }
+    for (const name of ["page", "pageSize"]) {
+      const parameter = document.paths[prefix]?.get?.parameters?.find(
+        (p) => "name" in p && p.name === name,
+      );
+      assert.ok(
+        parameter &&
+          "schema" in parameter &&
+          parameter.schema &&
+          "type" in parameter.schema,
+      );
+      assert.equal(parameter.schema.type, "number");
+    }
+    const favorite =
+      document.paths[prefix + "/{poolId}/favorite"]!.put!.requestBody!;
+    assert.ok(!("$ref" in favorite));
+    const schema = favorite.content["application/json"]!.schema!;
+    assert.ok(!("$ref" in schema));
+    assert.deepEqual(schema.required, ["favorite"]);
+    assert.equal(schema.additionalProperties, false);
+    const view = document.paths[prefix + "/{poolId}/view"]!.post!;
+    assert.equal(view.responses["201"], undefined);
+  } finally {
+    await app.close();
+  }
+});
+
 type JsonSchema = {
   $ref?: string;
   maxLength?: number;

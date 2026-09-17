@@ -170,6 +170,8 @@ model AdminAuditLog {
 }
 
 model User {
+  poolFavorites UserPoolFavorite[]
+  poolHistory   UserPoolHistory[]
   profileAvatars ProfileAvatar[]
   id           String    @id @default(cuid())
   phone        String?   @unique
@@ -589,6 +591,8 @@ model PoolDraft {
 }
 
 model Pool {
+  favorites           UserPoolFavorite[]
+  browsingHistory     UserPoolHistory[]
   sourceDraftId       String?      @unique @db.Uuid
   sourceDraft         PoolDraft?   @relation(fields: [sourceDraftId], references: [id], onDelete: Restrict)
   releaseRevision     Int          @default(0)
@@ -619,6 +623,31 @@ model Pool {
 
   @@index([merchantId])
   @@index([creatorId])
+}
+
+// Account-owned marks retain the pool identity even when its publication ends.
+model UserPoolFavorite {
+  userId     String
+  poolId     String
+  recordedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pool       Pool     @relation(fields: [poolId], references: [id], onDelete: Restrict)
+
+  @@id([userId, poolId])
+  @@index([userId, recordedAt, poolId])
+  @@index([poolId])
+}
+
+model UserPoolHistory {
+  userId     String
+  poolId     String
+  recordedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pool       Pool     @relation(fields: [poolId], references: [id], onDelete: Restrict)
+
+  @@id([userId, poolId])
+  @@index([userId, recordedAt, poolId])
+  @@index([poolId])
 }
 
 model PoolVersion {

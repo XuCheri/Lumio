@@ -5,6 +5,9 @@ import { queryClient } from "./query";
 /** 受保护的账户数据必须以用户 ID 分桶，避免切换账号时复用上一个账号的缓存。 */
 export const accountQueryKeys = {
   root: ["account"] as const,
+  collections: (userId: string | null) => ["account", "collections", userId ?? "anonymous"] as const,
+  collectionList: (userId: string | null, kind: "favorites" | "history", page: number) => ["account", "collections", userId ?? "anonymous", kind, page] as const,
+  collectionState: (userId: string | null, poolId: string) => ["account", "collection-state", userId ?? "anonymous", poolId] as const,
   wallet: (userId: string | null) => ["account", "wallet", userId ?? "anonymous"] as const,
   ledger: (userId: string | null, limit: number, cursor?: string) =>
     ["account", "ledger", userId ?? "anonymous", limit, cursor ?? null] as const,

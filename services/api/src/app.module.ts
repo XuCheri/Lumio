@@ -16,6 +16,7 @@ import { PrismaModule } from "./prisma/prisma.module";
 import { WalletModule } from "./wallet/wallet.module";
 import { AdminModule } from "./admin/admin.module";
 import { WatermarkModule } from "./watermark/watermark.module";
+import { MeModule } from "./me/me.module";
 
 /** 根模块。后续限界上下文(identity/catalog/gacha/order-ledger/social/watermark)在此挂载。 */
 @Module({
@@ -32,6 +33,7 @@ import { WatermarkModule } from "./watermark/watermark.module";
     WatermarkModule,
     AuthModule,
     CatalogModule,
+    MeModule,
     WalletModule,
     AssetsModule,
     GachaModule,

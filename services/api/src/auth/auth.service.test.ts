@@ -80,6 +80,9 @@ class FakePrisma {
     },
   };
 
+  readonly userPoolFavorite = { deleteMany: async () => ({ count: 0 }) };
+  readonly userPoolHistory = { deleteMany: async () => ({ count: 0 }) };
+
   readonly refreshSession = {
     create: async ({
       data,

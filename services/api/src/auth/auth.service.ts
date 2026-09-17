@@ -366,6 +366,8 @@ export class AuthService {
         data: { revokedAt: now },
       });
       await tx.authIdentity.deleteMany({ where: { userId } });
+      await tx.userPoolFavorite.deleteMany({ where: { userId } });
+      await tx.userPoolHistory.deleteMany({ where: { userId } });
       await tx.user.update({
         where: { id: userId },
         data: {

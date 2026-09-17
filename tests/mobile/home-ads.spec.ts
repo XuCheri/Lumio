@@ -7,8 +7,10 @@ import type {
   UpdateHomeAdInput,
 } from "@lumio/shared";
 import { artworkImageFixture } from "../../services/api/src/testing/artwork-image-fixture";
+import { reserveAuthRequests } from "./login-pacing";
 const base = "http://127.0.0.1:3411/api";
 async function adminClient() {
+  await reserveAuthRequests(0, 0, 1);
   const response = await fetch(base + "/admin/auth/login", {
     method: "POST",
     headers: {

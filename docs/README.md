@@ -31,6 +31,7 @@
 | App 如何处理登录恢复、过期和账号切换？                  | [App 会话说明](mobile-session-lifecycle.md)                                                         |
 | 改密、换号填错为何保留登录，怎样验证？                  | [账号操作说明](account-management.md)                                                               |
 | 怎样更换头像、同步签名与导入旧本机草稿？                | [账号头像与个性签名](account-profile.md)                                                            |
+| 收藏和浏览记录怎样跨设备同步、隔离账号？                | [收藏与浏览记录](pool-collections.md)                                                               |
 | 如何配置阿里云短信、处理发送失败和验证码并发？          | [阿里云验证码接入](aliyun-sms.md)                                                                   |
 | 注册失败怎样重试，找回密码后旧会话怎样失效？            | [注册与密码恢复](registration-recovery.md)                                                          |
 | 发布失败、磁盘不足或需要恢复页面？                      | [容量保护与 H5 恢复](deployment-recovery.md)                                                        |

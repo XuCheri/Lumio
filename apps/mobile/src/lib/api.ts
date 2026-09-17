@@ -1,4 +1,7 @@
 import {
+  PoolCollectionPage,
+  PoolCollectionState,
+  type PoolCollectionQuery,
   CatalogHome,
   PublicHomeAds,
   DrawRequest,
@@ -116,6 +119,18 @@ async function getCatalogPool(poolId: string): Promise<GachaPool> {
 }
 
 export const api = {
+  async getPoolCollections(query: PoolCollectionQuery, signal?: AbortSignal) {
+    return PoolCollectionPage.parse(await http(`/me/collections?kind=${query.kind}&page=${query.page}&pageSize=${query.pageSize}`, { auth: true, signal }));
+  },
+  async getPoolCollectionState(poolId: string, signal?: AbortSignal) {
+    return PoolCollectionState.parse(await http(`/me/collections/${encodeURIComponent(poolId)}`, { auth: true, signal }));
+  },
+  async setPoolFavorite(poolId: string, favorite: boolean) {
+    return PoolCollectionState.parse(await http(`/me/collections/${encodeURIComponent(poolId)}/favorite`, { method: "PUT", auth: true, body: { favorite } }));
+  },
+  async recordPoolView(poolId: string) {
+    return PoolCollectionState.parse(await http(`/me/collections/${encodeURIComponent(poolId)}/view`, { method: "POST", auth: true, body: {} }));
+  },
   async getHomeAdvertisements(): Promise<
     PublicHomeAds & { requestStartedAt: number }
   > {

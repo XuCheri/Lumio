@@ -5580,6 +5580,246 @@
         ]
       }
     },
+    "/api/me/collections": {
+      "get": {
+        "operationId": "MeController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "favorites",
+                "history"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolCollectionPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数无效或包含未知字段"
+          },
+          "401": {
+            "description": "需要有效且未注销的账号"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前账号的奖池收藏或最近浏览；保留下架编号",
+        "tags": [
+          "me-collections"
+        ]
+      }
+    },
+    "/api/me/collections/{poolId}": {
+      "get": {
+        "operationId": "MeController_state",
+        "parameters": [
+          {
+            "name": "poolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolCollectionStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数无效或包含未知字段"
+          },
+          "401": {
+            "description": "需要有效且未注销的账号"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "当前账号对该编号的状态，不透露非公开池信息",
+        "tags": [
+          "me-collections"
+        ]
+      }
+    },
+    "/api/me/collections/{poolId}/favorite": {
+      "put": {
+        "operationId": "MeController_favorite",
+        "parameters": [
+          {
+            "name": "poolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "favorite"
+                ],
+                "properties": {
+                  "favorite": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolCollectionStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数无效或包含未知字段"
+          },
+          "401": {
+            "description": "需要有效且未注销的账号"
+          },
+          "404": {
+            "description": "新增收藏的奖池不存在或当前不可见"
+          },
+          "422": {
+            "description": "收藏已达 1000 条上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "设置明确收藏状态；取消下架池收藏仍可执行",
+        "tags": [
+          "me-collections"
+        ]
+      }
+    },
+    "/api/me/collections/{poolId}/view": {
+      "post": {
+        "operationId": "MeController_view",
+        "parameters": [
+          {
+            "name": "poolId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolCollectionStateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数无效或包含未知字段"
+          },
+          "401": {
+            "description": "需要有效且未注销的账号"
+          },
+          "404": {
+            "description": "奖池不存在或当前不可见"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "记录当前公开池浏览，按账号去重保留最近 50 条",
+        "tags": [
+          "me-collections"
+        ]
+      }
+    },
     "/api/me/wallet": {
       "get": {
         "operationId": "WalletController_getWallet",
@@ -10742,6 +10982,77 @@
           "height",
           "bytes",
           "mime"
+        ]
+      },
+      "PoolCollectionEntryDto": {
+        "type": "object",
+        "properties": {
+          "poolId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "poolId",
+          "recordedAt"
+        ]
+      },
+      "PoolCollectionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PoolCollectionEntryDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0
+          },
+          "page": {
+            "type": "number",
+            "minimum": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "PoolCollectionStateDto": {
+        "type": "object",
+        "properties": {
+          "poolId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "viewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "poolId",
+          "favorite",
+          "viewedAt"
         ]
       },
       "WalletDto": {

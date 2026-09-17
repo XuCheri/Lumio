@@ -3,12 +3,12 @@ import type { GachaPool } from "@lumio/shared";
 import { expect, test } from "@playwright/test";
 import { createProfileFixture } from "../../services/api/src/testing/profile-fixture";
 import { createPoolPublishingFixture } from "../../services/api/src/testing/pool-publishing-fixture";
-import { reservePasswordLogins } from "./login-pacing";
+import { reserveAuthRequests } from "./login-pacing";
 
 test("后台发布的真实图片奖池在 App 展示、抽取并生成持久权益", async ({
   page,
 }) => {
-  await reservePasswordLogins(1);
+  await reserveAuthRequests(1, 0, 1);
   const account = await createProfileFixture("发布链路买家", 100);
   const apiBase = "http://127.0.0.1:3411/api";
   const origin = "http://127.0.0.1:3412";

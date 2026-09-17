@@ -1,5 +1,7 @@
 # 自动化测试方案与覆盖矩阵
 
+2026-09-18 T12h 新增账号级收藏／浏览的真实 PostgreSQL／HTTP 与 H5 旅程，覆盖跨浏览器读取、旧本机数据隔离、响应丢失重试、目录故障、下架移除、分页和切号后的迟到响应。状态及实际执行结果见[收藏与浏览验证](verification/2026-09-18-pool-collections.md)。
+
 2026-09-10 T12d 增加原生文件边界单元测试、私有 Blob 释放检查、iOS／Android CNG 权限与 Hermes 构建门禁。运行 `pnpm test:mobile-native`；这是原生设备测试前的检查，不能代替 APK／IPA、模拟器或真机。见[双端文件验证](verification/2026-09-10-native-watermark-files.md)。
 
 2026-09-10 T06b1 增加提交版本固化、提审／撤回与审核并发、私有素材范围、权限变化与审计回滚，以及后台真实图片多尺寸预览、审核重试和作者提审旅程。见[水印审核验证](verification/2026-09-10-watermark-review.md)。

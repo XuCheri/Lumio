@@ -32,6 +32,7 @@ import {
   useMembershipStatus,
 } from "@/hooks/use-account";
 import { gachaDetailImages } from "@/lib/gacha-assets";
+import { usePoolCollection } from "@/hooks/use-pool-collections";
 import { useCollections } from "@/store/collections";
 import { splitCostQty, useGacha, type DrawKind } from "@/store/gacha";
 import { LinearGradient } from "expo-linear-gradient";
@@ -181,12 +182,20 @@ const SET_STICKERS = [
 function RoundBtn({
   children,
   onPress,
+  label,
+  disabled = false,
 }: {
   children: ReactNode;
   onPress?: () => void;
+  label?: string;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={6}
       style={{
@@ -486,12 +495,21 @@ export default function PoolDetailScreen() {
 
   const recordView = useCollections((s) => s.recordView);
   const toggleFavorite = useCollections((s) => s.toggleFavorite);
-  const fav = useCollections((s) =>
+  const localFav = useCollections((s) =>
     pool ? s.favorites.includes(pool.id) : false,
   );
+  const collection = usePoolCollection(pool?.id);
+  const fav = USE_REAL_API ? collection.favorite : localFav;
+  const favoriteLabel = collection.mutation.attempt
+    ? collection.mutation.attempt.favorite
+      ? "重试收藏"
+      : "重试取消收藏"
+    : fav
+      ? "取消收藏"
+      : "收藏奖池";
   useEffect(() => {
-    if (pool) recordView(pool.id);
-  }, [pool, recordView]);
+    if (!USE_REAL_API && pool?.id) recordView(pool.id);
+  }, [pool?.id, recordView]);
 
   function showToast(m: string) {
     setToast(m);
@@ -534,6 +552,37 @@ export default function PoolDetailScreen() {
   return (
     <View className="flex-1">
       <SceneBackground variant="tide" />
+      {USE_REAL_API &&
+      (collection.error ||
+        collection.mutation.error ||
+        collection.viewError) ? (
+        <View style={{ padding: 12, backgroundColor: t.surfaceMuted }}>
+          <Text accessibilityRole="alert" style={{ color: t.danger }}>
+            {collection.mutation.error ||
+              collection.error?.message ||
+              collection.viewError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="刷新收藏状态"
+            disabled={collection.mutation.busy}
+            onPress={() => void collection.refresh()}
+            style={{ paddingVertical: 8 }}
+          >
+            <Text style={{ color: t.aqua }}>刷新收藏状态</Text>
+          </Pressable>
+          {collection.viewError ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="重试同步浏览记录"
+              onPress={() => void collection.recordView()}
+              style={{ paddingVertical: 8 }}
+            >
+              <Text style={{ color: t.aqua }}>重试同步浏览记录</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       <ScrollView
         stickyHeaderIndices={[0]}
         contentContainerStyle={{ paddingBottom: insets.bottom + 72 }}
@@ -639,7 +688,31 @@ export default function PoolDetailScreen() {
                   </Text>
                 </View>
               </Pressable>
-              <RoundBtn onPress={() => pool && toggleFavorite(pool.id)}>
+              <RoundBtn
+                label={favoriteLabel}
+                disabled={
+                  !pool ||
+                  (USE_REAL_API &&
+                    (!collection.account.ready ||
+                      collection.mutation.busy ||
+                      (collection.account.enabled &&
+                        (collection.isPending || !!collection.error))))
+                }
+                onPress={() => {
+                  if (!pool) return;
+                  if (!USE_REAL_API) {
+                    toggleFavorite(pool.id);
+                    return;
+                  }
+                  guard({
+                    run: () =>
+                      collection.mutation.setFavorite(
+                        pool.id,
+                        collection.mutation.attempt?.favorite ?? !fav,
+                      ),
+                  });
+                }}
+              >
                 <Heart
                   size={19}
                   color={fav ? t.danger : t.fg}
