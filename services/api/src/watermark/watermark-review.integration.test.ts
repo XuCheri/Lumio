@@ -1,3 +1,4 @@
+import { cleanupWatermarkProducts } from "../testing/watermark-product-fixture";
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -42,6 +43,7 @@ test(
     t.after(async () => {
       try {
         await app.close();
+        await cleanupWatermarkProducts(prisma, ids);
         const rows = await prisma.watermarkReview.findMany({
           where: { userId: { in: ids } },
           select: { id: true },

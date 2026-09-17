@@ -224,6 +224,7 @@ model WatermarkDraft {
   createdAt  DateTime                 @default(now())
   updatedAt  DateTime                 @updatedAt
   versions   WatermarkDraftRevision[]
+  product    WatermarkProduct?
 
   @@unique([id, userId])
   @@index([userId, status, updatedAt, id])
@@ -274,10 +275,60 @@ model WatermarkReview {
   decidedAt        DateTime?
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
+  productVersion   WatermarkProductVersion?
 
   @@unique([sourceRevisionId, userId])
   @@index([userId, createdAt, id])
   @@index([status, createdAt, id])
+}
+
+// Internal preparation only. A product/version is not a listing or entitlement.
+model WatermarkProduct {
+  id          String                    @id @db.Uuid
+  draftId     String                    @unique
+  userId      String
+  draft       WatermarkDraft            @relation(fields: [draftId, userId], references: [id, userId], onDelete: Restrict)
+  title       String
+  description String
+  status      String                    @default("draft")
+  revision    Int                       @default(1)
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+  versions    WatermarkProductVersion[]
+  receipts    WatermarkProductReceipt[]
+
+  @@unique([draftId, userId])
+  @@index([status, createdAt, id])
+  @@index([userId, createdAt, id])
+}
+
+// Review and its source revision remain immutable; later edits append versions.
+model WatermarkProductVersion {
+  id          String           @id @default(uuid()) @db.Uuid
+  productId   String           @db.Uuid
+  product     WatermarkProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  reviewId    String           @unique @db.Uuid
+  review      WatermarkReview  @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  version     Int
+  title       String
+  description String
+  createdAt   DateTime         @default(now())
+
+  @@unique([productId, version])
+}
+
+// Persistent receipts cover all mutations, including retries after later edits.
+model WatermarkProductReceipt {
+  productId   String           @db.Uuid
+  product     WatermarkProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  requestId   String           @db.Uuid
+  actorId     String
+  action      String
+  requestHash String
+  result      Json
+  createdAt   DateTime         @default(now())
+
+  @@id([productId, requestId])
 }
 
 model WatermarkMaterial {

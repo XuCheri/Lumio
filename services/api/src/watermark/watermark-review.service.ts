@@ -97,10 +97,18 @@ export class WatermarkReviewService {
     const where: Prisma.WatermarkReviewWhereInput = {
       ...(userId ? { userId } : {}),
       ...(query.status ? { status: query.status } : {}),
-      ...(query.q?.trim()
+      ...(query.q?.trim() || query.draftId
         ? {
             source: {
-              title: { contains: query.q.trim(), mode: "insensitive" },
+              ...(query.draftId ? { draftId: query.draftId } : {}),
+              ...(query.q?.trim()
+                ? {
+                    title: {
+                      contains: query.q.trim(),
+                      mode: "insensitive" as const,
+                    },
+                  }
+                : {}),
             },
           }
         : {}),

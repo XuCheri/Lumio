@@ -1,5 +1,12 @@
 import { HomeAdImageView as HomeAdImageSchema } from "@lumio/shared";
 import type {
+  WatermarkProductQuery,
+  WatermarkProductPage,
+  WatermarkProductView,
+  WatermarkProductVersionView,
+  CreateWatermarkProduct,
+  UpdateWatermarkProduct,
+  AddWatermarkProductVersion,
   WatermarkRenderQuery,
   WatermarkRenderPage,
   WatermarkRenderSummary,
@@ -119,6 +126,40 @@ function customerSearch(query: object) {
   return search.toString();
 }
 export const adminApi = {
+  watermarkProducts: (query: WatermarkProductQuery, signal?: AbortSignal) =>
+    request<WatermarkProductPage>(
+      `/watermark-products?${customerSearch(query)}`,
+      { signal },
+    ),
+  watermarkProduct: (id: string, signal?: AbortSignal) =>
+    request<WatermarkProductView>(
+      `/watermark-products/${encodeURIComponent(id)}`,
+      { signal },
+    ),
+  createWatermarkProduct: (input: CreateWatermarkProduct) =>
+    request<WatermarkProductView>("/watermark-products", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateWatermarkProduct: (id: string, input: UpdateWatermarkProduct) =>
+    request<WatermarkProductView>(
+      `/watermark-products/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
+  addWatermarkProductVersion: (id: string, input: AddWatermarkProductVersion) =>
+    request<WatermarkProductView>(
+      `/watermark-products/${encodeURIComponent(id)}/versions`,
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+  watermarkProductVersion: (
+    id: string,
+    versionId: string,
+    signal?: AbortSignal,
+  ) =>
+    request<WatermarkProductVersionView>(
+      `/watermark-products/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`,
+      { signal },
+    ),
   watermarkRenders: (query: WatermarkRenderQuery, signal?: AbortSignal) =>
     request<WatermarkRenderPage>(
       `/watermark-renders?${customerSearch(query)}`,

@@ -39,6 +39,7 @@ export const WatermarkReviewQuery = z
     pageSize: z.number().int().min(1).max(50).default(20),
     status: WatermarkReviewStatus.optional(),
     q: z.string().trim().max(80).optional(),
+    draftId: z.string().uuid().optional(),
   })
   .strict();
 export type WatermarkReviewQuery = z.infer<typeof WatermarkReviewQuery>;

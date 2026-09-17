@@ -79,6 +79,10 @@ export class WatermarkReviewQueryDto {
   @IsString()
   @MaxLength(80)
   q?: string;
+  @ApiPropertyOptional({ format: "uuid" })
+  @IsOptional()
+  @IsUUID()
+  draftId?: string;
 }
 class ReviewAuthorDto {
   @ApiProperty() id!: string;

@@ -1,6 +1,393 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/api/admin/watermark-products": {
+      "get": {
+        "operationId": "WatermarkProductController_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "archived"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkProductPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品参数无效"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "商品、版本或审核来源不存在"
+          },
+          "409": {
+            "description": "版本冲突、重复来源、状态变化或作者不可用"
+          },
+          "422": {
+            "description": "商品版本数量已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-products"
+        ]
+      },
+      "post": {
+        "operationId": "WatermarkProductController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWatermarkProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkProductViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品参数无效"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "商品、版本或审核来源不存在"
+          },
+          "409": {
+            "description": "版本冲突、重复来源、状态变化或作者不可用"
+          },
+          "422": {
+            "description": "商品版本数量已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-products"
+        ]
+      }
+    },
+    "/api/admin/watermark-products/{id}": {
+      "get": {
+        "operationId": "WatermarkProductController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkProductViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品参数无效"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "商品、版本或审核来源不存在"
+          },
+          "409": {
+            "description": "版本冲突、重复来源、状态变化或作者不可用"
+          },
+          "422": {
+            "description": "商品版本数量已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-products"
+        ]
+      },
+      "put": {
+        "operationId": "WatermarkProductController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWatermarkProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkProductViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品参数无效"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "商品、版本或审核来源不存在"
+          },
+          "409": {
+            "description": "版本冲突、重复来源、状态变化或作者不可用"
+          },
+          "422": {
+            "description": "商品版本数量已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-products"
+        ]
+      }
+    },
+    "/api/admin/watermark-products/{id}/versions": {
+      "post": {
+        "operationId": "WatermarkProductController_addVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWatermarkProductVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkProductViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品参数无效"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "商品、版本或审核来源不存在"
+          },
+          "409": {
+            "description": "版本冲突、重复来源、状态变化或作者不可用"
+          },
+          "422": {
+            "description": "商品版本数量已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-products"
+        ]
+      }
+    },
+    "/api/admin/watermark-products/{id}/versions/{versionId}": {
+      "get": {
+        "operationId": "WatermarkProductController_version",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatermarkProductVersionViewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "商品参数无效"
+          },
+          "401": {
+            "description": "需要有效后台会话"
+          },
+          "403": {
+            "description": "角色或来源无权限"
+          },
+          "404": {
+            "description": "商品、版本或审核来源不存在"
+          },
+          "409": {
+            "description": "版本冲突、重复来源、状态变化或作者不可用"
+          },
+          "422": {
+            "description": "商品版本数量已达上限"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-watermark-products"
+        ]
+      }
+    },
     "/api/admin/watermark-renders": {
       "get": {
         "operationId": "AdminWatermarkRenderController_list",
@@ -228,6 +615,15 @@
             "in": "query",
             "schema": {
               "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "draftId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -4031,6 +4427,15 @@
               "maxLength": 80,
               "type": "string"
             }
+          },
+          {
+            "name": "draftId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6041,6 +6446,449 @@
       }
     },
     "schemas": {
+      "ProductAuthorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nickname",
+          "active"
+        ]
+      },
+      "WatermarkProductSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ProductAuthorDto"
+          },
+          "versionCount": {
+            "type": "number"
+          },
+          "latestVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "author",
+          "versionCount",
+          "latestVersionId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "WatermarkProductPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatermarkProductSummaryDto"
+            }
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ]
+      },
+      "WatermarkProductVersionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "reviewId",
+          "sourceRevisionId",
+          "draftRevision",
+          "title",
+          "description",
+          "createdAt"
+        ]
+      },
+      "WatermarkProductViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ProductAuthorDto"
+          },
+          "versionCount": {
+            "type": "number"
+          },
+          "latestVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatermarkProductVersionSummaryDto"
+            }
+          },
+          "preparationIssues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "author",
+          "versionCount",
+          "latestVersionId",
+          "createdAt",
+          "updatedAt",
+          "versions",
+          "preparationIssues"
+        ]
+      },
+      "CreateWatermarkProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "reviewId"
+        ]
+      },
+      "UpdateWatermarkProductDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "archived"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "revision",
+          "title",
+          "description",
+          "status"
+        ]
+      },
+      "AddWatermarkProductVersionDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "requestId",
+          "revision",
+          "reviewId"
+        ]
+      },
+      "ReviewAuthorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nickname",
+          "active"
+        ]
+      },
+      "WatermarkReviewViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ReviewAuthorDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recipe": {
+            "type": "object",
+            "description": "提交时的固定 WatermarkRecipe，素材读取只允许此版本实际引用的图片"
+          }
+        },
+        "required": [
+          "id",
+          "draftId",
+          "sourceRevisionId",
+          "draftRevision",
+          "title",
+          "description",
+          "status",
+          "revision",
+          "reason",
+          "author",
+          "createdAt",
+          "updatedAt",
+          "decidedAt",
+          "recipe"
+        ]
+      },
+      "WatermarkProductVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draftRevision": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review": {
+            "$ref": "#/components/schemas/WatermarkReviewViewDto"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "reviewId",
+          "sourceRevisionId",
+          "draftRevision",
+          "title",
+          "description",
+          "createdAt",
+          "review"
+        ]
+      },
       "RenderAuthorDto": {
         "type": "object",
         "properties": {
@@ -6198,25 +7046,6 @@
           "revision"
         ]
       },
-      "ReviewAuthorDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "nickname": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "nickname",
-          "active"
-        ]
-      },
       "WatermarkReviewSummaryDto": {
         "type": "object",
         "properties": {
@@ -6313,83 +7142,6 @@
           "page",
           "pageSize",
           "total"
-        ]
-      },
-      "WatermarkReviewViewDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "draftId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "sourceRevisionId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "draftRevision": {
-            "type": "number"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "rejected",
-              "withdrawn"
-            ]
-          },
-          "revision": {
-            "type": "number"
-          },
-          "reason": {
-            "type": "string"
-          },
-          "author": {
-            "$ref": "#/components/schemas/ReviewAuthorDto"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "decidedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "recipe": {
-            "type": "object",
-            "description": "提交时的固定 WatermarkRecipe，素材读取只允许此版本实际引用的图片"
-          }
-        },
-        "required": [
-          "id",
-          "draftId",
-          "sourceRevisionId",
-          "draftRevision",
-          "title",
-          "description",
-          "status",
-          "revision",
-          "reason",
-          "author",
-          "createdAt",
-          "updatedAt",
-          "decidedAt",
-          "recipe"
         ]
       },
       "DecideWatermarkReviewDto": {

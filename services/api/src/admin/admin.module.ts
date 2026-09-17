@@ -1,3 +1,5 @@
+import { WatermarkProductController } from "./watermark-product.controller";
+import { WatermarkProductService } from "./watermark-product.service";
 import { HomeAdsModule } from "../home-ads/home-ads.module";
 import { HomeAdsController, HomeAdUploadCapacity } from "./home-ads.controller";
 import { CustomerController } from "./customer.controller";
@@ -34,6 +36,7 @@ import { AdminWatermarkRenderController } from "./watermark-render.controller";
 @Module({
   imports: [StorageModule, HomeAdsModule, WatermarkModule],
   controllers: [
+    WatermarkProductController,
     AdminWatermarkRenderController,
     AdminWatermarkReviewController,
     PoolDraftController,
@@ -48,6 +51,7 @@ import { AdminWatermarkRenderController } from "./watermark-render.controller";
     CooperationController,
   ],
   providers: [
+    WatermarkProductService,
     HomeAdUploadCapacity,
     PoolPublishingService,
     PoolDraftService,

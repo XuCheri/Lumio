@@ -1,3 +1,4 @@
+import { cleanupWatermarkProducts } from "./watermark-product-fixture";
 import { randomInt } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
@@ -55,6 +56,7 @@ export async function createProfileFixture(
           await prisma.watermarkRenderJob.deleteMany({
             where: { userId: user.id },
           });
+          await cleanupWatermarkProducts(prisma, [user.id]);
           const reviews = await prisma.watermarkReview.findMany({
             where: { userId: user.id },
             select: { id: true },

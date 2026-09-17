@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Alert,
   Button,
@@ -19,7 +20,7 @@ import {
   type WatermarkReviewPage,
   type DecideWatermarkReview,
 } from "@lumio/shared";
-import { adminApi } from "@/lib/api";
+import { AdminApiError, adminApi } from "@/lib/api";
 import { useAdminProfile } from "./AdminProfileContext";
 import { WatermarkReviewPreview } from "./WatermarkReviewPreview";
 
@@ -33,6 +34,8 @@ function ReviewDialog({
   changed: () => void;
 }) {
   const profile = useAdminProfile();
+  const router = useRouter();
+  const productAttempt = useRef<{ id: string; reviewId: string } | null>(null);
   const [row, setRow] = useState<WatermarkReviewView | null>(null),
     [refresh, setRefresh] = useState(0);
   const [error, setError] = useState(""),
@@ -67,6 +70,55 @@ function ReviewDialog({
       });
     return () => controller.abort();
   }, [id, refresh]);
+  async function prepareProduct() {
+    if (
+      !row ||
+      row.status !== "approved" ||
+      profile?.role !== "owner" ||
+      busyRef.current
+    )
+      return;
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    if (!productAttempt.current || productAttempt.current.reviewId !== row.id)
+      productAttempt.current = { id: crypto.randomUUID(), reviewId: row.id };
+    try {
+      const existing = await adminApi.watermarkProducts({
+        page: 1,
+        pageSize: 1,
+        draftId: row.draftId,
+      });
+      let productId = existing.items[0]?.id;
+      if (!productId) {
+        try {
+          productId = (
+            await adminApi.createWatermarkProduct(productAttempt.current)
+          ).id;
+        } catch (error) {
+          if (!(error instanceof AdminApiError && error.status === 409))
+            throw error;
+          const concurrent = await adminApi.watermarkProducts({
+            page: 1,
+            pageSize: 1,
+            draftId: row.draftId,
+          });
+          productId = concurrent.items[0]?.id;
+          if (!productId) throw error;
+        }
+      }
+      if (mounted.current)
+        router.push(`/watermark-products?id=${encodeURIComponent(productId)}`);
+    } catch (error) {
+      if (mounted.current)
+        setError(
+          error instanceof Error ? error.message : "商品筹备失败，请重试",
+        );
+    } finally {
+      busyRef.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
   async function decide(outcome: "approved" | "rejected") {
     if (!row || busyRef.current) return;
     if (outcome === "rejected" && !reason.trim()) {
@@ -210,6 +262,18 @@ function ReviewDialog({
                 </Button>
               </Space>
             </>
+          ) : null}
+          {row.status === "approved" ? (
+            <Button
+              aria-label="筹备商品"
+              aria-busy={busy}
+              type="primary"
+              disabled={profile?.role !== "owner" || busy || !row.author.active}
+              loading={busy}
+              onClick={() => void prepareProduct()}
+            >
+              筹备商品
+            </Button>
           ) : null}
           <Button disabled={busy} onClick={close}>
             关闭审核详情

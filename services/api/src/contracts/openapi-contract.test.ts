@@ -137,3 +137,53 @@ test("OpenAPI pool drafts publish numeric pagination and protected publishing op
     await app.close();
   }
 });
+
+test("OpenAPI watermark products expose protected preparation and fixed versions without public purchase endpoints", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    const prefix = "/api/admin/watermark-products";
+    for (const [suffix, method, status] of [
+      ["", "get", "200"],
+      ["", "post", "201"],
+      ["/{id}", "get", "200"],
+      ["/{id}", "put", "200"],
+      ["/{id}/versions", "post", "201"],
+      ["/{id}/versions/{versionId}", "get", "200"],
+    ] as const) {
+      const operation = document.paths[prefix + suffix]?.[method];
+      assert.ok(operation, `${method} ${suffix} must be documented`);
+      assert.deepEqual(operation.security, [{ adminSession: [] }]);
+      assert.ok(operation.responses[status]);
+      assert.ok(operation.responses["401"]);
+      assert.ok(operation.responses["403"]);
+    }
+    for (const name of ["page", "pageSize"]) {
+      const parameter = document.paths[prefix]?.get?.parameters?.find(
+        (p) => "name" in p && p.name === name,
+      );
+      assert.ok(
+        parameter &&
+          "schema" in parameter &&
+          parameter.schema &&
+          "type" in parameter.schema,
+      );
+      assert.equal(parameter.schema.type, "number");
+    }
+    const schemas = document.components?.schemas as Record<string, JsonSchema>;
+    assert.deepEqual(schemas.CreateWatermarkProductDto?.required?.sort(), [
+      "id",
+      "reviewId",
+    ]);
+    assert.ok(document.paths[prefix + "/{id}"]?.put?.responses["409"]);
+    assert.equal(document.paths[prefix + "/{id}"]?.delete, undefined);
+    assert.equal(
+      document.paths[prefix + "/{id}/versions/{versionId}"]?.put,
+      undefined,
+    );
+    assert.equal(document.paths["/api/watermark-products"], undefined);
+  } finally {
+    await app.close();
+  }
+});
