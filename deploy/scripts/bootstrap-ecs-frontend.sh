@@ -64,8 +64,11 @@ server {
 
     # Expo 静态导出：/profile -> profile.html，回退 index.html
     # Lumio dynamic route templates: keep SSR HTML consistent with the requested screen.
-    location ~ ^/(artist|pool|shop)/[^/.]+/?\$ {
+    location ~ ^/(artist|pool|shop|draw|event|topic|u|post)/[^/.]+/?\$ {
         try_files \$uri /\$1/[id].html =404;
+    }
+    location ~ ^/legal/[^/.]+/?\$ {
+        try_files \$uri /legal/[doc].html =404;
     }
 
     location / {

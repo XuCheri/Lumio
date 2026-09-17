@@ -7,9 +7,18 @@ import subprocess
 import tempfile
 import uuid
 
-BLOCK = """    # Lumio dynamic route templates: keep SSR HTML consistent with the requested screen.
+LEGACY_BLOCK = """    # Lumio dynamic route templates: keep SSR HTML consistent with the requested screen.
     location ~ ^/(artist|pool|shop)/[^/.]+/?$ {
         try_files $uri /$1/[id].html =404;
+    }
+
+"""
+BLOCK = """    # Lumio dynamic route templates: keep SSR HTML consistent with the requested screen.
+    location ~ ^/(artist|pool|shop|draw|event|topic|u|post)/[^/.]+/?$ {
+        try_files $uri /$1/[id].html =404;
+    }
+    location ~ ^/legal/[^/.]+/?$ {
+        try_files $uri /legal/[doc].html =404;
     }
 
 """
@@ -17,9 +26,12 @@ MARKER = "# Lumio dynamic route templates:"
 
 
 def render(original):
-    if BLOCK in original:
-        return original
     if MARKER in original:
+        if original.count(MARKER) == 1:
+            if BLOCK in original:
+                return original
+            if LEGACY_BLOCK in original:
+                return original.replace(LEGACY_BLOCK, BLOCK, 1)
         raise ValueError("Existing dynamic-route block differs; review it manually")
     anchor = "    location / {"
     if original.count(anchor) != 1:

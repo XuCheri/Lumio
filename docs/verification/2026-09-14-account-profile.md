@@ -22,7 +22,7 @@
 
 - 功能提交 `1de75242cbca6768527312a326c4b8ed25121c0c` 已推送至 `codex/account-profile-media`，包含 59 个公开源码、测试和文档文件；私人申请资料及 `output/` 未提交。
 - [CI 35264021667](https://github.com/XuCheri/Lumio/actions/runs/35264021667) 于 9/18 03:17（Asia/Shanghai）创建，6 个 job 均 completed/failure、steps=0。逐个注释均提示 GitHub 近期账户付款失败或需要提高消费上限；这是任务未执行，不能称为代码测试失败或远端验证通过。证据：`out/verification/account-profile-media-2026-09-18/feature-ci.json`。
-- 当前 `codex/**` 分支触发 CI；API／H5 部署工作流仅对 `main` 自动触发（另有手动入口）。本次分支推送没有自动升级业务服务器。
+- 当前 `codex/**` 分支触发 CI；API／H5 部署工作流对 `main`、`staging` 自动触发（另有手动入口）。本次分支推送没有自动升级业务服务器；随后手动升级的真实结果见[服务器升级记录](2026-09-18-server-upgrade.md)。
 - 同日只读核对：H5 与管理后台仍标记 `0d950e1`；API 健康、数据库可达，但其提交号无法从现有标签确认。Docker 未见 Worker 容器，未检查独立主机进程。官网 `09f97cb` 已单独部署于 3081，并已核对 HTTP 200 与首页哈希。
 
 ## 9/14 已执行结果
