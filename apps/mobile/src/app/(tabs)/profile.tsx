@@ -18,6 +18,7 @@ import {
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { RechargeSheet } from "@/components/recharge-sheet";
+import { ProfileAssetGallery } from "@/components/assets/profile-gallery";
 import { Screen, WhiteEdgeWash } from "@/components/ui";
 import { useAuthGuard } from "@/lib/auth-guard";
 import { USE_REAL_API } from "@/lib/http";
@@ -59,7 +60,7 @@ export default function ProfileScreen() {
   const freeLeft = membership.dailyFreeLeft;
   const dailyTotal = membership.dailyFreeTotal;
   const bond = useBondStatus();
-  const { data: ents } = useAccountEntitlements();
+  const { data: ents } = useAccountEntitlements(!USE_REAL_API);
   const profileBackdrop = gachaDetailImages.related[0];
   const assetBackdrop = gachaDetailImages.gifts[0];
   const collection = ents ?? [];
@@ -618,7 +619,7 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
 
-        {collection.length > 0 ? (
+        {USE_REAL_API ? <ProfileAssetGallery /> : collection.length > 0 ? (
           <View
             style={{
               flexDirection: "row",

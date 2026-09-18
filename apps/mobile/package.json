@@ -12,7 +12,7 @@
     "build": "expo export -p web",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run src/lib/finance-state.test.ts src/lib/watermark/product-trial-state.test.ts src/lib/collection-actions.test.ts src/store/collections.test.ts src/store/session.test.ts src/lib/profile-media.test.ts src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts src/lib/purchases/purchase-flow.test.ts src/lib/purchases/apple-store.ios.test.ts src/lib/purchases/alipay-flow.test.ts src/lib/watermark/selection-manager.test.ts src/lib/watermark/selection-file-storage.test.ts src/lib/navigation/recreated-link.test.ts"
+    "test": "vitest run src/lib/asset-library-state.test.ts src/lib/finance-state.test.ts src/lib/watermark/product-trial-state.test.ts src/lib/collection-actions.test.ts src/store/collections.test.ts src/store/session.test.ts src/lib/profile-media.test.ts src/lib/auth-client.test.ts src/lib/api-media.test.ts src/lib/watermark/account-editor-storage.test.ts src/lib/watermark/native-files.test.ts src/lib/purchases/purchase-flow.test.ts src/lib/purchases/apple-store.ios.test.ts src/lib/purchases/alipay-flow.test.ts src/lib/watermark/selection-manager.test.ts src/lib/watermark/selection-file-storage.test.ts src/lib/navigation/recreated-link.test.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "56.0.15",

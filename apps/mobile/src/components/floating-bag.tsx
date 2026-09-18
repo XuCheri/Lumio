@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 
-import { useAccountAssets } from "@/hooks/use-account";
+import { useAssetLibrary } from "@/hooks/use-asset-library";
 import { openCustomerService } from "@/lib/support";
 import { useGacha } from "@/store/gacha";
 import { useTokens } from "@/theme/tokens";
@@ -22,6 +22,7 @@ function FloatBtn({
   const t = useTokens();
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       accessibilityLabel={label}
       style={{ position: "relative" }}
@@ -57,7 +58,7 @@ function FloatBtn({
             justifyContent: "center",
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "800", fontSize: 9.5 }}>
+          <Text testID="library-backpack-badge" style={{ color: "#fff", fontWeight: "800", fontSize: 9.5 }}>
             {badge}
           </Text>
         </View>
@@ -71,9 +72,9 @@ export function FloatingBag({ bottom = 104 }: { bottom?: number }) {
   const t = useTokens();
   const router = useRouter();
   const localOwnedCount = useGacha((s) => Object.keys(s.owned).length);
-  const assetsQuery = useAccountAssets();
+  const assetsQuery = useAssetLibrary({}, 1);
   const ownedCount = assetsQuery.account.isRealApi
-    ? (assetsQuery.data?.length ?? 0)
+    ? assetsQuery.data?.pages[0]?.stats.uniqueItems
     : localOwnedCount;
   return (
     <View

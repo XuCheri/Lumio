@@ -212,12 +212,12 @@ export function useBondStatus(): BondView {
   return query.data ?? EMPTY_BOND;
 }
 
-export function useAccountEntitlements() {
+export function useAccountEntitlements(enabled = true) {
   const account = useAccountAccess();
   const query = useQuery({
     queryKey: accountQueryKeys.entitlements(account.userId),
     queryFn: api.getEntitlements,
-    enabled: !account.isRealApi || account.enabled,
+    enabled: enabled && (!account.isRealApi || account.enabled),
   });
   return { ...query, account };
 }

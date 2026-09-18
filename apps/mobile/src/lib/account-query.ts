@@ -1,6 +1,7 @@
 import type { DrawResponse, GachaPool, PoolProgressView, Wallet } from "@lumio/shared";
 
 import { queryClient } from "./query";
+import { libraryQueryKeys } from "./asset-library-state";
 
 /** 受保护的账户数据必须以用户 ID 分桶，避免切换账号时复用上一个账号的缓存。 */
 export const accountQueryKeys = {
@@ -75,6 +76,7 @@ export function applyDrawResult(
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.wallet(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.ledgerRoot(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.assets(userId) });
+  void queryClient.invalidateQueries({ queryKey: libraryQueryKeys.root(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.entitlements(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.draws(userId) });
   void queryClient.invalidateQueries({ queryKey: accountQueryKeys.membership(userId) });

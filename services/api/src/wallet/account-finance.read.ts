@@ -1,7 +1,6 @@
-import { BadRequestException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AccountFinanceQuery } from "@lumio/shared";
-import { PrismaService } from "../prisma/prisma.service";
 import { mapLedgerEntry } from "./wallet.mapper";
 
 export const ledgerSelect = {
@@ -51,31 +50,7 @@ function candidateOrder(entry: {
     return entry.referenceId.slice(0, -6) || null;
   return null;
 }
-/** A repeatable snapshot joins order/payment/ledger without constructing historical SKU data. */
-export async function financeRead<T>(
-  prisma: PrismaService,
-  userId: string,
-  read: (tx: Prisma.TransactionClient) => Promise<T>,
-) {
-  const requireUser = async (db: Pick<Prisma.TransactionClient, "user">) => {
-    const user = await db.user.findUnique({
-      where: { id: userId },
-      select: { deletedAt: true },
-    });
-    if (!user || user.deletedAt)
-      throw new UnauthorizedException("用户不存在或已注销");
-  };
-  const result = await prisma.$transaction(
-    async (tx) => {
-      await requireUser(tx);
-      return read(tx);
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
-  );
-  // Deletion after the snapshot began must also revoke an already-started read.
-  await requireUser(prisma);
-  return result;
-}
+export { accountRead as financeRead } from "../auth/account-read";
 export async function readAccountLedger(
   tx: Prisma.TransactionClient,
   userId: string,

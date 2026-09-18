@@ -1,5 +1,7 @@
 # 自动化测试方案与覆盖矩阵
 
+2026-09-18 T12i 新增本人作品／权益／抽取档案验证，使用后台真实上传发布和实际抽取，覆盖历史快照、精确逐次权益、完整分页、并发查询、过期／次数耗尽、故障恢复和账号代次隔离。Android 定向入口为 `node scripts/test-android-native.mjs --asset-library-only`，需要先按[原生测试说明](android-native-testing.md)准备专用测试服务和构建；执行数量、只读快照及清理证据统一见[本包验证](verification/2026-09-18-asset-library.md)。
+
 2026-09-18 T12h 新增账号级收藏／浏览的真实 PostgreSQL／HTTP 与 H5 旅程，覆盖跨浏览器读取、旧本机数据隔离、响应丢失重试、目录故障、下架移除、分页和切号后的迟到响应。状态及实际执行结果见[收藏与浏览验证](verification/2026-09-18-pool-collections.md)。
 
 2026-09-10 T12d 增加原生文件边界单元测试、私有 Blob 释放检查、iOS／Android CNG 权限与 Hermes 构建门禁。运行 `pnpm test:mobile-native`；这是原生设备测试前的检查，不能代替 APK／IPA、模拟器或真机。见[双端文件验证](verification/2026-09-10-native-watermark-files.md)。

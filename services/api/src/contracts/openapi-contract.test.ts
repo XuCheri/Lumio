@@ -142,6 +142,103 @@ test("OpenAPI own finance queries preserve historical fields and omit private pa
   }
 });
 
+test("OpenAPI asset archives keep identity private and distinguish permissions from delivery", async () => {
+  const app = await NestFactory.create(AppModule, { logger: false });
+  try {
+    app.setGlobalPrefix("api");
+    const document = createOpenApiDocument(app);
+    for (const resource of ["asset", "entitlement", "draw"]) {
+      for (const suffix of ["", "/{id}"]) {
+        const operation =
+          document.paths[`/api/me/${resource}-library${suffix}`]?.get;
+        assert.ok(operation);
+        assert.deepEqual(operation.security, [{ bearer: [] }]);
+        for (const status of ["200", "400", "401", "404"])
+          assert.ok(operation.responses[status]);
+        assert.equal(
+          operation.parameters?.some(
+            (parameter) => "name" in parameter && parameter.name === "userId",
+          ),
+          false,
+        );
+        if (!suffix || resource === "asset") {
+          const limit = operation.parameters?.find(
+            (parameter) => "name" in parameter && parameter.name === "limit",
+          );
+          assert.ok(
+            limit &&
+              "schema" in limit &&
+              limit.schema &&
+              !("$ref" in limit.schema),
+          );
+          assert.equal(limit.schema.minimum, 1);
+          assert.equal(limit.schema.maximum, 100);
+          assert.equal(limit.schema.default, 20);
+          const cursor = operation.parameters?.find(
+            (parameter) => "name" in parameter && parameter.name === "cursor",
+          );
+          assert.ok(
+            cursor &&
+              "schema" in cursor &&
+              cursor.schema &&
+              !("$ref" in cursor.schema),
+          );
+          assert.equal(cursor.schema.minLength, 1);
+          assert.equal(cursor.schema.maxLength, 200);
+        }
+      }
+    }
+    const schemas = document.components!.schemas!;
+    const entitlement = schemas.EntitlementLibraryItemDto!;
+    assert.ok(!("$ref" in entitlement));
+    const permission = entitlement.properties!.permissionState!;
+    assert.ok(!("$ref" in permission));
+    assert.deepEqual(permission.enum, [
+      "valid",
+      "expired",
+      "exhausted",
+      "invalid",
+    ]);
+    assert.match(permission.description!, /不代表下载已就绪/);
+    for (const name of [
+      "AssetLibraryItemDto",
+      "EntitlementLibraryItemDto",
+      "DrawLibraryItemDto",
+    ]) {
+      const schema = schemas[name]!;
+      assert.ok(!("$ref" in schema));
+      for (const field of [
+        "userId",
+        "storageKey",
+        "originalUrl",
+        "downloadUrl",
+        "randomSeed",
+        "probabilitySnapshot",
+      ]) {
+        assert.equal(
+          schema.properties?.[field],
+          undefined,
+          `${name} must not expose ${field}`,
+        );
+      }
+    }
+    const history = schemas.HistoricalAssetItemDto!;
+    assert.ok(!("$ref" in history));
+    for (const field of ["title", "rarity", "previewUrl"]) {
+      const value: { nullable?: boolean; $ref?: string } =
+        history.properties![field]!;
+      assert.ok(!("$ref" in value));
+      assert.equal(
+        value.nullable,
+        true,
+        "Missing historical data must not be fabricated",
+      );
+    }
+  } finally {
+    await app.close();
+  }
+});
+
 type JsonSchema = {
   $ref?: string;
   maxLength?: number;

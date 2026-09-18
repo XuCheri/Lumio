@@ -136,7 +136,10 @@ export function Screen({
         contentContainerClassName="items-center pb-32"
         showsVerticalScrollIndicator={false}
       >
-        <SafeAreaView edges={["top"]} className="w-full items-center">
+        <SafeAreaView
+          edges={["top"]}
+          style={{ width: "100%", alignItems: "center" }}
+        >
           <View
             className="w-full max-w-[760px] pt-5"
             style={{ gap: 22, paddingHorizontal: horizontalPadding }}

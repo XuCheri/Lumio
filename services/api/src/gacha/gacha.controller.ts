@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -12,16 +22,18 @@ import { CurrentUserId } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { DrawDto, DrawHistoryQueryDto, PoolIdParamDto } from "./dto";
 import { GachaService } from "./gacha.service";
-import { DrawHistoryPageDto, DrawProgressDto, DrawResponseDto } from "./response.dto";
+import {
+  DrawHistoryPageDto,
+  DrawProgressDto,
+  DrawResponseDto,
+} from "./response.dto";
 
 @ApiTags("gacha")
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller("gacha")
 export class GachaController {
-  constructor(
-    @Inject(GachaService) private readonly gacha: GachaService,
-  ) {}
+  constructor(@Inject(GachaService) private readonly gacha: GachaService) {}
 
   @Post("draw")
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -45,6 +57,7 @@ export class GachaController {
   }
 
   @Get("draws")
+  @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "当前用户的抽取记录（游标分页）" })
   @ApiOkResponse({ type: DrawHistoryPageDto })
   listDraws(

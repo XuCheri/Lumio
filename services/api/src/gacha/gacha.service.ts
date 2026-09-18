@@ -3,7 +3,12 @@ import {
   merchantView,
   productArtistsInclude,
 } from "../catalog/attribution";
-import { ArtistCredit, CatalogMerchant } from "@lumio/shared";
+import { accountRead } from "../auth/account-read";
+import {
+  ArtistCredit,
+  CatalogMerchant,
+  AssetLibraryPageQuery,
+} from "@lumio/shared";
 import { itemPublication, PoolPublication } from "../catalog/publication";
 import {
   BadRequestException,
@@ -320,22 +325,42 @@ export class GachaService {
     requestedLimit = 20,
     cursor?: string,
   ): Promise<DrawHistoryPageDto> {
-    const limit = Number.isInteger(requestedLimit)
-      ? Math.min(100, Math.max(1, requestedLimit))
-      : 20;
-    const rows = await this.prisma.gachaDraw.findMany({
-      where: { userId },
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      include: { results: { orderBy: { position: "asc" } } },
+    const parsed = AssetLibraryPageQuery.safeParse({
+      limit: requestedLimit,
+      cursor,
     });
-    const hasMore = rows.length > limit;
-    const visible = hasMore ? rows.slice(0, limit) : rows;
-    return {
-      items: visible.map((row) => this.mapDraw(row)),
-      nextCursor: hasMore ? (visible.at(-1)?.id ?? null) : null,
-    };
+    if (!parsed.success) throw new BadRequestException("分页参数无效");
+    const q = parsed.data;
+    return accountRead(this.prisma, userId, async (tx) => {
+      const anchor = q.cursor
+        ? await tx.gachaDraw.findFirst({
+            where: { id: q.cursor, userId },
+            select: { id: true, createdAt: true },
+          })
+        : null;
+      if (q.cursor && !anchor) throw new BadRequestException("分页游标无效");
+      const rows = await tx.gachaDraw.findMany({
+        where: {
+          userId,
+          ...(anchor
+            ? {
+                OR: [
+                  { createdAt: { lt: anchor.createdAt } },
+                  { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+                ],
+              }
+            : {}),
+        },
+        take: q.limit + 1,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        include: { results: { orderBy: { position: "asc" } } },
+      });
+      const visible = rows.slice(0, q.limit);
+      return {
+        items: visible.map((row) => this.mapDraw(row)),
+        nextCursor: rows.length > q.limit ? visible.at(-1)!.id : null,
+      };
+    });
   }
 
   private async replayAfterUniqueConflict(

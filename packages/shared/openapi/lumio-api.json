@@ -6529,6 +6529,379 @@
         ]
       }
     },
+    "/api/me/asset-library": {
+      "get": {
+        "operationId": "AssetLibraryController_assets",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "rarity",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "normal",
+                "rare",
+                "hidden"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "theme",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          },
+          {
+            "name": "merchantId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetLibraryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "记录不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人作品档案、历史筛选与全账号数量统计",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/asset-library/{id}": {
+      "get": {
+        "operationId": "AssetLibraryController_asset",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetLibraryDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "记录不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人作品历史来源及精确逐次权益",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/entitlement-library": {
+      "get": {
+        "operationId": "AssetLibraryController_entitlements",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementLibraryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "记录不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人权益档案，不表示交付成品已就绪",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/entitlement-library/{id}": {
+      "get": {
+        "operationId": "AssetLibraryController_entitlement",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntitlementLibraryItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "记录不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人权益来源及保存的有效条件",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/draw-library": {
+      "get": {
+        "operationId": "AssetLibraryController_draws",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawLibraryPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "记录不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人抽取历史与实际消耗",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/draw-library/{id}": {
+      "get": {
+        "operationId": "AssetLibraryController_draw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawLibraryItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数或本人游标无效"
+          },
+          "401": {
+            "description": "账号未登录或已注销"
+          },
+          "404": {
+            "description": "记录不存在"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "本人逐次抽取、作品与权益链接",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/gacha/draw": {
       "post": {
         "operationId": "GachaController_draw",
@@ -6622,8 +6995,10 @@
             "name": "cursor",
             "required": false,
             "in": "query",
-            "description": "上一页最后一条抽取记录 ID",
+            "description": "上一页最后一条本人抽取记录 ID",
             "schema": {
+              "minLength": 1,
+              "maxLength": 200,
               "type": "string"
             }
           }
@@ -12308,6 +12683,530 @@
           "entitlementId",
           "url",
           "expiresAt"
+        ]
+      },
+      "HistoricalAssetItemDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "rarity": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "normal",
+              "rare",
+              "hidden"
+            ]
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
+          "previewUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "仅历史发布的低清水印预览路径；不是母版或交付文件"
+          }
+        },
+        "required": [
+          "title",
+          "rarity",
+          "artists",
+          "previewUrl"
+        ]
+      },
+      "HistoricalAssetPoolDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "merchant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogMerchantDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "versionId",
+          "version",
+          "title",
+          "themes",
+          "merchant"
+        ]
+      },
+      "AssetLibraryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "number"
+          },
+          "latestAcquiredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "最近一次获得时间；列表使用不可变ID稳定分页，非此字段排序"
+          },
+          "item": {
+            "$ref": "#/components/schemas/HistoricalAssetItemDto"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/HistoricalAssetPoolDto"
+          },
+          "historyIncomplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "productId",
+          "count",
+          "latestAcquiredAt",
+          "item",
+          "pool",
+          "historyIncomplete"
+        ]
+      },
+      "AssetLibraryStatsDto": {
+        "type": "object",
+        "properties": {
+          "uniqueItems": {
+            "type": "number"
+          },
+          "totalCopies": {
+            "type": "number"
+          },
+          "duplicateCopies": {
+            "type": "number"
+          },
+          "entitlementCount": {
+            "type": "number"
+          },
+          "drawCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "uniqueItems",
+          "totalCopies",
+          "duplicateCopies",
+          "entitlementCount",
+          "drawCount"
+        ]
+      },
+      "AssetLibraryFiltersDto": {
+        "type": "object",
+        "properties": {
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "merchants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogMerchantDto"
+            }
+          }
+        },
+        "required": [
+          "themes",
+          "merchants"
+        ]
+      },
+      "AssetLibraryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetLibraryItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "description": "当前筛选条件匹配总量"
+          },
+          "stats": {
+            "description": "全账号统计，不随本页筛选改变",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetLibraryStatsDto"
+              }
+            ]
+          },
+          "filters": {
+            "description": "全账号已有历史快照的筛选选项",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetLibraryFiltersDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total",
+          "stats",
+          "filters"
+        ]
+      },
+      "EntitlementLibrarySourceDto": {
+        "type": "object",
+        "properties": {
+          "drawId": {
+            "type": "string"
+          },
+          "resultId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string",
+            "nullable": true
+          },
+          "pool": {
+            "$ref": "#/components/schemas/HistoricalAssetPoolDto"
+          }
+        },
+        "required": [
+          "drawId",
+          "resultId",
+          "itemId",
+          "assetId",
+          "pool"
+        ]
+      },
+      "EntitlementLibraryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "deliveryType": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "remainingUses": {
+            "type": "number",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "acquiredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "permissionState": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "expired",
+              "exhausted",
+              "invalid"
+            ],
+            "description": "仅保存的权限条件，不代表下载已就绪"
+          },
+          "unavailableReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "traceId": {
+            "type": "string",
+            "description": "保存的追踪编号，不证明图片已嵌入隐形水印"
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
+          "merchant": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogMerchantDto"
+              }
+            ]
+          },
+          "previewUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceState": {
+            "type": "string",
+            "enum": [
+              "recorded",
+              "unrecorded",
+              "inconsistent"
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EntitlementLibrarySourceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "title",
+          "deliveryType",
+          "license",
+          "status",
+          "kind",
+          "remainingUses",
+          "expiresAt",
+          "acquiredAt",
+          "permissionState",
+          "unavailableReason",
+          "traceId",
+          "artists",
+          "merchant",
+          "previewUrl",
+          "sourceState",
+          "source"
+        ]
+      },
+      "EntitlementLibraryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntitlementLibraryItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
+        ]
+      },
+      "AssetLibraryDetailDto": {
+        "type": "object",
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/AssetLibraryItemDto"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/EntitlementLibraryPageDto"
+          }
+        },
+        "required": [
+          "asset",
+          "entitlements"
+        ]
+      },
+      "DrawLibraryResultDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "rarity": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "normal",
+              "rare",
+              "hidden"
+            ]
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistCreditDto"
+            }
+          },
+          "previewUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "仅历史发布的低清水印预览路径；不是母版或交付文件"
+          },
+          "id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "number"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "assetId": {
+            "type": "string",
+            "nullable": true
+          },
+          "entitlementId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "rarity",
+          "artists",
+          "previewUrl",
+          "id",
+          "position",
+          "itemId",
+          "duplicate",
+          "assetId",
+          "entitlementId"
+        ]
+      },
+      "DrawLibraryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/HistoricalAssetPoolDto"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "single",
+              "five",
+              "box"
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "chargedDiamonds": {
+            "type": "number"
+          },
+          "chargedTickets": {
+            "type": "number"
+          },
+          "walletAfterDiamonds": {
+            "type": "number"
+          },
+          "walletAfterTickets": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawLibraryResultDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "pool",
+          "mode",
+          "quantity",
+          "chargedDiamonds",
+          "chargedTickets",
+          "walletAfterDiamonds",
+          "walletAfterTickets",
+          "createdAt",
+          "results"
+        ]
+      },
+      "DrawLibraryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawLibraryItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "total"
         ]
       },
       "DrawDto": {

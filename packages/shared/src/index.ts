@@ -78,3 +78,5 @@ export * from "./pool-collection-contract";
 export * from "./own-watermark-product-contract";
 
 export * from "./account-finance-contract";
+
+export * from "./asset-library-contract";

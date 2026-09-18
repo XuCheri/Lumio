@@ -26,17 +26,28 @@ const inputsOnly = process.argv.includes("--inputs-only");
 const profileOnly = process.argv.includes("--profile-only");
 const productTrialOnly = process.argv.includes("--product-trial-only");
 const financeOnly = process.argv.includes("--finance-only");
+const assetLibraryOnly = process.argv.includes("--asset-library-only");
 assert.ok(
-  [paintOnly, inputsOnly, profileOnly, productTrialOnly, financeOnly].filter(
-    Boolean,
-  ).length <= 1,
+  [
+    paintOnly,
+    inputsOnly,
+    profileOnly,
+    productTrialOnly,
+    financeOnly,
+    assetLibraryOnly,
+  ].filter(Boolean).length <= 1,
   "Choose only one targeted journey",
 );
 const targeted =
-  paintOnly || inputsOnly || profileOnly || productTrialOnly || financeOnly;
+  paintOnly ||
+  inputsOnly ||
+  profileOnly ||
+  productTrialOnly ||
+  financeOnly ||
+  assetLibraryOnly;
 const output = resolve(
   root,
-  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : productTrialOnly ? "journey-product-trial" : financeOnly ? "journey-finance" : "journey"}`,
+  `out/verification/android-native/${paintOnly ? "journey-paint" : inputsOnly ? "journey-inputs" : profileOnly ? "journey-profile" : productTrialOnly ? "journey-product-trial" : financeOnly ? "journey-finance" : assetLibraryOnly ? "journey-asset-library" : "journey"}`,
 );
 const serial = process.env.LUMIO_ANDROID_SERIAL;
 assert.match(
@@ -339,11 +350,18 @@ try {
   console.log(
     `Android bundle ready: ${preparedBundle.bytes} bytes in ${preparedBundle.elapsedMs} ms`,
   );
-  fixture = financeOnly
-    ? await createNativeFinanceFixture(env.EXPO_PUBLIC_API_BASE)
-    : await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output, {
-        productTrial: !targeted || productTrialOnly,
-      });
+  fixture = assetLibraryOnly
+    ? await (
+        await import("../tests/native/asset-library-fixture.mjs")
+      ).createNativeAssetLibraryFixture(
+        env.EXPO_PUBLIC_API_BASE,
+        `${env.LUMIO_E2E_RUN_ID}-owner`,
+      )
+    : financeOnly
+      ? await createNativeFinanceFixture(env.EXPO_PUBLIC_API_BASE)
+      : await createNativeFixture(env.EXPO_PUBLIC_API_BASE, output, {
+          productTrial: !targeted || productTrialOnly,
+        });
   await writeFile(
     resolve(output, "fixture.json"),
     JSON.stringify(fixture.data),
@@ -367,9 +385,11 @@ try {
   const python = start(
     process.env.LUMIO_TEST_PYTHON || "python3",
     [
-      financeOnly
-        ? "tests/native/android_finance.py"
-        : "tests/native/android-watermark.py",
+      assetLibraryOnly
+        ? "tests/native/android_asset_library.py"
+        : financeOnly
+          ? "tests/native/android_finance.py"
+          : "tests/native/android-watermark.py",
       "--adb",
       adb,
       "--serial",
@@ -414,15 +434,27 @@ try {
     ? undefined
     : await fixture.verifySavedImage(resolve(output, "saved-result.png"));
   const paint =
-    inputsOnly || profileOnly || productTrialOnly || financeOnly
+    inputsOnly ||
+    profileOnly ||
+    productTrialOnly ||
+    financeOnly ||
+    assetLibraryOnly
       ? undefined
       : await fixture.verifyPaintImages();
   const inputs =
-    paintOnly || profileOnly || productTrialOnly || financeOnly
+    paintOnly ||
+    profileOnly ||
+    productTrialOnly ||
+    financeOnly ||
+    assetLibraryOnly
       ? undefined
       : await fixture.verifyInputImage();
   const profile =
-    paintOnly || inputsOnly || productTrialOnly || financeOnly
+    paintOnly ||
+    inputsOnly ||
+    productTrialOnly ||
+    financeOnly ||
+    assetLibraryOnly
       ? undefined
       : await fixture.verifyProfile();
   const productTrial =
@@ -432,6 +464,9 @@ try {
   const unavailablePayment =
     targeted && !productTrialOnly ? undefined : await fixture.verifyNoPayment();
   const finance = financeOnly ? await fixture.verifyFinance() : undefined;
+  const assetLibrary = assetLibraryOnly
+    ? await fixture.verifyAssetLibrary()
+    : undefined;
   const checks = JSON.parse(
     await readFile(resolve(output, "ui-checks.json"), "utf8"),
   );
@@ -441,7 +476,7 @@ try {
       {
         status: "passed",
         scope: targeted
-          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : productTrialOnly ? "own-product-trial" : financeOnly ? "account-finance" : "creator-paint"} journey only; not the complete native regression`
+          ? `Android ${inputsOnly ? "configured-inputs" : profileOnly ? "account-profile" : productTrialOnly ? "own-product-trial" : financeOnly ? "account-finance" : assetLibraryOnly ? "asset-library" : "creator-paint"} journey only; not the complete native regression`
           : "Android emulator against isolated API, database and real Worker; no iOS, physical-device or payment acceptance",
         serial,
         avd,
@@ -462,13 +497,14 @@ try {
         productTrial,
         unavailablePayment,
         finance,
+        assetLibrary,
       },
       null,
       2,
     ) + "\n",
   );
   console.log(
-    `Android native journey passed: ${checks.length} UI checks and ${financeOnly ? "unchanged financial records" : profileOnly ? "avatar WebP pixels" : "saved PNG"} verification`,
+    `Android native journey passed: ${checks.length} UI checks and ${financeOnly ? "unchanged financial records" : assetLibraryOnly ? "unchanged asset and transaction records" : profileOnly ? "avatar WebP pixels" : "saved PNG"} verification`,
   );
 } finally {
   await cleanup();

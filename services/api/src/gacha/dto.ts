@@ -1,11 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import {
-  IDEMPOTENCY_KEY_RE,
-  schema,
-  type DrawMode,
-} from "@lumio/shared";
+import { IDEMPOTENCY_KEY_RE, schema, type DrawMode } from "@lumio/shared";
 import { Transform, Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from "class-validator";
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from "class-validator";
 
 export const DRAW_MODES = schema.DrawMode.options;
 export type DrawModeValue = DrawMode;
@@ -68,8 +73,14 @@ export class DrawHistoryQueryDto {
   @Max(100)
   limit = 20;
 
-  @ApiPropertyOptional({ type: String, description: "上一页最后一条抽取记录 ID" })
+  @ApiPropertyOptional({
+    type: String,
+    minLength: 1,
+    maxLength: 200,
+    description: "上一页最后一条本人抽取记录 ID",
+  })
   @IsOptional()
   @IsString()
+  @Length(1, 200)
   cursor?: string;
 }

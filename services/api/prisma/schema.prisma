@@ -765,6 +765,7 @@ model GachaDraw {
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
+  @@index([userId, createdAt, id])
   @@index([poolId, createdAt])
   @@index([poolVersionId])
 }
@@ -800,6 +801,7 @@ model Owned {
 
   @@unique([userId, itemId])
   @@index([userId])
+  @@index([userId, id])
 }
 
 // 每个用户在某池的收集进度 + 保底计数（服务端权威）
@@ -848,6 +850,7 @@ model Entitlement {
 
   @@unique([id, productId])
   @@index([userId, acquiredAt])
+  @@index([userId, acquiredAt, id])
   @@index([productId])
   @@index([artworkUploadId])
 }
