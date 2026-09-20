@@ -5,7 +5,18 @@
 server {
     listen 80;
     server_name litewater.cn www.litewater.cn;
-    return 301 https://litewater.cn$request_uri;
+
+    # Use this independent webroot for HTTP-01 renewal. The ACME client writes
+    # tokens under /var/lib/lumio-website-acme/.well-known/acme-challenge/.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/lib/lumio-website-acme;
+        default_type text/plain;
+        autoindex off;
+        try_files $uri =404;
+    }
+    location / {
+        return 301 https://litewater.cn$request_uri;
+    }
 }
 
 server {

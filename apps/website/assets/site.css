@@ -1059,7 +1059,8 @@ h2 {
   color: #234836;
   margin-bottom: 5px;
 }
-.footer-links a:hover {
+.footer-links a:hover,
+.footer-record a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1075,6 +1076,12 @@ h2 {
 }
 .footer-bottom p {
   margin: 0;
+}
+.footer-record {
+  margin: 10px 0 0;
+  color: #56685b;
+  font-size: 12px;
+  line-height: 1.8;
 }
 .footer .brand-cn {
   font-size: 21px;
