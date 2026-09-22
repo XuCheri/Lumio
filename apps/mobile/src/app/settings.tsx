@@ -184,6 +184,11 @@ export default function SettingsScreen() {
         <AuthBackHeader />
         <PageTitle title="账号与设置" subtitle="登录后管理你的账号" />
         <AuthButton label="去登录" onPress={() => router.replace("/login")} />
+        <View style={{ marginTop: 24 }}>
+          <Section title="应用信息">
+            <Row first label="关于光与水" onPress={() => router.push("/about")} />
+          </Section>
+        </View>
       </AuthScreen>
     );
   }
@@ -256,6 +261,10 @@ export default function SettingsScreen() {
         <Section title="安全">
           <Row first label="退出登录" onPress={() => setConfirm("logout")} />
           <Row label="注销账号" danger onPress={() => setConfirm("delete")} />
+        </Section>
+
+        <Section title="应用信息">
+          <Row first label="关于光与水" onPress={() => router.push("/about")} />
         </Section>
       </View>
 
