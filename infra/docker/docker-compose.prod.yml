@@ -88,6 +88,8 @@ services:
       SMS_ALIYUN_TEMPLATE_CODE: ${SMS_ALIYUN_TEMPLATE_CODE:-}
       SMS_ALIYUN_SECURITY_TOKEN: ${SMS_ALIYUN_SECURITY_TOKEN:-}
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      # The only published API port is loopback; Nginx supplies the client IP.
+      TRUST_PROXY_HOPS: "1"
       # 留空时后台写请求拒绝；后台部署时设置实际 HTTPS Origin。
       ADMIN_ORIGINS: ${ADMIN_ORIGINS:-}
       # Required when enabling the render profile. Empty disables enqueue/internal execution.

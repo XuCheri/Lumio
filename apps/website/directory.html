@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>画师与商家｜光与水 · 光栖水野官方网站</title>
+    <meta
+      name="description"
+      content="发现画师创作介绍、商家服务与合作信息。所有公开信息均经过平台内容审核。"
+    />
+    <meta name="theme-color" content="#080909" />
+    <link rel="canonical" href="https://litewater.cn/directory.html" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <script type="module" src="/assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳至主要内容</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="光与水，网站首页"
+          ><img src="/assets/favicon.svg" width="36" height="36" alt="" /><span
+            >光与水<small>LUMIO</small></span
+          ></a
+        >
+        <nav class="nav" aria-label="主导航">
+          <a href="/directory.html">发现创作者</a
+          ><a href="/#product">产品与灵感</a><a href="/about.html">关于我们</a
+          ><a class="nav-cta" href="/studio.html"
+            >发布工作台 <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="page-intro wrap">
+        <div class="eyebrow">THE DIRECTORY / 创作与合作</div>
+        <h1>认识创作的人，<br /><span class="quiet">发现新的可能。</span></h1>
+        <div class="intro-bottom">
+          <p>
+            画师的风格、商家的方向，和每一次合作的起点。<br />分类由发布者选择，不代表平台资质认证或合作背书。
+          </p>
+          <a class="button primary" href="/studio.html">发布我的介绍 ↗</a>
+        </div>
+      </section>
+      <section class="directory-section wrap">
+        <form id="directory-filters" class="filter-bar">
+          <div class="filter-select">
+            <label for="kind-filter">信息类别</label
+            ><select id="kind-filter" name="kind">
+              <option value="">全部信息</option>
+              <option value="artist">画师介绍</option>
+              <option value="merchant">商家信息</option>
+            </select>
+          </div>
+          <div class="search-field">
+            <label for="search-query">搜索名称或内容</label
+            ><input
+              id="search-query"
+              name="q"
+              type="search"
+              maxlength="80"
+              placeholder="搜索创作风格、名称、合作方向…"
+            />
+          </div>
+          <button class="button" type="submit">搜索</button>
+        </form>
+        <p id="directory-count" class="small" aria-live="polite"></p>
+        <div
+          id="directory-list"
+          class="publication-grid"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <p class="state-message">正在加载公开信息…</p>
+        </div>
+        <nav
+          id="directory-pagination"
+          class="pagination"
+          aria-label="信息列表分页"
+          hidden
+        >
+          <button class="button secondary" id="directory-prev" type="button">
+            上一页</button
+          ><span id="directory-page"></span
+          ><button class="button secondary" id="directory-next" type="button">
+            下一页
+          </button>
+        </nav>
+        <noscript><p>请启用 JavaScript 以加载、筛选公开信息。</p></noscript>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <div>
+            <a class="footer-wordmark" href="/">光与水<span>LUMIO</span></a>
+            <p>让创作被看见，让灵感有回响。</p>
+            <p class="small">
+              光栖水野（河北）文化传媒有限公司<br />中国 · 河北衡水
+            </p>
+          </div>
+          <nav class="footer-links" aria-label="页脚导航">
+            <div>
+              <strong>探索</strong><a href="/directory.html">画师与商家</a
+              ><a href="/studio.html">发布工作台</a
+              ><a href="/#product">产品规划</a>
+            </div>
+            <div>
+              <strong>公司与支持</strong><a href="/about.html">关于我们</a
+              ><a href="/support.html">联系与投诉</a
+              ><a href="/terms.html">发布服务规则</a
+              ><a href="/privacy.html">网站隐私说明</a>
+            </div>
+            <div>
+              <strong>保持联系</strong
+              ><a href="mailto:xucheri@litewater.cn">xucheri@litewater.cn</a
+              ><span>App 正在开发筹备中</span><span>本站信息发布当前免费</span>
+            </div>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 光栖水野（河北）文化传媒有限公司</span
+          ><a
+            href="https://beian.miit.gov.cn/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >冀ICP备2026038084号-1</a
+          >
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

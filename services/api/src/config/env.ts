@@ -40,6 +40,11 @@ export function validateEnvironment(
 ): Record<string, unknown> {
   const env = { ...source };
   const production = optionalString(env, "NODE_ENV") === "production";
+  const proxyHops = optionalString(env, "TRUST_PROXY_HOPS") ?? "0";
+  if (!["0", "1"].includes(proxyHops)) {
+    throw new Error("TRUST_PROXY_HOPS 仅允许 0 或 1");
+  }
+  env.TRUST_PROXY_HOPS = proxyHops;
 
   if (!production) {
     env.JWT_ACCESS_SECRET ??=

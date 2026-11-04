@@ -1,40 +1,60 @@
-# 光栖水野公司官网
+# 光与水官网与信息发布平台
 
-面向 `https://litewater.cn` 的独立静态公司官网，用于真实介绍公司、光与水产品规划、官方联系渠道及本站隐私说明。App 当前仍在开发筹备，官网不提供下载、账户、在线表单或交易服务。
+面向 `https://litewater.cn` 的原生 HTML/CSS/JavaScript 网站。由光栖水野（河北）文化传媒有限公司运营，提供真实画师/商家信息的草稿、提交、审核展示和撤回，并继续说明光与水 App 的筹备状态。
 
-## 页面
+## 页面与设计
 
-- `index.html`：品牌首屏、扭蛋与水印坊产品展示、合作角色、使用路径、公司信息与原生折叠问答；提供页内导航。
-- `about.html`：公司介绍、产品方向与当前状态。
-- `support.html`：官方邮箱、合作与咨询方式。
-- `privacy.html`：仅适用于静态官网的隐私说明。
-- `404.html`：不存在页面的返回入口，HTTP 状态须由服务器返回 404。
-- `assets/`：共享样式、网站标识，以及潮汐、月夜、花叶三张原创 SVG 海报；用于品牌和产品概念示意，不代表已签约画师作品。
-- `robots.txt`、`sitemap.xml`：仅供正式公开版本使用。
+- `index.html`：创意画廊首页，品牌概念插画、真实公开信息、发布入口与 App 产品规划。
+- `directory.html`：按类别、关键词筛选及分页的公开目录。
+- `publication.html?id=<uuid>`：单条公开信息详情；未审核、撤回、下架信息显示不可公开状态。
+- `studio.html`：复用光与水账号的密码/短信登录和短信注册，个人发布列表、草稿、编辑重审、提交及撤回。
+- `about.html`、`support.html`、`privacy.html`、`terms.html`：主体说明、客服/投诉、账号与内容处理说明、发布服务规则。
+- `404.html`：未知路径错误页，服务器必须返回 HTTP 404。
+- `assets/api.js`：同源接口、会话存储、刷新及安全文本 DOM helpers。
+- `assets/site.js`、`assets/studio.js`：公开浏览与账号/发布交互。
+- `assets/*.svg`：光与水统一品牌概念插画，不代表发布者作品。页面及信息封面均明确标识，无虚构画师、商家或假数据。
 
-无需 Node、依赖安装、构建、JavaScript、远程字体或统计脚本。页面使用根相对路径，应从独立站点根目录提供；不应挂在 `/website/` 等路径前缀下。采用系统字体、CSS/SVG 原创图形，不使用真实 App 截图或未核实的外部图片。网站标识是网站视觉，不代表已最终确认的 App 商店图标。
+用户选择“创意画廊：精致排版、大幅作品、克制动效”。已阅读 `awesome-design-skill` 的 Framer 规范，原始来源与中文、品牌及无障碍适配见根目录 `DESIGN.md`。不加载远程字体或第三方统计脚本。
 
-## 本地检查
+## 接口与状态
 
-在本目录启动任意静态 HTTP 服务后访问 `/`。例如：
+所有请求走同源 `/api`，由 Nginx 转发至现有 API；没有接口硬编码服务器地址。网站静态文件无需构建，API 和后台需同步发布数据库迁移及功能。
+
+公开：`GET /api/website/publications`、`GET /api/website/publications/:id`。
+
+本人：JWT `GET/POST /api/website/me/publications`、`GET/PATCH /:id`、`POST /:id/submit`、`POST /:id/withdraw`。修改、提交、撤回携带 `revision`；冲突提示重新读取，避免覆盖后台审核结果。新建表单生成稳定 UUID，在创建请求失败后的原表单重试中复用，避免响应丢失时产生重复草稿。
+
+- 草稿不会公开展示，提交后进入 `pending`；后台通过后 `published` 才可公开。
+- 编辑已公开/待审核内容并保存会回到草稿，立即下架原公开内容/退出审核；用户操作前有明确确认提示。
+- `reason` 显示审核意见。退回、撤回后可修改再提交。
+- 画师/商家是信息类别，不代表身份认证或平台合作背书。
+- `contactText` 纯文本公开，表单与规则明确告知，可留空。不会自动公开登录手机号。
+- 当前信息发布免费，本站不提供收费阅读、充值、作品购买和在线交易。
+
+## 会话与浏览器安全
+
+访问令牌和刷新令牌仅存 `sessionStorage`，不使用 `localStorage`、URL 或 Cookie 保存凭据。401 时单飞刷新、轮换令牌；刷新失败清理会话并回到登录。退出清理本地并撤销刷新会话；每次登录/退出改变会话代次，刷新与请求重试绑定原代次，旧账号的异步请求既不能使用新账号令牌重放，也不能清除新登录。
+
+账号和发布表单声明 `method="post"`，字段初始禁用，JavaScript 就绪后才启用；CSP 禁止原生表单导航，防止脚本失败时把凭据或草稿拼入 URL。保存和提交期间锁定整张表单，避免响应覆盖请求途中的新输入。
+
+所有服务端/用户内容由 `textContent` 插入；不使用 `innerHTML`、内联脚本、内联样式或可执行富文本。联系方式仅纯文本展示。外部官网备案链接使用 `noopener noreferrer`。详情页与工作台 `noindex`；访问控制由 API 完成，robots 和 noindex 不是权限保障。
+
+部署 CSP 需允许 `script-src 'self'` 和 `connect-src 'self'`，保留严格 `default-src 'none'`、`object-src 'none'`、`frame-ancestors 'none'`、`form-action 'none'`。发布器需要支持 JavaScript 文件，并继续排除 README、DESIGN 及内部文件。
+
+## 验证
+
+真实账号、API、管理后台与浏览器回归统一使用根目录 `playwright.website.config.ts` 和 `tests/website/`，以及 API 的 website-publication 集成测试。测试使用专用本地数据库，不向生产创建测试发布者、不触发真实短信。`node --test tests/website/api-session.test.mjs` 覆盖旧请求跨账号隔离、单飞刷新及失效清理。
+
+局部静态视觉预览可使用：
 
 ```sh
-python3 -m http.server 8088 --bind 127.0.0.1
+python3 -m http.server 3435 --bind 127.0.0.1 --directory apps/website
 ```
 
-核对桌面和移动端导航、邮箱链接、图形、页面溢出以及键盘焦点。检查结束后停止本次启动的临时服务。页面本身无前端 Cookie、追踪脚本或在线输入表单；服务器日志按实际部署配置处理。
+该纯静态服务没有 API 代理，动态接口显示网络错误是预期；完整功能验证请运行项目提供的真实 API 测试主机。检查完成后停止自己启动的临时服务。
 
-## 部署状态与注意事项
+核对窄屏、平板、桌面横向溢出，键盘焦点、真实空态与网络失败、草稿不可公开、审核展示、编辑下架重审及撤回。`prefers-reduced-motion` 会禁用动效。
 
-- 2026-09-20 已在阿里云“我的备案”页面核实网站备案号 **冀ICP备2026038084号-1**。五个页面页脚已展示真实编号及 <https://beian.miit.gov.cn/> 查询链接，随 `20260920-r5` 实际部署；发布器验证 12 个公开文件通过，共 96,181 字节。
-- 根域和 `www` 的 A 记录已指向 `47.107.141.106`，TTL 600 秒，原 8 条邮箱记录保留。HTTP 官网和独立 HTTP-01 验证路径通过预检后，已切换正式 80/443 配置；<https://litewater.cn/>、<https://www.litewater.cn/> 均通过不跳过证书校验的公网请求并返回 200。`http://www.litewater.cn/about.html` 已验证 301 至根域 HTTPS 同一路径。
-- **HTTPS 已上线：** 用户接受 Let's Encrypt 订户协议后，`acme.sh 3.1.5` 成功签发覆盖两域名的 ECC 256 证书，issuer 为 `Let's Encrypt YE2`，有效期 2026-09-20 01:00:01 UTC 至 2026-12-19 01:00:00 UTC。正式 Nginx 配置检查及重载成功；已有 `_` server_name 冲突警告仍在，本次未新增或修改安全组规则。
-- 两域各 12 个 HTTPS 文件摘要均与本机一致，TLS 和证书链验证通过，未知路径及私有文件返回 404。HTTP-01 预检曾返回 200，检查后预检文件移出 webroot、同 URL 返回 404，续期 location 保留。Chrome 桌面和 iPhone 16 Pro Max 尺寸模拟（440×956）的备案页脚正常、无横向溢出；模拟检查不等同真机验收。
-- cron 和证书安装后的 Nginx 配置检查/重载命令已持久化，当前证书已核实；手动 cron 正常跳过未到期证书，真实自动到期换证尚未发生。原 IP 80 站点部署前后均为 200，原 4 份 Nginx 配置不变；不将定时任务存在等同于自动续期已实测。
-- 2026-09-18 开放的公网 IP 预览 <http://47.107.141.106:3081/> 保留；内部 `127.0.0.1:3080` 继续供发布器验收。
-- 内部 3080 只监听回环地址；公网 3081 只提供静态文件，二者均发送 `X-Robots-Tag: noindex, nofollow`。`robots.txt` 和 noindex 都不是访问控制，私有文件必须留在公开根目录之外。
-- 本站无内联脚本、无内联样式，兼容仅允许本站样式/图片、禁止脚本的 CSP；SVG 图形使用呈现属性。
-- 产品简介是规划说明。未来 App 实际发布时，需按真实版本更新功能、入口、服务规则及 App 专用隐私政策。
-- 仅发布 HTML、CSS、SVG、robots.txt 和 sitemap.xml；无需公开本 README 或内部部署资料。
+## 既有线上基础设施
 
-本目录独立于移动端、管理端和 API，不改变现有应用业务流程。本次实际结果与未完成项见[域名部署验收记录](../../docs/verification/2026-09-20-company-website-domain.md)。
+2026-09-20 核实网站备案号为 **冀ICP备2026038084号-1**；根域及 www 已配置 HTTPS。既有发布/证书证据见 `docs/verification/2026-09-20-company-website-domain.md`。此处记录历史基础设施状态，不代表本次新功能已完成上线；本次验证与实际部署以新增验收记录为准。

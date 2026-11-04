@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>发布工作台｜光与水 · 光栖水野官方网站</title>
+    <meta
+      name="description"
+      content="使用光与水账号保存草稿、提交画师或商家介绍、查看审核状态及撤回公开信息。"
+    />
+    <meta name="theme-color" content="#080909" />
+    <link rel="canonical" href="https://litewater.cn/studio.html" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <meta name="robots" content="noindex" />
+    <script type="module" src="/assets/studio.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳至主要内容</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="光与水，网站首页"
+          ><img src="/assets/favicon.svg" width="36" height="36" alt="" /><span
+            >光与水<small>LUMIO</small></span
+          ></a
+        >
+        <nav class="nav" aria-label="主导航">
+          <a href="/directory.html">发现创作者</a
+          ><a href="/#product">产品与灵感</a><a href="/about.html">关于我们</a
+          ><a class="nav-cta" href="/studio.html"
+            >发布工作台 <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="page-intro compact wrap">
+        <div class="eyebrow">YOUR CREATIVE SPACE / 发布工作台</div>
+        <h1>从一份介绍，<br /><span class="quiet">开始被看见。</span></h1>
+        <p>记录你的创作与合作方向。保存草稿，确认后提交审核。</p>
+      </section>
+      <section class="studio-section wrap">
+        <p
+          id="studio-message"
+          class="notice"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></p>
+        <div id="auth-panel" class="auth-layout">
+          <div class="auth-intro">
+            <span class="section-number">HELLO, CREATOR.</span>
+            <h2>欢迎回到<br />光与水。</h2>
+            <p>
+              官网与光与水 App 共用账号。<br />还没有账号？可以通过手机号注册。
+            </p>
+            <ol class="auth-promises">
+              <li>草稿不会公开展示</li>
+              <li>审核通过后公开展示</li>
+              <li>信息发布当前免费</li>
+            </ol>
+          </div>
+          <div class="auth-card">
+            <div class="mode-tabs" role="group" aria-label="账号操作">
+              <button
+                type="button"
+                data-auth-mode="password"
+                aria-pressed="true"
+              >
+                密码登录</button
+              ><button type="button" data-auth-mode="otp" aria-pressed="false">
+                短信登录</button
+              ><button
+                type="button"
+                data-auth-mode="register"
+                aria-pressed="false"
+              >
+                注册账号
+              </button>
+            </div>
+            <form id="auth-form" method="post" action="/studio.html">
+              <fieldset class="form-fields" id="auth-form-fields" disabled>
+                <div class="field">
+                  <label for="auth-phone">手机号</label
+                  ><input
+                    id="auth-phone"
+                    name="phone"
+                    type="tel"
+                    inputmode="numeric"
+                    autocomplete="tel"
+                    pattern="1[3-9][0-9]{9}"
+                    minlength="11"
+                    maxlength="11"
+                    required
+                    placeholder="请输入中国大陆手机号"
+                  />
+                </div>
+                <div class="field" id="auth-code-field" hidden>
+                  <label for="auth-code">短信验证码</label>
+                  <div class="input-action">
+                    <input
+                      id="auth-code"
+                      name="code"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      pattern="[0-9]{4,6}"
+                      minlength="4"
+                      maxlength="6"
+                      placeholder="4–6 位数字"
+                    /><button
+                      type="button"
+                      id="send-code"
+                      class="button secondary"
+                    >
+                      获取验证码
+                    </button>
+                  </div>
+                </div>
+                <div class="field" id="auth-password-field">
+                  <label for="auth-password">密码</label
+                  ><input
+                    id="auth-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    minlength="8"
+                    maxlength="20"
+                    required
+                    placeholder="8–20 位，包含字母和数字"
+                  />
+                </div>
+                <div class="field" id="auth-nickname-field" hidden>
+                  <label for="auth-nickname">昵称（选填）</label
+                  ><input
+                    id="auth-nickname"
+                    name="nickname"
+                    type="text"
+                    maxlength="16"
+                    autocomplete="nickname"
+                    placeholder="希望大家如何称呼你"
+                  />
+                </div>
+                <label class="check-line"
+                  ><input type="checkbox" id="auth-consent" required /><span
+                    >我已阅读并同意<a
+                      href="/terms.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >发布服务规则</a
+                    >与<a
+                      href="/privacy.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >网站隐私说明</a
+                    >。</span
+                  ></label
+                ><button
+                  type="submit"
+                  id="auth-submit"
+                  class="button primary full-width"
+                >
+                  登录
+                </button>
+                <p class="small">
+                  验证码请仅在当前页面填写。登录状态保存在本标签页会话中，退出后清除。
+                </p>
+              </fieldset>
+            </form>
+          </div>
+        </div>
+        <div id="workspace-panel" hidden>
+          <div class="workspace-bar">
+            <div>
+              <span class="eyebrow">MY PUBLICATIONS</span>
+              <h2>我的发布</h2>
+              <p id="account-label" class="small"></p>
+            </div>
+            <div class="actions">
+              <button type="button" class="button primary" id="new-publication">
+                新建介绍 ＋</button
+              ><button type="button" class="button secondary" id="logout">
+                退出登录
+              </button>
+            </div>
+          </div>
+          <p class="small">
+            “画师”和“商家”仅区分信息类别，不代表资质认证。联系方式填写后将随审核通过的内容公开。
+          </p>
+          <form id="mine-filters" class="mine-filters">
+            <label for="mine-status">发布状态</label
+            ><select id="mine-status" name="status">
+              <option value="">全部状态</option>
+              <option value="draft">草稿</option>
+              <option value="pending">待审核</option>
+              <option value="published">已发布</option>
+              <option value="rejected">已退回</option>
+              <option value="withdrawn">已撤回</option></select
+            ><button class="button secondary" type="submit">筛选</button>
+          </form>
+          <div
+            id="mine-list"
+            class="mine-list"
+            aria-live="polite"
+            aria-busy="true"
+          ></div>
+          <nav
+            id="mine-pagination"
+            class="pagination"
+            aria-label="我的发布分页"
+            hidden
+          >
+            <button class="button secondary" type="button" id="mine-prev">
+              上一页</button
+            ><span id="mine-page"></span
+            ><button class="button secondary" type="button" id="mine-next">
+              下一页
+            </button>
+          </nav>
+          <section
+            id="editor-panel"
+            class="editor-panel"
+            hidden
+            aria-labelledby="editor-heading"
+          >
+            <div class="editor-heading">
+              <div>
+                <span class="eyebrow">TELL YOUR STORY</span>
+                <h2 id="editor-heading">新建介绍</h2>
+              </div>
+              <button class="button secondary" id="close-editor" type="button">
+                关闭编辑
+              </button>
+            </div>
+            <p id="editor-state" class="notice subtle"></p>
+            <form id="publication-form" method="post" action="/studio.html">
+              <fieldset
+                class="form-fields"
+                id="publication-form-fields"
+                disabled
+              >
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="publication-kind">信息类别 *</label
+                    ><select name="kind" id="publication-kind">
+                      <option value="artist">画师介绍</option>
+                      <option value="merchant">商家信息</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="publication-name">公开名称 *</label
+                    ><input
+                      name="displayName"
+                      id="publication-name"
+                      maxlength="80"
+                      required
+                      placeholder="画师名称、工作室或商家名称"
+                    />
+                  </div>
+                  <div class="field span-two">
+                    <label for="publication-title">介绍标题 *</label
+                    ><input
+                      name="title"
+                      id="publication-title"
+                      maxlength="120"
+                      required
+                      placeholder="用一句话介绍你的创作或合作方向"
+                    />
+                  </div>
+                  <div class="field span-two">
+                    <label for="publication-summary">简短摘要 *</label
+                    ><textarea
+                      name="summary"
+                      id="publication-summary"
+                      rows="3"
+                      maxlength="240"
+                      required
+                      placeholder="将展示在公开目录，最多 240 字"
+                    ></textarea>
+                  </div>
+                  <div class="field span-two">
+                    <label for="publication-body">详细介绍 *</label
+                    ><textarea
+                      name="body"
+                      id="publication-body"
+                      rows="10"
+                      maxlength="12000"
+                      required
+                      placeholder="介绍创作风格、经历、服务范围或合作意向。仅填写你有权公开的真实内容。"
+                    ></textarea
+                    ><span class="field-help"
+                      >纯文本，最多 12,000
+                      字。链接作为文字展示；请勿填写密码、验证码、证件或他人的私人信息。</span
+                    >
+                  </div>
+                  <div class="field">
+                    <label for="publication-city">所在城市（选填）</label
+                    ><input
+                      name="city"
+                      id="publication-city"
+                      maxlength="80"
+                      placeholder="例如：河北衡水"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="publication-cover">展示主题</label
+                    ><select name="coverStyle" id="publication-cover">
+                      <option value="tide">潮汐 · 绿色</option>
+                      <option value="moon">月色 · 蓝色</option>
+                      <option value="bloom">花间 · 粉色</option></select
+                    ><span class="field-help"
+                      >统一品牌概念封面，不代表你的原创作品。</span
+                    >
+                  </div>
+                  <div class="field span-two">
+                    <label for="publication-contact">公开联系方式（选填）</label
+                    ><input
+                      name="contactText"
+                      id="publication-contact"
+                      maxlength="200"
+                      placeholder="例如：合作邮箱 / 工作微信"
+                    /><span class="field-help"
+                      >这项内容会向所有访客公开。请使用你有权公开的工作联系方式；留空也可以提交。</span
+                    >
+                  </div>
+                </div>
+                <label class="check-line"
+                  ><input
+                    type="checkbox"
+                    id="publication-consent"
+                    required
+                  /><span
+                    >我确认内容真实、有权发布，同意所填内容（包括联系方式）在审核通过后公开，并遵守<a
+                      href="/terms.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >发布服务规则</a
+                    >。</span
+                  ></label
+                >
+                <div class="editor-actions">
+                  <button
+                    type="submit"
+                    name="intent"
+                    value="draft"
+                    class="button secondary"
+                  >
+                    保存草稿</button
+                  ><button
+                    type="submit"
+                    name="intent"
+                    value="submit"
+                    class="button primary"
+                  >
+                    保存并提交审核 ↗
+                  </button>
+                </div>
+                <p class="small">
+                  编辑已发布或待审核的信息并保存后，原版本会停止展示或退出审核。新版本需重新提交审核。
+                </p>
+              </fieldset>
+            </form>
+          </section>
+        </div>
+        <noscript
+          ><p>
+            发布工作台需要启用 JavaScript。你可通过联系与支持页面获取帮助。
+          </p></noscript
+        >
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <div>
+            <a class="footer-wordmark" href="/">光与水<span>LUMIO</span></a>
+            <p>让创作被看见，让灵感有回响。</p>
+            <p class="small">
+              光栖水野（河北）文化传媒有限公司<br />中国 · 河北衡水
+            </p>
+          </div>
+          <nav class="footer-links" aria-label="页脚导航">
+            <div>
+              <strong>探索</strong><a href="/directory.html">画师与商家</a
+              ><a href="/studio.html">发布工作台</a
+              ><a href="/#product">产品规划</a>
+            </div>
+            <div>
+              <strong>公司与支持</strong><a href="/about.html">关于我们</a
+              ><a href="/support.html">联系与投诉</a
+              ><a href="/terms.html">发布服务规则</a
+              ><a href="/privacy.html">网站隐私说明</a>
+            </div>
+            <div>
+              <strong>保持联系</strong
+              ><a href="mailto:xucheri@litewater.cn">xucheri@litewater.cn</a
+              ><span>App 正在开发筹备中</span><span>本站信息发布当前免费</span>
+            </div>
+          </nav>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 光栖水野（河北）文化传媒有限公司</span
+          ><a
+            href="https://beian.miit.gov.cn/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >冀ICP备2026038084号-1</a
+          >
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

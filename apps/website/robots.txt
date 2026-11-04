@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /studio.html
+Disallow: /api/
 Sitemap: https://litewater.cn/sitemap.xml

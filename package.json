@@ -17,6 +17,7 @@
     "test:e2e": "pnpm --filter @lumio/worker build && pnpm --filter @lumio/api build && playwright test",
     "test:e2e:mobile": "pnpm --filter @lumio/worker build && pnpm --filter @lumio/api build && playwright test --config playwright.mobile.config.ts",
     "test:deploy": "node --test tests/deploy/*.test.mjs",
+    "test:website": "node scripts/test-website.mjs",
     "test:admin-deployment": "node scripts/test-admin-deployment.mjs",
     "test:worker-deployment": "node scripts/test-worker-deployment.mjs",
     "test:mobile-native": "python3 tests/native/test_android_ui.py && node --test tests/mobile-runtime/*.test.mjs && pnpm --filter @lumio/shared build && node scripts/verify-mobile-native.mjs",

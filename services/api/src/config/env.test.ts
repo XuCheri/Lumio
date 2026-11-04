@@ -7,6 +7,20 @@ const SECRET_A = "a".repeat(32);
 const SECRET_B = "b".repeat(32);
 const SECRET_C = "c".repeat(32);
 
+test("proxy trust defaults off and only permits a bounded one-hop deployment", () => {
+  assert.equal(validateEnvironment({}).TRUST_PROXY_HOPS, "0");
+  assert.equal(
+    validateEnvironment({ TRUST_PROXY_HOPS: "1" }).TRUST_PROXY_HOPS,
+    "1",
+  );
+  for (const value of ["true", "-1", "2", "0.5", "all"]) {
+    assert.throws(
+      () => validateEnvironment({ TRUST_PROXY_HOPS: value }),
+      /TRUST_PROXY_HOPS/,
+    );
+  }
+});
+
 test("development receives safe, distinct local defaults", () => {
   const env = validateEnvironment({ NODE_ENV: "development" });
 

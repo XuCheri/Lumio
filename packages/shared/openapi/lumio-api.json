@@ -6167,6 +6167,666 @@
         ]
       }
     },
+    "/api/website/publications": {
+      "get": {
+        "operationId": "PublicWebsitePublicationController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "artist",
+                "merchant"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 12,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPublicationPageDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "公开信息列表，仅返回审核通过且作者有效的信息",
+        "tags": [
+          "website-publications"
+        ]
+      }
+    },
+    "/api/website/publications/{id}": {
+      "get": {
+        "operationId": "PublicWebsitePublicationController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPublicationDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "信息不存在或未公开"
+          }
+        },
+        "tags": [
+          "website-publications"
+        ]
+      }
+    },
+    "/api/website/me/publications": {
+      "get": {
+        "operationId": "OwnedWebsitePublicationController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "artist",
+                "merchant"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 12,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "pending",
+                "published",
+                "rejected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPublicationPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容不合法或包含额外字段"
+          },
+          "401": {
+            "description": "需要有效用户会话"
+          },
+          "404": {
+            "description": "本人信息不存在"
+          },
+          "409": {
+            "description": "版本、状态冲突或超出信息数量上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-my-publications"
+        ]
+      },
+      "post": {
+        "operationId": "OwnedWebsitePublicationController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容不合法或包含额外字段"
+          },
+          "401": {
+            "description": "需要有效用户会话"
+          },
+          "404": {
+            "description": "本人信息不存在"
+          },
+          "409": {
+            "description": "版本、状态冲突或超出信息数量上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-my-publications"
+        ]
+      }
+    },
+    "/api/website/me/publications/{id}": {
+      "get": {
+        "operationId": "OwnedWebsitePublicationController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容不合法或包含额外字段"
+          },
+          "401": {
+            "description": "需要有效用户会话"
+          },
+          "404": {
+            "description": "本人信息不存在"
+          },
+          "409": {
+            "description": "版本、状态冲突或超出信息数量上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-my-publications"
+        ]
+      },
+      "patch": {
+        "operationId": "OwnedWebsitePublicationController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容不合法或包含额外字段"
+          },
+          "401": {
+            "description": "需要有效用户会话"
+          },
+          "404": {
+            "description": "本人信息不存在"
+          },
+          "409": {
+            "description": "版本、状态冲突或超出信息数量上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "编辑本人信息；任何已公开内容修改后均下架为草稿，需要重新审核",
+        "tags": [
+          "website-my-publications"
+        ]
+      }
+    },
+    "/api/website/me/publications/{id}/submit": {
+      "post": {
+        "operationId": "OwnedWebsitePublicationController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicationRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容不合法或包含额外字段"
+          },
+          "401": {
+            "description": "需要有效用户会话"
+          },
+          "404": {
+            "description": "本人信息不存在"
+          },
+          "409": {
+            "description": "版本、状态冲突或超出信息数量上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-my-publications"
+        ]
+      }
+    },
+    "/api/website/me/publications/{id}/withdraw": {
+      "post": {
+        "operationId": "OwnedWebsitePublicationController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicationRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容不合法或包含额外字段"
+          },
+          "401": {
+            "description": "需要有效用户会话"
+          },
+          "404": {
+            "description": "本人信息不存在"
+          },
+          "409": {
+            "description": "版本、状态冲突或超出信息数量上限"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-my-publications"
+        ]
+      }
+    },
+    "/api/admin/website-publications": {
+      "get": {
+        "operationId": "AdminWebsitePublicationController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "artist",
+                "merchant"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 12,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "pending",
+                "published",
+                "rejected",
+                "withdrawn"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPublicationPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或缺少驳回/下架原因"
+          },
+          "401": {
+            "description": "需要后台会话"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "409": {
+            "description": "版本、状态冲突或发布者已注销"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-website-publications"
+        ]
+      }
+    },
+    "/api/admin/website-publications/{id}": {
+      "get": {
+        "operationId": "AdminWebsitePublicationController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或缺少驳回/下架原因"
+          },
+          "401": {
+            "description": "需要后台会话"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "409": {
+            "description": "版本、状态冲突或发布者已注销"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-website-publications"
+        ]
+      }
+    },
+    "/api/admin/website-publications/{id}/review": {
+      "post": {
+        "operationId": "AdminWebsitePublicationController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPublicationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "字段不合法或缺少驳回/下架原因"
+          },
+          "401": {
+            "description": "需要后台会话"
+          },
+          "403": {
+            "description": "角色或 Origin 不允许"
+          },
+          "409": {
+            "description": "版本、状态冲突或发布者已注销"
+          }
+        },
+        "security": [
+          {
+            "adminSession": []
+          }
+        ],
+        "tags": [
+          "admin-website-publications"
+        ]
+      }
+    },
     "/api/me/wallet": {
       "get": {
         "operationId": "WalletController_getWallet",
@@ -12266,6 +12926,896 @@
           "poolId",
           "favorite",
           "viewedAt"
+        ]
+      },
+      "PublicPublicationDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "纯文本内容，不支持 HTML"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ],
+            "description": "平台品牌插画，不代表发布者作品"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "displayName",
+          "title",
+          "summary",
+          "body",
+          "city",
+          "contactText",
+          "coverStyle",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "publishedAt"
+        ]
+      },
+      "PublicPublicationPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPublicationDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items"
+        ]
+      },
+      "OwnedPublicationDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "纯文本内容，不支持 HTML"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ],
+            "description": "平台品牌插画，不代表发布者作品"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "published",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "kind",
+          "displayName",
+          "title",
+          "summary",
+          "body",
+          "city",
+          "contactText",
+          "coverStyle",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "publishedAt",
+          "status",
+          "revision",
+          "reason",
+          "submittedAt",
+          "reviewedAt"
+        ]
+      },
+      "OwnedPublicationPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnedPublicationDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items"
+        ]
+      },
+      "PublicationEventDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fromStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "published",
+              "rejected",
+              "withdrawn"
+            ],
+            "nullable": true
+          },
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "published",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "user",
+              "admin"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "action",
+          "revision",
+          "fromStatus",
+          "toStatus",
+          "reason",
+          "actorType",
+          "createdAt"
+        ]
+      },
+      "OwnedPublicationDetailDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "纯文本内容，不支持 HTML"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ],
+            "description": "平台品牌插画，不代表发布者作品"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "published",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationEventDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "displayName",
+          "title",
+          "summary",
+          "body",
+          "city",
+          "contactText",
+          "coverStyle",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "publishedAt",
+          "status",
+          "revision",
+          "reason",
+          "submittedAt",
+          "reviewedAt",
+          "history"
+        ]
+      },
+      "CreatePublicationDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "纯文本内容，不支持 HTML"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ],
+            "description": "平台品牌插画，不代表发布者作品"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "可选的客户端稳定 ID，供创建请求失败后安全重试"
+          }
+        },
+        "required": [
+          "kind",
+          "displayName",
+          "title",
+          "summary",
+          "body",
+          "city",
+          "contactText",
+          "coverStyle"
+        ]
+      },
+      "UpdatePublicationDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ]
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "PublicationRevisionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "PublicationAuthorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nickname",
+          "deleted"
+        ]
+      },
+      "AdminPublicationDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "纯文本内容，不支持 HTML"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ],
+            "description": "平台品牌插画，不代表发布者作品"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "published",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "author": {
+            "$ref": "#/components/schemas/PublicationAuthorDto"
+          }
+        },
+        "required": [
+          "kind",
+          "displayName",
+          "title",
+          "summary",
+          "body",
+          "city",
+          "contactText",
+          "coverStyle",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "publishedAt",
+          "status",
+          "revision",
+          "reason",
+          "submittedAt",
+          "reviewedAt",
+          "author"
+        ]
+      },
+      "AdminPublicationPageDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPublicationDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "items"
+        ]
+      },
+      "AdminPublicationDetailDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "artist",
+              "merchant"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "纯文本内容，不支持 HTML"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "contactText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "coverStyle": {
+            "type": "string",
+            "enum": [
+              "tide",
+              "moon",
+              "bloom"
+            ],
+            "description": "平台品牌插画，不代表发布者作品"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending",
+              "published",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "author": {
+            "$ref": "#/components/schemas/PublicationAuthorDto"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationEventDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "displayName",
+          "title",
+          "summary",
+          "body",
+          "city",
+          "contactText",
+          "coverStyle",
+          "id",
+          "createdAt",
+          "updatedAt",
+          "publishedAt",
+          "status",
+          "revision",
+          "reason",
+          "submittedAt",
+          "reviewedAt",
+          "author",
+          "history"
+        ]
+      },
+      "ReviewPublicationDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "unpublish"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "驳回、下架必须提供原因"
+          }
+        },
+        "required": [
+          "revision",
+          "decision"
         ]
       },
       "WalletDto": {

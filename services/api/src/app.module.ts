@@ -17,6 +17,7 @@ import { WalletModule } from "./wallet/wallet.module";
 import { AdminModule } from "./admin/admin.module";
 import { WatermarkModule } from "./watermark/watermark.module";
 import { MeModule } from "./me/me.module";
+import { WebsitePublicationModule } from "./website-publications/website-publication.module";
 
 /** 根模块。后续限界上下文(identity/catalog/gacha/order-ledger/social/watermark)在此挂载。 */
 @Module({
@@ -34,6 +35,7 @@ import { MeModule } from "./me/me.module";
     AuthModule,
     CatalogModule,
     MeModule,
+    WebsitePublicationModule,
     WalletModule,
     AssetsModule,
     GachaModule,
