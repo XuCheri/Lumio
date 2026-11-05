@@ -15,6 +15,7 @@ import {
   PublicationRevisionDto,
   PublicPublicationQueryDto,
   ReviewPublicationDto,
+  SubmitPublicationDto,
   UpdatePublicationDto,
 } from "./website-publication.dto";
 
@@ -26,6 +27,8 @@ const valid = {
   body: "第一行\n第二行",
   city: "",
   contactText: "",
+  publisherName: "测试发布人",
+  publisherPhone: "010-55550001",
   coverStyle: "tide",
 };
 const errors = <T extends object>(type: new () => T, value: object) =>
@@ -53,6 +56,12 @@ test("官网发布 DTO：修剪文本、保留换行，拒绝越界、控制字�
     { coverStyle: "https://external.example/image.png" },
     { city: null },
     { contactText: { value: "private" } },
+    { publisherName: null },
+    { publisherName: "a".repeat(81) },
+    { publisherPhone: "javascript:alert(1)" },
+    { publisherPhone: "123" },
+    { publisherPhone: "+123456789012345678901" },
+    { contactConsentAt: "2026-11-05T00:00:00.000Z" },
     { status: "published" },
     { authorId: "other-user" },
     { reviewedBy: "owner" },
@@ -65,6 +74,46 @@ test("官网发布 DTO：修剪文本、保留换行，拒绝越界、控制字�
     errors(CreatePublicationDto, {
       ...valid,
       body: "<script>not HTML</script>",
+    }).length,
+    0,
+  );
+});
+
+test("官网公开联系人：草稿兼容留空，提交要求明确同意，姓名和电话不可伪造为账号字段", () => {
+  const {
+    publisherName: _name,
+    publisherPhone: _phone,
+    ...legacyDraft
+  } = valid;
+  assert.equal(errors(CreatePublicationDto, legacyDraft).length, 0);
+  assert.equal(
+    errors(CreatePublicationDto, {
+      ...valid,
+      publisherName: "",
+      publisherPhone: "",
+    }).length,
+    0,
+  );
+  assert.equal(
+    errors(SubmitPublicationDto, { revision: 1, publicContactConsent: true })
+      .length,
+    0,
+  );
+  for (const consent of [undefined, false, null, "true", 1])
+    assert.ok(
+      errors(SubmitPublicationDto, {
+        revision: 1,
+        publicContactConsent: consent,
+      }).length > 0,
+    );
+  assert.ok(
+    errors(UpdatePublicationDto, { revision: 1, publisherPhone: null }).length >
+      0,
+  );
+  assert.equal(
+    errors(UpdatePublicationDto, {
+      revision: 1,
+      publisherPhone: "+86 138 0000 0001",
     }).length,
     0,
   );

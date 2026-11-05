@@ -56,6 +56,7 @@ test(
       data: users.map((id, index) => ({
         id,
         nickname: `官网测试用户${index}`,
+        phone: `139${String(Date.now() + index).slice(-8)}`,
       })),
     });
     configureHttp(app);
@@ -115,6 +116,8 @@ test(
       body: "作品介绍\n<script>alert('literal text')</script>",
       city: "衡水",
       contactText: "公开工作邮箱：artist@example.test",
+      publisherName: "测试发布人",
+      publisherPhone: "010-55550001",
       coverStyle: "tide",
     };
     const id = input.id!;
@@ -146,6 +149,17 @@ test(
       assert.equal(current.status, "draft");
       assert.equal(current.revision, 1);
       assert.equal(current.history.length, 1);
+      assert.equal(current.contactConsentAt, null);
+      await req(
+        `/website/me/publications/${id}/submit`,
+        400,
+        json({ revision: 1 }),
+      );
+      await req(
+        `/website/me/publications/${id}/submit`,
+        400,
+        json({ revision: 1, publicContactConsent: false }),
+      );
       const retry = (await req("/website/me/publications", 201, json(input)))
         .body;
       assert.deepEqual(retry, current);
@@ -165,7 +179,7 @@ test(
       await req(
         `/website/me/publications/${id}/submit`,
         404,
-        json({ revision: 1 }, bearer(1)),
+        json({ publicContactConsent: true, revision: 1 }, bearer(1)),
       );
       await req(
         `/website/me/publications/${id}/withdraw`,
@@ -210,7 +224,7 @@ test(
           [1, 2].map(() =>
             fetch(
               `${base}/website/me/publications/${id}/submit`,
-              json({ revision: 1 }),
+              json({ publicContactConsent: true, revision: 1 }),
             ),
           ),
         );
@@ -247,6 +261,10 @@ test(
           400,
           json({ revision: 2, decision: "reject", reason: "  " }, owner),
         );
+        await prisma.websitePublication.update({
+          where: { id },
+          data: { feeWaiverReason: "隔离测试：平台内容费用豁免" },
+        });
         const approved = (
           await req(
             `/admin/website-publications/${id}/review`,
@@ -275,6 +293,15 @@ test(
           assert.equal(Object.hasOwn(publicItem, field), false, field);
         assert.equal(publicItem.body, input.body);
         assert.equal(publicItem.contactText, input.contactText);
+        assert.equal(publicItem.publisherName, input.publisherName);
+        assert.equal(publicItem.publisherPhone, input.publisherPhone);
+        assert.notEqual(
+          publicItem.publisherPhone,
+          (await prisma.user.findUniqueOrThrow({ where: { id: users[0] } }))
+            .phone,
+        );
+        assert.equal(Object.hasOwn(publicItem, "contactConsentAt"), false);
+        assert.ok(current.contactConsentAt);
         const listed = (
           await req(
             `/website/publications?kind=artist&q=${encodeURIComponent(prefix)}&pageSize=1`,
@@ -323,7 +350,7 @@ test(
           await req(
             `/website/me/publications/${id}/submit`,
             200,
-            json({ revision: current.revision }),
+            json({ publicContactConsent: true, revision: current.revision }),
           )
         ).body;
         const race = await Promise.all([
@@ -358,7 +385,7 @@ test(
             await req(
               `/website/me/publications/${id}/submit`,
               200,
-              json({ revision: current.revision }),
+              json({ publicContactConsent: true, revision: current.revision }),
             )
           ).body;
           current = (
@@ -395,7 +422,7 @@ test(
           await req(
             `/website/me/publications/${id}/submit`,
             200,
-            json({ revision: current.revision }),
+            json({ publicContactConsent: true, revision: current.revision }),
           )
         ).body;
         current = (
@@ -458,10 +485,15 @@ test(
             }),
           )
         ).body;
+        await prisma.websitePublication.update({
+          where: { id: merchant.id },
+          data: { feeWaiverReason: "隔离测试：平台内容费用豁免" },
+        });
         let item = await service.submit(
           users[0]!,
           merchant.id,
           merchant.revision,
+          true,
         );
         await assert.rejects(
           service.review(randomUUID(), item.id, {
@@ -504,7 +536,7 @@ test(
         ).body;
         assert.equal(item.status, "withdrawn");
         await req(`/website/publications/${item.id}`, 404);
-        item = await service.submit(users[0]!, item.id, item.revision);
+        item = await service.submit(users[0]!, item.id, item.revision, true);
         item = await service.review(admins!.owner.id, item.id, {
           revision: item.revision,
           decision: "approve",
@@ -528,6 +560,7 @@ test(
           users[1]!,
           other.id,
           other.revision,
+          true,
         );
         await prisma.user.update({
           where: { id: users[1] },
@@ -546,6 +579,74 @@ test(
           ).body.author.deleted,
           true,
         );
+      },
+    );
+
+    await t.test(
+      "公开联系人只能来自发布资料；未同意或联系缺失不得提交/批准，修改后须重新确认",
+      async () => {
+        const {
+          publisherName: _name,
+          publisherPhone: _phone,
+          ...legacy
+        } = input;
+        let draft = await service.create(users[2]!, {
+          ...legacy,
+          id: randomUUID(),
+        });
+        assert.equal(draft.publisherName, "");
+        assert.equal(draft.publisherPhone, "");
+        await req(
+          `/website/me/publications/${draft.id}/submit`,
+          400,
+          json(
+            { revision: draft.revision, publicContactConsent: true },
+            bearer(2),
+          ),
+        );
+        draft = await service.update(users[2]!, draft.id, {
+          revision: draft.revision,
+          publisherName: "测试联系人",
+          publisherPhone: "0318-5555001",
+        });
+        draft = await service.submit(users[2]!, draft.id, draft.revision, true);
+        assert.ok(draft.contactConsentAt);
+        await prisma.websitePublication.update({
+          where: { id: draft.id },
+          data: { contactConsentAt: null },
+        });
+        await req(
+          `/admin/website-publications/${draft.id}/review`,
+          400,
+          json({ revision: draft.revision, decision: "approve" }, owner),
+        );
+        draft = await service.update(users[2]!, draft.id, {
+          revision: draft.revision,
+          publisherPhone: "0318-5555002",
+        });
+        assert.equal(draft.contactConsentAt, null);
+        draft = await service.submit(users[2]!, draft.id, draft.revision, true);
+        await prisma.websitePublication.update({
+          where: { id: draft.id },
+          data: { feeWaiverReason: "隔离测试：联系信息费用豁免" },
+        });
+        draft = await service.review(admins!.owner.id, draft.id, {
+          revision: draft.revision,
+          decision: "approve",
+        });
+        const publicContact = (await req(`/website/publications/${draft.id}`))
+          .body;
+        assert.equal(publicContact.publisherName, "测试联系人");
+        assert.equal(publicContact.publisherPhone, "0318-5555002");
+        assert.equal(Object.hasOwn(publicContact, "phone"), false);
+        assert.equal(Object.hasOwn(publicContact, "contactConsentAt"), false);
+        draft = await service.update(users[2]!, draft.id, {
+          revision: draft.revision,
+          publisherName: "新测试联系人",
+        });
+        assert.equal(draft.contactConsentAt, null);
+        await req(`/website/publications/${draft.id}`, 404);
+        await prisma.websitePublication.delete({ where: { id: draft.id } });
       },
     );
 

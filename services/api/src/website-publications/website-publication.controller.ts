@@ -44,6 +44,7 @@ import {
   PublicPublicationPageDto,
   PublicPublicationQueryDto,
   ReviewPublicationDto,
+  SubmitPublicationDto,
   UpdatePublicationDto,
 } from "./website-publication.dto";
 import { WebsitePublicationService } from "./website-publication.service";
@@ -127,9 +128,14 @@ export class OwnedWebsitePublicationController {
   submit(
     @CurrentUserId() userId: string,
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() input: PublicationRevisionDto,
+    @Body() input: SubmitPublicationDto,
   ) {
-    return this.publications.submit(userId, id, input.revision);
+    return this.publications.submit(
+      userId,
+      id,
+      input.revision,
+      input.publicContactConsent,
+    );
   }
   @Post(":id/withdraw")
   @HttpCode(200)

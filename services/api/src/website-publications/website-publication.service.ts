@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { Prisma, type WebsitePublication } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { PUBLIC_PUBLISHER_PHONE } from "./website-publication.dto";
 import type {
   CreatePublicationDto,
   PrivatePublicationQueryDto,
@@ -25,9 +26,11 @@ const FIELDS = [
   "body",
   "city",
   "contactText",
+  "publisherName",
+  "publisherPhone",
   "coverStyle",
 ] as const;
-const OPEN_STATUSES = ["draft", "pending", "rejected"] as const;
+const OPEN_STATUSES = ["draft", "pending", "approved", "rejected"] as const;
 export const MAX_OPEN_PUBLICATIONS = 50;
 export const MAX_PUBLICATIONS_PER_USER = 200;
 const conflict = () =>
@@ -37,6 +40,7 @@ const notFound = () => new NotFoundException("信息不存在或暂未公开");
 // Explicit field allowlists keep private account/review metadata off the website.
 export const publicPublication = (item: WebsitePublication) => ({
   id: item.id,
+  isDemo: item.isDemo,
   kind: item.kind,
   displayName: item.displayName,
   title: item.title,
@@ -44,6 +48,8 @@ export const publicPublication = (item: WebsitePublication) => ({
   body: item.body,
   city: item.city,
   contactText: item.contactText,
+  publisherName: item.publisherName,
+  publisherPhone: item.publisherPhone,
   coverStyle: item.coverStyle,
   createdAt: item.createdAt.toISOString(),
   updatedAt: item.updatedAt.toISOString(),
@@ -51,6 +57,9 @@ export const publicPublication = (item: WebsitePublication) => ({
 });
 export const ownedPublication = (item: WebsitePublication) => ({
   ...publicPublication(item),
+  contactConsentAt: item.contactConsentAt?.toISOString() ?? null,
+  publicationFeePaidAt: item.publicationFeePaidAt?.toISOString() ?? null,
+  feeWaiverReason: item.feeWaiverReason,
   status: item.status,
   revision: item.revision,
   reason: item.reason,
@@ -297,7 +306,12 @@ export class WebsitePublicationService {
     return this.prisma
       .$transaction(async (tx) => {
         await this.lockAccount(tx, userId);
-        const { id = randomUUID(), ...fields } = input;
+        const { id = randomUUID(), ...suppliedFields } = input;
+        const fields = {
+          ...suppliedFields,
+          publisherName: suppliedFields.publisherName ?? "",
+          publisherPhone: suppliedFields.publisherPhone ?? "",
+        };
         const existing = await tx.websitePublication.findUnique({
           where: { id },
         });
@@ -357,6 +371,14 @@ export class WebsitePublicationService {
         where: { id, authorId: userId, revision },
         data: {
           ...fields,
+          ...((
+            ["publisherName", "publisherPhone", "contactText"] as const
+          ).some(
+            (field) =>
+              fields[field] !== undefined && fields[field] !== before[field],
+          )
+            ? { contactConsentAt: null }
+            : {}),
           status: "draft",
           revision: { increment: 1 },
           reason: "",
@@ -373,7 +395,25 @@ export class WebsitePublicationService {
     });
   }
 
-  async submit(userId: string, id: string, revision: number) {
+  private requirePublicContact(item: WebsitePublication) {
+    if (
+      !item.publisherName.trim() ||
+      !item.publisherPhone ||
+      !PUBLIC_PUBLISHER_PHONE.test(item.publisherPhone)
+    )
+      throw new BadRequestException(
+        "请填写可公开的发布人姓名和有效联系电话后再提交",
+      );
+  }
+
+  async submit(
+    userId: string,
+    id: string,
+    revision: number,
+    publicContactConsent: true,
+  ) {
+    if (publicContactConsent !== true)
+      throw new BadRequestException("请确认同意公开发布人姓名、电话和信息");
     return this.prisma.$transaction(async (tx) => {
       await this.lockAccount(tx, userId);
       const before = await this.findOwned(tx, userId, id);
@@ -382,11 +422,13 @@ export class WebsitePublicationService {
         !["draft", "rejected", "withdrawn"].includes(before.status)
       )
         throw conflict();
+      this.requirePublicContact(before);
       if (before.status === "withdrawn") await this.checkOpenLimit(tx, userId);
       const changed = await tx.websitePublication.updateMany({
         where: { id, authorId: userId, revision, status: before.status },
         data: {
           status: "pending",
+          contactConsentAt: new Date(),
           revision: { increment: 1 },
           reason: "",
           submittedAt: new Date(),
@@ -441,11 +483,20 @@ export class WebsitePublicationService {
         before.status !== expectedStatus
       )
         throw conflict();
-      if (input.decision === "approve" && user.deletedAt !== null)
-        throw new ConflictException("发布者账号已注销，无法通过审核");
+      if (input.decision === "approve") {
+        if (user.deletedAt !== null)
+          throw new ConflictException("发布者账号已注销，无法通过审核");
+        this.requirePublicContact(before);
+        if (!before.contactConsentAt)
+          throw new BadRequestException(
+            "发布者尚未确认公开姓名和电话，请退回补充后重新提交",
+          );
+      }
       const status =
         input.decision === "approve"
-          ? "published"
+          ? before.publicationFeePaidAt || before.feeWaiverReason.trim()
+            ? "published"
+            : "approved"
           : input.decision === "reject"
             ? "rejected"
             : "withdrawn";
@@ -465,6 +516,12 @@ export class WebsitePublicationService {
       const after = await tx.websitePublication.findUniqueOrThrow({
         where: { id },
       });
+      if (after.status === "published" && after.publicationFeePaidAt) {
+        await tx.websitePublicationPaymentOrder.updateMany({
+          where: { publicationId: id, status: "paid_review_required" },
+          data: { status: "paid" },
+        });
+      }
       await this.record(tx, after, before, adminId, "admin", input.decision);
       return this.adminDetail(tx, id);
     });

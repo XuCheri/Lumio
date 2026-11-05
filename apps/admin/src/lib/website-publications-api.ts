@@ -4,13 +4,21 @@ export type PublicationKind = "artist" | "merchant";
 export type PublicationStatus =
   | "draft"
   | "pending"
+  | "approved"
   | "published"
   | "rejected"
   | "withdrawn";
 export type PublicationDecision = "approve" | "reject" | "unpublish";
 
 export interface PublicationHistory {
-  action: "create" | "edit" | "submit" | "withdraw" | PublicationDecision;
+  action:
+    | "create"
+    | "edit"
+    | "submit"
+    | "withdraw"
+    | "payment"
+    | "import"
+    | PublicationDecision;
   revision: number;
   fromStatus: PublicationStatus | null;
   toStatus: PublicationStatus;
@@ -28,6 +36,11 @@ export interface WebsitePublication {
   body: string;
   city: string;
   contactText: string;
+  publisherName: string;
+  publisherPhone: string;
+  contactConsentAt: string | null;
+  isDemo: boolean;
+  feeWaiverReason: string;
   coverStyle: "tide" | "moon" | "bloom";
   status: PublicationStatus;
   revision: number;
@@ -51,6 +64,7 @@ export interface WebsitePublicationPage {
 export const publicationStatusLabels: Record<PublicationStatus, string> = {
   draft: "草稿",
   pending: "待审核",
+  approved: "审核通过／待付款",
   published: "已发布",
   rejected: "已退回",
   withdrawn: "已撤回／下架",

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import {
+  Equals,
   IsIn,
   IsInt,
   IsString,
@@ -17,6 +18,7 @@ export const PUBLICATION_KINDS = ["artist", "merchant"] as const;
 export const PUBLICATION_STATUSES = [
   "draft",
   "pending",
+  "approved",
   "published",
   "rejected",
   "withdrawn",
@@ -29,6 +31,8 @@ const trim = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim() : value;
 const supplied = (_object: unknown, value: unknown) => value !== undefined;
 // Keep newlines/tabs, reject unsupported PostgreSQL NUL and other control bytes.
+export const PUBLIC_PUBLISHER_PHONE =
+  /^(?:|(?=(?:\D*\d){7,20}\D*$)\+?\d[\d ()-]{5,28}\d)$/;
 const TEXT = /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/u;
 
 export class PublicationFieldsDto {
@@ -85,6 +89,28 @@ export class PublicationFieldsDto {
   @Matches(TEXT)
   contactText!: string;
 
+  @ApiPropertyOptional({
+    maxLength: 80,
+    description: "自愿向所有访客公开的发布人姓名；提交审核时必填",
+  })
+  @ValidateIf(supplied)
+  @Transform(trim)
+  @IsString()
+  @MaxLength(80)
+  @Matches(TEXT)
+  publisherName?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 30,
+    description: "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填",
+  })
+  @ValidateIf(supplied)
+  @Transform(trim)
+  @IsString()
+  @MaxLength(30)
+  @Matches(PUBLIC_PUBLISHER_PHONE)
+  publisherPhone?: string;
+
   @ApiProperty({
     enum: PUBLICATION_COVERS,
     description: "平台品牌插画，不代表发布者作品",
@@ -109,6 +135,16 @@ export class PublicationRevisionDto {
   @Min(1)
   @Max(2147483646)
   revision!: number;
+}
+
+export class SubmitPublicationDto extends PublicationRevisionDto {
+  @ApiProperty({
+    type: Boolean,
+    enum: [true],
+    description: "明确同意姓名、联系电话和信息向未登录访客公开",
+  })
+  @Equals(true, { message: "请确认同意公开发布人姓名、电话和信息" })
+  publicContactConsent!: true;
 }
 
 export class UpdatePublicationDto extends PublicationRevisionDto {
@@ -158,6 +194,28 @@ export class UpdatePublicationDto extends PublicationRevisionDto {
   @MaxLength(200)
   @Matches(TEXT)
   contactText?: string;
+  @ApiPropertyOptional({
+    maxLength: 80,
+    description: "自愿向所有访客公开的发布人姓名；提交审核时必填",
+  })
+  @ValidateIf(supplied)
+  @Transform(trim)
+  @IsString()
+  @MaxLength(80)
+  @Matches(TEXT)
+  publisherName?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 30,
+    description: "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填",
+  })
+  @ValidateIf(supplied)
+  @Transform(trim)
+  @IsString()
+  @MaxLength(30)
+  @Matches(PUBLIC_PUBLISHER_PHONE)
+  publisherPhone?: string;
+
   @ApiPropertyOptional({ enum: PUBLICATION_COVERS })
   @ValidateIf(supplied)
   @IsIn(PUBLICATION_COVERS)
@@ -224,6 +282,9 @@ export class PrivatePublicationQueryDto extends PublicPublicationQueryDto {
 }
 
 export class PublicPublicationDto extends PublicationFieldsDto {
+  @ApiProperty({ type: Boolean }) isDemo!: boolean;
+  @ApiProperty({ maxLength: 80 }) declare publisherName: string;
+  @ApiProperty({ maxLength: 30 }) declare publisherPhone: string;
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty({ format: "date-time" }) createdAt!: string;
   @ApiProperty({ format: "date-time" }) updatedAt!: string;
@@ -232,6 +293,11 @@ export class PublicPublicationDto extends PublicationFieldsDto {
 }
 
 export class OwnedPublicationDto extends PublicPublicationDto {
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  publicationFeePaidAt!: string | null;
+  @ApiProperty() feeWaiverReason!: string;
+  @ApiProperty({ type: String, format: "date-time", nullable: true })
+  contactConsentAt!: string | null;
   @ApiProperty({ enum: PUBLICATION_STATUSES }) status!: PublicationStatus;
   @ApiProperty({ type: "integer", minimum: 1 }) revision!: number;
   @ApiProperty() reason!: string;

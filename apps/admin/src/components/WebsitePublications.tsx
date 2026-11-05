@@ -32,6 +32,8 @@ import { useAdminProfile } from "./AdminProfileContext";
 
 const actionLabels: Record<PublicationHistory["action"], string> = {
   create: "保存草稿",
+  payment: "付款核验",
+  import: "平台内容导入",
   edit: "修改信息",
   submit: "提交审核",
   withdraw: "撤回信息",
@@ -48,6 +50,7 @@ function StatusTag({ status }: { status: PublicationStatus }) {
   const color = {
     draft: "default",
     pending: "processing",
+    approved: "warning",
     published: "success",
     rejected: "warning",
     withdrawn: "default",
@@ -133,7 +136,10 @@ function ReviewDialog({
       setReason("");
       setNotice(
         {
-          approve: "审核通过，信息已公开展示。",
+          approve:
+            result.status === "approved"
+              ? "审核通过，发布者付款核验后公开展示。"
+              : "审核通过，信息已公开展示。",
           reject: "已退回，发布者可查看原因并修改后重新提交。",
           unpublish: "已下架，信息不再公开展示。",
         }[decision],
@@ -204,6 +210,20 @@ function ReviewDialog({
               <Descriptions.Item label="公开名称">
                 {row.displayName}
               </Descriptions.Item>
+              <Descriptions.Item label="公开联系人">
+                {row.publisherName || "未填写"}
+              </Descriptions.Item>
+              <Descriptions.Item label="公开电话">
+                {row.publisherPhone || "未填写"}
+              </Descriptions.Item>
+              <Descriptions.Item label="公开同意时间">
+                {timeLabel(row.contactConsentAt)}
+              </Descriptions.Item>
+              <Descriptions.Item label="发布费用">
+                {row.feeWaiverReason
+                  ? `豁免：${row.feeWaiverReason}`
+                  : "按收费规则核验付款"}
+              </Descriptions.Item>
               <Descriptions.Item label="所在城市">
                 {row.city || "未填写"}
               </Descriptions.Item>
@@ -268,7 +288,7 @@ function ReviewDialog({
             ) : row.status === "pending" || row.status === "published" ? (
               <>
                 <Typography.Text type="secondary">
-                  核对发布主体、内容与联系说明后操作。通过审核会在官网公开展示；退回和下架原因会展示给发布者。
+                  核对发布主体、内容与联系说明后操作。普通信息通过审核后进入待付款状态，核验到账后公开；已付费或有明确费用豁免的信息直接公开。退回和下架原因会展示给发布者。
                 </Typography.Text>
                 <Input.TextArea
                   aria-label="官网审核意见"
@@ -293,7 +313,7 @@ function ReviewDialog({
                         disabled={!canReview}
                         onClick={() => void decide("approve")}
                       >
-                        通过并公开
+                        通过审核
                       </Button>
                       <Button
                         danger

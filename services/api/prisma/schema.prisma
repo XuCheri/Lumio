@@ -171,6 +171,7 @@ model AdminAuditLog {
 
 model User {
   websitePublications WebsitePublication[]
+  websitePublicationPayments WebsitePublicationPaymentOrder[]
   poolFavorites UserPoolFavorite[]
   poolHistory   UserPoolHistory[]
   profileAvatars ProfileAvatar[]
@@ -225,6 +226,7 @@ enum WebsitePublicationKind {
 enum WebsitePublicationStatus {
   draft
   pending
+  approved
   published
   rejected
   withdrawn
@@ -237,27 +239,34 @@ enum WebsitePublicationCoverStyle {
 }
 
 model WebsitePublication {
-  id           String                       @id @default(uuid()) @db.Uuid
-  authorId     String
-  author       User                         @relation(fields: [authorId], references: [id], onDelete: Restrict)
-  kind         WebsitePublicationKind
-  displayName  String                       @db.VarChar(80)
-  title        String                       @db.VarChar(120)
-  summary      String                       @db.VarChar(240)
-  body         String                       @db.VarChar(12000)
-  city         String                       @default("") @db.VarChar(80)
-  contactText  String                       @default("") @db.VarChar(200)
-  coverStyle   WebsitePublicationCoverStyle  @default(tide)
-  status       WebsitePublicationStatus     @default(draft)
-  revision     Int                          @default(1)
-  reason       String                       @default("") @db.VarChar(1000)
-  submittedAt  DateTime?
-  reviewedAt   DateTime?
-  publishedAt  DateTime?
-  reviewedBy   String?
-  createdAt    DateTime                     @default(now())
-  updatedAt    DateTime                     @updatedAt
-  events       WebsitePublicationEvent[]
+  id                   String                           @id @default(uuid()) @db.Uuid
+  authorId             String
+  author               User                             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  kind                 WebsitePublicationKind
+  displayName          String                           @db.VarChar(80)
+  title                String                           @db.VarChar(120)
+  summary              String                           @db.VarChar(240)
+  body                 String                           @db.VarChar(12000)
+  city                 String                           @default("") @db.VarChar(80)
+  contactText          String                           @default("") @db.VarChar(200)
+  publisherName        String                           @default("") @db.VarChar(80)
+  publisherPhone       String                           @default("") @db.VarChar(30)
+  contactConsentAt     DateTime?
+  coverStyle           WebsitePublicationCoverStyle     @default(tide)
+  status               WebsitePublicationStatus         @default(draft)
+  revision             Int                              @default(1)
+  reason               String                           @default("") @db.VarChar(1000)
+  submittedAt          DateTime?
+  reviewedAt           DateTime?
+  publishedAt          DateTime?
+  reviewedBy           String?
+  createdAt            DateTime                         @default(now())
+  updatedAt            DateTime                         @updatedAt
+  events               WebsitePublicationEvent[]
+  paymentOrders        WebsitePublicationPaymentOrder[]
+  publicationFeePaidAt DateTime?
+  isDemo               Boolean                          @default(false)
+  feeWaiverReason      String                           @default("") @db.VarChar(200)
 
   @@index([authorId, updatedAt, id])
   @@index([status, kind, publishedAt, id])
@@ -1202,7 +1211,6 @@ model HomeAdvertisement {
   @@index([createdAt, id])
 }
 
-
 // Uploads can precede advertisement creation. adId is therefore a binding,
 // not a foreign key to an advertisement that may not yet exist.
 enum HomeAdImageStatus {
@@ -1258,4 +1266,33 @@ model ProfileAvatar {
 
   @@index([userId, createdAt, id])
   @@index([status, leaseUntil])
+}
+
+// Website fees are independent of App wallet/membership payments.
+enum WebsitePublicationPaymentStatus {
+  pending
+  paid
+  closed
+  paid_review_required
+}
+
+model WebsitePublicationPaymentOrder {
+  author              User                            @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  id                  String                          @id @default(uuid()) @db.Uuid
+  requestId           String                          @unique @db.Uuid
+  publicationId       String                          @db.Uuid
+  publication         WebsitePublication              @relation(fields: [publicationId], references: [id], onDelete: Restrict)
+  authorId            String
+  publicationRevision Int
+  amountFen           Int
+  terminal            String                          @db.VarChar(3)
+  status              WebsitePublicationPaymentStatus @default(pending)
+  tradeNo             String?                         @unique @db.VarChar(64)
+  expiresAt           DateTime
+  paidAt              DateTime?
+  createdAt           DateTime                        @default(now())
+  updatedAt           DateTime                        @updatedAt
+
+  @@index([authorId, createdAt, id])
+  @@index([publicationId, status])
 }

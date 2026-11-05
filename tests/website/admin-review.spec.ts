@@ -72,16 +72,27 @@ test("官网信息审核：退回重提、并发保护、公开和下架、只�
           body: '<img src="invalid-publication-image" onerror="window.__publicationXss = true">\n插画合作说明。',
           city: "衡水",
           contactText: "请通过官网支持邮箱咨询。",
+          publisherName: "审核测试发布人",
+          publisherPhone: "010-55550124",
           coverStyle: "tide",
         },
       },
     );
     expect(created.status(), await created.text()).toBe(201);
     let row = await created.json();
+    // Explicit platform waiver in the dedicated fixture; never fabricate paid.
+    expect(
+      (
+        await prisma.websitePublication.updateMany({
+          where: { id, authorId: account.user.id },
+          data: { feeWaiverReason: "隔离浏览器审核测试平台豁免：不产生收费" },
+        })
+      ).count,
+    ).toBe(1);
     async function submit() {
       const response = await context.request.post(`${userPath}/submit`, {
         headers,
-        data: { revision: row.revision },
+        data: { revision: row.revision, publicContactConsent: true },
       });
       expect(response.status(), await response.text()).toBe(200);
       row = await response.json();
@@ -104,9 +115,9 @@ test("官网信息审核：退回重提、并发保护、公开和下架、只�
     await expect(viewer.getByRole("dialog")).toContainText(
       "当前账号为只读权限",
     );
-    await expect(
-      viewer.getByRole("button", { name: "通过并公开" }),
-    ).toHaveCount(0);
+    await expect(viewer.getByRole("button", { name: "通过审核" })).toHaveCount(
+      0,
+    );
     const denied = await viewerContext.request.post(
       `${api}/admin/website-publications/${id}/review`,
       {
@@ -143,26 +154,26 @@ test("官网信息审核：退回重提、并发保护、公开和下架、只�
     await submit();
     await dialog.getByRole("button", { name: "重新读取最新内容" }).click();
     await expect(
-      dialog.getByRole("button", { name: "通过并公开" }),
+      dialog.getByRole("button", { name: "通过审核" }),
     ).toBeEnabled();
 
     // Author edits after the reviewer opens the record: old approval must fail.
     await edit("另一窗口刚修改的合作范围");
-    await dialog.getByRole("button", { name: "通过并公开" }).click();
+    await dialog.getByRole("button", { name: "通过审核" }).click();
     await expect(dialog.getByRole("alert")).toContainText(
       "重新读取最新内容后再审核",
     );
     await expect(
-      dialog.getByRole("button", { name: "通过并公开" }),
+      dialog.getByRole("button", { name: "通过审核" }),
     ).toBeDisabled();
     await dialog.getByRole("button", { name: "重新读取最新内容" }).click();
     await expect(dialog).toContainText("另一窗口刚修改的合作范围");
-    await expect(
-      dialog.getByRole("button", { name: "通过并公开" }),
-    ).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "通过审核" })).toHaveCount(
+      0,
+    );
     await submit();
     await dialog.getByRole("button", { name: "重新读取最新内容" }).click();
-    await dialog.getByRole("button", { name: "通过并公开" }).click();
+    await dialog.getByRole("button", { name: "通过审核" }).click();
     await expect(dialog.getByRole("status")).toContainText("信息已公开展示");
     const published = await context.request.get(
       `${api}/website/publications/${id}`,
@@ -170,6 +181,9 @@ test("官网信息审核：退回重提、并发保护、公开和下架、只�
     expect(published.status()).toBe(200);
     const publicData = await published.json();
     expect(publicData.title).toBe(title);
+    expect(publicData.publisherName).toBe("审核测试发布人");
+    expect(publicData.publisherPhone).toBe("010-55550124");
+    expect(publicData).not.toHaveProperty("contactConsentAt");
     expect(publicData).not.toHaveProperty("author");
     expect(publicData).not.toHaveProperty("reason");
     await dialog.getByRole("button", { name: "下架信息" }).click();

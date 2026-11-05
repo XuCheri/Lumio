@@ -6167,6 +6167,235 @@
         ]
       }
     },
+    "/api/website/payments/config": {
+      "get": {
+        "operationId": "PublicWebsitePaymentController_config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsitePaymentConfigDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "website-payments"
+        ]
+      }
+    },
+    "/api/website/payments/alipay/notify": {
+      "post": {
+        "operationId": "PublicWebsitePaymentController_notify",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "website-payments"
+        ]
+      }
+    },
+    "/api/website/me/publications/{id}/payment": {
+      "get": {
+        "operationId": "OwnedWebsitePaymentController_state",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsitePaymentStateDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-payments"
+        ]
+      },
+      "post": {
+        "operationId": "OwnedWebsitePaymentController_prepare",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareWebsitePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedWebsitePaymentDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-payments"
+        ]
+      }
+    },
+    "/api/website/me/publication-payments": {
+      "get": {
+        "operationId": "OwnedWebsitePaymentController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsitePaymentPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-payments"
+        ]
+      }
+    },
+    "/api/website/me/publication-payments/{id}/reconcile": {
+      "post": {
+        "operationId": "OwnedWebsitePaymentController_reconcile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsitePaymentResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-payments"
+        ]
+      }
+    },
+    "/api/website/me/publication-payments/{id}/cancel": {
+      "post": {
+        "operationId": "OwnedWebsitePaymentController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebsitePaymentResultDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "website-payments"
+        ]
+      }
+    },
     "/api/website/publications": {
       "get": {
         "operationId": "PublicWebsitePublicationController_list",
@@ -6321,6 +6550,7 @@
               "enum": [
                 "draft",
                 "pending",
+                "approved",
                 "published",
                 "rejected",
                 "withdrawn"
@@ -6530,7 +6760,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PublicationRevisionDto"
+                "$ref": "#/components/schemas/SubmitPublicationDto"
               }
             }
           }
@@ -6681,6 +6911,7 @@
               "enum": [
                 "draft",
                 "pending",
+                "approved",
                 "published",
                 "rejected",
                 "withdrawn"
@@ -12928,6 +13159,243 @@
           "viewedAt"
         ]
       },
+      "WebsitePaymentConfigDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "paid_publication"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priceFen": {
+            "type": "integer",
+            "nullable": true
+          },
+          "terminals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "pc",
+                "wap"
+              ]
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "enabled",
+          "priceFen",
+          "terminals",
+          "message"
+        ]
+      },
+      "WebsitePaymentOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicationRevision": {
+            "type": "integer"
+          },
+          "amountFen": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "terminal": {
+            "type": "string",
+            "enum": [
+              "pc",
+              "wap"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "closed",
+              "paid_review_required"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "publicationId",
+          "publicationRevision",
+          "amountFen",
+          "terminal",
+          "status",
+          "createdAt",
+          "expiresAt",
+          "paidAt"
+        ]
+      },
+      "WebsitePaymentStateDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "paid_publication"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priceFen": {
+            "type": "integer",
+            "nullable": true
+          },
+          "terminals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "pc",
+                "wap"
+              ]
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "waived": {
+            "type": "boolean"
+          },
+          "order": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WebsitePaymentOrderDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "enabled",
+          "priceFen",
+          "terminals",
+          "message",
+          "paid",
+          "waived",
+          "order"
+        ]
+      },
+      "PrepareWebsitePaymentDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "terminal": {
+            "type": "string",
+            "enum": [
+              "pc",
+              "wap"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "revision",
+          "terminal"
+        ]
+      },
+      "PreparedWebsitePaymentDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/WebsitePaymentOrderDto"
+          },
+          "checkoutUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order",
+          "checkoutUrl"
+        ]
+      },
+      "WebsitePaymentPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebsitePaymentOrderDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "WebsitePaymentResultDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/WebsitePaymentOrderDto"
+          },
+          "publicationStatus": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order",
+          "publicationStatus",
+          "message"
+        ]
+      },
       "PublicPublicationDto": {
         "type": "object",
         "properties": {
@@ -12968,6 +13436,16 @@
             "maxLength": 200,
             "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
           },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
+          },
           "coverStyle": {
             "type": "string",
             "enum": [
@@ -12976,6 +13454,9 @@
               "bloom"
             ],
             "description": "平台品牌插画，不代表发布者作品"
+          },
+          "isDemo": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -13004,6 +13485,7 @@
           "city",
           "contactText",
           "coverStyle",
+          "isDemo",
           "id",
           "createdAt",
           "updatedAt",
@@ -13081,6 +13563,16 @@
             "maxLength": 200,
             "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
           },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
+          },
           "coverStyle": {
             "type": "string",
             "enum": [
@@ -13089,6 +13581,9 @@
               "bloom"
             ],
             "description": "平台品牌插画，不代表发布者作品"
+          },
+          "isDemo": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -13107,11 +13602,25 @@
             "format": "date-time",
             "nullable": true
           },
+          "publicationFeePaidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "feeWaiverReason": {
+            "type": "string"
+          },
+          "contactConsentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
               "draft",
               "pending",
+              "approved",
               "published",
               "rejected",
               "withdrawn"
@@ -13144,10 +13653,14 @@
           "city",
           "contactText",
           "coverStyle",
+          "isDemo",
           "id",
           "createdAt",
           "updatedAt",
           "publishedAt",
+          "publicationFeePaidAt",
+          "feeWaiverReason",
+          "contactConsentAt",
           "status",
           "revision",
           "reason",
@@ -13201,6 +13714,7 @@
             "enum": [
               "draft",
               "pending",
+              "approved",
               "published",
               "rejected",
               "withdrawn"
@@ -13212,6 +13726,7 @@
             "enum": [
               "draft",
               "pending",
+              "approved",
               "published",
               "rejected",
               "withdrawn"
@@ -13282,6 +13797,16 @@
             "maxLength": 200,
             "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
           },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
+          },
           "coverStyle": {
             "type": "string",
             "enum": [
@@ -13290,6 +13815,9 @@
               "bloom"
             ],
             "description": "平台品牌插画，不代表发布者作品"
+          },
+          "isDemo": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -13308,11 +13836,25 @@
             "format": "date-time",
             "nullable": true
           },
+          "publicationFeePaidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "feeWaiverReason": {
+            "type": "string"
+          },
+          "contactConsentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
               "draft",
               "pending",
+              "approved",
               "published",
               "rejected",
               "withdrawn"
@@ -13351,10 +13893,14 @@
           "city",
           "contactText",
           "coverStyle",
+          "isDemo",
           "id",
           "createdAt",
           "updatedAt",
           "publishedAt",
+          "publicationFeePaidAt",
+          "feeWaiverReason",
+          "contactConsentAt",
           "status",
           "revision",
           "reason",
@@ -13402,6 +13948,16 @@
             "type": "string",
             "maxLength": 200,
             "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
+          },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
           },
           "coverStyle": {
             "type": "string",
@@ -13472,6 +14028,16 @@
             "type": "string",
             "maxLength": 200
           },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
+          },
           "coverStyle": {
             "type": "string",
             "enum": [
@@ -13483,6 +14049,27 @@
         },
         "required": [
           "revision"
+        ]
+      },
+      "SubmitPublicationDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483646
+          },
+          "publicContactConsent": {
+            "type": "number",
+            "enum": [
+              true
+            ],
+            "description": "明确同意姓名、联系电话和信息向未登录访客公开"
+          }
+        },
+        "required": [
+          "revision",
+          "publicContactConsent"
         ]
       },
       "PublicationRevisionDto": {
@@ -13557,6 +14144,16 @@
             "maxLength": 200,
             "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
           },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
+          },
           "coverStyle": {
             "type": "string",
             "enum": [
@@ -13565,6 +14162,9 @@
               "bloom"
             ],
             "description": "平台品牌插画，不代表发布者作品"
+          },
+          "isDemo": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -13583,11 +14183,25 @@
             "format": "date-time",
             "nullable": true
           },
+          "publicationFeePaidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "feeWaiverReason": {
+            "type": "string"
+          },
+          "contactConsentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
               "draft",
               "pending",
+              "approved",
               "published",
               "rejected",
               "withdrawn"
@@ -13623,10 +14237,14 @@
           "city",
           "contactText",
           "coverStyle",
+          "isDemo",
           "id",
           "createdAt",
           "updatedAt",
           "publishedAt",
+          "publicationFeePaidAt",
+          "feeWaiverReason",
+          "contactConsentAt",
           "status",
           "revision",
           "reason",
@@ -13706,6 +14324,16 @@
             "maxLength": 200,
             "description": "审核通过后对所有访客公开，请勿填写私人敏感信息"
           },
+          "publisherName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "自愿向所有访客公开的发布人姓名；提交审核时必填"
+          },
+          "publisherPhone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "自愿公开的联系电话，支持手机号或含区号的固定电话；提交时必填"
+          },
           "coverStyle": {
             "type": "string",
             "enum": [
@@ -13714,6 +14342,9 @@
               "bloom"
             ],
             "description": "平台品牌插画，不代表发布者作品"
+          },
+          "isDemo": {
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -13732,11 +14363,25 @@
             "format": "date-time",
             "nullable": true
           },
+          "publicationFeePaidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "feeWaiverReason": {
+            "type": "string"
+          },
+          "contactConsentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
               "draft",
               "pending",
+              "approved",
               "published",
               "rejected",
               "withdrawn"
@@ -13778,10 +14423,14 @@
           "city",
           "contactText",
           "coverStyle",
+          "isDemo",
           "id",
           "createdAt",
           "updatedAt",
           "publishedAt",
+          "publicationFeePaidAt",
+          "feeWaiverReason",
+          "contactConsentAt",
           "status",
           "revision",
           "reason",

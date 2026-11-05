@@ -1,73 +1,61 @@
 # 光与水官网与信息发布平台
 
-更新：2026-11-04。本文描述本轮源码与发布方法；是否已上线以及实际验证结果，以[本轮验收记录](verification/2026-11-04-website-publications.md)为准。9 月的静态官网上线记录不代表本轮新增功能已部署。
+更新：2026-11-05。本文说明当前源码与发布方法。本次增加公开联系人、有偿发布与订单流程；**本轮部署和公网验收尚未完成**，实际状态见[2026-11-05 验收记录](verification/2026-11-05-website-paid-publications.md)。[2026-11-04 上线记录](verification/2026-11-04-website-publications.md)只代表此前版本。
 
-## 功能与页面
+## 页面与业务
 
-官网仍由 `apps/website/` 的 HTML、CSS、JavaScript 静态文件提供，通过同源 `/api` 接入现有 NestJS API 和 PostgreSQL。它已从公司与 App 规划展示页扩展为画师、商家信息发布平台；前端文件无需 npm 构建，不需要新增常驻官网 Node 服务。
+官网使用 `apps/website/` 的静态 HTML、CSS、JavaScript，经同源 `/api` 接入 NestJS 和 PostgreSQL，不增加常驻官网 Node 服务。视觉沿用根目录 `DESIGN.md` 的创意画廊规范；品牌概念插画不冒充发布者作品。
 
-| 页面                           | 内容                                                              |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `/`                            | 创意画廊首页、品牌概念插画、真实公开信息、发布入口及 App 产品规划 |
-| `/directory.html`              | 画师／商家类别、关键词搜索、分页的公开信息目录                    |
-| `/publication.html?id=<uuid>`  | 单条已审核公开信息；未公开、撤回、下架与不存在的信息不返回正文    |
-| `/studio.html`                 | 账号登录／注册、我的发布、保存草稿、提交审核、修改重审、撤回      |
-| `/about.html`、`/support.html` | 主体介绍、客服、合作及投诉联系方式                                |
-| `/privacy.html`、`/terms.html` | 当前官网账号、内容处理说明及发布规则                              |
-| `/404.html`                    | 错误页；不存在的 URL 仍须返回 HTTP 404                            |
+| 页面                           | 功能                                                     |
+| ------------------------------ | -------------------------------------------------------- |
+| `/`                            | 公司、产品规划、公开介绍、信息发布入口                   |
+| `/directory.html`              | 画师／商家公开目录、搜索、筛选、分页，每页 18 条         |
+| `/publication.html?id=<uuid>`  | 公开姓名、联系电话、摘要和全文；游客无需登录或付款阅读   |
+| `/studio.html`                 | 登录、草稿、提交、重审、撤回、有偿发布付款及本人订单恢复 |
+| `/user-agreement.html`         | 用户协议                                                 |
+| `/terms.html`、`/privacy.html` | 服务条款与隐私协议                                       |
+| `/about.html`、`/support.html` | 公司介绍、联系与投诉                                     |
+| `/404.html`                    | 不存在路径仍返回 HTTP 404                                |
 
-视觉按用户选定的“创意画廊”方向，采用 `awesome-design-skill` 的 Framer 规范并适配中文和光与水品牌，来源与调整见根目录 `DESIGN.md`。三张既有 SVG 仅为品牌概念插画，不能称为已入驻画师作品。空目录如实显示空态，不填充虚构发布者。页面继续明确 App 正在筹备，当前官网不提供收费阅读、充值、购买或交易。
+本轮选择**有偿信息发布，20 元／条**。首次审核通过进入待付款，服务端核验支付宝付款后公开；退回不收费。同一条信息付费一次，编辑后需重新审核，不重复收费。游客免费查看姓名、电话与全文。价格从服务端以整数分返回，客户端不能提交或修改收费金额。
 
-## 架构与权限
+截至本轮现场核对，支付宝电脑网站支付和手机网站支付均未开通，官网专用密钥尚未配置，真实收款为 disabled。页面明确“收款尚未开放”，不创建无法付款的订单，不把代码完成称为支付渠道开通。App 支付配置和官网 PC／WAP 支付配置相互独立。
 
-- `services/api/src/website-publications/`：公开列表、本人发布、后台审核接口及校验、事务、审核审计。
-- Prisma 的 `WebsitePublication` 与 `WebsitePublicationEvent`：内容、版本、状态及不可变版本事件；迁移为 `20261104000000_website_publications`。
-- `apps/admin/src/components/WebsitePublications.tsx`：后台 `/website-publications`，owner 审核，viewer 只读。沿用后台 Cookie、角色和写请求 Origin 校验。
-- `apps/website/assets/api.js`：同源 API、JWT 会话与刷新、纯文本 DOM 辅助函数；`site.js`、`studio.js` 分别负责公开浏览与发布工作台。
-- 新信息不自动创建或绑定现有 `Artist`／`Merchant` 运营资料。“画师／商家”仅为发布类别，不授予后台权限，也不代表认证或签约。
+## 代码与权限
 
-草稿、待审、退回、撤回内容不公开；本人可查看，授权平台人员可审核和管理。只有 `published` 且发布者账号未注销的信息进入公开接口。已公开内容一旦保存修改，立即转为草稿并停止公开，重新提交审核后才能再次展示。修改、提交、撤回和审核都校验 `revision`，旧页面不能覆盖新版本。
+- `services/api/src/website-publications/`：匿名公开接口、本人资料、后台审核、官网订单及独立支付宝验签／查单服务。
+- Prisma：`WebsitePublication`、不可变 `WebsitePublicationEvent`、`WebsitePublicationPaymentOrder`。本轮迁移为 `20261105000000_website_public_contacts`、`20261105010000_website_publication_payments`，不可仅更新静态文件。
+- `apps/admin/src/components/WebsitePublications.tsx`：受保护后台 `/website-publications`，owner 审核、viewer 只读；沿用 Cookie、角色、Origin 校验。
+- `apps/website/assets/api.js`：同源请求、标签页会话、跨账号隔离及纯文本 DOM；`site.js` 负责公开浏览，`studio.js` 负责资料和订单。
+- 画师／商家只是信息类别，不自动创建运营模块的 `Artist`／`Merchant`，也不代表身份、资质认证或平台签约。
 
-操作、接口与测试步骤见[官网信息发布操作说明](website-publications.md)。
+只有 `published` 且作者账号有效的信息可匿名读取；草稿、待审、已审核待付款、退回、撤回均不公开。首次审核后为 `approved`，付款核验后为 `published`；已有付款或可信费用豁免记录的资料，重新审核通过后可直接公开。修改已公开资料立即停止旧版展示。资料变更、审核与支付履约均有版本／事务边界。
 
-## 隐私与浏览器安全
+## 公开资料与首批内容
 
-公开字段为发布者填写的名称、标题、摘要、正文、城市、主题和联系说明；不会自动公开登录手机号、账号 ID 或审核意见。联系说明可留空，填写前明确告知会公开。详情和列表使用 `textContent`，不执行用户 HTML，不加载任意外部图片或脚本。
+发布人姓名和电话为单独填写的公开字段，不从账号私人手机号自动复制。提交审核必须明确确认有权公开；修改姓名或电话后需重新确认。登录页显示并要求主动勾选“我已阅读并同意《用户协议》、《服务条款》与《隐私协议》”，三个文档均独立可访问。
 
-用户令牌仅保存在标签页 `sessionStorage`，不进入 URL、`localStorage` 或 Cookie；刷新失败清除会话，旧账号的异步请求不能使用新账号凭据重放。后台继续使用其原有 HttpOnly Cookie。工作台及详情页 `noindex` 仅控制索引，权限始终由 API 校验。
+用户提供并授权公开首批 5 个发布方资料：左雨佳、陈星为画师类别，郭家屿、杨嘉玮为商家个人类别，光栖水野（河北）文化传媒有限公司为公司商家类别，各 3 篇，合计 15 篇。**5 个发布方由 1 个真实账号代维护，不是 5 家公司，也不是 5 个独立注册用户。** 生产联系人原始资料在受保护文件中，本文不保存完整电话。
 
-表单使用 POST，字段默认禁用，JavaScript 就绪后才启用；保存期间锁定输入，避免响应覆盖新输入。CSP 允许本站脚本、样式、图片和同源 API，禁止原生表单导航及嵌入页面。隐私和发布规则已经按新增账号／表单功能更新，旧“本站没有账号和在线表单”的说明不再适用。
+首批内容按邀请发布减免费用，`feeWaiverReason`、导入事件和后台审计保存真实豁免依据；不创建虚构付款、支付宝交易或账号。`services/api/src/scripts/import-website-publications.ts` 默认仅预览，正式导入须明确公开授权，校验现有有效账号、平台 owner、稳定 UUID 和字段；同 ID 有变化或归属不同时拒绝覆盖。是否实际导入以本轮部署验收记录为准。
 
-## 发布方法
+## 浏览器与支付安全
 
-本功能涉及 **API、数据库迁移、后台、官网文件和 Nginx**，不能只更新静态页面。
+所有内容按纯文本输出，电话仅生成数字和首位 `+` 组成的 `tel:` 链接；`isDemo=true` 时显著说明演示，不作为真实经营主体。令牌仅存在标签页 `sessionStorage`，不进入 URL、localStorage 或 Cookie；刷新失败清会话，旧账号请求不能借新账号凭据重放。
 
-1. 从本轮已验证提交准备发布源码，保留服务器 `.env`、密钥和原有站点，不把其他工作区未提交内容同步上去。
-2. 核对服务器容量、数据库备份和当前镜像／Nginx 配置；按[现有 API 部署说明](deployment-recovery.md)构建 API 与 Admin。API 入口执行新增迁移；先确认 API 健康和后台新路由可用。
-3. 审查并更新 `deploy/nginx/lumio-website.conf.example` 对应正式配置及回环预览配置。官网只代理 `/api/website/` 与明确列出的用户认证接口；其他 `/api/` 路径返回 404，不将后台接口代理到官网。保留已有 ACME 验证目录、证书和其他虚拟主机。
-4. CSP 的 `connect-src` 为 `'self'`；保留 `form-action 'none'`。Nginx 配置检查通过后才能重载。
-5. 使用 `deploy/scripts/publish-website.py` 将 `apps/website/` 原子发布至 `/var/www/lumio-website/releases/<version>/public`，切换 `current`，通过 `http://127.0.0.1:3080` 校验每个文件及不存在路径的 404。
-6. 从公网核对 HTTPS、公开接口、匿名写入拒绝、后台入口隔离、响应头、静态文件摘要与实际页面。正式账号验证码还须单独验证，不能用测试环境 mock 短信的结果代替。
+支付宝订单金额来自服务端，回调校验 RSA2、应用和收款方、商户订单号、交易号与整数分金额，并向固定网关核验状态。客户端回跳不作为付款成功证据。付款遇到资料修改或撤回，保留付款许可并标记待重审，不能把新版自动公开。签名、查询和重复通知复用固定订单，不重复收费或履约。
 
-服务器发布示例，路径中的 `<version>` 必须换成本次唯一版本号；源码和脚本先上传到非公开目录：
+支付链接仅允许 HTTPS 官方支付宝网关，以普通链接打开，不执行服务端 HTML 或自动提交外部表单。订单未确认关闭时保留原请求 ID；服务端确认 closed 后才清理对应缓存，允许同资料版本重新建单。费用豁免与实际付款分别显示和记录。
 
-```sh
-python3 /home/deploy/company-website/<version>/publish-website.py publish \
-  --source /home/deploy/company-website/<version>/source \
-  --root /var/www/lumio-website \
-  --version <version>
-python3 /home/deploy/company-website/<version>/publish-website.py verify \
-  --root /var/www/lumio-website
-```
+## 发布与验证
 
-发布器拒绝隐藏文件、私有目录、符号链接和越界路径；源目录 README 被明确跳过，内部文档与凭据不能放进公开目录。脚本支持 `.js`，完整摘要验证失败会恢复前一静态版本。API／后台或 Nginx 回退需使用对应镜像和已备份配置；新增表结构不应因回退页面而删除。
+操作说明、接口和测试入口见[官网信息发布说明](website-publications.md)。本轮发布需同步 API、Admin、数据库迁移、官网文件与配置：
 
-现有自动部署工作流仅在 `main`／`staging` 的匹配变更上触发；推送 `codex/**` 分支不等于已经部署。官网静态文件仍须走上述独立发布器。本轮 CI 的官网浏览器任务已加入配置，远端是否实际运行和通过须查看运行记录。
+1. 从验证后的 Git 提交归档源码；保留受限环境文件、密钥及原有服务，不能复制其他工作区未提交内容。
+2. 检查容量、备份生产库、在隔离副本演练迁移和旧镜像兼容性，再仅切换 API／Admin。
+3. 官网 Nginx 只代理 `/api/website/` 及认证白名单；后台仍通过已有私有入口访问。保留证书、ACME 与其他虚拟主机；CSP 保留 `connect-src 'self'`、`form-action 'none'`。
+4. 使用 `deploy/scripts/publish-website.py` 原子发布静态文件，通过回环 3080 核验每个文件摘要、404 和前一版本回退点。
+5. 通过受控导入预览首批内容，核对授权、15 条和 5 个发布方，再正式导入并重复运行验证幂等性；不能用生产测试账号或假付款充数。
+6. 公网核对匿名目录／详情联系人、三协议、收费关闭状态、后台隔离、HTTPS、静态摘要及实际页面。支付产品未开通前不能宣称真实支付闭环完成。
 
-## 历史证据
-
-- [2026-09-18 官网首次部署](verification/2026-09-18-company-website.md)
-- [2026-09-18 视觉改版](verification/2026-09-18-company-website-redesign.md)
-- [2026-09-20 备案域名与 HTTPS 验收](verification/2026-09-20-company-website-domain.md)
-
-9 月核实的主体是光栖水野（河北）文化传媒有限公司，域名 `litewater.cn`，备案网站名称“光栖水野”，编号 **冀ICP备2026038084号-1**。当时使用 `/var/www/lumio-website/current`、回环 3080 及 IP 3081 预览，根域和 www 已签发 HTTPS 证书。证书续期任务存在不等于未来自动续期已实测；这些信息是历史证据，部署本轮功能前仍需现场核实。
+推送 `codex/**` 分支不等于部署；现有自动部署仅在 `main`／`staging` 匹配变更时触发，官网静态仍走独立发布器。历史证据见 [9 月域名与 HTTPS 验收](verification/2026-09-20-company-website-domain.md) 和 [11 月 4 日官网上线](verification/2026-11-04-website-publications.md)。

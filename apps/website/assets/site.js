@@ -8,6 +8,7 @@ import {
   statePanel,
   retryButton,
   publicationCard,
+  publisherContact,
 } from "./api.js";
 const featured = document.querySelector("#featured-list");
 if (featured) {
@@ -52,7 +53,7 @@ if (list) {
   let requestNumber = 0;
   const load = async () => {
     const ticket = ++requestNumber;
-    const query = new URLSearchParams({ page: String(page), pageSize: "12" });
+    const query = new URLSearchParams({ page: String(page), pageSize: "18" });
     if (form.elements.kind.value) query.set("kind", form.elements.kind.value);
     if (form.elements.q.value.trim())
       query.set("q", form.elements.q.value.trim());
@@ -65,7 +66,7 @@ if (list) {
       const data = await api("/website/publications?" + query);
       if (ticket !== requestNumber) return;
       if (page > 1 && !data.items.length && data.total > 0) {
-        page = Math.max(1, Math.ceil(data.total / 12));
+        page = Math.max(1, Math.ceil(data.total / 18));
         return load();
       }
       document.querySelector("#directory-count").textContent =
@@ -83,7 +84,7 @@ if (list) {
               ),
             ]),
       );
-      const pages = Math.max(1, Math.ceil(data.total / 12));
+      const pages = Math.max(1, Math.ceil(data.total / 18));
       document.querySelector("#directory-pagination").hidden = pages <= 1;
       document.querySelector("#directory-page").textContent =
         page + " / " + pages;
@@ -147,6 +148,14 @@ if (detail) {
         node("figcaption", "光与水品牌概念封面 · 非发布者作品"),
       );
       const content = node("div", undefined, "detail-content");
+      if (item.isDemo)
+        content.append(
+          node(
+            "p",
+            "演示内容 · 非真实商家/画师。本资料仅用于展示网站功能，不接受实际委托或交易；下方联系方式仅供平台功能咨询。",
+            "notice demo-notice",
+          ),
+        );
       content.append(
         node("div", kindLabel(item.kind) + " / " + item.displayName, "eyebrow"),
         node("h1", item.title),
@@ -155,7 +164,9 @@ if (detail) {
       const meta = node("div", undefined, "detail-meta");
       if (item.city) meta.append(node("span", item.city));
       meta.append(node("span", "发布于 " + dateLabel(item.publishedAt)));
-      content.append(meta, node("div", item.body, "detail-body"));
+      const publisher = node("section", undefined, "contact-block");
+      publisher.append(node("h2", "发布人信息"), publisherContact(item));
+      content.append(meta, publisher, node("div", item.body, "detail-body"));
       if (item.contactText) {
         const contact = node("section", undefined, "contact-block");
         contact.append(node("h2", "公开联系方式"), node("p", item.contactText));

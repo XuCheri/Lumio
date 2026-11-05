@@ -1734,3 +1734,113 @@ select {
   margin: 0;
   min-inline-size: 0;
 }
+
+/* Public contact details remain readable before sign-in on cards and details. */
+.publisher-contact {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.publisher-contact p {
+  margin: 0;
+  color: var(--text);
+  font-size: inherit;
+}
+.publisher-contact p > span {
+  color: var(--muted);
+}
+.publisher-contact strong {
+  font-weight: 500;
+}
+.publisher-phone a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.contact-block .publisher-contact {
+  margin-top: 14px;
+}
+
+.demo-badge {
+  color: #e8cf94;
+  background: #242014;
+  border: 1px solid #5a4b2d;
+  padding: 7px 10px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.demo-notice {
+  color: #e8cf94;
+  border-color: #5a4b2d;
+}
+.payment-panel,
+.payment-orders-panel {
+  padding: 28px;
+  margin-top: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.payment-panel h3 {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+.payment-panel .field {
+  max-width: 340px;
+  margin-top: 24px;
+}
+.payment-panel .check-line {
+  margin-top: 20px;
+}
+.payment-panel .actions,
+.payment-checkout {
+  margin-top: 20px;
+}
+.payment-checkout {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 16px;
+}
+.payment-order-detail {
+  overflow-wrap: anywhere;
+  margin-block: 14px;
+}
+.payment-order-detail p {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0;
+}
+.payment-price {
+  font-size: 21px;
+  color: var(--text);
+  margin-top: 24px;
+}
+.payment-panel a:not(.button) {
+  color: var(--blue);
+  text-decoration: underline;
+}
+#publication-fee-status {
+  margin-bottom: 24px;
+}
+@media (max-width: 767px) {
+  .payment-panel,
+  .payment-orders-panel {
+    padding: 20px 16px;
+  }
+  .payment-panel .editor-heading,
+  .payment-orders-panel .editor-heading {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+
+.badge.approved {
+  color: #e8cf94;
+  background: #242014;
+  border-color: #5a4b2d;
+}

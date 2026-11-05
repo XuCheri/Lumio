@@ -213,6 +213,25 @@ export function retryButton(callback) {
   button.addEventListener("click", callback);
   return button;
 }
+export function publisherContact(item, className = "publisher-contact") {
+  const contact = node("div", undefined, className);
+  const name = node("p", undefined, "publisher-name");
+  name.append(
+    node("span", "发布人："),
+    node("strong", item.publisherName || "未提供"),
+  );
+  const phone = node("p", undefined, "publisher-phone");
+  phone.append(node("span", "联系电话："));
+  if (item.publisherPhone) {
+    const digits = String(item.publisherPhone).replace(/\D/g, "");
+    const dial =
+      (String(item.publisherPhone).startsWith("+") ? "+" : "") + digits;
+    if (digits) phone.append(link(item.publisherPhone, "tel:" + dial));
+    else phone.append(document.createTextNode(item.publisherPhone));
+  } else phone.append(document.createTextNode("未提供"));
+  contact.append(name, phone);
+  return contact;
+}
 export function publicationCard(item) {
   const article = node("article", undefined, "publication-card");
   const href = "/publication.html?id=" + encodeURIComponent(item.id);
@@ -234,11 +253,14 @@ export function publicationCard(item) {
   heading.append(link(item.title, href));
   const foot = node("div", undefined, "card-footer");
   foot.append(node("strong", item.displayName), node("span", "查看介绍 ↗"));
+  if (item.isDemo)
+    article.append(node("p", "演示内容 · 非真实商家/画师", "demo-badge"));
   article.append(
     art,
     meta,
     heading,
     node("p", item.summary, "card-summary"),
+    publisherContact(item),
     foot,
   );
   return article;
